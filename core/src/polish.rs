@@ -77,7 +77,10 @@ fn license_texts(tree: &Tree) -> String {
 /// Retouches avant l'écriture du paquet. Retourne les clés d'avertissement éventuelles.
 pub fn polish(format: Format, tree: &mut Tree, meta: &Metadata, version_text: &str) -> Result<Vec<String>> {
     let now = crate::tarutil::now();
-    let origin = meta.origin_format.map(|f| f.label().to_string()).unwrap_or_else(|| "?".into());
+    let origin = meta
+        .origin_format
+        .map(|f| f.label().to_string())
+        .unwrap_or_else(|| if meta.java.is_some() { "Java (.jar)".into() } else { "archive".into() });
     let maint = if meta.maintainer.trim().is_empty() { crate::default_maintainer() } else { meta.maintainer.trim().to_string() };
     match format {
         Format::Deb => {
@@ -108,11 +111,23 @@ pub fn polish(format: Format, tree: &mut Tree, meta: &Metadata, version_text: &s
             if tree.get(&format!("{doc}/copyright")).is_none() {
                 let text = format!(
                     "{name} — paquet converti par TAMGA depuis le format {origin} / converted by TAMGA from {origin}.\n\
+                     Copyright: (c) {year} {holder}\n\
                      Upstream: {url}\n\
                      License: {lic}\n\n\
                      Copyright notices and license texts shipped with the original package\n\
                      (avis de copyright et licences livrés avec le paquet d'origine) :\n{texts}",
                     url = if meta.url.is_empty() { "-" } else { &meta.url },
+                    // Année des fichiers du programme (date de sa fabrication).
+                    year = rfc2822(tree.entries.values().map(|e| e.mtime).filter(|m| *m > 0 && *m <= now).max().unwrap_or(now))
+                        .split_whitespace()
+                        .nth(3)
+                        .unwrap_or("2026")
+                        .to_string(),
+                    holder = meta
+                        .description
+                        .lines()
+                        .find_map(|l| l.strip_prefix("Publisher: ").map(|p| p.trim().to_string()))
+                        .unwrap_or_else(|| format!("the authors of {}", meta.name)),
                     lic = if meta.license.is_empty() { "unknown" } else { &meta.license },
                     texts = { let t = license_texts(tree); if t.is_empty() { "\n(none / aucun)\n".to_string() } else { t } },
                 );

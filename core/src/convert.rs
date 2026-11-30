@@ -20,6 +20,19 @@ use std::path::{Path, PathBuf};
 /// Charge un paquet, quel que soit son format.
 /// Les erreurs « connues » commencent par « err. » (clé de traduction de l'interface).
 pub fn load(path: &Path) -> Result<Package> {
+    load_with(path, &LoadOptions::default())
+}
+
+/// Options de lecture : lancer un installateur install4j (avec l'accord de l'utilisateur),
+/// choix de l'assistant pour un .jar, progression.
+#[derive(Default, Clone)]
+pub struct LoadOptions {
+    pub allow_installer: bool,
+    pub jar: crate::java::JarChoices,
+    pub progress: Option<Progress>,
+}
+
+pub fn load_with(path: &Path, lo: &LoadOptions) -> Result<Package> {
     if path.is_dir() {
         crate::vlog!("analyse", "lecture du dossier {}", path.display());
         return crate::builddir::read(path);
@@ -36,6 +49,14 @@ pub fn load(path: &Path) -> Result<Package> {
         Detected::Package(Format::Slp) => slp::read(path),
         Detected::Package(Format::Solaris) => svr4::read(path),
         Detected::ForeignScript => bail!("err.foreign_script"),
+        Detected::Jar => crate::java::read(path, &lo.jar),
+        Detected::Install4j => {
+            if !lo.allow_installer {
+                bail!("err.install4j_permission");
+            }
+            let progress = lo.progress.clone().unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
+            crate::install4j::read(path, progress)
+        }
         Detected::SourceRpm => bail!("err.source_rpm"),
         Detected::AppImage => bail!("err.appimage"),
         Detected::Archive => bail!("err.archive"),
@@ -66,6 +87,9 @@ pub struct Analysis {
     /// Ouvert depuis un dossier de construction (voir `builddir`).
     #[serde(default)]
     pub is_folder: bool,
+    /// D'où vient le paquet : « package », « folder », « jar » ou « install4j ».
+    #[serde(default)]
+    pub source_kind: String,
     /// Format conseillé (dossier de construction).
     #[serde(default)]
     pub suggested: Option<Format>,
@@ -109,6 +133,15 @@ pub fn analyze(pkg: &Package, path: &Path) -> (Analysis, ElfInfo) {
             ),
         );
     }
+    let source_kind = if path.is_dir() {
+        "folder"
+    } else if pkg.meta.java.is_some() {
+        "jar"
+    } else if pkg.warnings.iter().any(|w| w == "warn.install4j_ran") {
+        "install4j"
+    } else {
+        "package"
+    };
     let a = Analysis {
         path: path.to_string_lossy().to_string(),
         file_name: path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
@@ -130,8 +163,9 @@ pub fn analyze(pkg: &Package, path: &Path) -> (Analysis, ElfInfo) {
             .collect(),
         warnings,
         files_preview: pkg.tree.entries.iter().filter(|(_, e)| !e.is_dir()).take(200).map(|(p, _)| format!("/{p}")).collect(),
-        targets: if path.is_dir() { Format::all().to_vec() } else { Format::all().into_iter().filter(|f| *f != pkg.format).collect() },
+        targets: if source_kind != "package" { Format::all().to_vec() } else { Format::all().into_iter().filter(|f| *f != pkg.format).collect() },
         is_folder: path.is_dir(),
+        source_kind: source_kind.to_string(),
         suggested: if path.is_dir() { pkg.meta.origin_format } else { None },
     };
     (a, elf)
@@ -185,6 +219,9 @@ pub struct ConvertOptions {
     /// Écrire un dossier de construction au lieu du paquet (dans `output`).
     #[serde(default)]
     pub as_folder: bool,
+    /// Programme Java : inclure Java (Eclipse Temurin) dans le paquet.
+    #[serde(default)]
+    pub java_bundle: bool,
 }
 
 fn yes() -> bool {
@@ -327,11 +364,47 @@ pub fn resolve_deps(
     distro: TargetDistro,
     online: bool,
     bundle_libs: bool,
+    java_bundle: bool,
     sys: &SystemInfo,
     progress: Option<Progress>,
 ) -> Vec<DepItem> {
     let ctx = ResolveCtx { format, distro, online, sys };
-    let mut items = deps::resolve(&pkg.meta, elf, &ctx);
+    let mut meta = pkg.meta.clone();
+    if let (Some(j), true) = (meta.java.as_mut(), java_bundle) {
+        j.bundled = true;
+    }
+    let mut items = deps::resolve(&meta, elf, &ctx);
+    // Java inclus : les bibliothèques du système qu'il utilise deviennent des dépendances.
+    if let (Some(j), true) = (&meta.java, java_bundle) {
+        let p = progress.clone().unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
+        let machine = java_machine(&meta, elf, sys);
+        match crate::java::fetch_runtime(j.min_version, &machine, "linux", p).and_then(|rt| crate::java::runtime_elf(&rt)) {
+            Ok(jelf) => {
+                let mini_meta = Metadata { name: meta.name.clone(), ..Default::default() };
+                for mut it in deps::resolve(&mini_meta, &jelf, &ctx) {
+                    if it.origin != deps::Origin::Library && it.origin != deps::Origin::Glibc {
+                        continue;
+                    }
+                    it.needed_by = Some("Java (Eclipse Temurin)".into());
+                    items.push(it);
+                }
+            }
+            Err(e) => {
+                crate::vlog!("java", "Java à inclure indisponible : {e:#}");
+                items.push(DepItem {
+                    source: format!("Java ≥ {} (Eclipse Temurin)", j.min_version),
+                    origin: deps::Origin::Declared,
+                    target: None,
+                    status: deps::Status::Missing,
+                    method: "java".into(),
+                    detail: Some(format!("{e:#}")),
+                    keep: false,
+                    bundle: None,
+                    needed_by: None,
+                });
+            }
+        }
+    }
     if bundle_libs && online {
         let progress = progress.unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
         bundle::bundle_missing(&pkg.meta, elf, &mut items, &ctx, progress);
@@ -344,6 +417,15 @@ pub fn resolve_deps(
         }
     }
     items
+}
+
+/// Processeur visé pour le Java inclus : celui du paquet, sinon celui de cette machine.
+fn java_machine(meta: &Metadata, elf: &ElfInfo, sys: &SystemInfo) -> String {
+    let a = version::canonical_arch(&meta.arch);
+    if a != "noarch" {
+        return a;
+    }
+    elf.machine.clone().unwrap_or_else(|| version::canonical_arch(if sys.arch.is_empty() { std::env::consts::ARCH } else { &sys.arch }))
 }
 
 /// Convertit le paquet chargé vers le format demandé.
@@ -388,7 +470,7 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
     let (final_deps, bundled): (Vec<Dependency>, Vec<BundledLib>) = match &opts.deps {
         Some(d) => (deps::dedupe(d.iter().cloned()), if opts.bundle { opts.bundled.clone().unwrap_or_default() } else { vec![] }),
         None => {
-            let items = resolve_deps(pkg, elf, opts.format, opts.distro, opts.online, opts.bundle, sys, progress);
+            let items = resolve_deps(pkg, elf, opts.format, opts.distro, opts.online, opts.bundle, opts.java_bundle, sys, progress.clone());
             if deps::has_missing(&items) {
                 warnings.push("warn.missing_deps".into());
             }
@@ -416,6 +498,29 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
     for p in &dangling {
         tree.entries.remove(p);
         crate::vlog!("conversion", "lien de documentation cassé retiré : /{p}");
+    }
+    // Programme Java : Java inclus dans /opt/<nom>/jre (le lanceur le prend en premier).
+    if let (Some(j), true) = (meta.java.clone(), opts.java_bundle) {
+        let machine = java_machine(&meta, elf, sys);
+        let p = progress.clone().unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
+        let rt = crate::java::fetch_runtime(j.min_version, &machine, "linux", p)?;
+        // Fichiers propres à un processeur : /usr/lib/<nom> (et non /usr/share).
+        let old_dir = crate::tree::parent(&j.jar).unwrap_or("usr/share").to_string();
+        let id = old_dir.rsplit('/').next().unwrap_or(&meta.name).to_string();
+        let app_dir = format!("usr/lib/{id}");
+        if old_dir != app_dir {
+            tree.move_prefix(&old_dir, &app_dir);
+            let launcher = crate::java::launcher_in(&app_dir, &id, &j.title, j.min_version);
+            tree.add_file_bytes(&format!("usr/bin/{id}"), launcher.as_bytes(), 0o755, crate::tarutil::now())?;
+        }
+        crate::java::add_runtime(&mut tree, &rt, &app_dir)?;
+        meta.arch = machine;
+        if let Some(jj) = meta.java.as_mut() {
+            jj.bundled = true;
+            jj.jar = format!("{app_dir}/{id}.jar");
+        }
+        warnings.push("warn.java_bundled".into());
+        crate::vlog!("java", "Java {} inclus dans /{app_dir}/jre", rt.version);
     }
     // Bibliothèques absentes de la cible, rangées dans un dossier privé.
     let applied = bundle::apply(&mut tree, &meta, &bundled)?;

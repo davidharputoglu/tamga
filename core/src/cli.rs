@@ -16,6 +16,9 @@ Utilisation / Usage:
   tamga deps    <paquet> --to <format> [--distro <auto|debian|fedora|suse|arch|any>] [--online] [--json]
   tamga convert <paquet> --to <format> [--out <dossier|fichier>] [--distro …] [--compress <gz|xz|bz2|zst|none>]
                 [--scripts] [--online] [--no-bundle] [--no-usrmerge] [--name N] [--version V] [--release R] [--install]
+  tamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh] [--with-java] [--out <dossier>]
+                [--title T] [--name N] [--version V] [--icon image.png] [--category Office]
+               crée d'un coup les installateurs d'un programme Java / build all installers of a Java program
 
   --online     cherche les dépendances en ligne et télécharge depuis les dépôts officiels les
                bibliothèques absentes de la cible, pour les fournir avec le paquet
@@ -27,6 +30,9 @@ Utilisation / Usage:
   --fixperms   droits des fichiers « propres » / sanitize file permissions and owners
   --folder     écrit un dossier de construction modifiable au lieu du paquet / write an editable build folder
   --test       vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap) / check the created package
+  --with-java  programme Java (.jar) : inclut Java (Eclipse Temurin) dans le paquet / bundle a Java runtime
+  --allow-installer  autorise TAMGA à lancer un installateur install4j en mode silencieux
+               (dossier temporaire, sans droits administrateur) / allow running an install4j installer
 Plusieurs paquets / several packages : tamga convert a.deb b.deb c.deb --to rpm --out dossier/
 Un dossier de construction se reconvertit / a build folder converts back : tamga convert mon-dossier/ --to deb
   tamga system
@@ -40,7 +46,7 @@ Formats écrits / written (--to) : deb rpm arch sh slack tar slp
 
 /// Commandes reconnues (pour savoir si le programme doit rester en mode texte).
 pub fn is_cli_command(arg: &str) -> bool {
-    matches!(arg, "analyze" | "deps" | "convert" | "system" | "--version" | "-V" | "--help-cli")
+    matches!(arg, "analyze" | "deps" | "convert" | "installer" | "system" | "--version" | "-V" | "--help-cli")
 }
 
 struct Args {
@@ -62,7 +68,12 @@ struct Args {
     fixperms: bool,
     folder: bool,
     test: bool,
+    with_java: bool,
+    allow_installer: bool,
     files: Vec<PathBuf>,
+    /// Commande « installer » : formats demandés, et choix de l'assistant.
+    targets: Vec<String>,
+    choices: crate::java::JarChoices,
 }
 
 fn parse(args: &[String]) -> Result<Args> {
@@ -85,7 +96,11 @@ fn parse(args: &[String]) -> Result<Args> {
         fixperms: false,
         folder: false,
         test: false,
+        with_java: false,
+        allow_installer: false,
         files: Vec::new(),
+        targets: Vec::new(),
+        choices: Default::default(),
     };
     let mut i = 1;
     let val = |i: &mut usize| -> Result<String> {
@@ -108,11 +123,20 @@ fn parse(args: &[String]) -> Result<Args> {
             "--fixperms" => a.fixperms = true,
             "--folder" | "--generate" => a.folder = true,
             "--test" => a.test = true,
+            "--with-java" => a.with_java = true,
+            "--allow-installer" => a.allow_installer = true,
             "--no-usrmerge" => a.usrmerge = false,
             "--json" => a.json = true,
             "--name" => a.meta.name = Some(val(&mut i)?),
             "--version" => a.meta.version = Some(val(&mut i)?),
             "--release" => a.meta.release = Some(val(&mut i)?),
+            "--for" => a.targets.extend(val(&mut i)?.split(',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty())),
+            "--title" => a.choices.title = Some(val(&mut i)?),
+            "--icon" => a.choices.icon_path = Some(val(&mut i)?),
+            "--category" => a.choices.category = Some(val(&mut i)?),
+            "--publisher" => a.choices.publisher = Some(val(&mut i)?),
+            "--summary" => a.choices.summary = Some(val(&mut i)?),
+            "--url" => a.choices.url = Some(val(&mut i)?),
             s if s.starts_with('-') => bail!("option inconnue : {s}\n\n{USAGE}"),
             s => {
                 a.files.push(PathBuf::from(s));
@@ -148,6 +172,9 @@ fn cli_progress() -> crate::repos::Progress {
             "bundle.search" => "Recherche / looking for",
             "bundle.index" => "Liste des paquets / package list",
             "bundle.download" => "Téléchargement / download",
+            "bundle.java" => "Java à inclure / bundled Java",
+            "install4j.running" => "Installateur install4j en mode silencieux / running install4j installer",
+            "wizard.building" => "Fabrication / building",
             _ => key,
         };
         eprintln!("… {what} : {detail}");
@@ -156,8 +183,9 @@ fn cli_progress() -> crate::repos::Progress {
 
 /// Convertit un paquet (ou un dossier de construction) selon les options de la ligne de commande.
 fn convert_one(a: &Args, f: &std::path::Path, to: Format, sys: &SystemInfo) -> Result<()> {
-    let pkg = convert::load(f)?;
-    if pkg.format == to && !f.is_dir() {
+    let lo = convert::LoadOptions { allow_installer: a.allow_installer, progress: Some(cli_progress()), ..Default::default() };
+    let pkg = convert::load_with(f, &lo)?;
+    if pkg.format == to && !f.is_dir() && pkg.meta.java.is_none() && !pkg.warnings.iter().any(|w| w == "warn.install4j_ran") {
         bail!("le paquet est déjà au format {}", to.label());
     }
     let (_, elf) = convert::analyze(&pkg, f);
@@ -189,6 +217,7 @@ fn convert_one(a: &Args, f: &std::path::Path, to: Format, sys: &SystemInfo) -> R
         bundled: None,
         fixperms: a.fixperms,
         as_folder: a.folder,
+        java_bundle: a.with_java,
     };
     let r = convert::convert_with_progress(&pkg, &elf, &opts, sys, Some(cli_progress()))?;
     println!("{}", r.path);
@@ -257,7 +286,8 @@ fn run_inner(args: &[String]) -> Result<()> {
         }
         "analyze" => {
             let f = a.file.context(USAGE)?;
-            let pkg = convert::load(&f)?;
+            let lo = convert::LoadOptions { allow_installer: a.allow_installer, progress: Some(cli_progress()), ..Default::default() };
+            let pkg = convert::load_with(&f, &lo)?;
             let (an, _) = convert::analyze(&pkg, &f);
             if a.json {
                 println!("{}", serde_json::to_string_pretty(&an)?);
@@ -290,9 +320,10 @@ fn run_inner(args: &[String]) -> Result<()> {
         "deps" => {
             let f = a.file.context(USAGE)?;
             let to = a.to.context("--to <deb|rpm|arch|sh|slack|tar|slp>")?;
-            let pkg = convert::load(&f)?;
+            let lo = convert::LoadOptions { allow_installer: a.allow_installer, progress: Some(cli_progress()), ..Default::default() };
+            let pkg = convert::load_with(&f, &lo)?;
             let (_, elf) = convert::analyze(&pkg, &f);
-            let items = convert::resolve_deps(&pkg, &elf, to, a.distro, a.online, a.bundle, &sys, Some(cli_progress()));
+            let items = convert::resolve_deps(&pkg, &elf, to, a.distro, a.online, a.bundle, a.with_java, &sys, Some(cli_progress()));
             if a.json {
                 println!("{}", serde_json::to_string_pretty(&items)?);
                 return Ok(());
@@ -311,6 +342,31 @@ fn run_inner(args: &[String]) -> Result<()> {
             }
             if deps::has_missing(&items) {
                 println!("\nCertaines dépendances sont introuvables / some dependencies were not found.");
+            }
+            Ok(())
+        }
+        "installer" => {
+            let f = a.file.clone().context(USAGE)?;
+            let mut choices = a.choices.clone();
+            choices.id = a.meta.name.clone();
+            choices.version = a.meta.version.clone();
+            let targets = if a.targets.is_empty() { vec!["deb".into(), "rpm".into(), "arch".into(), "sh".into()] } else { a.targets.clone() };
+            for t in &targets {
+                if crate::java::wizard_target(t).is_none() {
+                    bail!("--for : format inconnu « {t} » (deb, rpm, rpm-suse, arch, sh, tar)");
+                }
+            }
+            let out = a.out.clone().unwrap_or_else(|| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")));
+            std::fs::create_dir_all(&out)?;
+            let items = crate::java::build_installers(&f, &choices, a.with_java, &targets, &out, &sys, cli_progress(), |it| {
+                match (&it.result, &it.error) {
+                    (Some(r), _) => println!("{:<9} {}", it.target, r.path),
+                    (_, Some(e)) => eprintln!("{:<9} ÉCHEC / FAILED : {e}", it.target),
+                    _ => {}
+                }
+            })?;
+            if items.iter().any(|i| i.error.is_some()) {
+                bail!("certains installateurs n'ont pas pu être créés / some installers could not be built");
             }
             Ok(())
         }

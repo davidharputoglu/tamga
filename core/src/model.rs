@@ -351,6 +351,9 @@ pub struct Metadata {
     pub scripts: Scripts,
     /// Format d'origine (avant toute conversion).
     pub origin_format: Option<Format>,
+    /// Programme Java (paquet créé depuis un .jar).
+    #[serde(default)]
+    pub java: Option<crate::java::JavaInfo>,
 }
 
 /// Un paquet chargé en mémoire : métadonnées + arbre de fichiers.

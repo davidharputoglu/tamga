@@ -811,6 +811,12 @@ impl Fetcher {
         }
     }
 
+    /// Texte d'une adresse (réponse d'une API), gardé en cache `ttl` secondes.
+    pub fn text(&mut self, url: &str, ttl: u64) -> Result<String> {
+        let p = self.cached(url, ttl)?;
+        Ok(std::fs::read_to_string(p)?)
+    }
+
     /// Télécharge un paquet (vérifié par son empreinte SHA-256) ; les paquets restent en cache.
     pub fn package(&mut self, p: &RepoPackage, label: &str) -> Result<PathBuf> {
         if !self.cache_path(&p.url).exists() {

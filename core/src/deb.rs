@@ -178,6 +178,7 @@ pub fn read(path: &Path) -> Result<Package> {
         dep_family: Some(Family::Debian),
         scripts,
         origin_format: Some(Format::Deb),
+        java: None,
     };
     Ok(Package { meta, tree, format: Format::Deb, warnings })
 }

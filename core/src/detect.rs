@@ -22,6 +22,10 @@ pub enum Detected {
     AppImage,
     /// Archive .zip ou .rar (pas un paquet Linux).
     Archive,
+    /// Programme Java (.jar).
+    Jar,
+    /// Installateur créé par install4j (script + archive).
+    Install4j,
     /// Format inconnu.
     Unknown,
 }
@@ -106,7 +110,14 @@ pub fn detect(path: &Path) -> Detected {
         if crate::shell::is_tamga_sh(&head) {
             return Detected::Package(Format::Sh);
         }
+        if crate::install4j::is_install4j(&head) {
+            return Detected::Install4j;
+        }
         return Detected::ForeignScript;
+    }
+    // Programme Java : archive zip avec un manifeste.
+    if head.starts_with(b"PK\x03\x04") && (name.ends_with(".jar") || head.windows(20).any(|w| w == b"META-INF/MANIFEST.MF")) {
+        return Detected::Jar;
     }
     // Stampede : archive bzip2/gzip suivie d'un bloc d'informations.
     if name.ends_with(".slp") && crate::slp::looks_like_slp(path) {

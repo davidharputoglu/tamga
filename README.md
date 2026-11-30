@@ -73,6 +73,20 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 - **Alien's other options**: fix file permissions, choose the architecture, increase the release by 1.
 - **Verbose mode** (Settings): everything TAMGA does is shown live in a terminal of your choice
   and saved in `~/.cache/tamga/journal.log`.
+- **Java programs (.jar)**: a .jar becomes a real Linux package — command in `/usr/bin`, menu entry and
+  icons for programs with windows, Java declared as a dependency with the right name for each distribution.
+  Option **Include Java**: TAMGA adds Java (Eclipse Temurin, downloaded from adoptium.net and checked by
+  SHA-256) to the package, so the program works even where Java is not installed.
+- **“Create an installer” assistant** for beginners: drop a .jar, check the details TAMGA found (name,
+  version, publisher, menu category, icon), tick the files you want (.deb, .rpm, openSUSE .rpm, Arch, .sh)
+  and TAMGA builds them all at once. No icon in the .jar? Choose an image (.png, .jpg, .ico…) or let TAMGA
+  create one with the program's initials; every size needed is made automatically. Command line:
+  `tamga installer program.jar --for deb,rpm,arch,sh --with-java`. The Windows installer and portable
+  version will come with TAMGA for Windows.
+- **install4j installers** (`.sh` files of many Java programs): their content can only be obtained by
+  running them. TAMGA does so **only with your consent** (Settings: ask every time — the default —,
+  always allow, or never), without a window, in a temporary folder, without administrator rights and, when
+  **bubblewrap** is installed, locked in (read-only system, no Internet, no access to your files).
 - **Command-line mode**: `tamga convert package.deb --to rpm [--install]` (see `tamga --help-cli`).
 - **Old Turkic runes**: while TAMGA works, the words *tamga* and *türük* written in the Orkhon
   script light up around the seal. With the rune button at the top, you can choose your own words:
@@ -205,6 +219,21 @@ dépendances pour chaque distribution.
 - **Les autres options d'Alien** : corriger les droits des fichiers, choisir l'architecture, augmenter la révision de 1.
 - **Mode verbeux** (Paramètres) : tout ce que fait TAMGA s'affiche en direct dans le terminal de votre
   choix et s'enregistre dans `~/.cache/tamga/journal.log`.
+- **Programmes Java (.jar)** : un .jar devient un vrai paquet Linux — commande dans `/usr/bin`, entrée de
+  menu et icônes pour les programmes à fenêtres, Java déclaré en dépendance avec le bon nom pour chaque
+  distribution. Option **Inclure Java** : TAMGA ajoute Java (Eclipse Temurin, téléchargé depuis adoptium.net
+  et vérifié par SHA-256) dans le paquet, et le programme marche même là où Java n'est pas installé.
+- **Assistant « Créer un installateur »** pour les débutants : déposez un .jar, vérifiez les informations
+  trouvées par TAMGA (nom, version, éditeur, catégorie du menu, icône), cochez les fichiers voulus (.deb,
+  .rpm, .rpm openSUSE, Arch, .sh) et TAMGA les fabrique tous d'un coup. Pas d'icône dans le .jar ? Choisissez
+  une image (.png, .jpg, .ico…) ou laissez TAMGA en créer une avec les initiales du programme ; toutes les
+  tailles nécessaires sont fabriquées. En mode texte : `tamga installer programme.jar --for deb,rpm,arch,sh --with-java`.
+  L'installateur Windows et la version portable arriveront avec TAMGA pour Windows.
+- **Installateurs install4j** (fichiers `.sh` de nombreux programmes Java) : leur contenu ne s'obtient
+  qu'en les lançant. TAMGA ne le fait **qu'avec votre accord** (Paramètres : me demander à chaque fois — par
+  défaut —, toujours autoriser, ou jamais), sans fenêtre, dans un dossier temporaire, sans droits
+  administrateur et, si **bubblewrap** est installé, enfermé (système en lecture seule, sans Internet, sans
+  accès à vos fichiers).
 - **Mode texte** : `tamga convert paquet.deb --to rpm [--install]` (voir `tamga --help-cli`).
 - **Runes turciques** : pendant le travail, les mots *tamga* et *türük* écrits en alphabet de
   l'Orkhon s'illuminent autour du sceau. Le bouton runique en haut permet de choisir vos propres
@@ -339,6 +368,21 @@ bağımlılık çevirisiyle.
 - **Alien'in diğer seçenekleri**: dosya izinlerini düzeltme, mimariyi seçme, revizyonu 1 artırma.
 - **Ayrıntılı mod** (Ayarlar): TAMGA'nın yaptığı her şey seçtiğiniz uçbirimde canlı gösterilir ve
   `~/.cache/tamga/journal.log` dosyasına kaydedilir.
+- **Java programları (.jar)**: bir .jar gerçek bir Linux paketine dönüşür — `/usr/bin` içinde komut,
+  pencereli programlar için menü girdisi ve simgeler, her dağıtım için doğru adla Java bağımlılığı.
+  **Java'yı dahil et** seçeneği: TAMGA, Java'yı (adoptium.net'ten indirilen ve SHA-256 ile denetlenen
+  Eclipse Temurin) pakete ekler; program Java kurulu olmayan yerde bile çalışır.
+- Yeni başlayanlar için **«Kurulum dosyası oluştur» yardımcısı**: bir .jar bırakın, TAMGA'nın bulduğu
+  bilgileri (ad, sürüm, yayıncı, menü kategorisi, simge) kontrol edin, istediğiniz dosyaları işaretleyin
+  (.deb, .rpm, openSUSE .rpm, Arch, .sh); TAMGA hepsini birden oluşturur. .jar'da simge yok mu? Bir resim
+  seçin (.png, .jpg, .ico…) ya da TAMGA programın baş harfleriyle bir simge oluştursun; gereken tüm
+  boyutlar kendiliğinden hazırlanır. Komut satırında: `tamga installer program.jar --for deb,rpm,arch,sh --with-java`.
+  Windows kurulum programı ve taşınabilir sürüm, Windows için TAMGA ile gelecek.
+- **install4j kurulum programları** (birçok Java programının `.sh` dosyaları): içerikleri ancak
+  çalıştırılarak alınabilir. TAMGA bunu **yalnızca sizin onayınızla** yapar (Ayarlar: her seferinde sor
+  — varsayılan —, her zaman izin ver ya da asla), pencere açmadan, geçici bir klasörde, yönetici hakları
+  olmadan ve **bubblewrap** kuruluysa kapatılmış olarak (salt okunur sistem, İnternet yok, dosyalarınıza
+  erişim yok).
 - **Komut satırı modu**: `tamga convert paket.deb --to rpm [--install]` (bkz. `tamga --help-cli`).
 - **Köktürk runları**: TAMGA çalışırken, Orhun yazısıyla yazılmış *tamga* ve *türük* sözcükleri
   mührün çevresinde parlar. Üstteki run düğmesiyle kendi sözcüklerinizi seçebilirsiniz: TAMGA

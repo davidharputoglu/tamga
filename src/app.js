@@ -178,6 +178,9 @@ const settings = {
   set terminal(v) { storageSet("tamga-terminal", v); },
   get custom() { return storageGet("tamga-terminal-custom") || ""; },
   set custom(v) { storageSet("tamga-terminal-custom", v); },
+  // Installateurs install4j : « ask » (par défaut), « always » ou « never ».
+  get installers() { return storageGet("tamga-installers") || "ask"; },
+  set installers(v) { storageSet("tamga-installers", v); },
   terminals: null,
   journal: ""
 };
@@ -231,6 +234,7 @@ async function openSettings() {
   }
   fillTerminals();
   $("set-verbose").checked = settings.verbose;
+  $("set-installers").value = settings.installers;
   $("set-custom").value = settings.custom;
   if (!settings.journal) await applyVerbose(false);
   $("settings").showModal();
@@ -287,10 +291,22 @@ async function loadSystem() {
 }
 
 // ---------------------------------------------------------------- analyse
-async function openFile(path) {
-  busy("busy.analyzing", baseName(path));
+async function openFile(path, allowInstaller) {
+  busy(allowInstaller ? "install4j.running" : "busy.analyzing", baseName(path));
   try {
-    state.analysis = await invoke("analyze", { path });
+    try {
+      state.analysis = await invoke("analyze", { path, allowInstaller: allowInstaller === true || settings.installers === "always" });
+    } catch (e) {
+      // Installateur install4j : TAMGA doit le lancer, avec l'accord de l'utilisateur.
+      if (String(e).startsWith("err.install4j_permission") && settings.installers === "ask") {
+        stopBusy();
+        if (await askInstallerConsent(path)) return openFile(path, true);
+        goHome();
+        return;
+      }
+      if (String(e).startsWith("err.install4j_permission")) throw "err.install4j_disabled";
+      throw e;
+    }
     state.target = null;
     state.targetChosen = false;
     state.extraDeps = [];
@@ -342,11 +358,13 @@ function renderPackage() {
     // Par défaut : le format de cette machine, sinon le premier possible.
     const fam = state.sys && state.sys.family;
     const pref = { debian: "deb", fedora: "rpm", suse: "rpm", arch: "arch" }[fam];
-    state.target = (pref && pref !== a.format) ? pref : TARGETS.find(x => x.id !== a.format).id;
+    const same = a.source_kind && a.source_kind !== "package" ? null : a.format;
+    state.target = (pref && pref !== same) ? pref : TARGETS.find(x => x.id !== same).id;
   }
   selectTarget(state.target);
 
   $("opt-scripts-row").hidden = !a.has_scripts;
+  $("opt-java-row").hidden = !m.java;
   $("opt-scripts").checked = false;
   $("edit-name").value = m.name;
   $("edit-version").value = m.version;
@@ -359,9 +377,9 @@ function renderPackage() {
   $("opt-bump").checked = false;
   $("opt-fixperms").checked = false;
   state.releaseBeforeBump = null;
-  // Dossier de construction : tous les formats sont possibles, le format conseillé est choisi.
-  if (a.is_folder) {
-    $("pkg-format").textContent = t("folder.label");
+  // Dossier de construction, programme Java, installateur : tous les formats sont possibles.
+  if (a.source_kind && a.source_kind !== "package") {
+    $("pkg-format").textContent = t({ folder: "folder.label", jar: "source.jar", install4j: "source.install4j" }[a.source_kind] || "folder.label");
     document.querySelectorAll("#targets .target").forEach(b => {
       b.disabled = false;
       const tg = TARGETS.find(x => x.id === b.dataset.id);
@@ -449,6 +467,11 @@ function fillDistros(sel, target) {
   else if (fam === "suse" && target === "rpm" && opts.some(o => o[0] === "this_system")) sel.value = "this_system";
 }
 
+/** Programme Java : inclure Java dans le paquet ? */
+function javaBundle() {
+  return !!(state.analysis && state.analysis.meta.java && $("opt-java").checked);
+}
+
 function metaOverride() {
   const v = id => $(id).value;
   return {
@@ -472,7 +495,8 @@ async function checkDeps() {
       format: state.target,
       distro: $("distro").value,
       online: $("opt-online").checked,
-      bundle: $("opt-bundle").checked
+      bundle: $("opt-bundle").checked,
+      javaBundle: javaBundle()
     });
     state.deps.forEach(d => { if (d.bundle) d.useBundle = true; });
     stopBusy();
@@ -589,7 +613,8 @@ async function doConvert(installAfter) {
         bundle: $("opt-bundle").checked,
         bundled: bundledLibs(),
         fixperms: $("opt-fixperms").checked,
-        as_folder: false
+        as_folder: false,
+        java_bundle: javaBundle()
       }
     });
     state.installed = false;
@@ -739,7 +764,8 @@ async function makeFolder() {
         bundle: $("opt-bundle").checked,
         bundled: bundledLibs(),
         fixperms: $("opt-fixperms").checked,
-        as_folder: true
+        as_folder: true,
+        java_bundle: javaBundle()
       }
     });
     state.installed = false;
@@ -765,7 +791,11 @@ const batch = { files: [], running: false, current: null, outDir: "" };
 /** Fichiers choisis ou déposés : un seul → écran du paquet, plusieurs → conversion par lot. */
 function openPaths(paths) {
   if (!paths || !paths.length) return;
-  if (paths.length === 1 && !batch.files.length) { openFile(paths[0]); return; }
+  if (paths.length === 1 && !batch.files.length) {
+    // Un programme Java seul : l'assistant « Créer un installateur ».
+    if (/\.jar$/i.test(paths[0])) openWizard(paths[0]); else openFile(paths[0]);
+    return;
+  }
   addBatchFiles(paths);
   if (!batch.outDir) batch.outDir = dirName(paths[0]);
   fillBatchFormats();
@@ -837,7 +867,8 @@ async function runBatch() {
     compression: COMPRESSIONS[format] ? $("batch-compression").value : null,
     bundle: $("batch-opt-bundle").checked,
     fixperms: $("batch-opt-fixperms").checked,
-    as_folder: false
+    as_folder: false,
+    java_bundle: $("batch-opt-java").checked
   };
   batch.files.forEach(f => { if (f.status !== "done") { f.status = "waiting"; f.detail = ""; } });
   renderBatch();
@@ -847,7 +878,7 @@ async function runBatch() {
     batch.current = f;
     renderBatch();
     try {
-      const r = await invoke("convert_file", { path: f.path, options, bump: $("batch-opt-bump").checked });
+      const r = await invoke("convert_file", { path: f.path, options, bump: $("batch-opt-bump").checked, allowInstaller: settings.installers === "always" });
       if (r.error) {
         f.status = "failed";
         f.detail = errText(r.error);
@@ -872,6 +903,249 @@ async function runBatch() {
   batch.running = false;
   batch.current = null;
   renderBatch();
+}
+
+
+// ---------------------------------------------------------------- installateurs d'autres éditeurs
+/** Demande l'accord avant de lancer un installateur install4j. Retourne true si accepté. */
+function askInstallerConsent(path) {
+  return new Promise(resolve => {
+    const d = $("installer-dialog");
+    $("installer-file").textContent = baseName(path);
+    $("installer-remember").checked = false;
+    let answered = false;
+    const done = ok => {
+      if (answered) return;
+      answered = true;
+      if (ok && $("installer-remember").checked) settings.installers = "always";
+      d.close();
+      resolve(ok);
+    };
+    $("btn-installer-yes").onclick = () => done(true);
+    $("btn-installer-no").onclick = () => done(false);
+    d.onclose = () => done(false);
+    d.showModal();
+  });
+}
+
+// ---------------------------------------------------------------- assistant « Créer un installateur »
+const wizard = { path: "", info: null, iconPath: "", iconAuto: false, idEdited: false, running: false, outDir: "", items: [] };
+// Fichiers que l'assistant sait créer. Les installateurs Windows arrivent avec TAMGA pour Windows.
+const WIZ_TARGETS = [
+  { id: "deb", ext: ".deb", desc: "wizard.t_deb" },
+  { id: "rpm", ext: ".rpm", desc: "wizard.t_rpm" },
+  { id: "rpm-suse", ext: ".rpm", desc: "wizard.t_suse" },
+  { id: "arch", ext: ".pkg.tar.zst", desc: "wizard.t_arch" },
+  { id: "sh", ext: ".sh", desc: "wizard.t_sh" },
+  { id: "win-setup", ext: "setup.exe", desc: "wizard.t_win_setup", soon: true },
+  { id: "win-portable", ext: ".exe", desc: "wizard.t_win_portable", soon: true }
+];
+const CATEGORIES = ["Utility", "Office", "Graphics", "AudioVideo", "Development", "Education", "Game", "Network", "Science", "System"];
+
+/** Nom technique tiré du nom affiché (comme le fait TAMGA) : minuscules, chiffres, tirets. */
+function techName(title) {
+  return title.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9+.]+/g, "-").replace(/^[-.+]+|[-.+]+$/g, "").replace(/-+/g, "-");
+}
+
+async function openWizardPicker() {
+  try {
+    const picked = await TAURI.dialog.open({ multiple: false, directory: false, filters: [{ name: "Java (.jar)", extensions: ["jar"] }] });
+    if (picked) openWizard(typeof picked === "string" ? picked : picked.path);
+  } catch (e) { showError(e); }
+}
+
+async function openWizard(path) {
+  busy("busy.analyzing", baseName(path));
+  try {
+    const info = await invoke("jar_info", { path });
+    stopBusy();
+    wizard.path = path;
+    wizard.info = info;
+    wizard.iconPath = "";
+    wizard.iconAuto = false;
+    wizard.idEdited = false;
+    wizard.items = [];
+    if (!wizard.outDir) wizard.outDir = dirName(path);
+    $("wiz-file").textContent = baseName(path);
+    $("wiz-title").value = info.title;
+    $("wiz-id").value = info.id;
+    $("wiz-version").value = info.version;
+    $("wiz-publisher").value = info.vendor || "";
+    $("wiz-summary").value = "";
+    $("wiz-description").value = "";
+    $("wiz-url").value = "";
+    fillCategories();
+    $("wiz-category").value = "Utility";
+    $("wiz-java-include").checked = true;
+    renderWizard();
+    show("screen-wizard");
+  } catch (e) { showError(e); }
+}
+
+function fillCategories() {
+  const sel = $("wiz-category");
+  const keep = sel.value;
+  sel.innerHTML = "";
+  CATEGORIES.forEach(c => { const o = el("option", "", t("category." + c)); o.value = c; sel.appendChild(o); });
+  if (keep) sel.value = keep;
+}
+
+function renderWizard() {
+  const info = wizard.info;
+  if (!info) return;
+  $("wiz-icon").src = info.icon || "assets/logo.png";
+  $("wiz-icon-2").src = info.icon || "assets/logo.png";
+  // Ce que TAMGA a compris du programme, en mots simples.
+  const chips = $("wiz-chips");
+  chips.innerHTML = "";
+  chips.appendChild(el("span", "chip installed", t(info.gui ? "wizard.kind_gui" : "wizard.kind_cli")));
+  chips.appendChild(el("span", "chip estimated", t("wizard.needs_java", { n: info.min_version })));
+  if (info.version) chips.appendChild(el("span", "chip skipped", t("edit.version") + " " + info.version));
+  const notes = $("wiz-notes");
+  notes.innerHTML = "";
+  if (info.class_path && info.class_path.length) notes.appendChild(el("div", "note", t("warn.jar_classpath")));
+  if (!info.gui) notes.appendChild(el("div", "note", t("wizard.cli_note", { id: $("wiz-id").value || info.id })));
+  notes.hidden = !notes.children.length;
+  // Icône : d'où elle vient.
+  let hint;
+  if (wizard.iconPath) hint = t("wizard.icon_chosen", { file: baseName(wizard.iconPath) });
+  else if (info.icon_generated) hint = t("wizard.icon_generated");
+  else if (info.icon) hint = t("wizard.icon_found");
+  else hint = t("wizard.icon_none");
+  $("wiz-icon-hint").textContent = hint;
+  $("wiz-icon-auto").hidden = !wizard.iconPath && info.icon_generated;
+  // Programme en ligne de commande : pas d'entrée dans le menu, donc pas d'icône.
+  $("wiz-icon-field").hidden = !info.gui;
+  $("wiz-java-system-hint").textContent = t("wizard.java_system_hint", { n: info.min_version });
+  // Fichiers à créer.
+  const box = $("wiz-targets");
+  if (!box.children.length || box.dataset.lang !== currentLang) {
+    const checked = new Set(Array.from(box.querySelectorAll("input:checked")).map(i => i.value));
+    const fam = state.sys && state.sys.family;
+    const mine = { debian: "deb", fedora: "rpm", suse: "rpm-suse", arch: "arch" }[fam] || "deb";
+    box.innerHTML = "";
+    box.dataset.lang = currentLang;
+    WIZ_TARGETS.forEach(tg => {
+      const lab = el("label", "check wiz-target" + (tg.soon ? " soon" : ""));
+      const inp = el("input");
+      inp.type = "checkbox";
+      inp.value = tg.id;
+      inp.disabled = !!tg.soon;
+      inp.checked = !tg.soon && (checked.size ? checked.has(tg.id) : tg.id === mine);
+      inp.addEventListener("change", syncWizardGo);
+      const txt = el("span");
+      txt.appendChild(el("span", "mono", tg.ext));
+      txt.appendChild(el("small", "", t(tg.desc) + (tg.soon ? " — " + t("wizard.soon") : "")));
+      lab.append(inp, txt);
+      box.appendChild(lab);
+    });
+  }
+  $("wiz-out").value = wizard.outDir;
+  renderWizardResults();
+  syncWizardGo();
+}
+
+function wizardTargets() {
+  return Array.from($("wiz-targets").querySelectorAll("input:checked")).map(i => i.value);
+}
+
+function syncWizardGo() {
+  $("wiz-go").disabled = wizard.running || !wizardTargets().length || !$("wiz-title").value.trim();
+}
+
+function renderWizardResults() {
+  const ul = $("wiz-results");
+  ul.innerHTML = "";
+  wizard.items.forEach(it => {
+    const tg = WIZ_TARGETS.find(x => x.id === it.target) || { ext: it.target, desc: "" };
+    const li = el("li");
+    const name = el("div", "b-name", tg.ext + " — " + t(tg.desc));
+    let chip;
+    if (it.running) {
+      chip = el("span", "chip estimated", t("wizard.creating"));
+      name.appendChild(el("span", "b-detail", t("wizard.building")));
+    } else if (it.error) {
+      chip = el("span", "chip missing", t("batch.failed"));
+      name.appendChild(el("span", "b-detail", errText(it.error)));
+    } else {
+      chip = el("span", "chip installed", t("wizard.created"));
+      const r = it.result;
+      name.appendChild(el("span", "b-detail", baseName(r.path) + " · " + fmtSize(r.size)));
+    }
+    li.append(name, chip);
+    ul.appendChild(li);
+  });
+  ul.hidden = !wizard.items.length;
+  $("wiz-open-out").hidden = wizard.running || !wizard.items.some(it => it.result);
+}
+
+async function wizardIcon(choose) {
+  try {
+    let path = "";
+    if (choose) {
+      const picked = await TAURI.dialog.open({
+        multiple: false, directory: false,
+        filters: [{ name: t("wizard.icon_filter"), extensions: ["png", "jpg", "jpeg", "bmp", "gif", "webp", "ico"] }]
+      });
+      if (!picked) return;
+      path = typeof picked === "string" ? picked : picked.path;
+    }
+    const url = await invoke("icon_preview", { path: path || null, title: $("wiz-title").value.trim() || wizard.info.title });
+    wizard.iconPath = path;
+    wizard.iconAuto = !path;
+    wizard.info.icon = url;
+    wizard.info.icon_generated = !path;
+    renderWizard();
+  } catch (e) { toast(errText(e)); }
+}
+
+async function runWizard() {
+  if (wizard.running) return;
+  const targets = wizardTargets();
+  if (!targets.length) return;
+  const v = id => $(id).value.trim();
+  const desc = v("wiz-description");
+  const choices = {
+    id: v("wiz-id") || null,
+    title: v("wiz-title") || null,
+    version: v("wiz-version") || null,
+    publisher: v("wiz-publisher") || null,
+    summary: v("wiz-summary") || null,
+    description: desc || null,
+    url: v("wiz-url") || null,
+    category: $("wiz-category").value,
+    icon_path: wizard.iconPath || null,
+    icon_auto: wizard.iconAuto
+  };
+  wizard.running = true;
+  wizard.items = targets.map(target => ({ target, running: true }));
+  renderWizardResults();
+  syncWizardGo();
+  try {
+    await invoke("build_installers", {
+      path: wizard.path,
+      choices,
+      javaBundle: $("wiz-java-include").checked,
+      targets,
+      outDir: wizard.outDir
+    });
+  } catch (e) {
+    wizard.items.forEach(it => { if (it.running) { it.running = false; it.error = String(e); } });
+  }
+  wizard.items.forEach(it => { if (it.running) { it.running = false; it.error = it.error || "err.generic"; } });
+  wizard.running = false;
+  renderWizardResults();
+  syncWizardGo();
+}
+
+function onWizardItem(item) {
+  const it = wizard.items.find(x => x.target === item.target);
+  if (!it) return;
+  it.running = false;
+  it.result = item.result;
+  it.error = item.error;
+  renderWizardResults();
 }
 
 // ---------------------------------------------------------------- démarrage
@@ -910,6 +1184,26 @@ function bind() {
   $("btn-check").addEventListener("click", runCheck);
   $("btn-make-folder").addEventListener("click", makeFolder);
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
+  $("btn-open-wizard").addEventListener("click", openWizardPicker);
+  $("wiz-title").addEventListener("input", () => {
+    if (!wizard.idEdited) $("wiz-id").value = techName($("wiz-title").value);
+    syncWizardGo();
+  });
+  $("wiz-id").addEventListener("input", () => { wizard.idEdited = true; });
+  $("wiz-icon-choose").addEventListener("click", () => wizardIcon(true));
+  $("wiz-icon-auto").addEventListener("click", () => wizardIcon(false));
+  $("wiz-go").addEventListener("click", runWizard);
+  $("wiz-out-btn").addEventListener("click", async () => {
+    try {
+      const dir = await TAURI.dialog.open({ directory: true, multiple: false, defaultPath: wizard.outDir || undefined });
+      if (dir) { wizard.outDir = typeof dir === "string" ? dir : dir.path; $("wiz-out").value = wizard.outDir; }
+    } catch (e) { console.error(e); }
+  });
+  $("wiz-open-out").addEventListener("click", () => {
+    const it = wizard.items.find(x => x.result);
+    if (it && TAURI && TAURI.opener) TAURI.opener.revealItemInDir(it.result.path).catch(err => console.error(err));
+  });
+  $("set-installers").addEventListener("change", () => { settings.installers = $("set-installers").value; });
   $("opt-bump").addEventListener("change", () => {
     // La révision augmentée se voit (et se corrige) dans « Modifier les informations ».
     if ($("opt-bump").checked) {
@@ -989,6 +1283,7 @@ function bind() {
       selectTarget(keepTarget);
     }
     if (!$("screen-deps").hidden) renderDeps();
+    if (wizard.info && !$("screen-wizard").hidden) { fillCategories(); renderWizard(); }
     if ($("batch-format").options.length) {
       const keep = [$("batch-format").value, $("batch-distro").value];
       $("batch-format").innerHTML = "";
@@ -1012,11 +1307,18 @@ async function start() {
   await loadSystem();
   try { state.installable = await invoke("installable_formats"); } catch (e) { state.installable = []; }
   if (TAURI && TAURI.event) TAURI.event.listen("install-log", ev => appendInstallLog(String(ev.payload))).catch(() => {});
+  if (TAURI && TAURI.event) TAURI.event.listen("wizard-item", ev => onWizardItem(ev.payload || {})).catch(() => {});
   // Recherche des bibliothèques manquantes : ce qui se passe, sous le titre d'attente.
   if (TAURI && TAURI.event) TAURI.event.listen("bundle-progress", ev => {
     const p = ev.payload || {};
     if (!$("screen-busy").hidden) $("busy-file").textContent = t(p.key) + " " + (p.detail || "");
     if (batch.running && batch.current) { batch.current.detail = t(p.key) + " " + (p.detail || ""); renderBatch(); }
+    if (wizard.running) {
+      const it = wizard.items.find(x => x.running);
+      const li = it && $("wiz-results").children[wizard.items.indexOf(it)];
+      const d = li && li.querySelector(".b-detail");
+      if (d) d.textContent = t(p.key) + " " + (p.detail || "");
+    }
   }).catch(() => {});
   if (storageGet("tamga-legal") === LEGAL_VERSION) show("screen-home");
   else show("screen-legal");

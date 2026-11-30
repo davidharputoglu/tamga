@@ -392,6 +392,7 @@ pub fn read(path: &Path) -> Result<Package> {
         dep_family: Some(if is_suse(&h) { Family::Suse } else { Family::Fedora }),
         scripts,
         origin_format: Some(Format::Rpm),
+        java: None,
     };
     Ok(Package { meta, tree, format: Format::Rpm, warnings })
 }
@@ -571,7 +572,10 @@ pub fn write(meta: &Metadata, tree: &Tree, o: &RpmWriteOpts, out: &Path) -> Resu
     {
         let maint = if meta.maintainer.trim().is_empty() { crate::default_maintainer() } else { meta.maintainer.trim().to_string() };
         let (v, r) = crate::version::rpm_version(meta);
-        let origin = meta.origin_format.map(|f| f.label().to_string()).unwrap_or_else(|| "?".into());
+        let origin = meta
+            .origin_format
+            .map(|f| f.label().to_string())
+            .unwrap_or_else(|| if meta.java.is_some() { "Java (.jar)".into() } else { "archive".into() });
         h.set(tag::CHANGELOGTIME, Data::I32(vec![now - now % 86400 + 43200]));
         h.set(tag::CHANGELOGNAME, Data::StrArr(vec![format!("{maint} - {v}-{r}")]));
         h.set(tag::CHANGELOGTEXT, Data::StrArr(vec![format!("- Converted from a {origin} package by TAMGA {}", crate::TAMGA_VERSION)]));

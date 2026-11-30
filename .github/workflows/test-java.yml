@@ -1,0 +1,196 @@
+# Test réel des programmes Java (.jar) et des installateurs install4j
+# Real-world test of Java programs (.jar) and install4j installers.
+#
+#   - Assistant « Créer un installateur » (tamga installer) avec Java inclus (Eclipse Temurin,
+#     téléchargé depuis adoptium.net) : installé et lancé sur Fedora, openSUSE et Arch,
+#     dans des conteneurs où Java n'est PAS installé.
+#   - .jar → .deb sans Java inclus : le Java de la distribution est installé comme dépendance.
+#   - Installateur .sh créé par TAMGA, avec Java inclus.
+#   - Vrai installateur install4j (install4j lui-même), lancé en mode silencieux et enfermé
+#     avec bubblewrap, puis transformé en .deb et installé.
+#
+# Lancement : onglet « Actions » → « Test Java et install4j » → « Run workflow ».
+
+name: Test Java et install4j
+
+on:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cli:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Compilation du moteur
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamga-cli
+          path: core/target/release/tamga-cli
+
+  jars:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Programmes Java de test
+        run: sh tests/java/build.sh jars
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jars
+          path: jars
+
+  fedora:
+    needs: [cli, jars]
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Assistant → .rpm avec Java inclus, installé sans Java sur Fedora
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli; chmod +x $T
+          ! command -v java
+          $T installer jars/BonjourTamga-2.4.1.jar --for rpm --with-java --out out/ 2>&1 | tee log
+          grep -i "temurin" log
+          rpm -qpR out/*.rpm | tee req
+          ! grep -iE "^(java|jre|jdk|temurin)" req
+          rpm -qpl out/*.rpm | grep -E "/usr/lib/bonjour-tamga/jre/bin/java$"
+          rpm -qpl out/*.rpm | grep "hicolor/256x256/apps/bonjour-tamga.png"
+          rpm -qpl out/*.rpm | grep "applications/bonjour-tamga.desktop"
+          dnf -y -q install --nogpgcheck out/*.rpm
+          bonjour-tamga --version | tee v
+          grep "Bonjour TAMGA 2.4.1 / Java 17" v
+      - name: Programme console Java 8, Java inclus
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli
+          $T convert jars/outil-cli-0.3.jar --to rpm --with-java --out out8/
+          dnf -y -q install --nogpgcheck out8/*.rpm
+          outil-cli | tee v8
+          grep "Java 1.8" v8
+      - name: "Sans Java inclus : Java de Fedora en dépendance"
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli
+          $T installer jars/SansIcone-1.0.jar --for rpm --out outs/
+          rpm -qpR outs/*.rpm | tee reqs
+          grep -iE "^(java|jre)" reqs
+          rpm -qpl outs/*.rpm | grep "hicolor/.*/apps/sans-icone.png"
+          dnf -y -q install --nogpgcheck outs/*.rpm
+          sans-icone --version
+
+  opensuse:
+    needs: [cli, jars]
+    runs-on: ubuntu-24.04
+    container: opensuse/tumbleweed
+    steps:
+      - name: Outils pour les actions GitHub
+        run: zypper -n -q install tar gzip
+      - uses: actions/download-artifact@v4
+      - name: Assistant → .rpm openSUSE avec Java inclus
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli; chmod +x $T
+          $T installer jars/BonjourTamga-2.4.1.jar --for rpm-suse --with-java --out out/
+          ls -R out
+          zypper -n --no-gpg-checks install --allow-unsigned-rpm out/opensuse/*.rpm
+          bonjour-tamga --version | tee v
+          grep "Java 17" v
+      - name: "Sans Java inclus : Java d'openSUSE en dépendance"
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli
+          $T installer jars/outil-cli-0.3.jar --for rpm-suse --out outs/
+          rpm -qpR outs/opensuse/*.rpm | grep -i "java-headless"
+          zypper -n --no-gpg-checks install --allow-unsigned-rpm outs/opensuse/*.rpm
+          outil-cli
+
+  arch:
+    needs: [cli, jars]
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Assistant → paquet Arch avec Java inclus, vérifié par namcap
+        run: |
+          set -x
+          pacman -Syu --noconfirm --needed namcap >/dev/null
+          T=tamga-cli/tamga-cli; chmod +x $T
+          $T installer jars/BonjourTamga-2.4.1.jar --for arch --with-java --out out/
+          namcap out/*.pkg.tar.zst | tee nc || true
+          ! grep " E: " nc
+          pacman -U --noconfirm out/*.pkg.tar.zst
+          bonjour-tamga --version | tee v
+          grep "Java 17" v
+
+  ubuntu:
+    needs: [cli, jars]
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: .jar → .deb sans Java inclus (Java d'Ubuntu en dépendance), vérifié par lintian
+        run: |
+          set -x
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq lintian >/dev/null
+          T=tamga-cli/tamga-cli; chmod +x $T
+          $T installer jars/BonjourTamga-2.4.1.jar --for deb --out out/
+          lintian --tag-display-limit 0 out/*.deb | tee lt || true
+          ! grep "^E: " lt
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./out/*.deb >/dev/null
+          bonjour-tamga --version | tee v
+          grep "Bonjour TAMGA" v
+      - name: Installateur .sh avec Java inclus
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli
+          $T installer jars/outil-cli-0.3.jar --for sh --with-java --out outsh/
+          sh outsh/*.sh
+          outil-cli | tee v
+          grep "Java 1.8" v
+
+  install4j:
+    needs: [cli]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tamga-cli
+          path: tamga-cli
+      - name: Vrai installateur install4j (install4j lui-même)
+        run: |
+          set -x
+          sudo apt-get install -y -qq bubblewrap lintian >/dev/null
+          for v in 13_2 13_1 13_0 12_0; do
+            curl -fsSLo install4j.sh "https://download.ej-technologies.com/install4j/install4j_unix_$v.sh" && break
+          done
+          ls -la install4j.sh
+          T=tamga-cli/tamga-cli; chmod +x $T
+          # Sans autorisation : refus attendu / without permission: refused
+          ! $T convert install4j.sh --to deb --out out0/
+          $T convert install4j.sh --to deb --allow-installer --verbose --out out/ 2>&1 | tee log | tail -40
+          grep -E "isolé avec bubblewrap|bubblewrap absent" log
+          ls -la out
+          dpkg-deb -I out/*.deb
+          dpkg-deb -c out/*.deb | grep -E "usr/bin/" | head
+          ! dpkg-deb -c out/*.deb | grep -E "/uninstall$"
+          lintian --tag-display-limit 0 out/*.deb > lt || true
+          grep -c "" lt
+          sudo apt-get install -y -qq ./out/*.deb >/dev/null
+          ls /opt/
+          ls -la /usr/bin/install4j* || true
+          install4jc --version || /opt/*/bin/install4jc --version

@@ -50,13 +50,18 @@ async fn system_info(state: State<'_, AppState>) -> Result<SystemInfo, String> {
 
 /// Ouvre et analyse un paquet.
 #[tauri::command]
-async fn analyze(path: String, state: State<'_, AppState>) -> Result<Analysis, String> {
+async fn analyze(path: String, allow_installer: Option<bool>, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Analysis, String> {
+    use tauri::Emitter;
     // Libère l'ancien paquet (et son dossier temporaire) avant d'en ouvrir un autre.
     *state.session.lock().unwrap() = None;
     tamga_core::vlog!("interface", "ouverture du fichier {path}");
     let p = PathBuf::from(&path);
     let (session, analysis) = tauri::async_runtime::spawn_blocking(move || -> Result<(Session, Analysis), String> {
-        let pkg = convert::load(&p).map_err(err_string)?;
+        let progress: tamga_core::repos::Progress = Arc::new(move |key: &str, detail: &str| {
+            let _ = app.emit("bundle-progress", serde_json::json!({ "key": key, "detail": detail }));
+        });
+        let lo = convert::LoadOptions { allow_installer: allow_installer.unwrap_or(false), progress: Some(progress), ..Default::default() };
+        let pkg = convert::load_with(&p, &lo).map_err(err_string)?;
         let (analysis, elf) = convert::analyze(&pkg, &p);
         Ok((Session { pkg, elf, source: p }, analysis))
     })
@@ -73,6 +78,7 @@ async fn resolve_deps(
     distro: TargetDistro,
     online: bool,
     bundle: Option<bool>,
+    java_bundle: Option<bool>,
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Vec<DepItem>, String> {
@@ -85,7 +91,8 @@ async fn resolve_deps(
     });
     let bundle = bundle.unwrap_or(true);
     tamga_core::vlog!("interface", "recherche des dépendances : {format:?} pour {distro:?}, en ligne : {online}, bibliothèques fournies : {bundle}");
-    tauri::async_runtime::spawn_blocking(move || convert::resolve_deps(&s.pkg, &s.elf, format, distro, online, bundle, &sys, Some(progress)))
+    let java_bundle = java_bundle.unwrap_or(false);
+    tauri::async_runtime::spawn_blocking(move || convert::resolve_deps(&s.pkg, &s.elf, format, distro, online, bundle, java_bundle, &sys, Some(progress)))
         .await
         .map_err(|e| e.to_string())
 }
@@ -198,6 +205,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            jar_info,
+            icon_preview,
+            build_installers,
             check_package,
             convert_file,
             set_verbose,
@@ -237,19 +247,28 @@ struct BatchItem {
 
 /// Convertit un paquet de la liste, sans toucher au paquet ouvert dans l'interface.
 #[tauri::command]
-async fn convert_file(path: String, options: ConvertOptions, bump: bool, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<BatchItem, String> {
+async fn convert_file(
+    path: String,
+    options: ConvertOptions,
+    bump: bool,
+    allow_installer: Option<bool>,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<BatchItem, String> {
     use tauri::Emitter;
     let sys = system(&state);
     tamga_core::vlog!("interface", "conversion par lot : {path} → {:?}", options.format);
     let progress: tamga_core::repos::Progress = std::sync::Arc::new(move |key: &str, detail: &str| {
         let _ = app.emit("bundle-progress", serde_json::json!({ "key": key, "detail": detail }));
     });
+    let allow = allow_installer.unwrap_or(false);
     let p = PathBuf::from(&path);
     tauri::async_runtime::spawn_blocking(move || {
         let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let run = || -> anyhow::Result<ConvertResult> {
-            let pkg = convert::load(&p)?;
-            if pkg.format == options.format && !p.is_dir() {
+            let lo = convert::LoadOptions { allow_installer: allow, progress: Some(progress.clone()), ..Default::default() };
+            let pkg = convert::load_with(&p, &lo)?;
+            if pkg.format == options.format && !p.is_dir() && pkg.meta.java.is_none() && !pkg.warnings.iter().any(|w| w == "warn.install4j_ran") {
                 anyhow::bail!("err.same_format");
             }
             let (_, elf) = convert::analyze(&pkg, &p);
@@ -260,6 +279,9 @@ async fn convert_file(path: String, options: ConvertOptions, bump: bool, app: ta
             if bump {
                 o.meta.release = Some(tamga_core::version::bump_release(&pkg.meta.release));
             }
+            // Java inclus seulement pour les programmes Java.
+            o.java_bundle = options.java_bundle && pkg.meta.java.is_some();
+            o.online = options.online || o.java_bundle;
             convert::convert_with_progress(&pkg, &elf, &o, &sys, Some(progress))
         };
         match run() {
@@ -269,6 +291,56 @@ async fn convert_file(path: String, options: ConvertOptions, bump: bool, app: ta
             }
             Err(e) => Ok(BatchItem { name, result: None, error: Some(err_string(e)), missing: false }),
         }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Informations d'un programme Java (.jar) pour l'assistant « Créer un installateur ».
+#[tauri::command]
+async fn jar_info(path: String) -> Result<tamga_core::java::JarDetails, String> {
+    tamga_core::vlog!("interface", "assistant : lecture de {path}");
+    tauri::async_runtime::spawn_blocking(move || tamga_core::java::details(Path::new(&path)).map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Aperçu d'une image choisie comme icône (ou de l'icône créée par TAMGA si `path` est vide).
+#[tauri::command]
+fn icon_preview(path: Option<String>, title: String) -> Result<String, String> {
+    let img = match path.filter(|p| !p.is_empty()) {
+        Some(p) => {
+            let data = std::fs::read(&p).map_err(|e| e.to_string())?;
+            tamga_core::icons::load(&data).map_err(err_string)?
+        }
+        None => tamga_core::icons::generated(&title),
+    };
+    Ok(tamga_core::icons::data_url(&img))
+}
+
+/// Assistant : fabrique les installateurs demandés à partir du .jar.
+#[tauri::command]
+async fn build_installers(
+    path: String,
+    choices: tamga_core::java::JarChoices,
+    java_bundle: bool,
+    targets: Vec<String>,
+    out_dir: String,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<tamga_core::java::WizardItem>, String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tamga_core::vlog!("interface", "assistant : {path} → {} (Java inclus : {java_bundle}) dans {out_dir}", targets.join(", "));
+    let a1 = app.clone();
+    let progress: tamga_core::repos::Progress = Arc::new(move |key: &str, detail: &str| {
+        let _ = a1.emit("bundle-progress", serde_json::json!({ "key": key, "detail": detail }));
+    });
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::java::build_installers(Path::new(&path), &choices, java_bundle, &targets, Path::new(&out_dir), &sys, progress, |item| {
+            let _ = app.emit("wizard-item", item);
+        })
+        .map_err(err_string)
     })
     .await
     .map_err(|e| e.to_string())?

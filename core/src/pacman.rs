@@ -76,6 +76,7 @@ pub fn read(path: &Path) -> Result<Package> {
             ..Default::default()
         },
         origin_format: Some(Format::Arch),
+        java: None,
     };
     Ok(Package { meta, tree, format: Format::Arch, warnings })
 }

@@ -51,8 +51,20 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   résultat expliqué en clair (`--test` en mode texte).
 - Dossier de construction modifiable (package.info + files/ + scripts/), rouvrable dans TAMGA (`--folder`).
 - Corriger les droits des fichiers (`--fixperms`), choisir l'architecture (`--arch`), révision + 1 (`--bump`).
+- Programmes Java (.jar) : paquet complet (commande, menu, icônes), Java en dépendance selon la distribution
+  (default-jre, java, java-runtime…), option « Inclure Java » (Eclipse Temurin depuis adoptium.net, vérifié
+  par SHA-256, version LTS suffisante choisie automatiquement) ; `--with-java` en mode texte.
+- Assistant « Créer un installateur » pour les .jar : informations pré-remplies, icône trouvée, choisie ou
+  créée (initiales, police Noto Sans Bold), tous les formats d'un coup (.deb, .rpm, .rpm openSUSE, Arch, .sh) ;
+  `tamga installer` en mode texte. Places réservées pour l'installateur et la version portable Windows.
+- Installateurs install4j : lancés en mode silencieux avec l'accord de l'utilisateur (réglage « Me demander
+  à chaque fois » / « Toujours autoriser » / « Ne jamais lancer »), enfermés avec bubblewrap s'il est
+  installé ; désinstallateur retiré, commandes dans /usr/bin, entrées de menu reprises (`--allow-installer`).
+- Icônes : toutes les tailles Linux (16 à 512) et fichier .ico Windows fabriqués depuis n'importe quelle image.
+- Tests réels automatiques des .jar et d'install4j (`.github/workflows/test-java.yml`).
 
 ### Corrigé
+- Champs des formulaires alignés et contenus dans leur carte (y compris en arabe).
 - Le clic sur la zone de dépôt ouvre la vraie fenêtre de choix de fichier (module dialog).
 - Le nom du fichier s'affiche correctement quel que soit le séparateur de chemin.
 - Identifiant de l'application : `io.github.davidharputoglu.tamga` (au lieu de `com.tauri.dev`).

@@ -74,7 +74,7 @@ pub fn info_text(meta: &Metadata, format: Format, family: Family, depends: &[Dep
          Conflicts: {conflicts}\n\
          Replaces: {replaces}\n\
          Config-Files: {config}\n\
-         Scripts-Style: {style}\n",
+         Scripts-Style: {style}\n{java}",
         format = format.id(),
         family = family_id(family),
         name = meta.name,
@@ -92,6 +92,11 @@ pub fn info_text(meta: &Metadata, format: Format, family: Family, depends: &[Dep
         conflicts = deps_line(&meta.conflicts),
         replaces = deps_line(&meta.replaces),
         config = config.join(", "),
+        java = meta
+            .java
+            .as_ref()
+            .map(|j| format!("Java-Min-Version: {}\nJava-GUI: {}\nJava-Jar: /{}\nJava-Title: {}\n", j.min_version, if j.gui { "yes" } else { "no" }, j.jar, j.title))
+            .unwrap_or_default(),
     )
 }
 
@@ -279,6 +284,17 @@ pub fn read(dir: &Path) -> Result<Package> {
         dep_family: Some(family),
         scripts,
         origin_format: Format::parse(&get("Format")),
+        java: if get("Java-Jar").is_empty() {
+            None
+        } else {
+            Some(crate::java::JavaInfo {
+                min_version: get("Java-Min-Version").parse().unwrap_or(8),
+                gui: get("Java-GUI") == "yes",
+                jar: get("Java-Jar").trim_start_matches('/').to_string(),
+                title: get("Java-Title"),
+                bundled: false,
+            })
+        },
     };
     // Les fichiers, tels quels (tout appartient à root).
     let mut tree = Tree::new()?;

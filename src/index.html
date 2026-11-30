@@ -66,6 +66,8 @@
       </div>
       <div class="home-links">
         <button class="link-btn" id="btn-open-build-folder" data-i18n="home.open_folder">Ouvrir un dossier de construction</button>
+        <span class="muted">·</span>
+        <button class="link-btn" id="btn-open-wizard" data-i18n="home.wizard">Créer un installateur pour un programme Java (.jar)</button>
       </div>
       <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1</span></p>
     </section>
@@ -131,6 +133,10 @@
           <label class="check">
             <input type="checkbox" id="opt-online" checked>
             <span><span data-i18n="opt.online"></span><small data-i18n="opt.online_hint"></small></span>
+          </label>
+          <label class="check" id="opt-java-row" hidden>
+            <input type="checkbox" id="opt-java" checked>
+            <span><span data-i18n="opt.java"></span><small data-i18n="opt.java_hint"></small></span>
           </label>
           <label class="check" id="opt-bundle-row">
             <input type="checkbox" id="opt-bundle" checked>
@@ -264,6 +270,64 @@
     </section>
 
     <!-- 7. Erreur -->
+    <!-- Assistant « Créer un installateur » (programme Java) -->
+    <section class="screen" id="screen-wizard" hidden>
+      <div class="card wizard-card">
+        <h3><span class="step-num">1</span> <span data-i18n="wizard.step1">Le programme</span></h3>
+        <div class="wizard-program">
+          <img class="wizard-icon" id="wiz-icon" alt="">
+          <div>
+            <p class="wiz-file mono" id="wiz-file"></p>
+            <p class="wiz-chips" id="wiz-chips"></p>
+          </div>
+        </div>
+        <div class="notes" id="wiz-notes" hidden></div>
+      </div>
+      <div class="card wizard-card">
+        <h3><span class="step-num">2</span> <span data-i18n="wizard.step2">Les informations</span></h3>
+        <p class="muted small" data-i18n="wizard.step2_hint"></p>
+        <div class="grid-form">
+          <label class="field"><span data-i18n="wizard.title">Nom affiché</span><input id="wiz-title"></label>
+          <label class="field"><span data-i18n="wizard.id">Nom technique</span><input id="wiz-id" spellcheck="false">
+            <small class="muted" data-i18n="wizard.id_hint"></small></label>
+          <label class="field"><span data-i18n="edit.version">Version</span><input id="wiz-version" spellcheck="false"></label>
+          <label class="field"><span data-i18n="wizard.publisher">Éditeur</span><input id="wiz-publisher"></label>
+          <label class="field wide"><span data-i18n="edit.summary">Résumé</span><input id="wiz-summary"></label>
+          <label class="field wide"><span data-i18n="wizard.description">Description</span><textarea id="wiz-description" rows="3"></textarea></label>
+          <label class="field"><span data-i18n="edit.url">Site web</span><input id="wiz-url" spellcheck="false"></label>
+          <label class="field"><span data-i18n="wizard.category">Catégorie du menu</span><select id="wiz-category"></select></label>
+          <div class="field wide" id="wiz-icon-field">
+            <span data-i18n="wizard.icon">Icône</span>
+            <div class="icon-row">
+              <img class="wizard-icon small" id="wiz-icon-2" alt="">
+              <button class="btn small" id="wiz-icon-choose" data-i18n="wizard.icon_choose">Choisir une image…</button>
+              <button class="btn ghost small" id="wiz-icon-auto" data-i18n="wizard.icon_auto">Icône automatique</button>
+            </div>
+            <small class="muted" id="wiz-icon-hint"></small>
+          </div>
+        </div>
+      </div>
+      <div class="card wizard-card">
+        <h3><span class="step-num">3</span> <span data-i18n="wizard.step3">Java</span></h3>
+        <label class="check"><input type="radio" name="wiz-java" id="wiz-java-include" checked>
+          <span><span data-i18n="wizard.java_include"></span><small data-i18n="wizard.java_include_hint"></small></span></label>
+        <label class="check"><input type="radio" name="wiz-java" id="wiz-java-system">
+          <span><span data-i18n="wizard.java_system"></span><small id="wiz-java-system-hint"></small></span></label>
+      </div>
+      <div class="card wizard-card">
+        <h3><span class="step-num">4</span> <span data-i18n="wizard.step4">Les fichiers à créer</span></h3>
+        <div class="wiz-targets" id="wiz-targets"></div>
+        <label class="field wide"><span data-i18n="batch.out">Dossier de destination</span>
+          <span class="out-row"><input id="wiz-out" readonly><button class="btn small" id="wiz-out-btn" data-i18n="batch.choose">Choisir…</button></span></label>
+        <ul class="batch-list" id="wiz-results" hidden></ul>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" data-action="home" data-i18n="action.home">Revenir au menu principal</button>
+        <button class="btn ghost" id="wiz-open-out" data-i18n="action.open_folder" hidden>Ouvrir le dossier</button>
+        <button class="btn primary" id="wiz-go" data-i18n="wizard.go">Créer les installateurs</button>
+      </div>
+    </section>
+
     <!-- Plusieurs paquets d'un coup -->
     <section class="screen" id="screen-batch" hidden>
       <div class="card">
@@ -289,6 +353,8 @@
             <span><span data-i18n="opt.online"></span><small data-i18n="opt.online_hint"></small></span></label>
           <label class="check"><input type="checkbox" id="batch-opt-bundle" checked>
             <span><span data-i18n="opt.bundle"></span><small data-i18n="opt.bundle_hint"></small></span></label>
+          <label class="check"><input type="checkbox" id="batch-opt-java" checked>
+            <span><span data-i18n="opt.java"></span><small data-i18n="opt.java_hint"></small></span></label>
           <label class="check"><input type="checkbox" id="batch-opt-usrmerge" checked>
             <span><span data-i18n="opt.usrmerge"></span></span></label>
           <label class="check"><input type="checkbox" id="batch-opt-fixperms">
@@ -357,11 +423,38 @@
       <input type="text" id="set-custom" spellcheck="false" autocomplete="off" placeholder="mon-terminal -e {cmd}">
       <small class="muted" data-i18n="settings.custom_hint"></small>
     </label>
+    <label class="field">
+      <span data-i18n="settings.installers">Installateurs d'autres éditeurs (install4j…)</span>
+      <select id="set-installers">
+        <option value="ask" data-i18n="settings.installers_ask">Me demander à chaque fois (recommandé)</option>
+        <option value="always" data-i18n="settings.installers_always">Toujours autoriser</option>
+        <option value="never" data-i18n="settings.installers_never">Ne jamais lancer</option>
+      </select>
+      <small class="muted" data-i18n="settings.installers_hint"></small>
+    </label>
     <p class="muted small settings-journal" id="set-journal"></p>
     <p class="small" id="set-msg"></p>
     <div class="actions">
       <button class="btn ghost small" id="btn-open-terminal" data-i18n="settings.open">Ouvrir le terminal</button>
       <button class="btn primary small" id="btn-settings-close" data-i18n="about.close">Fermer</button>
+    </div>
+  </dialog>
+
+  <!-- Accord pour lancer un installateur install4j -->
+  <dialog id="installer-dialog" class="about runes-dialog">
+    <h2 class="runes-heading" data-i18n="install4j.title">Installateur install4j</h2>
+    <p class="installer-file mono" id="installer-file"></p>
+    <p class="small" data-i18n="install4j.explain"></p>
+    <ul class="small installer-points">
+      <li data-i18n="install4j.point1"></li>
+      <li data-i18n="install4j.point2"></li>
+      <li data-i18n="install4j.point3"></li>
+    </ul>
+    <p class="muted small" data-i18n="install4j.trust"></p>
+    <label class="check"><input type="checkbox" id="installer-remember"><span><span data-i18n="install4j.remember"></span></span></label>
+    <div class="actions">
+      <button class="btn ghost small" id="btn-installer-no" data-i18n="runes.cancel">Annuler</button>
+      <button class="btn primary small" id="btn-installer-yes" data-i18n="install4j.run">Lancer l'installateur</button>
     </div>
   </dialog>
 

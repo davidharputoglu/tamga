@@ -350,6 +350,53 @@ pub fn resolve(meta: &Metadata, elf: &ElfInfo, ctx: &ResolveCtx) -> Vec<DepItem>
         items.push(item);
     }
 
+    // --- 2c. Programme Java : Java en dépendance (sauf s'il est inclus dans le paquet)
+    if let Some(j) = meta.java.as_ref().filter(|j| !j.bundled) {
+        let n = j.min_version.max(8);
+        let (target, detail): (Option<Dependency>, Option<String>) = match fam {
+            Family::Debian => {
+                let suffix = if j.gui { "" } else { "-headless" };
+                let mut d = Dependency::with(&format!("default-jre{suffix}"), Op::Ge, &format!("2:1.{n}"));
+                d.alternatives.push(Dependency::simple(&format!("java{n}-runtime{suffix}")));
+                (Some(d), None)
+            }
+            Family::Fedora => (Some(Dependency::with(if j.gui { "java" } else { "java-headless" }, Op::Ge, &format!("1:{n}"))), None),
+            Family::Suse => (Some(Dependency::with(if j.gui { "java" } else { "java-headless" }, Op::Ge, &n.to_string())), None),
+            Family::Arch => (Some(Dependency::with(if j.gui { "java-runtime" } else { "java-runtime-headless" }, Op::Ge, &n.to_string())), None),
+            Family::Generic => (
+                Some(Dependency::with("java", Op::Ge, &n.to_string())),
+                Some(format!("apt: openjdk-{n}-jre · dnf: java-{n}-openjdk · pacman: jre{n}-openjdk")),
+            ),
+        };
+        let mut item = DepItem {
+            source: format!("Java ≥ {n}"),
+            origin: Origin::Interpreter,
+            target,
+            status: Status::Estimated,
+            method: "java".into(),
+            detail,
+            keep: !ctx.format.is_generic(),
+            bundle: None,
+            needed_by: None,
+        };
+        if local || ctx.format.is_generic() {
+            // Un Java déjà présent sur cette machine ?
+            let have = distro::run_full("java", &["-version"], 20).and_then(|(_, out, err)| {
+                let t = format!("{out}{err}");
+                let q = t.split('"').nth(1)?.to_string();
+                let major = if let Some(r) = q.strip_prefix("1.") { r.split('.').next()?.to_string() } else { q.split(['.', '-', '+']).next()?.to_string() };
+                major.parse::<u32>().ok()
+            });
+            item.status = match have {
+                Some(v) if v >= n => Status::Installed,
+                _ if local && item.target.as_ref().and_then(|t| distro::available_in_repos(ctx.sys, &t.name)).is_some() => Status::Available,
+                _ if local => Status::Missing,
+                _ => Status::Estimated,
+            };
+        }
+        items.push(item);
+    }
+
     // --- 3. Dépendances déclarées par le paquet d'origine
     let from = meta.dep_family.unwrap_or(Family::Generic);
     let mut seen_targets: BTreeSet<String> = items.iter().filter_map(|i| i.target.as_ref().map(|t| t.name.clone())).collect();

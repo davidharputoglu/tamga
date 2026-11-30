@@ -11,6 +11,12 @@
     archives.fedoraproject.org, repo.almalinux.org, vault.almalinux.org, download.opensuse.org,
     geo.mirror.pkgbuild.com, mirrors.kernel.org). Comme pour tout téléchargement, ces serveurs voient
     votre adresse IP et le nom des fichiers demandés ; rien d'autre n'est envoyé.
+- Option « Inclure Java » (programmes .jar, désactivable) : TAMGA demande à **api.adoptium.net** quelle
+  est la dernière version d'Eclipse Temurin, puis la télécharge en **HTTPS** (fichiers hébergés sur
+  **github.com**). Seuls la version de Java, le type de processeur et le système (linux) sont envoyés.
+- Installateurs install4j : TAMGA ne les lance **qu'avec votre accord** (réglage dans « Paramètres »).
+  Avec bubblewrap, l'installateur n'a accès ni à Internet ni à vos fichiers personnels ; sans bubblewrap,
+  il est lancé dans des dossiers temporaires mais pourrait, comme tout programme, contacter Internet.
 - Les vérifications sur votre machine (paquet installé ? disponible dans les dépôts ?)
   utilisent les outils de votre distribution (dpkg, apt, rpm, dnf, zypper, pacman) ;
   ces outils peuvent eux-mêmes contacter les dépôts configurés sur votre système.
