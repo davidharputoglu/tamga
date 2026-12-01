@@ -11,15 +11,17 @@ jobs:
     steps:
       - name: install4j
         run: |
+          set +e +o pipefail
           curl -fsSLo i4j.sh https://download.ej-technologies.com/install4j/install4j_unix_13_2.sh
           sh i4j.sh -q -overwrite -dir "$PWD/i4j" > /dev/null 2>&1 || true
-          ls -la i4j i4j/bin i4j/.install4j | head -60
+          ls -la i4j/bin i4j/lib | head -40; cat i4j/.install4j/*.desktop
           echo "=== bin/install4jc (fin) ==="; grep -v '^\s*$' i4j/bin/install4jc | tail -45
           echo "=== classpath lines ==="; grep -nE "classpath|add_class_path|launch 0|UnixLauncher|exec " i4j/bin/install4jc | head -40
           echo "=== i4jparams.conf launchers ==="; grep -nE "<launcher|mainClass|main-class|classPath|archive|<entry" i4j/.install4j/i4jparams.conf | head -60
           ls i4j/lib | head -30; ls i4j/.install4j | head
       - name: IzPack
         run: |
+          set +e +o pipefail
           curl -fsSLo izpack.jar https://repo1.maven.org/maven2/org/codehaus/izpack/izpack-dist/5.2.4/izpack-dist-5.2.4.jar
           ls -la izpack.jar
           unzip -p izpack.jar META-INF/MANIFEST.MF
