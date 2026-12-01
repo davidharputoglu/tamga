@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<izpack:installation version="5.0" xmlns:izpack="http://izpack.org/schema/installation"
+                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                     xsi:schemaLocation="http://izpack.org/schema/installation http://izpack.org/schema/5.0/izpack-installation-5.0.xsd">
+  <info>
+    <appname>Bonjour IzPack</appname>
+    <appversion>3.1.0</appversion>
+    <url>https://github.com/davidharputoglu/tamga</url>
+    <javaversion>1.8</javaversion>
+  </info>
+  <guiprefs width="640" height="480" resizable="no"/>
+  <locale>
+    <langpack iso3="eng"/>
+  </locale>
+  <panels>
+    <panel classname="TargetPanel"/>
+    <panel classname="PacksPanel"/>
+    <panel classname="InstallPanel"/>
+    <panel classname="FinishPanel"/>
+  </panels>
+  <packs>
+    <pack name="Programme" required="yes">
+      <description>Bonjour IzPack</description>
+      <file src="payload/bonjour.jar" targetdir="$INSTALL_PATH/lib"/>
+      <file src="payload/bonjour-izpack" targetdir="$INSTALL_PATH/bin"/>
+      <executable targetfile="$INSTALL_PATH/bin/bonjour-izpack" stage="never"/>
+    </pack>
+  </packs>
+</izpack:installation>

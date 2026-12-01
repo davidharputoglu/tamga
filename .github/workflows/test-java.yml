@@ -47,6 +47,8 @@ jobs:
           java-version: "21"
       - name: Programmes Java de test
         run: sh tests/java/build.sh jars
+      - name: Installateur IzPack de test (fabriqué par le vrai IzPack)
+        run: sh tests/izpack/build.sh jars/BonjourTamga-2.4.1.jar jars
       - uses: actions/upload-artifact@v4
         with:
           name: jars
@@ -203,3 +205,79 @@ jobs:
           ls -la /usr/bin/install4j*
           install4jc --version | tee v
           grep -i "install4j" v
+      - name: "Récupérer le programme Java d'install4j en un seul .jar"
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli
+          $T jar install4j.sh --allow-installer --out jx/ 2>&1 | tee jlog
+          ls -la jx
+          unzip -p jx/*.jar META-INF/MANIFEST.MF | tee mf
+          grep "Main-Class:" mf
+          test "$(unzip -l jx/*.jar | tail -1 | awk '{print $2}')" -gt 1000
+
+  izpack:
+    needs: [cli, jars]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: "Installateur IzPack (fabriqué par IzPack) → .deb, installé et lancé"
+        run: |
+          set -x
+          sudo apt-get install -y -qq bubblewrap >/dev/null
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          T=tamga-cli/tamga-cli; chmod +x $T
+          I=$(ls jars/bonjour-izpack-installer-*.jar)
+          ! $T convert "$I" --to deb --out out0/
+          $T convert "$I" --to deb --allow-installer --verbose --out out/ 2>&1 | tee log | tail -30
+          grep "isolé avec bubblewrap" log
+          dpkg-deb -I out/*.deb | tee info
+          grep "Package: bonjour-izpack" info
+          grep "Version: 3.1.0" info
+          grep -E "Depends:.*(jre|java)" info
+          ! dpkg-deb -c out/*.deb | grep -i "uninstaller"
+          sudo apt-get install -y -qq ./out/*.deb >/dev/null
+          bonjour-izpack --version | tee v
+          grep "Bonjour TAMGA 2.4.1" v
+      - name: "Récupérer le programme Java de l'installateur IzPack"
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli
+          I=$(ls jars/bonjour-izpack-installer-*.jar)
+          $T jar "$I" --allow-installer --out jx/
+          java -jar jx/*.jar --version | tee v
+          grep "Bonjour TAMGA 2.4.1" v
+      - name: "Vrai installateur IzPack : veraPDF"
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli
+          curl -fsSLo vera.zip https://software.verapdf.org/releases/verapdf-installer.zip
+          unzip -q vera.zip -d vera
+          V=$(find vera -name "verapdf-izpack-installer-*.jar" | head -1)
+          ls -la "$V"
+          $T convert "$V" --to deb --allow-installer --verbose --out outv/ 2>&1 | tee vlog | tail -30
+          dpkg-deb -I outv/*.deb
+          dpkg-deb -c outv/*.deb | grep "usr/bin/"
+          sudo apt-get install -y -qq ./outv/*.deb >/dev/null
+          verapdf --version | tee vv
+          grep -i "verapdf" vv
+
+  izpack-java-inclus:
+    needs: [cli, jars]
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: "IzPack sans Java sur l'ordinateur : TAMGA télécharge Java, puis l'inclut dans le .rpm"
+        run: |
+          set -x
+          ! command -v java
+          T=tamga-cli/tamga-cli; chmod +x $T
+          I=$(ls jars/bonjour-izpack-installer-*.jar)
+          $T convert "$I" --to rpm --allow-installer --with-java --out out/ 2>&1 | tee log | tail -20
+          rpm -qpR out/*.rpm | tee req
+          ! grep -iE "^(java|jre)" req
+          rpm -qpl out/*.rpm | grep "/opt/bonjour-izpack/jre/bin/java"
+          dnf -y -q install --nogpgcheck out/*.rpm
+          head -8 /usr/bin/bonjour-izpack
+          bonjour-izpack --version | tee v
+          grep "Bonjour TAMGA 2.4.1 / Java" v

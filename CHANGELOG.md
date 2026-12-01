@@ -61,9 +61,18 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   à chaque fois » / « Toujours autoriser » / « Ne jamais lancer »), enfermés avec bubblewrap s'il est
   installé ; désinstallateur retiré, commandes dans /usr/bin, entrées de menu reprises (`--allow-installer`).
 - Icônes : toutes les tailles Linux (16 à 512) et fichier .ico Windows fabriqués depuis n'importe quelle image.
-- Tests réels automatiques des .jar et d'install4j (`.github/workflows/test-java.yml`).
+- Tests réels automatiques des .jar, d'install4j et d'IzPack (`.github/workflows/test-java.yml`).
+- Récupérer le programme Java d'un paquet ou d'un installateur en un seul .jar (bouton sur l'écran du paquet,
+  `tamga jar` en mode texte) : lanceurs (scripts, Gradle, install4j), configuration jpackage ou manifeste ;
+  .jar réunis, fichiers « services » fusionnés, signatures devenues invalides retirées.
+- Installateurs IzPack (.jar) : lancés sans fenêtre (`-options-system`) avec l'accord de l'utilisateur, même
+  réglage et même isolation qu'install4j ; Java téléchargé pour les lancer s'il manque.
+- Programmes installés par install4j ou IzPack : Java ajouté en dépendance s'ils n'ont pas le leur, ou inclus
+  dans le paquet (« Inclure Java ») avec des commandes qui le désignent.
 
 ### Corrigé
+- Version de Java minimale : les classes réservées aux Java récents (jar multi-version, module-info) ne
+  comptent plus.
 - Champs des formulaires alignés et contenus dans leur carte (y compris en arabe).
 - Le clic sur la zone de dépôt ouvre la vraie fenêtre de choix de fichier (module dialog).
 - Le nom du fichier s'affiche correctement quel que soit le séparateur de chemin.

@@ -300,7 +300,8 @@ async function openFile(path, allowInstaller) {
       // Installateur install4j : TAMGA doit le lancer, avec l'accord de l'utilisateur.
       if (String(e).startsWith("err.install4j_permission") && settings.installers === "ask") {
         stopBusy();
-        if (await askInstallerConsent(path)) return openFile(path, true);
+        const kind = (String(e).split(": ")[1] || "install4j").trim();
+        if (await askInstallerConsent(path, kind)) return openFile(path, true);
         goHome();
         return;
       }
@@ -364,7 +365,13 @@ function renderPackage() {
   selectTarget(state.target);
 
   $("opt-scripts-row").hidden = !a.has_scripts;
-  $("opt-java-row").hidden = !m.java;
+  // Programme livré avec son propre Java : rien à inclure.
+  $("opt-java-row").hidden = !m.java || m.java.bundled;
+  // Programme Java dans le paquet : on propose de le récupérer en un seul .jar.
+  const ja = a.java_app;
+  $("pkg-java").hidden = !ja;
+  if (ja) $("pkg-java-detail").textContent = t("javaout.detail", { n: ja.classpath.length, v: ja.min_version });
+  if (state.javaResultFor !== a.path) $("pkg-java-result").hidden = true;
   $("opt-scripts").checked = false;
   $("edit-name").value = m.name;
   $("edit-version").value = m.version;
@@ -379,7 +386,7 @@ function renderPackage() {
   state.releaseBeforeBump = null;
   // Dossier de construction, programme Java, installateur : tous les formats sont possibles.
   if (a.source_kind && a.source_kind !== "package") {
-    $("pkg-format").textContent = t({ folder: "folder.label", jar: "source.jar", install4j: "source.install4j" }[a.source_kind] || "folder.label");
+    $("pkg-format").textContent = t({ folder: "folder.label", jar: "source.jar", install4j: "source.install4j", izpack: "source.izpack" }[a.source_kind] || "folder.label");
     document.querySelectorAll("#targets .target").forEach(b => {
       b.disabled = false;
       const tg = TARGETS.find(x => x.id === b.dataset.id);
@@ -465,6 +472,37 @@ function fillDistros(sel, target) {
   });
   if (opts.some(o => o[0] === prev)) sel.value = prev;
   else if (fam === "suse" && target === "rpm" && opts.some(o => o[0] === "this_system")) sel.value = "this_system";
+}
+
+/** Récupère le programme Java du paquet ouvert en un seul .jar. */
+async function extractJar() {
+  const a = state.analysis;
+  if (!a || !a.java_app) return;
+  let dir;
+  try {
+    dir = await TAURI.dialog.open({ directory: true, multiple: false, defaultPath: dirName(a.path) || undefined, title: t("javaout.button") });
+  } catch (e) { showError(e); return; }
+  if (!dir) return;
+  busy("javaout.busy", a.file_name);
+  try {
+    const r = await invoke("extract_java", { outDir: typeof dir === "string" ? dir : dir.path });
+    stopBusy();
+    state.javaResult = r;
+    state.javaResultFor = a.path;
+    renderJavaResult();
+    show("screen-package");
+  } catch (e) { showError(e); }
+}
+
+function renderJavaResult() {
+  const r = state.javaResult;
+  if (!r) return;
+  $("pkg-java-file").textContent = t("javaout.done", { file: baseName(r.path), size: fmtSize(r.size) });
+  $("pkg-java-cmd").textContent = "java -jar \"" + r.path + "\"";
+  const w = $("pkg-java-warnings");
+  w.innerHTML = "";
+  (r.warnings || []).forEach(k => w.appendChild(el("div", "note", t(k))));
+  $("pkg-java-result").hidden = false;
 }
 
 /** Programme Java : inclure Java dans le paquet ? */
@@ -908,10 +946,11 @@ async function runBatch() {
 
 // ---------------------------------------------------------------- installateurs d'autres éditeurs
 /** Demande l'accord avant de lancer un installateur install4j. Retourne true si accepté. */
-function askInstallerConsent(path) {
+function askInstallerConsent(path, kind) {
   return new Promise(resolve => {
     const d = $("installer-dialog");
     $("installer-file").textContent = baseName(path);
+    $("installer-explain").textContent = t("install4j.explain", { kind: kind || "install4j" });
     $("installer-remember").checked = false;
     let answered = false;
     const done = ok => {
@@ -1185,6 +1224,10 @@ function bind() {
   $("btn-make-folder").addEventListener("click", makeFolder);
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
   $("btn-open-wizard").addEventListener("click", openWizardPicker);
+  $("btn-extract-jar").addEventListener("click", extractJar);
+  $("btn-java-folder").addEventListener("click", () => {
+    if (state.javaResult && TAURI && TAURI.opener) TAURI.opener.revealItemInDir(state.javaResult.path).catch(err => console.error(err));
+  });
   $("wiz-title").addEventListener("input", () => {
     if (!wizard.idEdited) $("wiz-id").value = techName($("wiz-title").value);
     syncWizardGo();
@@ -1283,6 +1326,7 @@ function bind() {
       const keepTarget = state.target;
       renderPackage();
       selectTarget(keepTarget);
+      if (state.javaResultFor === state.analysis.path) renderJavaResult();
     }
     if (!$("screen-deps").hidden) renderDeps();
     if (wizard.info && !$("screen-wizard").hidden) { fillCategories(); renderWizard(); }

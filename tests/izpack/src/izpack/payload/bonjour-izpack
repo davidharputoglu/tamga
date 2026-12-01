@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lanceur du programme de test « Bonjour IzPack ».
+DIR=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+exec java -jar "$DIR/lib/bonjour.jar" "$@"

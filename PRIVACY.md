@@ -14,7 +14,9 @@
 - Option « Inclure Java » (programmes .jar, désactivable) : TAMGA demande à **api.adoptium.net** quelle
   est la dernière version d'Eclipse Temurin, puis la télécharge en **HTTPS** (fichiers hébergés sur
   **github.com**). Seuls la version de Java, le type de processeur et le système (linux) sont envoyés.
-- Installateurs install4j : TAMGA ne les lance **qu'avec votre accord** (réglage dans « Paramètres »).
+- Installateurs IzPack : s'il n'y a pas de Java sur l'ordinateur pour les lancer, TAMGA télécharge Eclipse
+  Temurin de la même façon (api.adoptium.net, github.com).
+- Installateurs install4j et IzPack : TAMGA ne les lance **qu'avec votre accord** (réglage dans « Paramètres »).
   Avec bubblewrap, l'installateur n'a accès ni à Internet ni à vos fichiers personnels ; sans bubblewrap,
   il est lancé dans des dossiers temporaires mais pourrait, comme tout programme, contacter Internet.
 - Les vérifications sur votre machine (paquet installé ? disponible dans les dépôts ?)

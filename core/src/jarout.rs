@@ -51,10 +51,16 @@ fn is_runtime(p: &str) -> bool {
         || p.split('/').any(|s| s == "jre" || s == "runtime" || s.starts_with("jdk") || s.starts_with("jre-") || s.starts_with("jre1"))
 }
 
-/// Fichiers propres aux installateurs (désinstallateurs, moteur d'install4j…).
+/// Fichiers propres aux installateurs (désinstallateurs, réglages d'install4j…).
 fn is_installer_file(p: &str) -> bool {
     let b = basename(p).to_ascii_lowercase();
     p.split('/').any(|s| s == "Uninstaller" || s == ".install4j") || b.starts_with("uninstall")
+}
+
+/// .jar à écarter d'office (désinstallateurs). Ceux d'install4j (i4jruntime.jar…) restent
+/// utilisables s'ils sont cités par le lanceur.
+fn is_uninstaller_jar(p: &str) -> bool {
+    p.split('/').any(|s| s == "Uninstaller") || basename(p).to_ascii_lowercase().starts_with("uninstall")
 }
 
 fn is_class_name(t: &str) -> bool {
@@ -177,7 +183,32 @@ fn parse_script(text: &str, jars: &[String]) -> Option<Launch> {
     // Lignes coupées par « \ » remises bout à bout.
     let joined = text.replace("\\\r\n", " ").replace("\\\n", " ");
     let mut vars: HashMap<String, Vec<String>> = HashMap::new();
+    // Fonctions qui ajoutent leurs paramètres à une variable, comme dans les lanceurs
+    // d'install4j : add_class_path() { local_classpath="$local_classpath${local_classpath:+:}${1}${2}" }
+    let mut appenders: HashMap<String, String> = HashMap::new();
+    let mut func: Option<String> = None;
     for line in joined.lines() {
+        let l = line.trim();
+        if let Some(name) = l.split_once("()").map(|(n, _)| n.trim().trim_start_matches("function ").trim()).filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')) {
+            func = Some(name.to_string());
+            continue;
+        }
+        if l == "}" {
+            func = None;
+            continue;
+        }
+        if let (Some(f), Some((k, v))) = (&func, l.split_once('=')) {
+            let k = k.trim().trim_start_matches("local ").trim();
+            if !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && (v.contains("${1}") || v.contains("$1")) && v.contains(&format!("${k}")) {
+                appenders.insert(f.clone(), k.to_string());
+            }
+        }
+    }
+    for line in joined.lines() {
+        let w = words(line);
+        if let Some(var) = w.first().and_then(|f| appenders.get(f)) {
+            vars.entry(var.clone()).or_default().push(w[1..].concat());
+        }
         let l = line.trim().trim_start_matches("export ").trim();
         if let Some((k, v)) = l.split_once('=') {
             if !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
@@ -275,7 +306,7 @@ pub fn find(pkg: &Package) -> Option<JavaApp> {
     let jars: Vec<String> = tree
         .entries
         .iter()
-        .filter(|(p, e)| e.is_file() && p.to_ascii_lowercase().ends_with(".jar") && !is_runtime(p) && !is_installer_file(p))
+        .filter(|(p, e)| e.is_file() && p.to_ascii_lowercase().ends_with(".jar") && !is_runtime(p) && !is_uninstaller_jar(p))
         .map(|(p, _)| p.clone())
         .collect();
     if jars.is_empty() {
@@ -601,6 +632,12 @@ mod tests {
         let l = parse_script(star, &jars).unwrap();
         assert_eq!(l.main_class, "org.demo.App");
         assert_eq!(l.classpath.len(), 3);
+        // Lanceur d'install4j : classpath construit par une fonction.
+        let jars2: Vec<String> = ["opt/i/.install4j/i4jruntime.jar", "opt/i/lib/a.jar", "opt/i/lib/b.jar", "opt/i/lib/eclipse/c.jar", "opt/i/bin/app.jar"].iter().map(|s| s.to_string()).collect();
+        let i4j = "#!/bin/sh\nadd_class_path() {\n  if [ -n \"$1\" ]; then\n    local_classpath=\"$local_classpath${local_classpath:+:}${1}${2}\"\n  fi\n}\nlocal_classpath=\"\"\ni4j_classpath=\"$app_home/.install4j/i4jruntime.jar\"\nadd_class_path \"$i4j_classpath\"\nadd_class_path \"$app_home/lib\" \"/*\"\nadd_class_path \"$app_home/bin/app.jar\"\n$INSTALL4J_JAVA_PREFIX exec \"$app_java_home/bin/java\" \"-Xmx256m\" -classpath \"$local_classpath\" install4j.com.install4j.Install4JApplication  \"$@\"\n";
+        let l = parse_script(i4j, &jars2).unwrap();
+        assert_eq!(l.main_class, "install4j.com.install4j.Install4JApplication");
+        assert_eq!(l.classpath, vec!["opt/i/.install4j/i4jruntime.jar", "opt/i/lib/a.jar", "opt/i/lib/b.jar", "opt/i/bin/app.jar"]);
         assert!(is_class_name("com.example.Main") && !is_class_name("-Dfoo.bar=1") && !is_class_name("lib.jar") && !is_class_name("java.awt"));
         assert_eq!(strip_vars("${APP_HOME}/lib/x.jar"), "lib/x.jar");
         let m = manifest_line("Add-Opens", &"java.base/java.lang ".repeat(10));

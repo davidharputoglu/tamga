@@ -95,7 +95,17 @@ pub fn info_text(meta: &Metadata, format: Format, family: Family, depends: &[Dep
         java = meta
             .java
             .as_ref()
-            .map(|j| format!("Java-Min-Version: {}\nJava-GUI: {}\nJava-Jar: /{}\nJava-Title: {}\n", j.min_version, if j.gui { "yes" } else { "no" }, j.jar, j.title))
+            .map(|j| {
+                format!(
+                    "Java-Min-Version: {}\nJava-GUI: {}\nJava-Jar: /{}\nJava-Title: {}\n{}{}",
+                    j.min_version,
+                    if j.gui { "yes" } else { "no" },
+                    j.jar,
+                    j.title,
+                    if j.external { "Java-External: yes\n" } else { "" },
+                    if j.bundled && j.external { "Java-Bundled: yes\n" } else { "" }
+                )
+            })
             .unwrap_or_default(),
     )
 }
@@ -292,7 +302,8 @@ pub fn read(dir: &Path) -> Result<Package> {
                 gui: get("Java-GUI") == "yes",
                 jar: get("Java-Jar").trim_start_matches('/').to_string(),
                 title: get("Java-Title"),
-                bundled: false,
+                bundled: get("Java-Bundled") == "yes",
+                external: get("Java-External") == "yes",
             })
         },
     };

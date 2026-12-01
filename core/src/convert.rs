@@ -52,10 +52,17 @@ pub fn load_with(path: &Path, lo: &LoadOptions) -> Result<Package> {
         Detected::Jar => crate::java::read(path, &lo.jar),
         Detected::Install4j => {
             if !lo.allow_installer {
-                bail!("err.install4j_permission");
+                bail!("err.install4j_permission: install4j");
             }
             let progress = lo.progress.clone().unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
             crate::install4j::read(path, progress)
+        }
+        Detected::IzPack => {
+            if !lo.allow_installer {
+                bail!("err.install4j_permission: IzPack");
+            }
+            let progress = lo.progress.clone().unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
+            crate::izpack::read(path, progress)
         }
         Detected::SourceRpm => bail!("err.source_rpm"),
         Detected::AppImage => bail!("err.appimage"),
@@ -93,6 +100,9 @@ pub struct Analysis {
     /// Format conseillé (dossier de construction).
     #[serde(default)]
     pub suggested: Option<Format>,
+    /// Programme Java trouvé dans le paquet (récupérable en un seul .jar).
+    #[serde(default)]
+    pub java_app: Option<crate::jarout::JavaApp>,
 }
 
 pub fn analyze(pkg: &Package, path: &Path) -> (Analysis, ElfInfo) {
@@ -135,10 +145,12 @@ pub fn analyze(pkg: &Package, path: &Path) -> (Analysis, ElfInfo) {
     }
     let source_kind = if path.is_dir() {
         "folder"
-    } else if pkg.meta.java.is_some() {
-        "jar"
+    } else if pkg.warnings.iter().any(|w| w == "warn.izpack_ran") {
+        "izpack"
     } else if pkg.warnings.iter().any(|w| w == "warn.install4j_ran") {
         "install4j"
+    } else if pkg.meta.java.as_ref().map(|j| !j.external).unwrap_or(false) {
+        "jar"
     } else {
         "package"
     };
@@ -167,6 +179,8 @@ pub fn analyze(pkg: &Package, path: &Path) -> (Analysis, ElfInfo) {
         is_folder: path.is_dir(),
         source_kind: source_kind.to_string(),
         suggested: if path.is_dir() { pkg.meta.origin_format } else { None },
+        // Un .jar ouvert directement n'a pas besoin d'être « récupéré ».
+        java_app: if source_kind == "jar" { None } else { crate::jarout::find(pkg) },
     };
     (a, elf)
 }
@@ -370,6 +384,8 @@ pub fn resolve_deps(
 ) -> Vec<DepItem> {
     let ctx = ResolveCtx { format, distro, online, sys };
     let mut meta = pkg.meta.clone();
+    // Déjà inclus (programme livré avec son Java) : rien à télécharger.
+    let java_bundle = java_bundle && meta.java.as_ref().map(|j| !j.bundled).unwrap_or(false);
     if let (Some(j), true) = (meta.java.as_mut(), java_bundle) {
         j.bundled = true;
     }
@@ -499,8 +515,34 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
         tree.entries.remove(p);
         crate::vlog!("conversion", "lien de documentation cassé retiré : /{p}");
     }
+    // Programme installé par son propre installateur : Java dans /opt/<nom>/jre, et les
+    // commandes de /usr/bin deviennent de petits scripts qui le désignent.
+    if let (Some(j), true) = (meta.java.clone().filter(|j| j.external && !j.bundled), opts.java_bundle) {
+        let machine = java_machine(&meta, elf, sys);
+        let p = progress.clone().unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
+        let rt = crate::java::fetch_runtime(j.min_version, &machine, "linux", p)?;
+        let app_dir = j.jar.clone();
+        crate::java::add_runtime(&mut tree, &rt, &app_dir)?;
+        let links: Vec<(String, String)> = tree
+            .entries
+            .iter()
+            .filter_map(|(k, e)| match &e.kind {
+                crate::tree::Kind::Symlink(t) if k.starts_with("usr/bin/") && t.starts_with(&format!("/{app_dir}/")) => Some((k.clone(), t.clone())),
+                _ => None,
+            })
+            .collect();
+        for (k, target) in &links {
+            tree.add_file_bytes(k, crate::java::external_wrapper(&app_dir, target, &j.title).as_bytes(), 0o755, crate::tarutil::now())?;
+        }
+        meta.arch = machine;
+        if let Some(jj) = meta.java.as_mut() {
+            jj.bundled = true;
+        }
+        warnings.push("warn.java_bundled".into());
+        crate::vlog!("java", "Java {} inclus dans /{app_dir}/jre ; {} commande(s) adaptée(s)", rt.version, links.len());
+    }
     // Programme Java : Java inclus dans /opt/<nom>/jre (le lanceur le prend en premier).
-    if let (Some(j), true) = (meta.java.clone(), opts.java_bundle) {
+    if let (Some(j), true) = (meta.java.clone().filter(|j| !j.external), opts.java_bundle) {
         let machine = java_machine(&meta, elf, sys);
         let p = progress.clone().unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
         let rt = crate::java::fetch_runtime(j.min_version, &machine, "linux", p)?;

@@ -205,6 +205,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            extract_java,
             jar_info,
             icon_preview,
             build_installers,
@@ -291,6 +292,19 @@ async fn convert_file(
             }
             Err(e) => Ok(BatchItem { name, result: None, error: Some(err_string(e)), missing: false }),
         }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Récupère le programme Java du paquet ouvert en un seul .jar (dans `out_dir`).
+#[tauri::command]
+async fn extract_java(out_dir: String, state: State<'_, AppState>) -> Result<tamga_core::jarout::Extracted, String> {
+    let s = current(&state)?;
+    tamga_core::vlog!("interface", "récupération du programme Java de {} dans {out_dir}", s.source.display());
+    tauri::async_runtime::spawn_blocking(move || {
+        let app = tamga_core::jarout::find(&s.pkg).ok_or_else(|| "err.no_java_program".to_string())?;
+        tamga_core::jarout::extract(&s.pkg, &app, Path::new(&out_dir)).map_err(err_string)
     })
     .await
     .map_err(|e| e.to_string())?

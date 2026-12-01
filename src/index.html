@@ -107,6 +107,20 @@
           <div><dt data-i18n="pkg.scripts">Scripts d'installation</dt><dd id="pkg-scripts"></dd></div>
         </dl>
         <div class="notes" id="pkg-warnings" hidden></div>
+        <!-- Programme Java trouvé : récupérable en un seul .jar -->
+        <div class="java-found" id="pkg-java" hidden>
+          <div class="java-found-text">
+            <strong data-i18n="javaout.title">Programme Java trouvé</strong>
+            <small id="pkg-java-detail"></small>
+          </div>
+          <button class="btn small" id="btn-extract-jar" data-i18n="javaout.button">Récupérer le .jar</button>
+        </div>
+        <div class="java-result" id="pkg-java-result" hidden>
+          <p id="pkg-java-file"></p>
+          <code class="mono" id="pkg-java-cmd"></code>
+          <div class="notes" id="pkg-java-warnings"></div>
+          <button class="btn ghost small" id="btn-java-folder" data-i18n="action.open_folder">Ouvrir le dossier</button>
+        </div>
         <details class="files-box">
           <summary data-i18n="pkg.show_files">Voir les fichiers</summary>
           <ul id="pkg-file-list" class="file-list"></ul>
@@ -445,7 +459,7 @@
   <dialog id="installer-dialog" class="about runes-dialog">
     <h2 class="runes-heading" data-i18n="install4j.title">Installateur install4j</h2>
     <p class="installer-file mono" id="installer-file"></p>
-    <p class="small" data-i18n="install4j.explain"></p>
+    <p class="small" id="installer-explain"></p>
     <ul class="small installer-points">
       <li data-i18n="install4j.point1"></li>
       <li data-i18n="install4j.point2"></li>

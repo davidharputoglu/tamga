@@ -83,8 +83,11 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   create one with the program's initials; every size needed is made automatically. Command line:
   `tamga installer program.jar --for deb,rpm,arch,sh --with-java`. The Windows installer and portable
   version will come with TAMGA for Windows.
-- **install4j installers** (`.sh` files of many Java programs): their content can only be obtained by
-  running them. TAMGA does so **only with your consent** (Settings: ask every time — the default —,
+- **Recover the Java program**: when a package or an installer contains a program written in Java, TAMGA
+  finds its main .jar, its start class and the other .jar files it needs, and merges them into **one .jar**
+  that runs anywhere Java is installed (`tamga jar package.deb`). Only a Java program can become a .jar.
+- **install4j and IzPack installers** (`.sh` files and installer `.jar` files of many Java programs): their
+  content can only be obtained by running them. TAMGA does so **only with your consent** (Settings: ask every time — the default —,
   always allow, or never), without a window, in a temporary folder, without administrator rights and, when
   **bubblewrap** is installed, locked in (read-only system, no Internet, no access to your files).
 - **Command-line mode**: `tamga convert package.deb --to rpm [--install]` (see `tamga --help-cli`).
@@ -229,8 +232,12 @@ dépendances pour chaque distribution.
   une image (.png, .jpg, .ico…) ou laissez TAMGA en créer une avec les initiales du programme ; toutes les
   tailles nécessaires sont fabriquées. En mode texte : `tamga installer programme.jar --for deb,rpm,arch,sh --with-java`.
   L'installateur Windows et la version portable arriveront avec TAMGA pour Windows.
-- **Installateurs install4j** (fichiers `.sh` de nombreux programmes Java) : leur contenu ne s'obtient
-  qu'en les lançant. TAMGA ne le fait **qu'avec votre accord** (Paramètres : me demander à chaque fois — par
+- **Récupérer le programme Java** : quand un paquet ou un installateur contient un programme écrit en Java,
+  TAMGA retrouve son .jar principal, sa classe de démarrage et les autres .jar dont il a besoin, et les réunit
+  en **un seul .jar** qui se lance partout où Java est installé (`tamga jar paquet.deb`). Seul un programme
+  écrit en Java peut devenir un .jar.
+- **Installateurs install4j et IzPack** (fichiers `.sh` et installateurs `.jar` de nombreux programmes Java) :
+  leur contenu ne s'obtient qu'en les lançant. TAMGA ne le fait **qu'avec votre accord** (Paramètres : me demander à chaque fois — par
   défaut —, toujours autoriser, ou jamais), sans fenêtre, dans un dossier temporaire, sans droits
   administrateur et, si **bubblewrap** est installé, enfermé (système en lecture seule, sans Internet, sans
   accès à vos fichiers).
@@ -378,8 +385,12 @@ bağımlılık çevirisiyle.
   seçin (.png, .jpg, .ico…) ya da TAMGA programın baş harfleriyle bir simge oluştursun; gereken tüm
   boyutlar kendiliğinden hazırlanır. Komut satırında: `tamga installer program.jar --for deb,rpm,arch,sh --with-java`.
   Windows kurulum programı ve taşınabilir sürüm, Windows için TAMGA ile gelecek.
-- **install4j kurulum programları** (birçok Java programının `.sh` dosyaları): içerikleri ancak
-  çalıştırılarak alınabilir. TAMGA bunu **yalnızca sizin onayınızla** yapar (Ayarlar: her seferinde sor
+- **Java programını geri alma**: bir paket ya da kurulum programı Java ile yazılmış bir program içeriyorsa,
+  TAMGA ana .jar dosyasını, başlangıç sınıfını ve gereken diğer .jar dosyalarını bulur ve hepsini Java kurulu
+  her yerde çalışan **tek bir .jar** içinde birleştirir (`tamga jar paket.deb`). Yalnızca Java ile yazılmış
+  bir program .jar olabilir.
+- **install4j ve IzPack kurulum programları** (birçok Java programının `.sh` dosyaları ve `.jar` kurulum
+  programları): içerikleri ancak çalıştırılarak alınabilir. TAMGA bunu **yalnızca sizin onayınızla** yapar (Ayarlar: her seferinde sor
   — varsayılan —, her zaman izin ver ya da asla), pencere açmadan, geçici bir klasörde, yönetici hakları
   olmadan ve **bubblewrap** kuruluysa kapatılmış olarak (salt okunur sistem, İnternet yok, dosyalarınıza
   erişim yok).

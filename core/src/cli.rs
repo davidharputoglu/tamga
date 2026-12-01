@@ -16,6 +16,9 @@ Utilisation / Usage:
   tamga deps    <paquet> --to <format> [--distro <auto|debian|fedora|suse|arch|any>] [--online] [--json]
   tamga convert <paquet> --to <format> [--out <dossier|fichier>] [--distro …] [--compress <gz|xz|bz2|zst|none>]
                 [--scripts] [--online] [--no-bundle] [--no-usrmerge] [--name N] [--version V] [--release R] [--install]
+  tamga jar <paquet> [--out <dossier|fichier.jar>] [--allow-installer]
+               récupère le programme Java d'un paquet ou d'un installateur en un seul .jar
+               / extract the Java program of a package or installer as one runnable .jar
   tamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh] [--with-java] [--out <dossier>]
                 [--title T] [--name N] [--version V] [--icon image.png] [--category Office]
                crée d'un coup les installateurs d'un programme Java / build all installers of a Java program
@@ -31,8 +34,8 @@ Utilisation / Usage:
   --folder     écrit un dossier de construction modifiable au lieu du paquet / write an editable build folder
   --test       vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap) / check the created package
   --with-java  programme Java (.jar) : inclut Java (Eclipse Temurin) dans le paquet / bundle a Java runtime
-  --allow-installer  autorise TAMGA à lancer un installateur install4j en mode silencieux
-               (dossier temporaire, sans droits administrateur) / allow running an install4j installer
+  --allow-installer  autorise TAMGA à lancer un installateur install4j ou IzPack en mode silencieux
+               (dossier temporaire, sans droits administrateur) / allow running an install4j or IzPack installer
 Plusieurs paquets / several packages : tamga convert a.deb b.deb c.deb --to rpm --out dossier/
 Un dossier de construction se reconvertit / a build folder converts back : tamga convert mon-dossier/ --to deb
   tamga system
@@ -46,7 +49,7 @@ Formats écrits / written (--to) : deb rpm arch sh slack tar slp
 
 /// Commandes reconnues (pour savoir si le programme doit rester en mode texte).
 pub fn is_cli_command(arg: &str) -> bool {
-    matches!(arg, "analyze" | "deps" | "convert" | "installer" | "system" | "--version" | "-V" | "--help-cli")
+    matches!(arg, "analyze" | "deps" | "convert" | "installer" | "jar" | "system" | "--version" | "-V" | "--help-cli")
 }
 
 struct Args {
@@ -173,7 +176,7 @@ fn cli_progress() -> crate::repos::Progress {
             "bundle.index" => "Liste des paquets / package list",
             "bundle.download" => "Téléchargement / download",
             "bundle.java" => "Java à inclure / bundled Java",
-            "install4j.running" => "Installateur install4j en mode silencieux / running install4j installer",
+            "install4j.running" => "Installateur lancé en mode silencieux / running installer unattended",
             "wizard.building" => "Fabrication / building",
             _ => key,
         };
@@ -185,7 +188,7 @@ fn cli_progress() -> crate::repos::Progress {
 fn convert_one(a: &Args, f: &std::path::Path, to: Format, sys: &SystemInfo) -> Result<()> {
     let lo = convert::LoadOptions { allow_installer: a.allow_installer, progress: Some(cli_progress()), ..Default::default() };
     let pkg = convert::load_with(f, &lo)?;
-    if pkg.format == to && !f.is_dir() && pkg.meta.java.is_none() && !pkg.warnings.iter().any(|w| w == "warn.install4j_ran") {
+    if pkg.format == to && !f.is_dir() && pkg.meta.java.is_none() && !pkg.warnings.iter().any(|w| w == "warn.install4j_ran" || w == "warn.izpack_ran") {
         bail!("le paquet est déjà au format {}", to.label());
     }
     let (_, elf) = convert::analyze(&pkg, f);
@@ -343,6 +346,20 @@ fn run_inner(args: &[String]) -> Result<()> {
             if deps::has_missing(&items) {
                 println!("\nCertaines dépendances sont introuvables / some dependencies were not found.");
             }
+            Ok(())
+        }
+        "jar" => {
+            let f = a.file.clone().context(USAGE)?;
+            let lo = convert::LoadOptions { allow_installer: a.allow_installer, progress: Some(cli_progress()), ..Default::default() };
+            let pkg = convert::load_with(&f, &lo)?;
+            let app = crate::jarout::find(&pkg).context("err.no_java_program")?;
+            println!("Programme Java / Java program : {} ({} .jar, Java ≥ {}) — {}", app.main_class, app.classpath.len(), app.min_version, app.found_in);
+            let out = a.out.clone().unwrap_or_else(|| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")));
+            let r = crate::jarout::extract(&pkg, &app, &out)?;
+            for w in &r.warnings {
+                println!("Avertissement / warning : {w}");
+            }
+            println!("{} ({} octets) — java -jar {}", r.path, r.size, r.path);
             Ok(())
         }
         "installer" => {

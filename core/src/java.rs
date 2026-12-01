@@ -26,6 +26,10 @@ pub struct JavaInfo {
     /// Java est inclus dans le paquet (pas de dépendance).
     #[serde(default)]
     pub bundled: bool,
+    /// Programme installé par son propre installateur (install4j, IzPack) : ses lanceurs sont
+    /// gardés, et `jar` désigne alors le dossier du programme (« opt/nom »).
+    #[serde(default)]
+    pub external: bool,
 }
 
 /// Informations lues dans le .jar (pour l'assistant).
@@ -193,7 +197,10 @@ pub(crate) fn scan_reader<R: std::io::Read + std::io::Seek>(f: R) -> Result<Scan
         }
         let name = e.name().to_string();
         let lower = name.to_ascii_lowercase();
-        if name.ends_with(".class") && (name == main_path || classes_seen < 3000) {
+        // Les classes « META-INF/versions/N/ » (jar multi-version) et module-info.class ne
+        // servent qu'aux versions récentes de Java : elles ne fixent pas la version minimale.
+        let optional = name.starts_with("META-INF/versions/") || name.ends_with("module-info.class");
+        if name.ends_with(".class") && !optional && (name == main_path || classes_seen < 3000) {
             classes_seen += 1;
             let mut data = Vec::new();
             e.by_ref().take(4 * 1024 * 1024).read_to_end(&mut data)?;
@@ -266,6 +273,21 @@ fn clean_text(s: &str) -> String {
 /// `app_dir` : dossier du programme (« usr/share/nom », ou « usr/lib/nom » avec Java inclus).
 pub fn launcher_in(app_dir: &str, id: &str, title: &str, min: u32) -> String {
     launcher(id, title, min).replace(&format!("APP_DIR=\"/usr/share/{id}\""), &format!("APP_DIR=\"/{app_dir}\""))
+}
+
+/// Commande /usr/bin d'un programme installé par son propre installateur, avec le Java inclus
+/// dans /<app_dir>/jre (install4j lit INSTALL4J_JAVA_HOME_OVERRIDE, les autres JAVA_HOME).
+pub fn external_wrapper(app_dir: &str, target: &str, title: &str) -> String {
+    let t = clean_text(title);
+    format!(
+        "#!/bin/sh\n\
+         # Créé par TAMGA : lance « {t} » avec le Java inclus dans le paquet.\n\
+         JAVA_HOME=\"/{app_dir}/jre\"\n\
+         INSTALL4J_JAVA_HOME_OVERRIDE=\"$JAVA_HOME\"\n\
+         PATH=\"$JAVA_HOME/bin:$PATH\"\n\
+         export JAVA_HOME INSTALL4J_JAVA_HOME_OVERRIDE PATH\n\
+         exec \"{target}\" \"$@\"\n"
+    )
 }
 
 pub fn launcher(id: &str, title: &str, min: u32) -> String {
@@ -380,7 +402,7 @@ pub fn read(path: &Path, choices: &JarChoices) -> Result<Package> {
         license: String::new(),
         url: choices.url.clone().unwrap_or_default(),
         section: "java".into(),
-        java: Some(JavaInfo { min_version: d.min_version, gui: d.gui, jar: jar_rel, title: title.clone(), bundled: false }),
+        java: Some(JavaInfo { min_version: d.min_version, gui: d.gui, jar: jar_rel, title: title.clone(), bundled: false, external: false }),
         ..Default::default()
     };
     crate::vlog!("java", "{} → paquet {} {} : Java ≥ {}, {}", path.display(), meta.name, meta.version, d.min_version, if d.gui { "programme à fenêtres" } else { "programme en ligne de commande" });
