@@ -27,6 +27,7 @@ pub mod icons;
 pub mod install;
 pub mod install4j;
 pub mod java;
+pub mod jarout;
 pub mod journal;
 pub mod lzw;
 pub mod mapping;

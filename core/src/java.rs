@@ -155,16 +155,21 @@ fn split_file_name(stem: &str) -> (String, Option<String>) {
     (stem.to_string(), None)
 }
 
-struct Scan {
-    manifest: HashMap<String, String>,
-    min_version: u32,
-    gui: bool,
-    icon: Option<Vec<u8>>,
+pub(crate) struct Scan {
+    pub(crate) manifest: HashMap<String, String>,
+    pub(crate) min_version: u32,
+    pub(crate) gui: bool,
+    pub(crate) icon: Option<Vec<u8>>,
 }
 
 /// Lit le .jar : manifeste, version de Java, programme à fenêtres, icône.
 fn scan(path: &Path) -> Result<Scan> {
     let f = std::fs::File::open(path).with_context(|| format!("ouverture de {}", path.display()))?;
+    scan_reader(f)
+}
+
+/// Comme `scan`, depuis un fichier déjà ouvert (un .jar rangé dans un paquet).
+pub(crate) fn scan_reader<R: std::io::Read + std::io::Seek>(f: R) -> Result<Scan> {
     let mut za = zip::ZipArchive::new(f).map_err(|_| anyhow::anyhow!("err.jar_invalid"))?;
     let manifest = match za.by_name("META-INF/MANIFEST.MF") {
         Ok(mut m) => {
