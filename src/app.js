@@ -1193,6 +1193,8 @@ function bind() {
   $("wiz-icon-choose").addEventListener("click", () => wizardIcon(true));
   $("wiz-icon-auto").addEventListener("click", () => wizardIcon(false));
   $("wiz-go").addEventListener("click", runWizard);
+  // Mode avancé : l'écran de conversion habituel (tous les formats, toutes les options).
+  $("wiz-advanced").addEventListener("click", () => { if (!wizard.running && wizard.path) openFile(wizard.path, false); });
   $("wiz-out-btn").addEventListener("click", async () => {
     try {
       const dir = await TAURI.dialog.open({ directory: true, multiple: false, defaultPath: wizard.outDir || undefined });

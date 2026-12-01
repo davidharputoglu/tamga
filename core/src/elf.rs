@@ -14,6 +14,15 @@ const IGNORED: &[&str] = &[
     "ld-linux-riscv64-lp64d.so.1", "ld64.so.2", "ld64.so.1", "linux-vdso.so.1", "linux-gate.so.1",
 ];
 
+/// Bibliothèques internes de Java : chargées depuis le dossier du Java utilisé (inclus dans le
+/// paquet ou installé sur le système), jamais fournies par un paquet de ce nom.
+const JAVA_INTERNAL: &[&str] = &[
+    "libjawt.so", "libjvm.so", "libjava.so", "libjli.so", "libverify.so", "libawt.so", "libawt_xawt.so",
+    "libawt_headless.so", "libnet.so", "libnio.so", "libzip.so", "libjsig.so", "libjimage.so", "libmanagement.so",
+    "libprefs.so", "libfontmanager.so", "libmlib_image.so", "libsplashscreen.so", "libjsound.so", "liblcms.so",
+    "libjavajpeg.so", "libinstrument.so", "libattach.so", "libdt_socket.so", "libjdwp.so", "libextnet.so",
+];
+
 /// Résumé de l'analyse ELF d'un paquet.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct ElfInfo {
@@ -172,7 +181,7 @@ pub fn scan(tree: &Tree) -> ElfInfo {
         })
         .collect();
     for (lib, vers) in all_needed {
-        if IGNORED.contains(&lib.as_str()) || info.provided.contains(&lib) {
+        if IGNORED.contains(&lib.as_str()) || JAVA_INTERNAL.contains(&lib.as_str()) || info.provided.contains(&lib) {
             continue;
         }
         info.needed.insert(lib, vers);

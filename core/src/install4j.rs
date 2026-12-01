@@ -43,16 +43,29 @@ fn name_from_file(stem: &str) -> (String, Option<String>) {
     (s.to_string(), None)
 }
 
-/// bubblewrap est-il installé et utilisable (espaces de noms autorisés) ?
-fn bwrap_ok() -> bool {
-    Command::new("bwrap")
+/// État de bubblewrap sur cette machine.
+enum Sandbox {
+    /// Installé et utilisable : l'installateur sera enfermé.
+    On,
+    /// Pas installé.
+    Missing,
+    /// Installé mais bloqué par le système (par exemple la protection AppArmor d'Ubuntu 24.04
+    /// sur les « espaces de noms » non privilégiés).
+    Blocked(String),
+}
+
+fn bwrap_state() -> Sandbox {
+    match Command::new("bwrap")
         .args(["--ro-bind", "/", "/", "--unshare-all", "--die-with-parent", "true"])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false)
+        .stderr(Stdio::piped())
+        .output()
+    {
+        Err(_) => Sandbox::Missing,
+        Ok(o) if o.status.success() => Sandbox::On,
+        Ok(o) => Sandbox::Blocked(String::from_utf8_lossy(&o.stderr).trim().to_string()),
+    }
 }
 
 /// Commande qui lance l'installateur. Avec bubblewrap, il est enfermé : système en lecture
@@ -97,14 +110,19 @@ pub fn read(path: &Path, progress: Progress) -> Result<Package> {
         std::fs::create_dir_all(d)?;
     }
     progress("install4j.running", &path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
-    let sandbox = bwrap_ok();
+    let state = bwrap_state();
+    let sandbox = matches!(state, Sandbox::On);
     crate::vlog!(
         "install4j",
         "lancement silencieux : sh {} -q -overwrite -dir {} (HOME={}) — {}",
         path.display(),
         app.display(),
         home.display(),
-        if sandbox { "isolé avec bubblewrap (système en lecture seule, sans Internet ni dossier personnel)" } else { "bubblewrap absent : isolation limitée aux dossiers temporaires" }
+        match &state {
+            Sandbox::On => "isolé avec bubblewrap (système en lecture seule, sans Internet ni dossier personnel)".to_string(),
+            Sandbox::Missing => "bubblewrap absent : isolation limitée aux dossiers temporaires".to_string(),
+            Sandbox::Blocked(e) => format!("bubblewrap bloqué par le système ({e}) : isolation limitée aux dossiers temporaires"),
+        }
     );
     let mut child = installer_command(path, tmp.path(), sandbox)?
         .args(["-q", "-overwrite", "-dir"])
@@ -172,7 +190,15 @@ pub fn read(path: &Path, progress: Progress) -> Result<Package> {
 
     // Fichiers installés → /opt/<nom>, avec le chemin temporaire remplacé dans les petits textes.
     let mut tree = Tree::new()?;
-    let mut warnings = vec!["warn.install4j_ran".to_string(), if sandbox { "warn.install4j_isolated" } else { "warn.install4j_not_isolated" }.to_string()];
+    let mut warnings = vec![
+        "warn.install4j_ran".to_string(),
+        match state {
+            Sandbox::On => "warn.install4j_isolated",
+            Sandbox::Missing => "warn.install4j_not_isolated",
+            Sandbox::Blocked(_) => "warn.install4j_bwrap_blocked",
+        }
+        .to_string(),
+    ];
     walk(&app, &app, &mut tree, &dest, &app_s)?;
     // Le désinstallateur d'install4j supprimerait des fichiers dans le dos du gestionnaire de paquets.
     for un in ["uninstall", "Uninstall"] {

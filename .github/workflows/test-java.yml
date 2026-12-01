@@ -174,7 +174,7 @@ jobs:
       - name: Vrai installateur install4j (install4j lui-même)
         run: |
           set -x
-          sudo apt-get install -y -qq bubblewrap lintian >/dev/null
+          sudo apt-get install -y -qq bubblewrap >/dev/null
           for v in 13_2 13_1 13_0 12_0; do
             curl -fsSLo install4j.sh "https://download.ej-technologies.com/install4j/install4j_unix_$v.sh" && break
           done
@@ -182,15 +182,24 @@ jobs:
           T=tamga-cli/tamga-cli; chmod +x $T
           # Sans autorisation : refus attendu / without permission: refused
           ! $T convert install4j.sh --to deb --out out0/
+      - name: "Ubuntu 24.04 : bubblewrap bloqué par AppArmor, repli sur les dossiers temporaires"
+        run: |
+          set -x
+          T=tamga-cli/tamga-cli
+          $T convert install4j.sh --to deb --allow-installer --verbose --out out1/ 2>&1 | tee log1 | tail -15
+          grep -E "bubblewrap bloqué par le système|isolé avec bubblewrap" log1
+      - name: "bubblewrap autorisé : installateur enfermé, puis paquet installé et lancé"
+        run: |
+          set -x
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          T=tamga-cli/tamga-cli
           $T convert install4j.sh --to deb --allow-installer --verbose --out out/ 2>&1 | tee log | tail -40
-          grep -E "isolé avec bubblewrap|bubblewrap absent" log
-          ls -la out
+          grep "isolé avec bubblewrap" log
+          ! grep "libjawt" log | grep -i "missing"
           dpkg-deb -I out/*.deb
           dpkg-deb -c out/*.deb | grep -E "usr/bin/" | head
           ! dpkg-deb -c out/*.deb | grep -E "/uninstall$"
-          lintian --tag-display-limit 0 out/*.deb > lt || true
-          grep -c "" lt
           sudo apt-get install -y -qq ./out/*.deb >/dev/null
-          ls /opt/
-          ls -la /usr/bin/install4j* || true
-          install4jc --version || /opt/*/bin/install4jc --version
+          ls -la /usr/bin/install4j*
+          install4jc --version | tee v
+          grep -i "install4j" v
