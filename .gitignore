@@ -11,3 +11,4 @@ dist/
 # Divers
 *.log
 .DS_Store
+core/.cargo/

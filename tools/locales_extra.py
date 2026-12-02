@@ -1924,3 +1924,113 @@ WINDOWS = {
 }
 for _code, _texts in WINDOWS.items():
     EXTRA[_code].update(_texts)
+
+# Assistant pour les programmes Windows (.exe ou dossier).
+WINPROG = {
+ "fr": {
+  "home.winprog": "Créer un installateur Windows (.exe)",
+  "winprog.main_exe": "Programme principal",
+  "winprog.folder": "Inclure tout le dossier « {name} » ({n} fichiers)",
+  "winprog.folder_hint": "Nécessaire quand le programme a besoin des fichiers posés à côté de lui (.dll, données, traductions…).",
+  "winprog.kind_gui": "Programme Windows à fenêtres",
+  "winprog.kind_cli": "Programme Windows en ligne de commande",
+  "winprog.files": "{n} fichiers, {size}",
+  "winprog.files_one": "1 fichier, {size}",
+  "winprog.icon_found": "Icône trouvée dans le programme.",
+  "winprog.icon_generated": "Le programme n'a pas d'icône : TAMGA en a créé une avec les initiales du nom. Vous pouvez choisir votre image.",
+  "err.no_exe": "Aucun programme Windows (.exe) n'a été trouvé.",
+ },
+ "en": {
+  "home.winprog": "Create a Windows installer (.exe)",
+  "winprog.main_exe": "Main program",
+  "winprog.folder": "Include the whole “{name}” folder ({n} files)",
+  "winprog.folder_hint": "Needed when the program uses the files next to it (.dll, data, translations…).",
+  "winprog.kind_gui": "Windows program with windows",
+  "winprog.kind_cli": "Windows command-line program",
+  "winprog.files": "{n} files, {size}",
+  "winprog.files_one": "1 file, {size}",
+  "winprog.icon_found": "Icon found in the program.",
+  "winprog.icon_generated": "The program has no icon: TAMGA made one from the initials of its name. You can choose your own image.",
+  "err.no_exe": "No Windows program (.exe) was found.",
+ },
+ "tr": {
+  "home.winprog": "Windows kurulum dosyası oluştur (.exe)",
+  "winprog.main_exe": "Ana program",
+  "winprog.folder": "“{name}” klasörünün tamamını ekle ({n} dosya)",
+  "winprog.folder_hint": "Program yanındaki dosyaları kullanıyorsa gereklidir (.dll, veriler, çeviriler…).",
+  "winprog.kind_gui": "Pencereli Windows programı",
+  "winprog.kind_cli": "Komut satırı Windows programı",
+  "winprog.files": "{n} dosya, {size}",
+  "winprog.files_one": "1 dosya, {size}",
+  "winprog.icon_found": "Programda simge bulundu.",
+  "winprog.icon_generated": "Programın simgesi yok: TAMGA adın baş harfleriyle bir simge oluşturdu. Kendi resminizi seçebilirsiniz.",
+  "err.no_exe": "Hiç Windows programı (.exe) bulunamadı.",
+ },
+ "es": {
+  "home.winprog": "Crear un instalador de Windows (.exe)",
+  "winprog.main_exe": "Programa principal",
+  "winprog.folder": "Incluir toda la carpeta «{name}» ({n} archivos)",
+  "winprog.folder_hint": "Necesario cuando el programa usa los archivos que tiene al lado (.dll, datos, traducciones…).",
+  "winprog.kind_gui": "Programa de Windows con ventanas",
+  "winprog.kind_cli": "Programa de Windows de línea de comandos",
+  "winprog.files": "{n} archivos, {size}",
+  "winprog.files_one": "1 archivo, {size}",
+  "winprog.icon_found": "Icono encontrado en el programa.",
+  "winprog.icon_generated": "El programa no tiene icono: TAMGA creó uno con las iniciales del nombre. Puede elegir su propia imagen.",
+  "err.no_exe": "No se encontró ningún programa de Windows (.exe).",
+ },
+ "it": {
+  "home.winprog": "Crea un programma di installazione Windows (.exe)",
+  "winprog.main_exe": "Programma principale",
+  "winprog.folder": "Includi tutta la cartella «{name}» ({n} file)",
+  "winprog.folder_hint": "Necessario quando il programma usa i file che ha accanto (.dll, dati, traduzioni…).",
+  "winprog.kind_gui": "Programma Windows con finestre",
+  "winprog.kind_cli": "Programma Windows a riga di comando",
+  "winprog.files": "{n} file, {size}",
+  "winprog.files_one": "1 file, {size}",
+  "winprog.icon_found": "Icona trovata nel programma.",
+  "winprog.icon_generated": "Il programma non ha un'icona: TAMGA ne ha creata una con le iniziali del nome. Puoi scegliere la tua immagine.",
+  "err.no_exe": "Nessun programma Windows (.exe) trovato.",
+ },
+ "pt": {
+  "home.winprog": "Criar um instalador do Windows (.exe)",
+  "winprog.main_exe": "Programa principal",
+  "winprog.folder": "Incluir toda a pasta “{name}” ({n} arquivos)",
+  "winprog.folder_hint": "Necessário quando o programa usa os arquivos ao lado dele (.dll, dados, traduções…).",
+  "winprog.kind_gui": "Programa do Windows com janelas",
+  "winprog.kind_cli": "Programa do Windows de linha de comando",
+  "winprog.files": "{n} arquivos, {size}",
+  "winprog.files_one": "1 arquivo, {size}",
+  "winprog.icon_found": "Ícone encontrado no programa.",
+  "winprog.icon_generated": "O programa não tem ícone: o TAMGA criou um com as iniciais do nome. Você pode escolher sua própria imagem.",
+  "err.no_exe": "Nenhum programa do Windows (.exe) foi encontrado.",
+ },
+ "ar": {
+  "home.winprog": "إنشاء مُثبِّت ويندوز (.exe)",
+  "winprog.main_exe": "البرنامج الرئيسي",
+  "winprog.folder": "تضمين المجلد «{name}» كاملاً ({n} ملفات)",
+  "winprog.folder_hint": "ضروري عندما يستخدم البرنامج الملفات الموجودة بجانبه (‎.dll، بيانات، ترجمات…).",
+  "winprog.kind_gui": "برنامج ويندوز بنوافذ",
+  "winprog.kind_cli": "برنامج ويندوز لسطر الأوامر",
+  "winprog.files": "{n} ملفات، {size}",
+  "winprog.files_one": "ملف واحد، {size}",
+  "winprog.icon_found": "عُثر على أيقونة في البرنامج.",
+  "winprog.icon_generated": "لا يملك البرنامج أيقونة: أنشأ TAMGA واحدة من الأحرف الأولى لاسمه. يمكنك اختيار صورتك.",
+  "err.no_exe": "لم يُعثر على أي برنامج ويندوز (.exe).",
+ },
+}
+for _code, _texts in WINPROG.items():
+    EXTRA[_code].update(_texts)
+
+# Crédits à jour (icônes créées, Java inclus).
+CREDITS = {
+ "fr": {"about.credits": "Rust, Tauri, et les bibliothèques libres tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runes : police Noto Sans Old Turkic (SIL Open Font License 1.1). Icônes créées : police Noto Sans Bold (SIL Open Font License 1.1). Java inclus : Eclipse Temurin (adoptium.net)."},
+ "en": {"about.credits": "Rust, Tauri, and the free libraries tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runes: Noto Sans Old Turkic font (SIL Open Font License 1.1). Generated icons: Noto Sans Bold font (SIL Open Font License 1.1). Bundled Java: Eclipse Temurin (adoptium.net)."},
+ "tr": {"about.credits": "Rust, Tauri ve özgür kütüphaneler tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runlar: Noto Sans Old Turkic yazı tipi (SIL Open Font License 1.1). Oluşturulan simgeler: Noto Sans Bold yazı tipi (SIL Open Font License 1.1). Dahil edilen Java: Eclipse Temurin (adoptium.net)."},
+ "es": {"about.credits": "Rust, Tauri y las bibliotecas libres tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runas: fuente Noto Sans Old Turkic (SIL Open Font License 1.1). Iconos creados: fuente Noto Sans Bold (SIL Open Font License 1.1). Java incluido: Eclipse Temurin (adoptium.net)."},
+ "it": {"about.credits": "Rust, Tauri e le librerie libere tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Rune: carattere Noto Sans Old Turkic (SIL Open Font License 1.1). Icone create: carattere Noto Sans Bold (SIL Open Font License 1.1). Java incluso: Eclipse Temurin (adoptium.net)."},
+ "pt": {"about.credits": "Rust, Tauri e as bibliotecas livres tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runas: fonte Noto Sans Old Turkic (SIL Open Font License 1.1). Ícones criados: fonte Noto Sans Bold (SIL Open Font License 1.1). Java incluído: Eclipse Temurin (adoptium.net)."},
+ "ar": {"about.credits": "Rust وTauri والمكتبات الحرة tar وflate2 وliblzma وzstd وbzip2 وlz4_flex وgoblin. الرموز الرونية: خط Noto Sans Old Turkic ‏(SIL Open Font License 1.1). الأيقونات المُنشأة: خط Noto Sans Bold ‏(SIL Open Font License 1.1). Java المضمّنة: Eclipse Temurin ‏(adoptium.net)."},
+}
+for _code, _texts in CREDITS.items():
+    EXTRA[_code].update(_texts)

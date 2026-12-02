@@ -380,5 +380,16 @@
   "wizard.win_java_note": "For Windows, Java is always included: the program works on any 64-bit Windows computer, without installing anything else.",
   "wizard.win_unavailable": "not available in this version of TAMGA",
   "err.win_unavailable": "This version of TAMGA does not contain the Windows setup program: Windows installers cannot be created.",
-  "warn.win_console": "Command-line program: no shortcut by default. Start it from the command prompt, or use the portable version."
+  "warn.win_console": "Command-line program: no shortcut by default. Start it from the command prompt, or use the portable version.",
+  "home.winprog": "Create a Windows installer (.exe)",
+  "winprog.main_exe": "Main program",
+  "winprog.folder": "Include the whole “{name}” folder ({n} files)",
+  "winprog.folder_hint": "Needed when the program uses the files next to it (.dll, data, translations…).",
+  "winprog.kind_gui": "Windows program with windows",
+  "winprog.kind_cli": "Windows command-line program",
+  "winprog.files": "{n} files, {size}",
+  "winprog.files_one": "1 file, {size}",
+  "winprog.icon_found": "Icon found in the program.",
+  "winprog.icon_generated": "The program has no icon: TAMGA made one from the initials of its name. You can choose your own image.",
+  "err.no_exe": "No Windows program (.exe) was found."
 }

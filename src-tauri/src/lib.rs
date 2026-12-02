@@ -206,6 +206,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             win_available,
+            win_program_info,
+            build_win_program,
             extract_java,
             jar_info,
             icon_preview,
@@ -306,6 +308,40 @@ async fn extract_java(out_dir: String, state: State<'_, AppState>) -> Result<tam
     tauri::async_runtime::spawn_blocking(move || {
         let app = tamga_core::jarout::find(&s.pkg).ok_or_else(|| "err.no_java_program".to_string())?;
         tamga_core::jarout::extract(&s.pkg, &app, Path::new(&out_dir)).map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Programme Windows (.exe ou dossier) : nom, version, éditeur, icône, programmes trouvés.
+#[tauri::command]
+async fn win_program_info(path: String, main_exe: Option<String>) -> Result<tamga_core::winprog::WinProgram, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::winprog::inspect(Path::new(&path), main_exe.as_deref()).map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Installateur Windows et version portable d'un programme Windows (événements « wizard-item »).
+#[tauri::command]
+async fn build_win_program(
+    app: tauri::AppHandle,
+    path: String,
+    main_exe: Option<String>,
+    choices: tamga_core::java::JarChoices,
+    targets: Vec<String>,
+    out_dir: String,
+) -> Result<Vec<tamga_core::java::WizardItem>, String> {
+    use tauri::Emitter;
+    tamga_core::vlog!("interface", "programme Windows {path} → {targets:?} dans {out_dir}");
+    let a1 = app.clone();
+    let progress: tamga_core::repos::Progress = Arc::new(move |key: &str, detail: &str| {
+        let _ = a1.emit("bundle-progress", serde_json::json!({ "key": key, "detail": detail }));
+    });
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::winprog::build_all(Path::new(&path), main_exe.as_deref(), &choices, &targets, Path::new(&out_dir), progress, |item| {
+            let _ = app.emit("wizard-item", item);
+        })
+        .map_err(err_string)
     })
     .await
     .map_err(|e| e.to_string())?

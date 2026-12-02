@@ -16,6 +16,10 @@ Utilisation / Usage:
   tamga deps    <paquet> --to <format> [--distro <auto|debian|fedora|suse|arch|any>] [--online] [--json]
   tamga convert <paquet> --to <format> [--out <dossier|fichier>] [--distro …] [--compress <gz|xz|bz2|zst|none>]
                 [--scripts] [--online] [--no-bundle] [--no-usrmerge] [--name N] [--version V] [--release R] [--install]
+  tamga windows <programme.exe|dossier> [--exe principal.exe] [--for win-setup,win-portable] [--out <dossier>]
+                [--title T] [--version V] [--publisher P] [--icon image.png] [--license licence.txt] [--languages fr,en]
+               installateur Windows (setup.exe) et version portable d'un programme Windows
+               / Windows installer and portable version of a Windows program
   tamga jar <paquet> [--out <dossier|fichier.jar>] [--allow-installer]
                récupère le programme Java d'un paquet ou d'un installateur en un seul .jar
                / extract the Java program of a package or installer as one runnable .jar
@@ -50,7 +54,7 @@ Formats écrits / written (--to) : deb rpm arch sh slack tar slp
 
 /// Commandes reconnues (pour savoir si le programme doit rester en mode texte).
 pub fn is_cli_command(arg: &str) -> bool {
-    matches!(arg, "analyze" | "deps" | "convert" | "installer" | "jar" | "system" | "--version" | "-V" | "--help-cli")
+    matches!(arg, "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "--version" | "-V" | "--help-cli")
 }
 
 struct Args {
@@ -78,6 +82,8 @@ struct Args {
     /// Commande « installer » : formats demandés, et choix de l'assistant.
     targets: Vec<String>,
     choices: crate::java::JarChoices,
+    /// Commande « windows » : programme principal (dans un dossier).
+    main_exe: Option<String>,
 }
 
 fn parse(args: &[String]) -> Result<Args> {
@@ -105,6 +111,7 @@ fn parse(args: &[String]) -> Result<Args> {
         files: Vec::new(),
         targets: Vec::new(),
         choices: Default::default(),
+        main_exe: None,
     };
     let mut i = 1;
     let val = |i: &mut usize| -> Result<String> {
@@ -140,6 +147,7 @@ fn parse(args: &[String]) -> Result<Args> {
             "--category" => a.choices.category = Some(val(&mut i)?),
             "--publisher" => a.choices.publisher = Some(val(&mut i)?),
             "--license" => a.choices.license_path = Some(val(&mut i)?),
+            "--exe" => a.main_exe = Some(val(&mut i)?),
             "--languages" => a.choices.win_languages = val(&mut i)?.split(',').map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect(),
             "--summary" => a.choices.summary = Some(val(&mut i)?),
             "--url" => a.choices.url = Some(val(&mut i)?),
@@ -348,6 +356,25 @@ fn run_inner(args: &[String]) -> Result<()> {
             }
             if deps::has_missing(&items) {
                 println!("\nCertaines dépendances sont introuvables / some dependencies were not found.");
+            }
+            Ok(())
+        }
+        "windows" => {
+            let f = a.file.clone().context(USAGE)?;
+            let info = crate::winprog::inspect(&f, a.main_exe.as_deref())?;
+            println!("Programme Windows : {} {} — {} ({}, {} fichier(s))", info.title, info.version, info.main_exe, if info.console { "ligne de commande" } else { "fenêtres" }, info.file_count);
+            let mut choices = a.choices.clone();
+            choices.id = a.meta.name.clone();
+            choices.version = a.meta.version.clone().or(choices.version);
+            let targets = if a.targets.is_empty() { vec!["win-setup".into(), "win-portable".into()] } else { a.targets.clone() };
+            let out = a.out.clone().unwrap_or_else(|| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")));
+            let items = crate::winprog::build_all(&f, a.main_exe.as_deref(), &choices, &targets, &out, cli_progress(), |it| match (&it.result, &it.error) {
+                (Some(r), _) => println!("{:<13} {}", it.target, r.path),
+                (_, Some(e)) => eprintln!("{:<13} ÉCHEC / FAILED : {e}", it.target),
+                _ => {}
+            })?;
+            if items.is_empty() || items.iter().any(|i| i.error.is_some()) {
+                bail!("certains fichiers n'ont pas pu être créés / some files could not be built (--for win-setup,win-portable)");
             }
             Ok(())
         }

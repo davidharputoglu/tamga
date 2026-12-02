@@ -33,6 +33,7 @@ pub mod jarout;
 pub mod journal;
 pub mod lzw;
 pub mod mapping;
+pub mod osfs;
 pub mod model;
 pub mod pacman;
 pub mod polish;
@@ -48,6 +49,7 @@ pub mod terminal;
 pub mod tree;
 pub mod version;
 pub mod winpack;
+pub mod winprog;
 
 pub use convert::{analyze, convert, Analysis, ConvertOptions, ConvertResult};
 pub use model::{Dependency, Format, Metadata, Package};

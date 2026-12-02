@@ -68,6 +68,8 @@
         <button class="link-btn" id="btn-open-build-folder" data-i18n="home.open_folder">Ouvrir un dossier de construction</button>
         <span class="muted">·</span>
         <button class="link-btn" id="btn-open-wizard" data-i18n="home.wizard">Créer un installateur pour un programme Java (.jar)</button>
+        <span class="muted">·</span>
+        <button class="link-btn" id="btn-open-winprog" data-i18n="home.winprog">Créer un installateur Windows (.exe)</button>
       </div>
       <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1</span></p>
     </section>
@@ -296,6 +298,10 @@
           </div>
         </div>
         <div class="notes" id="wiz-notes" hidden></div>
+        <!-- Programme Windows : programme principal et dossier -->
+        <label class="field wide" id="wiz-exe-row" hidden><span data-i18n="winprog.main_exe">Programme principal</span><select id="wiz-exe"></select></label>
+        <label class="check" id="wiz-folder-row" hidden><input type="checkbox" id="wiz-folder">
+          <span><span id="wiz-folder-label"></span><small data-i18n="winprog.folder_hint"></small></span></label>
       </div>
       <div class="card wizard-card">
         <h3><span class="step-num">2</span> <span data-i18n="wizard.step2">Les informations</span></h3>
@@ -306,10 +312,10 @@
             <small class="muted" data-i18n="wizard.id_hint"></small></label>
           <label class="field"><span data-i18n="edit.version">Version</span><input id="wiz-version" spellcheck="false"></label>
           <label class="field"><span data-i18n="wizard.publisher">Éditeur</span><input id="wiz-publisher"></label>
-          <label class="field wide"><span data-i18n="edit.summary">Résumé</span><input id="wiz-summary"></label>
-          <label class="field wide"><span data-i18n="wizard.description">Description</span><textarea id="wiz-description" rows="3"></textarea></label>
+          <label class="field wide linux-only"><span data-i18n="edit.summary">Résumé</span><input id="wiz-summary"></label>
+          <label class="field wide linux-only"><span data-i18n="wizard.description">Description</span><textarea id="wiz-description" rows="3"></textarea></label>
           <label class="field"><span data-i18n="edit.url">Site web</span><input id="wiz-url" spellcheck="false"></label>
-          <label class="field"><span data-i18n="wizard.category">Catégorie du menu</span><select id="wiz-category"></select></label>
+          <label class="field linux-only"><span data-i18n="wizard.category">Catégorie du menu</span><select id="wiz-category"></select></label>
           <div class="field wide" id="wiz-icon-field">
             <span data-i18n="wizard.icon">Icône</span>
             <div class="icon-row">
@@ -321,7 +327,7 @@
           </div>
         </div>
       </div>
-      <div class="card wizard-card">
+      <div class="card wizard-card" id="wiz-java-card">
         <h3><span class="step-num">3</span> <span data-i18n="wizard.step3">Java</span></h3>
         <label class="check"><input type="radio" name="wiz-java" id="wiz-java-include" checked>
           <span><span data-i18n="wizard.java_include"></span><small data-i18n="wizard.java_include_hint"></small></span></label>
@@ -330,7 +336,7 @@
         <p class="small wiz-win-java" id="wiz-win-java" data-i18n="wizard.win_java_note" hidden></p>
       </div>
       <div class="card wizard-card">
-        <h3><span class="step-num">4</span> <span data-i18n="wizard.step4">Les fichiers à créer</span></h3>
+        <h3><span class="step-num" id="wiz-step-files">4</span> <span data-i18n="wizard.step4">Les fichiers à créer</span></h3>
         <div class="wiz-targets" id="wiz-targets"></div>
         <!-- Options des installateurs Windows : langues proposées et licence -->
         <div class="wiz-win" id="wiz-win" hidden>

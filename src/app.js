@@ -831,7 +831,10 @@ function openPaths(paths) {
   if (!paths || !paths.length) return;
   if (paths.length === 1 && !batch.files.length) {
     // Un programme Java seul : l'assistant « Créer un installateur ».
-    if (/\.jar$/i.test(paths[0])) openWizard(paths[0]); else openFile(paths[0]);
+    // Un programme Windows (.exe) : l'assistant, en mode Windows.
+    if (/\.jar$/i.test(paths[0])) openWizard(paths[0]);
+    else if (/\.exe$/i.test(paths[0])) openWinWizard(paths[0]);
+    else openFile(paths[0]);
     return;
   }
   addBatchFiles(paths);
@@ -968,7 +971,9 @@ function askInstallerConsent(path, kind) {
 }
 
 // ---------------------------------------------------------------- assistant « Créer un installateur »
-const wizard = { path: "", info: null, iconPath: "", iconAuto: false, idEdited: false, running: false, outDir: "", items: [], license: "", winAvailable: null };
+const wizard = { path: "", info: null, iconPath: "", iconAuto: false, idEdited: false, running: false, outDir: "", items: [], license: "", winAvailable: null,
+  // « jar » : programme Java ; « win » : programme Windows (.exe ou dossier).
+  mode: "jar", exePath: "", folderInfo: null, useFolder: false };
 // Fichiers que l'assistant sait créer. Les installateurs Windows arrivent avec TAMGA pour Windows.
 const WIZ_TARGETS = [
   { id: "deb", ext: ".deb", desc: "wizard.t_deb" },
@@ -996,15 +1001,71 @@ async function openWizardPicker() {
   } catch (e) { showError(e); }
 }
 
+async function checkWinAvailable() {
+  if (wizard.winAvailable === null) {
+    try { wizard.winAvailable = await invoke("win_available"); } catch (e) { wizard.winAvailable = false; }
+    $("wiz-targets").innerHTML = "";
+  }
+}
+
+async function openWinProgramPicker() {
+  try {
+    const picked = await TAURI.dialog.open({ multiple: false, directory: false, filters: [{ name: "Windows (.exe)", extensions: ["exe"] }] });
+    if (picked) openWinWizard(typeof picked === "string" ? picked : picked.path);
+  } catch (e) { showError(e); }
+}
+
+/** Assistant pour un programme Windows : un .exe (avec ou sans son dossier) ou un dossier. */
+async function openWinWizard(path) {
+  busy("busy.analyzing", baseName(path));
+  try {
+    await checkWinAvailable();
+    const info = await invoke("win_program_info", { path, mainExe: null });
+    let folderInfo = null;
+    if (!info.is_dir) {
+      try { folderInfo = await invoke("win_program_info", { path: dirName(path), mainExe: baseName(path) }); } catch (e) { folderInfo = null; }
+    }
+    stopBusy();
+    wizard.mode = "win";
+    wizard.path = path;
+    wizard.exePath = path;
+    wizard.info = info;
+    wizard.folderInfo = folderInfo;
+    // Un programme accompagné de bibliothèques (.dll) a besoin de tout son dossier.
+    wizard.useFolder = !!(folderInfo && folderInfo.dll_count > 0);
+    wizard.iconPath = "";
+    wizard.iconAuto = false;
+    wizard.idEdited = false;
+    wizard.items = [];
+    if (!wizard.outDir) wizard.outDir = dirName(path);
+    $("wiz-file").textContent = baseName(path);
+    $("wiz-title").value = info.title;
+    $("wiz-id").value = info.id;
+    $("wiz-version").value = info.version;
+    $("wiz-publisher").value = info.publisher || "";
+    $("wiz-url").value = "";
+    $("wiz-targets").innerHTML = "";
+    renderWizard();
+    show("screen-wizard");
+  } catch (e) { showError(e); }
+}
+
+/** Programme Windows : ce qui sera mis dans l'installateur (dossier ou .exe seul). */
+function winSource() {
+  const info = wizard.useFolder && wizard.folderInfo ? wizard.folderInfo : wizard.info;
+  if (wizard.useFolder && wizard.folderInfo) return { path: dirName(wizard.exePath), mainExe: baseName(wizard.exePath), info };
+  if (wizard.info && wizard.info.is_dir) return { path: wizard.path, mainExe: $("wiz-exe").value || null, info };
+  return { path: wizard.path, mainExe: null, info };
+}
+
 async function openWizard(path) {
   busy("busy.analyzing", baseName(path));
   try {
-    if (wizard.winAvailable === null) {
-      try { wizard.winAvailable = await invoke("win_available"); } catch (e) { wizard.winAvailable = false; }
-      $("wiz-targets").innerHTML = "";
-    }
+    await checkWinAvailable();
     const info = await invoke("jar_info", { path });
     stopBusy();
+    if (wizard.mode !== "jar") $("wiz-targets").innerHTML = "";
+    wizard.mode = "jar";
     wizard.path = path;
     wizard.info = info;
     wizard.iconPath = "";
@@ -1039,39 +1100,71 @@ function fillCategories() {
 function renderWizard() {
   const info = wizard.info;
   if (!info) return;
+  const win = wizard.mode === "win";
+  const src = win ? winSource() : null;
+  const shown = win ? src.info : info;
   $("wiz-icon").src = info.icon || "assets/logo.png";
   $("wiz-icon-2").src = info.icon || "assets/logo.png";
   // Ce que TAMGA a compris du programme, en mots simples.
   const chips = $("wiz-chips");
   chips.innerHTML = "";
-  chips.appendChild(el("span", "chip installed", t(info.gui ? "wizard.kind_gui" : "wizard.kind_cli")));
-  chips.appendChild(el("span", "chip estimated", t("wizard.needs_java", { n: info.min_version })));
-  if (info.version) chips.appendChild(el("span", "chip skipped", t("edit.version") + " " + info.version));
   const notes = $("wiz-notes");
   notes.innerHTML = "";
-  if (info.class_path && info.class_path.length) notes.appendChild(el("div", "note", t("warn.jar_classpath")));
-  if (!info.gui) notes.appendChild(el("div", "note", t("wizard.cli_note", { id: $("wiz-id").value || info.id })));
+  if (win) {
+    chips.appendChild(el("span", "chip installed", t(shown.console ? "winprog.kind_cli" : "winprog.kind_gui")));
+    chips.appendChild(el("span", "chip estimated", t(shown.file_count === 1 ? "winprog.files_one" : "winprog.files", { n: shown.file_count, size: fmtSize(shown.total_size) })));
+    if (shown.version) chips.appendChild(el("span", "chip skipped", t("edit.version") + " " + shown.version));
+    // Programme principal (dossier avec plusieurs .exe).
+    const exeRow = $("wiz-exe-row");
+    exeRow.hidden = !(info.is_dir && info.exes.length > 1);
+    if (!exeRow.hidden && $("wiz-exe").options.length !== info.exes.length) {
+      $("wiz-exe").innerHTML = "";
+      info.exes.forEach(x => { const o = el("option", "", x); o.value = x; $("wiz-exe").appendChild(o); });
+      if (info.main_exe) $("wiz-exe").value = info.main_exe;
+    }
+    const fr = $("wiz-folder-row");
+    fr.hidden = !wizard.folderInfo;
+    if (wizard.folderInfo) {
+      $("wiz-folder").checked = wizard.useFolder;
+      $("wiz-folder-label").textContent = t("winprog.folder", { name: baseName(dirName(wizard.exePath)), n: wizard.folderInfo.file_count });
+    }
+  } else {
+    $("wiz-exe-row").hidden = true;
+    $("wiz-folder-row").hidden = true;
+    chips.appendChild(el("span", "chip installed", t(info.gui ? "wizard.kind_gui" : "wizard.kind_cli")));
+    chips.appendChild(el("span", "chip estimated", t("wizard.needs_java", { n: info.min_version })));
+    if (info.version) chips.appendChild(el("span", "chip skipped", t("edit.version") + " " + info.version));
+    if (info.class_path && info.class_path.length) notes.appendChild(el("div", "note", t("warn.jar_classpath")));
+    if (!info.gui) notes.appendChild(el("div", "note", t("wizard.cli_note", { id: $("wiz-id").value || info.id })));
+  }
   notes.hidden = !notes.children.length;
+  // Champs et étapes propres aux programmes Java / à Linux.
+  document.querySelectorAll("#screen-wizard .linux-only").forEach(e => { e.hidden = win; });
+  $("wiz-java-card").hidden = win;
+  $("wiz-step-files").textContent = win ? "3" : "4";
+  $("wiz-advanced").hidden = win;
   // Icône : d'où elle vient.
   let hint;
   if (wizard.iconPath) hint = t("wizard.icon_chosen", { file: baseName(wizard.iconPath) });
-  else if (info.icon_generated) hint = t("wizard.icon_generated");
-  else if (info.icon) hint = t("wizard.icon_found");
+  else if (info.icon_generated) hint = t(win ? "winprog.icon_generated" : "wizard.icon_generated");
+  else if (info.icon) hint = t(win ? "winprog.icon_found" : "wizard.icon_found");
   else hint = t("wizard.icon_none");
   $("wiz-icon-hint").textContent = hint;
   $("wiz-icon-auto").hidden = !wizard.iconPath && info.icon_generated;
-  // Programme en ligne de commande : pas d'entrée dans le menu, donc pas d'icône.
-  $("wiz-icon-field").hidden = !info.gui;
+  // Programme en ligne de commande : pas d'entrée dans le menu, donc pas d'icône (Linux).
+  $("wiz-icon-field").hidden = !win && !info.gui;
   $("wiz-java-system-hint").textContent = t("wizard.java_system_hint", { n: info.min_version });
   // Fichiers à créer.
   const box = $("wiz-targets");
-  if (!box.children.length || box.dataset.lang !== currentLang) {
+  if (!box.children.length || box.dataset.lang !== currentLang || box.dataset.mode !== wizard.mode) {
     const checked = new Set(Array.from(box.querySelectorAll("input:checked")).map(i => i.value));
     const fam = state.sys && state.sys.family;
     const mine = { debian: "deb", fedora: "rpm", suse: "rpm-suse", arch: "arch" }[fam] || "deb";
     box.innerHTML = "";
     box.dataset.lang = currentLang;
-    WIZ_TARGETS.forEach(tg => {
+    const firstTime = box.dataset.mode !== wizard.mode;
+    box.dataset.mode = wizard.mode;
+    WIZ_TARGETS.filter(tg => !win || tg.win).forEach(tg => {
       // Installateurs Windows : seulement si cette version de TAMGA contient leur lanceur.
       const off = tg.win && wizard.winAvailable === false;
       const lab = el("label", "check wiz-target" + (off ? " soon" : ""));
@@ -1079,7 +1172,7 @@ function renderWizard() {
       inp.type = "checkbox";
       inp.value = tg.id;
       inp.disabled = off;
-      inp.checked = !off && (checked.size ? checked.has(tg.id) : tg.id === mine);
+      inp.checked = !off && (win ? (firstTime || checked.has(tg.id)) : (checked.size && !firstTime ? checked.has(tg.id) : tg.id === mine));
       inp.addEventListener("change", () => { syncWinOptions(); syncWizardGo(); });
       const txt = el("span");
       txt.appendChild(el("span", "mono", tg.ext));
@@ -1204,13 +1297,18 @@ async function runWizard() {
   renderWizardResults();
   syncWizardGo();
   try {
-    await invoke("build_installers", {
-      path: wizard.path,
-      choices,
-      javaBundle: $("wiz-java-include").checked,
-      targets,
-      outDir: wizard.outDir
-    });
+    if (wizard.mode === "win") {
+      const src = winSource();
+      await invoke("build_win_program", { path: src.path, mainExe: src.mainExe, choices, targets, outDir: wizard.outDir });
+    } else {
+      await invoke("build_installers", {
+        path: wizard.path,
+        choices,
+        javaBundle: $("wiz-java-include").checked,
+        targets,
+        outDir: wizard.outDir
+      });
+    }
   } catch (e) {
     wizard.items.forEach(it => { if (it.running) { it.running = false; it.error = String(e); } });
   }
@@ -1266,6 +1364,20 @@ function bind() {
   $("btn-make-folder").addEventListener("click", makeFolder);
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
   $("btn-open-wizard").addEventListener("click", openWizardPicker);
+  $("btn-open-winprog").addEventListener("click", openWinProgramPicker);
+  $("wiz-folder").addEventListener("change", () => { wizard.useFolder = $("wiz-folder").checked; renderWizard(); });
+  $("wiz-exe").addEventListener("change", async () => {
+    // Autre programme principal : son nom, sa version et son icône.
+    try {
+      const info = await invoke("win_program_info", { path: wizard.path, mainExe: $("wiz-exe").value });
+      wizard.info = info;
+      $("wiz-title").value = info.title;
+      if (!wizard.idEdited) $("wiz-id").value = info.id;
+      $("wiz-version").value = info.version;
+      $("wiz-publisher").value = info.publisher || "";
+      renderWizard();
+    } catch (e) { toast(errText(e)); }
+  });
   $("btn-extract-jar").addEventListener("click", extractJar);
   $("btn-java-folder").addEventListener("click", () => {
     if (state.javaResult && TAURI && TAURI.opener) TAURI.opener.revealItemInDir(state.javaResult.path).catch(err => console.error(err));

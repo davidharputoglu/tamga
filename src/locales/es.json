@@ -380,5 +380,16 @@
   "wizard.win_java_note": "Para Windows, Java siempre se incluye: el programa funciona en cualquier ordenador con Windows de 64 bits, sin instalar nada más.",
   "wizard.win_unavailable": "no disponible en esta versión de TAMGA",
   "err.win_unavailable": "Esta versión de TAMGA no contiene el programa de instalación para Windows: no se pueden crear instaladores de Windows.",
-  "warn.win_console": "Programa de línea de comandos: sin acceso directo por defecto. Inícielo desde el símbolo del sistema, o use la versión portátil."
+  "warn.win_console": "Programa de línea de comandos: sin acceso directo por defecto. Inícielo desde el símbolo del sistema, o use la versión portátil.",
+  "home.winprog": "Crear un instalador de Windows (.exe)",
+  "winprog.main_exe": "Programa principal",
+  "winprog.folder": "Incluir toda la carpeta «{name}» ({n} archivos)",
+  "winprog.folder_hint": "Necesario cuando el programa usa los archivos que tiene al lado (.dll, datos, traducciones…).",
+  "winprog.kind_gui": "Programa de Windows con ventanas",
+  "winprog.kind_cli": "Programa de Windows de línea de comandos",
+  "winprog.files": "{n} archivos, {size}",
+  "winprog.files_one": "1 archivo, {size}",
+  "winprog.icon_found": "Icono encontrado en el programa.",
+  "winprog.icon_generated": "El programa no tiene icono: TAMGA creó uno con las iniciales del nombre. Puede elegir su propia imagen.",
+  "err.no_exe": "No se encontró ningún programa de Windows (.exe)."
 }

@@ -167,7 +167,6 @@ impl Run {
 /// Copie le dossier installé dans l'arbre, sous `dest` (« opt/nom »), avec le chemin
 /// temporaire remplacé par /opt/<nom> dans les petits fichiers texte et les liens.
 pub fn walk(root: &Path, dir: &Path, tree: &mut Tree, dest: &str, tmp_path: &str) -> Result<()> {
-    use std::os::unix::fs::MetadataExt;
     let mut entries: Vec<_> = std::fs::read_dir(dir)?.flatten().collect();
     entries.sort_by_key(|e| e.file_name());
     for ent in entries {
@@ -175,8 +174,7 @@ pub fn walk(root: &Path, dir: &Path, tree: &mut Tree, dest: &str, tmp_path: &str
         let rel = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().to_string();
         let target = format!("{dest}/{rel}");
         let md = std::fs::symlink_metadata(&p)?;
-        let mtime = md.mtime().max(0) as u64;
-        let mode = md.mode() & 0o7777;
+        let (mtime, mode) = crate::osfs::mtime_mode(&md);
         if md.file_type().is_symlink() {
             let t = std::fs::read_link(&p)?.to_string_lossy().replace(tmp_path, &format!("/{dest}"));
             tree.insert(&target, Entry::symlink(&t, mtime));

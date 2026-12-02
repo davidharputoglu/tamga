@@ -190,19 +190,18 @@ pub fn write(meta: &Metadata, tree: &Tree, format: Format, family: Family, depen
                     std::fs::create_dir_all(parent)?;
                 }
                 let _ = std::fs::remove_file(&dest);
-                std::os::unix::fs::symlink(t, &dest)?;
+                crate::osfs::symlink(t, &dest)?;
             }
         }
     }
     // Droits : après coup, pour que les dossiers restent modifiables pendant la copie.
     {
-        use std::os::unix::fs::PermissionsExt;
         for (p, e) in tree.entries.iter().rev() {
             if matches!(e.kind, Kind::Symlink(_)) {
                 continue;
             }
             let mode = if e.is_dir() { e.mode | 0o700 } else { e.mode | 0o600 };
-            let _ = std::fs::set_permissions(files.join(p), std::fs::Permissions::from_mode(mode & 0o7777));
+            crate::osfs::set_mode(&files.join(p), mode);
         }
     }
     std::fs::write(dir.join(INFO_FILE), info_text(meta, format, family, depends, &config))?;
@@ -322,15 +321,13 @@ pub fn read(dir: &Path) -> Result<Package> {
 }
 
 fn walk(root: &Path, dir: &Path, tree: &mut Tree) -> Result<()> {
-    use std::os::unix::fs::MetadataExt;
     let mut entries: Vec<_> = std::fs::read_dir(dir)?.flatten().collect();
     entries.sort_by_key(|e| e.file_name());
     for ent in entries {
         let p = ent.path();
         let rel = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().to_string();
         let md = std::fs::symlink_metadata(&p)?;
-        let mtime = md.mtime().max(0) as u64;
-        let mode = md.mode() & 0o7777;
+        let (mtime, mode) = crate::osfs::mtime_mode(&md);
         if md.file_type().is_symlink() {
             let t = std::fs::read_link(&p)?;
             tree.insert(&rel, Entry::symlink(&t.to_string_lossy(), mtime));

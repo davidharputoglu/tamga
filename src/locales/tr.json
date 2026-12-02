@@ -380,5 +380,16 @@
   "wizard.win_java_note": "Windows için Java her zaman dahildir: program, başka bir şey kurmadan her 64 bit Windows bilgisayarda çalışır.",
   "wizard.win_unavailable": "TAMGA'nın bu sürümünde yok",
   "err.win_unavailable": "TAMGA'nın bu sürümü Windows kurulum programını içermiyor: Windows kurulum dosyaları oluşturulamaz.",
-  "warn.win_console": "Komut satırı programı: varsayılan olarak kısayol yok. Komut isteminden başlatın ya da taşınabilir sürümü kullanın."
+  "warn.win_console": "Komut satırı programı: varsayılan olarak kısayol yok. Komut isteminden başlatın ya da taşınabilir sürümü kullanın.",
+  "home.winprog": "Windows kurulum dosyası oluştur (.exe)",
+  "winprog.main_exe": "Ana program",
+  "winprog.folder": "“{name}” klasörünün tamamını ekle ({n} dosya)",
+  "winprog.folder_hint": "Program yanındaki dosyaları kullanıyorsa gereklidir (.dll, veriler, çeviriler…).",
+  "winprog.kind_gui": "Pencereli Windows programı",
+  "winprog.kind_cli": "Komut satırı Windows programı",
+  "winprog.files": "{n} dosya, {size}",
+  "winprog.files_one": "1 dosya, {size}",
+  "winprog.icon_found": "Programda simge bulundu.",
+  "winprog.icon_generated": "Programın simgesi yok: TAMGA adın baş harfleriyle bir simge oluşturdu. Kendi resminizi seçebilirsiniz.",
+  "err.no_exe": "Hiç Windows programı (.exe) bulunamadı."
 }
