@@ -1,0 +1,11 @@
+[package]
+name = "tamga-sfx"
+version = "0.1.0"
+description = "TAMGA — format des installateurs et programmes portables Windows (contenu ajouté à la fin du .exe)"
+authors = ["David HARPUTOGLU"]
+license = "MIT"
+edition = "2021"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

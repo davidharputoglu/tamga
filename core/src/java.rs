@@ -78,6 +78,12 @@ pub struct JarChoices {
     /// Éditeur (auteur, entreprise) : remplace le « vendor » du manifeste.
     #[serde(default)]
     pub publisher: Option<String>,
+    /// Windows : langues proposées par l'installateur (vide = les 7 langues de TAMGA).
+    #[serde(default)]
+    pub win_languages: Vec<String>,
+    /// Windows : fichier texte de la licence à accepter pendant l'installation.
+    #[serde(default)]
+    pub license_path: Option<String>,
 }
 
 /// Version de Java d'un fichier .class (octets 6-7 : 52 → Java 8, 65 → Java 21).
@@ -519,6 +525,111 @@ mod tests {
 }
 
 /// Un format de l'assistant : (identifiant, format, distribution, sous-dossier).
+/// Installateurs Windows de l'assistant.
+pub fn wizard_windows(id: &str) -> Option<crate::winpack::Kind> {
+    match id {
+        "win-setup" => Some(crate::winpack::Kind::Setup),
+        "win-portable" => Some(crate::winpack::Kind::Portable),
+        _ => None,
+    }
+}
+
+/// Installateur Windows (setup.exe) ou version portable (.exe) du programme Java, avec le Java
+/// pour Windows inclus (Eclipse Temurin) : il marche sur tout ordinateur Windows 64 bits.
+pub fn build_windows(pkg: &Package, jar: &Path, choices: &JarChoices, kind: crate::winpack::Kind, out: &Path, progress: Progress) -> Result<crate::convert::ConvertResult> {
+    use crate::winpack::{Launch, Manifest, Source};
+    let j = pkg.meta.java.as_ref().context("err.jar_invalid")?;
+    let id = pkg.meta.name.clone();
+    let title = j.title.clone();
+    let version = pkg.meta.version.clone();
+    let publisher = choices
+        .publisher
+        .clone()
+        .filter(|p| !p.trim().is_empty())
+        .or_else(|| pkg.meta.description.lines().find_map(|l| l.strip_prefix("Publisher: ").map(|p| p.trim().to_string())))
+        .unwrap_or_default();
+    // Icône : la plus grande fabriquée pour Linux, sinon une icône créée (toujours une icône sous Windows).
+    let png = [512u32, 256, 128, 64, 48, 32]
+        .iter()
+        .find_map(|s| pkg.tree.read(&format!("usr/share/icons/hicolor/{s}x{s}/apps/{id}.png")).ok());
+    let img = match png {
+        Some(p) => crate::icons::load(&p)?,
+        None => crate::icons::generated(&title),
+    };
+    let ico = crate::icons::ico(&img)?;
+    // Java pour Windows : archive .zip ; son dossier principal devient « jre ».
+    let rt = fetch_runtime(j.min_version, "x86_64", "windows", progress.clone())?;
+    let mut files: Vec<(String, Source)> = vec![(format!("{id}.jar"), Source::File(jar.to_path_buf())), (format!("{id}.ico"), Source::Bytes(ico.clone()))];
+    let mut za = zip::ZipArchive::new(std::fs::File::open(&rt.archive)?).context("archive de Java pour Windows illisible")?;
+    for i in 0..za.len() {
+        let mut e = za.by_index(i)?;
+        if e.is_dir() {
+            continue;
+        }
+        let name = e.name().to_string();
+        let Some((_, rest)) = name.split_once('/') else { continue };
+        let mut data = Vec::with_capacity(e.size() as usize);
+        e.read_to_end(&mut data)?;
+        files.push((format!("jre/{rest}"), Source::Bytes(data)));
+    }
+    let license = match &choices.license_path {
+        Some(p) if !p.trim().is_empty() => {
+            let raw = std::fs::read(p).with_context(|| format!("lecture de la licence {p}"))?;
+            let text = String::from_utf8(raw.clone()).unwrap_or_else(|_| raw.iter().map(|&b| b as char).collect());
+            std::collections::BTreeMap::from([(String::new(), text)])
+        }
+        _ => Default::default(),
+    };
+    let gui = j.gui;
+    let man = Manifest {
+        format: tamga_sfx::FORMAT,
+        kind: Some(kind),
+        id: id.clone(),
+        name: title.clone(),
+        version: version.clone(),
+        publisher,
+        url: pkg.meta.url.clone(),
+        languages: choices.win_languages.clone(),
+        license,
+        launch: Launch {
+            exe: if gui { "jre\\bin\\javaw.exe".into() } else { "jre\\bin\\java.exe".into() },
+            args: vec!["-jar".into(), format!("{{app}}\\{id}.jar")],
+            console_exe: Some("jre\\bin\\java.exe".into()),
+            console: !gui,
+        },
+        icon: Some(format!("{id}.ico")),
+        // Programme en ligne de commande : pas de raccourcis par défaut (ils ouvriraient une
+        // fenêtre noire qui se referme aussitôt).
+        desktop_shortcut: gui,
+        start_menu: gui,
+        ..Default::default()
+    };
+    std::fs::create_dir_all(out)?;
+    let file = out.join(match kind {
+        crate::winpack::Kind::Portable => format!("{id}-{version}-portable.exe"),
+        _ => format!("{id}-{version}-setup.exe"),
+    });
+    let p = progress.clone();
+    let size = crate::winpack::build(&man, files, Some(&ico), &file, &|f| {
+        if f.ends_with(".jar") || f.ends_with(".ico") {
+            p("wizard.building", f);
+        }
+    })?;
+    let mut warnings = vec!["warn.java_bundled".to_string()];
+    if !gui {
+        warnings.push("warn.win_console".into());
+    }
+    Ok(crate::convert::ConvertResult {
+        path: file.to_string_lossy().to_string(),
+        size,
+        format: Format::Tar,
+        install_command: String::new(),
+        depends: vec![],
+        warnings,
+        bundled: vec![format!("Eclipse Temurin {} (Windows x64)", rt.version)],
+    })
+}
+
 pub fn wizard_target(id: &str) -> Option<(Format, crate::deps::TargetDistro, &'static str)> {
     use crate::deps::TargetDistro as D;
     Some(match id {
@@ -555,6 +666,17 @@ pub fn build_installers(
     let (_, elf) = crate::convert::analyze(&pkg, jar);
     let mut items = Vec::new();
     for t in targets {
+        if let Some(kind) = wizard_windows(t) {
+            progress("wizard.building", t);
+            let r = if crate::winpack::available() { build_windows(&pkg, jar, choices, kind, &out.join("windows"), progress.clone()) } else { Err(anyhow::anyhow!("err.win_unavailable")) };
+            let item = match r {
+                Ok(r) => WizardItem { target: t.clone(), result: Some(r), error: None },
+                Err(e) => WizardItem { target: t.clone(), result: None, error: Some(format!("{e:#}")) },
+            };
+            on_item(&item);
+            items.push(item);
+            continue;
+        }
         let Some((format, distro, sub)) = wizard_target(t) else { continue };
         progress("wizard.building", t);
         let output = if sub.is_empty() { out.to_path_buf() } else { out.join(sub) };

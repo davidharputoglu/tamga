@@ -19,8 +19,9 @@ Utilisation / Usage:
   tamga jar <paquet> [--out <dossier|fichier.jar>] [--allow-installer]
                récupère le programme Java d'un paquet ou d'un installateur en un seul .jar
                / extract the Java program of a package or installer as one runnable .jar
-  tamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh] [--with-java] [--out <dossier>]
-                [--title T] [--name N] [--version V] [--icon image.png] [--category Office]
+  tamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh,win-setup,win-portable] [--with-java]
+                [--out <dossier>] [--title T] [--name N] [--version V] [--icon image.png] [--category Office]
+                [--license licence.txt] [--languages fr,en,tr]  (Windows : setup.exe et version portable)
                crée d'un coup les installateurs d'un programme Java / build all installers of a Java program
 
   --online     cherche les dépendances en ligne et télécharge depuis les dépôts officiels les
@@ -138,6 +139,8 @@ fn parse(args: &[String]) -> Result<Args> {
             "--icon" => a.choices.icon_path = Some(val(&mut i)?),
             "--category" => a.choices.category = Some(val(&mut i)?),
             "--publisher" => a.choices.publisher = Some(val(&mut i)?),
+            "--license" => a.choices.license_path = Some(val(&mut i)?),
+            "--languages" => a.choices.win_languages = val(&mut i)?.split(',').map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect(),
             "--summary" => a.choices.summary = Some(val(&mut i)?),
             "--url" => a.choices.url = Some(val(&mut i)?),
             s if s.starts_with('-') => bail!("option inconnue : {s}\n\n{USAGE}"),
@@ -369,8 +372,8 @@ fn run_inner(args: &[String]) -> Result<()> {
             choices.version = a.meta.version.clone();
             let targets = if a.targets.is_empty() { vec!["deb".into(), "rpm".into(), "arch".into(), "sh".into()] } else { a.targets.clone() };
             for t in &targets {
-                if crate::java::wizard_target(t).is_none() {
-                    bail!("--for : format inconnu « {t} » (deb, rpm, rpm-suse, arch, sh, tar)");
+                if crate::java::wizard_target(t).is_none() && crate::java::wizard_windows(t).is_none() {
+                    bail!("--for : format inconnu « {t} » (deb, rpm, rpm-suse, arch, sh, tar, win-setup, win-portable)");
                 }
             }
             let out = a.out.clone().unwrap_or_else(|| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")));

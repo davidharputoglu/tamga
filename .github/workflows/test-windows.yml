@@ -1,0 +1,238 @@
+# Test réel des installateurs Windows créés par TAMGA (setup.exe et version portable)
+# Real-world test of the Windows installers made by TAMGA.
+#
+#   1. Le programme d'installation Windows de TAMGA (winstub) est compilé pour Windows.
+#   2. TAMGA (sous Linux) fabrique un setup.exe et une version portable d'un programme Java,
+#      avec le Java pour Windows inclus.
+#   3. Sur une vraie machine Windows : installation sans fenêtre (/S) puis vérifications
+#      (fichiers, raccourcis, « Applications » de Windows, lancement), installation pour tous
+#      les utilisateurs, désinstallation, version portable, et captures d'écran de l'assistant.
+#
+# Lancement : onglet « Actions » → « Test Windows » → « Run workflow ».
+
+name: Test Windows
+
+on:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  winstub:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+      - name: Compilateur MinGW
+        run: sudo apt-get install -y -qq gcc-mingw-w64-x86-64 >/dev/null
+      - name: Tests (format et logique)
+        run: |
+          (cd sfx && cargo test -q)
+          (cd winstub && cargo test -q)
+      - name: Programme d'installation pour Windows
+        working-directory: winstub
+        run: |
+          cargo build --release --target x86_64-pc-windows-gnu
+          ls -la target/x86_64-pc-windows-gnu/release/tamga-winstub.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winstub
+          path: winstub/target/x86_64-pc-windows-gnu/release/tamga-winstub.exe
+
+  fabriquer:
+    needs: [winstub]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/download-artifact@v4
+        with:
+          name: winstub
+          path: winstub-bin
+      - name: Moteur TAMGA avec le programme d'installation Windows
+        working-directory: core
+        env:
+          TAMGA_WINSTUB: ${{ github.workspace }}/winstub-bin/tamga-winstub.exe
+        run: |
+          cargo test --release -q winpack
+          cargo build --release --bin tamga-cli
+      - name: setup.exe et versions portables
+        run: |
+          set -x
+          sh tests/java/build.sh jars
+          T=core/target/release/tamga-cli
+          printf 'Licence de test de TAMGA.\r\nVous pouvez tout faire avec ce programme.\r\n' > licence.txt
+          $T installer jars/BonjourTamga-2.4.1.jar --for win-setup,win-portable --out out/
+          $T installer jars/SansIcone-1.0.jar --for win-setup --license licence.txt --languages fr,en,ar --out out-licence/
+          $T installer jars/outil-cli-0.3.jar --for win-portable --out out/
+          find out out-licence -type f -exec ls -la {} \;
+          mkdir -p win
+          cp out/windows/*.exe out-licence/windows/*.exe win/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installateurs-windows
+          path: win/
+
+  windows:
+    needs: [fabriquer]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installateurs-windows
+          path: win
+      - name: Outils de test (captures d'écran, raccourcis)
+        run: |
+          New-Item -ItemType Directory -Force captures | Out-Null
+          Get-ChildItem win | Format-Table Name, Length
+          @'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Capture($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("captures\$name.png")
+            $g.Dispose(); $bmp.Dispose()
+          }
+          function Lnk($path) {
+            $s = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+            "$($s.TargetPath) | $($s.Arguments) | $($s.IconLocation)"
+          }
+          '@ | Set-Content outils.ps1
+      - name: Icône du programme sur les .exe
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($f in Get-ChildItem win\*.exe) {
+            $i = [System.Drawing.Icon]::ExtractAssociatedIcon($f.FullName)
+            $i.ToBitmap().Save("captures\icone-$($f.BaseName).png")
+            $v = (Get-Item $f.FullName).VersionInfo
+            "$($f.Name) : $($v.FileDescription) | $($v.ProductName) $($v.ProductVersion) | $($v.CompanyName)"
+          }
+      - name: Installation sans fenêtre (/S), pour l'utilisateur
+        run: |
+          $setup = (Get-ChildItem win\bonjour-tamga-*-setup.exe).FullName
+          $p = Start-Process -Wait -PassThru $setup -ArgumentList '/S','/LANG=fr','/D=C:\Test\Bonjour TAMGA'
+          "code de sortie : $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content "$env:TEMP\tamga-setup-*.log" -ErrorAction SilentlyContinue; exit 1 }
+          Get-ChildItem 'C:\Test\Bonjour TAMGA' | Format-Table Name, Length
+          foreach ($f in 'bonjour-tamga.jar','bonjour-tamga.ico','uninstall.exe','uninstall.json','jre\bin\java.exe','jre\bin\javaw.exe') {
+            if (-not (Test-Path "C:\Test\Bonjour TAMGA\$f")) { "MANQUE : $f"; exit 1 }
+          }
+          $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TAMGA-bonjour-tamga'
+          "Applications : $($k.DisplayName) $($k.DisplayVersion) — $($k.UninstallString) — $($k.EstimatedSize) Ko"
+          if ($k.DisplayName -ne 'Bonjour TAMGA') { exit 1 }
+          . .\outils.ps1
+          $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Bonjour TAMGA.lnk"
+          $bureau = "$([Environment]::GetFolderPath('Desktop'))\Bonjour TAMGA.lnk"
+          if (-not (Test-Path $menu) -or -not (Test-Path $bureau)) { "raccourcis manquants"; exit 1 }
+          "menu Démarrer : $(Lnk $menu)"
+          "Bureau : $(Lnk $bureau)"
+          $out = & 'C:\Test\Bonjour TAMGA\jre\bin\java.exe' -jar 'C:\Test\Bonjour TAMGA\bonjour-tamga.jar' --version
+          "programme : $out"
+          if ($out -notmatch 'Bonjour TAMGA 2.4.1') { exit 1 }
+      - name: Lancement par le raccourci (fenêtre du programme)
+        run: |
+          . .\outils.ps1
+          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Bonjour TAMGA.lnk"
+          Start-Sleep 8
+          Capture "programme-lance"
+          $j = Get-Process javaw -ErrorAction SilentlyContinue
+          "javaw : $($j.Count) processus — $($j.Path)"
+          if (-not $j) { exit 1 }
+          $j | Stop-Process -Force
+      - name: Désinstallation sans fenêtre
+        run: |
+          $p = Start-Process -Wait -PassThru 'C:\Test\Bonjour TAMGA\uninstall.exe' -ArgumentList '/S'
+          "code de sortie : $($p.ExitCode)"
+          Start-Sleep 5
+          if (Test-Path 'C:\Test\Bonjour TAMGA') { Get-ChildItem -Recurse 'C:\Test\Bonjour TAMGA' | Select -First 20; "dossier encore là"; exit 1 }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TAMGA-bonjour-tamga') { "registre encore là"; exit 1 }
+          if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Bonjour TAMGA.lnk") { "raccourci encore là"; exit 1 }
+          if (Get-ChildItem "$env:TEMP\tamga-uninstall-*.exe" -ErrorAction SilentlyContinue) { "copie temporaire encore là (effacée après quelques secondes normalement)" }
+          "désinstallé proprement"
+      - name: Installation pour tous les utilisateurs (Program Files, administrateur)
+        run: |
+          $setup = (Get-ChildItem win\bonjour-tamga-*-setup.exe).FullName
+          $p = Start-Process -Wait -PassThru $setup -ArgumentList '/S','/ALLUSERS','/NODESKTOP'
+          "code de sortie : $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content "$env:TEMP\tamga-setup-*.log" -ErrorAction SilentlyContinue; exit 1 }
+          $dir = "$env:ProgramFiles\Bonjour TAMGA"
+          if (-not (Test-Path "$dir\bonjour-tamga.jar")) { "pas dans Program Files"; exit 1 }
+          $k = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TAMGA-bonjour-tamga'
+          "Applications (tous) : $($k.DisplayName) — $($k.InstallLocation)"
+          if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Bonjour TAMGA.lnk")) { "menu Démarrer commun manquant"; exit 1 }
+          if (Test-Path "$env:PUBLIC\Desktop\Bonjour TAMGA.lnk") { "raccourci Bureau créé malgré /NODESKTOP"; exit 1 }
+          $p = Start-Process -Wait -PassThru "$dir\uninstall.exe" -ArgumentList '/S'
+          Start-Sleep 5
+          if (Test-Path $dir) { "Program Files encore là"; exit 1 }
+          "installation et désinstallation pour tous : OK"
+      - name: Version portable d'un programme en ligne de commande
+        run: |
+          $exe = (Get-ChildItem win\outil-cli-*-portable.exe).FullName
+          $p = Start-Process -Wait -PassThru -NoNewWindow $exe -RedirectStandardOutput sortie.txt -RedirectStandardError erreurs.txt
+          "code de sortie : $($p.ExitCode)"
+          Get-Content sortie.txt, erreurs.txt
+          if ((Get-Content sortie.txt -Raw) -notmatch 'outil-cli ok') { exit 1 }
+          Get-ChildItem "$env:LOCALAPPDATA\TAMGA\portable" | Format-Table Name
+          # Deuxième lancement : rien à extraire, plus rapide.
+          $t = Measure-Command { Start-Process -Wait -NoNewWindow $exe -RedirectStandardOutput sortie2.txt }
+          "deuxième lancement : $([int]$t.TotalMilliseconds) ms"
+      - name: Version portable d'un programme à fenêtres
+        run: |
+          . .\outils.ps1
+          $exe = (Get-ChildItem win\bonjour-tamga-*-portable.exe).FullName
+          Start-Process $exe
+          Start-Sleep 12
+          Capture "portable-lance"
+          $j = Get-Process javaw -ErrorAction SilentlyContinue
+          "javaw : $($j.Count) — $($j.Path)"
+          if (-not $j) { exit 1 }
+          Get-Process javaw, bonjour* -ErrorAction SilentlyContinue | Stop-Process -Force
+      - name: Assistant d'installation (captures de chaque page)
+        run: |
+          . .\outils.ps1
+          Add-Type -AssemblyName System.Windows.Forms
+          $setup = (Get-ChildItem win\bonjour-tamga-*-setup.exe).FullName
+          $p = Start-Process -PassThru $setup
+          Start-Sleep 4; Capture "1-langue"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Capture "2-bienvenue"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Capture "3-type"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 25; Capture "4-fin"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 6; Capture "5-programme"
+          $p.WaitForExit(20000) | Out-Null
+          "code de sortie de l'assistant : $($p.ExitCode)"
+          Get-Process javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+          $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TAMGA-bonjour-tamga' -ErrorAction SilentlyContinue
+          "installé par l'assistant : $($k.DisplayName) — $($k.InstallLocation)"
+          if (-not $k) { exit 1 }
+      - name: Assistant personnalisé, en arabe, avec licence
+        run: |
+          . .\outils.ps1
+          Add-Type -AssemblyName System.Windows.Forms
+          $setup = (Get-ChildItem win\sans-icone-*-setup.exe).FullName
+          $p = Start-Process -PassThru $setup -ArgumentList '/LANG=ar'
+          Start-Sleep 4; Capture "ar-1-bienvenue"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Capture "ar-2-licence"
+          $p | Stop-Process -Force
+          $p = Start-Process -PassThru $setup -ArgumentList '/LANG=fr'
+          Start-Sleep 4; Capture "fr-1-bienvenue-licence"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Capture "fr-2-licence"
+          $p | Stop-Process -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-windows
+          path: captures/

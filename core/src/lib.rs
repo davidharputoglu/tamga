@@ -47,6 +47,7 @@ pub mod tarutil;
 pub mod terminal;
 pub mod tree;
 pub mod version;
+pub mod winpack;
 
 pub use convert::{analyze, convert, Analysis, ConvertOptions, ConvertResult};
 pub use model::{Dependency, Format, Metadata, Package};

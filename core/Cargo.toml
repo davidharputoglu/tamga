@@ -39,5 +39,7 @@ quick-xml = "0.37"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif", "ico", "webp"] }
 ab_glyph = "0.2"
+tamga-sfx = { path = "../sfx" }
+editpe = { version = "0.2", default-features = false, features = ["std"] }
 
 [dev-dependencies]
