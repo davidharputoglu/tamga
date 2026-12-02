@@ -968,7 +968,7 @@ function askInstallerConsent(path, kind) {
 }
 
 // ---------------------------------------------------------------- assistant « Créer un installateur »
-const wizard = { path: "", info: null, iconPath: "", iconAuto: false, idEdited: false, running: false, outDir: "", items: [] };
+const wizard = { path: "", info: null, iconPath: "", iconAuto: false, idEdited: false, running: false, outDir: "", items: [], license: "", winAvailable: null };
 // Fichiers que l'assistant sait créer. Les installateurs Windows arrivent avec TAMGA pour Windows.
 const WIZ_TARGETS = [
   { id: "deb", ext: ".deb", desc: "wizard.t_deb" },
@@ -976,9 +976,11 @@ const WIZ_TARGETS = [
   { id: "rpm-suse", ext: ".rpm", desc: "wizard.t_suse" },
   { id: "arch", ext: ".pkg.tar.zst", desc: "wizard.t_arch" },
   { id: "sh", ext: ".sh", desc: "wizard.t_sh" },
-  { id: "win-setup", ext: "setup.exe", desc: "wizard.t_win_setup", soon: true },
-  { id: "win-portable", ext: ".exe", desc: "wizard.t_win_portable", soon: true }
+  { id: "win-setup", ext: "setup.exe", desc: "wizard.t_win_setup", win: true },
+  { id: "win-portable", ext: "portable.exe", desc: "wizard.t_win_portable", win: true }
 ];
+const WIN_LANGS = ["fr", "en", "tr", "es", "it", "pt", "ar"];
+const WIN_LANG_NAMES = { fr: "Français", en: "English", tr: "Türkçe", es: "Español", it: "Italiano", pt: "Português", ar: "العربية" };
 const CATEGORIES = ["Utility", "Office", "Graphics", "AudioVideo", "Development", "Education", "Game", "Network", "Science", "System"];
 
 /** Nom technique tiré du nom affiché (comme le fait TAMGA) : minuscules, chiffres, tirets. */
@@ -997,6 +999,10 @@ async function openWizardPicker() {
 async function openWizard(path) {
   busy("busy.analyzing", baseName(path));
   try {
+    if (wizard.winAvailable === null) {
+      try { wizard.winAvailable = await invoke("win_available"); } catch (e) { wizard.winAvailable = false; }
+      $("wiz-targets").innerHTML = "";
+    }
     const info = await invoke("jar_info", { path });
     stopBusy();
     wizard.path = path;
@@ -1066,23 +1072,56 @@ function renderWizard() {
     box.innerHTML = "";
     box.dataset.lang = currentLang;
     WIZ_TARGETS.forEach(tg => {
-      const lab = el("label", "check wiz-target" + (tg.soon ? " soon" : ""));
+      // Installateurs Windows : seulement si cette version de TAMGA contient leur lanceur.
+      const off = tg.win && wizard.winAvailable === false;
+      const lab = el("label", "check wiz-target" + (off ? " soon" : ""));
       const inp = el("input");
       inp.type = "checkbox";
       inp.value = tg.id;
-      inp.disabled = !!tg.soon;
-      inp.checked = !tg.soon && (checked.size ? checked.has(tg.id) : tg.id === mine);
-      inp.addEventListener("change", syncWizardGo);
+      inp.disabled = off;
+      inp.checked = !off && (checked.size ? checked.has(tg.id) : tg.id === mine);
+      inp.addEventListener("change", () => { syncWinOptions(); syncWizardGo(); });
       const txt = el("span");
       txt.appendChild(el("span", "mono", tg.ext));
-      txt.appendChild(el("small", "", t(tg.desc) + (tg.soon ? " — " + t("wizard.soon") : "")));
+      txt.appendChild(el("small", "", t(tg.desc) + (off ? " — " + t("wizard.win_unavailable") : "")));
       lab.append(inp, txt);
       box.appendChild(lab);
     });
   }
   $("wiz-out").value = wizard.outDir;
+  // Langues des installateurs Windows (toutes cochées au départ).
+  const langs = $("wiz-langs");
+  if (!langs.children.length) {
+    WIN_LANGS.forEach(l => {
+      const lab = el("label");
+      const inp = el("input");
+      inp.type = "checkbox";
+      inp.value = l;
+      inp.checked = true;
+      inp.addEventListener("change", syncWizardGo);
+      lab.append(inp, el("span", "", WIN_LANG_NAMES[l]));
+      langs.appendChild(lab);
+    });
+  }
+  $("wiz-license").value = wizard.license ? baseName(wizard.license) : t("wizard.win_license_none");
+  $("wiz-license-clear").hidden = !wizard.license;
+  syncWinOptions();
   renderWizardResults();
   syncWizardGo();
+}
+
+/** Options Windows visibles seulement si un installateur Windows est coché. */
+function syncWinOptions() {
+  const t = wizardTargets();
+  const win = t.includes("win-setup") || t.includes("win-portable");
+  $("wiz-win").hidden = !t.includes("win-setup");
+  $("wiz-win-java").hidden = !win;
+}
+
+function winLanguages() {
+  const all = Array.from($("wiz-langs").querySelectorAll("input"));
+  const on = all.filter(i => i.checked).map(i => i.value);
+  return on.length === all.length ? [] : on;
 }
 
 function wizardTargets() {
@@ -1090,7 +1129,8 @@ function wizardTargets() {
 }
 
 function syncWizardGo() {
-  $("wiz-go").disabled = wizard.running || !wizardTargets().length || !$("wiz-title").value.trim();
+  const noLang = wizardTargets().includes("win-setup") && !$("wiz-langs").querySelector("input:checked");
+  $("wiz-go").disabled = wizard.running || !wizardTargets().length || !$("wiz-title").value.trim() || noLang;
 }
 
 function renderWizardResults() {
@@ -1155,7 +1195,9 @@ async function runWizard() {
     url: v("wiz-url") || null,
     category: $("wiz-category").value,
     icon_path: wizard.iconPath || null,
-    icon_auto: wizard.iconAuto
+    icon_auto: wizard.iconAuto,
+    win_languages: winLanguages(),
+    license_path: wizard.license || null
   };
   wizard.running = true;
   wizard.items = targets.map(target => ({ target, running: true }));
@@ -1236,6 +1278,13 @@ function bind() {
   $("wiz-icon-choose").addEventListener("click", () => wizardIcon(true));
   $("wiz-icon-auto").addEventListener("click", () => wizardIcon(false));
   $("wiz-go").addEventListener("click", runWizard);
+  $("wiz-license-btn").addEventListener("click", async () => {
+    try {
+      const f = await TAURI.dialog.open({ multiple: false, directory: false, filters: [{ name: "Texte", extensions: ["txt", "md", "rtf", "text", "licence", "license"] }, { name: "*", extensions: ["*"] }] });
+      if (f) { wizard.license = typeof f === "string" ? f : f.path; renderWizard(); }
+    } catch (e) { console.error(e); }
+  });
+  $("wiz-license-clear").addEventListener("click", () => { wizard.license = ""; renderWizard(); });
   // Mode avancé : l'écran de conversion habituel (tous les formats, toutes les options).
   $("wiz-advanced").addEventListener("click", () => { if (!wizard.running && wizard.path) openFile(wizard.path, false); });
   $("wiz-out-btn").addEventListener("click", async () => {

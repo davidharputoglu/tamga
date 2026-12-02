@@ -327,10 +327,23 @@
           <span><span data-i18n="wizard.java_include"></span><small data-i18n="wizard.java_include_hint"></small></span></label>
         <label class="check"><input type="radio" name="wiz-java" id="wiz-java-system">
           <span><span data-i18n="wizard.java_system"></span><small id="wiz-java-system-hint"></small></span></label>
+        <p class="small wiz-win-java" id="wiz-win-java" data-i18n="wizard.win_java_note" hidden></p>
       </div>
       <div class="card wizard-card">
         <h3><span class="step-num">4</span> <span data-i18n="wizard.step4">Les fichiers à créer</span></h3>
         <div class="wiz-targets" id="wiz-targets"></div>
+        <!-- Options des installateurs Windows : langues proposées et licence -->
+        <div class="wiz-win" id="wiz-win" hidden>
+          <h4 data-i18n="wizard.win_title">Options pour Windows</h4>
+          <span class="small" data-i18n="wizard.win_languages">Langues proposées par l'installateur :</span>
+          <div class="wiz-langs" id="wiz-langs"></div>
+          <span class="small" data-i18n="wizard.win_license">Licence à accepter pendant l'installation (facultatif) :</span>
+          <span class="out-row">
+            <input id="wiz-license" readonly>
+            <button class="btn small" id="wiz-license-btn" data-i18n="wizard.win_license_choose">Choisir un fichier texte…</button>
+            <button class="btn small ghost" id="wiz-license-clear" data-i18n="wizard.win_license_remove" hidden>Retirer</button>
+          </span>
+        </div>
         <label class="field wide"><span data-i18n="batch.out">Dossier de destination</span>
           <span class="out-row"><input id="wiz-out" readonly><button class="btn small" id="wiz-out-btn" data-i18n="batch.choose">Choisir…</button></span></label>
         <ul class="batch-list" id="wiz-results" hidden></ul>

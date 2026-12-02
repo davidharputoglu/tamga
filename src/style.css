@@ -306,6 +306,14 @@ h1 {
 .field textarea { background: var(--fond); color: var(--texte); border: 1px solid var(--bord, rgba(255,255,255,0.12)); border-radius: 10px; padding: 8px 10px; font: inherit; resize: vertical; }
 .check input[type="radio"] { accent-color: var(--turquoise); width: 16px; height: 16px; margin-top: 4px; }
 .installer-file { word-break: break-all; color: var(--turquoise); }
+/* Options des installateurs Windows */
+.wiz-win { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--carte-2); display: grid; gap: 8px; }
+.wiz-win h4 { margin: 0; font-size: 0.95rem; }
+.wiz-langs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.wiz-langs label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; cursor: pointer; }
+.wiz-win .out-row input { min-width: 0; }
+.wiz-win-java { color: var(--turquoise); margin: 8px 0 0; }
+
 /* Programme Java trouvé dans un paquet */
 .java-found { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--turquoise); background: var(--carte-2); }
 .java-found-text { display: grid; gap: 4px; }

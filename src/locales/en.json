@@ -370,5 +370,15 @@
   "source.izpack": "IzPack installer",
   "warn.izpack_ran": "TAMGA ran the IzPack installer in a temporary folder, then put the installed program in the package (under /opt).",
   "warn.izpack_uninstaller": "The IzPack uninstaller was removed: the program will be uninstalled with your system's package manager.",
-  "err.izpack_no_java": "Java is needed to run this IzPack installer. TAMGA found it neither on this computer nor on adoptium.net (check the Internet connection)."
+  "err.izpack_no_java": "Java is needed to run this IzPack installer. TAMGA found it neither on this computer nor on adoptium.net (check the Internet connection).",
+  "wizard.win_title": "Windows options",
+  "wizard.win_languages": "Languages offered by the Windows installer:",
+  "wizard.win_license": "License to accept during installation (optional):",
+  "wizard.win_license_choose": "Choose a text file…",
+  "wizard.win_license_none": "No license",
+  "wizard.win_license_remove": "Remove",
+  "wizard.win_java_note": "For Windows, Java is always included: the program works on any 64-bit Windows computer, without installing anything else.",
+  "wizard.win_unavailable": "not available in this version of TAMGA",
+  "err.win_unavailable": "This version of TAMGA does not contain the Windows setup program: Windows installers cannot be created.",
+  "warn.win_console": "Command-line program: no shortcut by default. Start it from the command prompt, or use the portable version."
 }

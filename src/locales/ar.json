@@ -370,5 +370,15 @@
   "source.izpack": "مُثبِّت IzPack",
   "warn.izpack_ran": "شغّل TAMGA مُثبِّت IzPack في مجلد مؤقت، ثم وضع البرنامج المثبَّت في الحزمة (داخل ‎/opt).",
   "warn.izpack_uninstaller": "أُزيل برنامج إلغاء التثبيت الخاص بـ IzPack: ستتم إزالة البرنامج بواسطة مدير الحزم في نظامك.",
-  "err.izpack_no_java": "يلزم Java لتشغيل مُثبِّت IzPack هذا. لم يجده TAMGA لا على هذا الحاسوب ولا على adoptium.net (تحقّق من الاتصال بالإنترنت)."
+  "err.izpack_no_java": "يلزم Java لتشغيل مُثبِّت IzPack هذا. لم يجده TAMGA لا على هذا الحاسوب ولا على adoptium.net (تحقّق من الاتصال بالإنترنت).",
+  "wizard.win_title": "خيارات ويندوز",
+  "wizard.win_languages": "اللغات التي يقدّمها مُثبِّت ويندوز:",
+  "wizard.win_license": "الترخيص المطلوب قبوله أثناء التثبيت (اختياري):",
+  "wizard.win_license_choose": "اختيار ملف نصي…",
+  "wizard.win_license_none": "بلا ترخيص",
+  "wizard.win_license_remove": "إزالة",
+  "wizard.win_java_note": "لويندوز، يُضمَّن Java دائماً: يعمل البرنامج على أي حاسوب بنظام ويندوز 64 بت دون تثبيت أي شيء آخر.",
+  "wizard.win_unavailable": "غير متوفّر في هذا الإصدار من TAMGA",
+  "err.win_unavailable": "لا يحتوي هذا الإصدار من TAMGA على برنامج التثبيت لويندوز: لا يمكن إنشاء مُثبِّتات ويندوز.",
+  "warn.win_console": "برنامج سطر أوامر: لا اختصار افتراضياً. شغّله من موجّه الأوامر، أو استخدم النسخة المحمولة."
 }

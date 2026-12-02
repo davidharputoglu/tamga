@@ -205,6 +205,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            win_available,
             extract_java,
             jar_info,
             icon_preview,
@@ -308,6 +309,12 @@ async fn extract_java(out_dir: String, state: State<'_, AppState>) -> Result<tam
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Cette version de TAMGA sait-elle fabriquer des installateurs Windows ?
+#[tauri::command]
+fn win_available() -> bool {
+    tamga_core::winpack::available()
 }
 
 /// Informations d'un programme Java (.jar) pour l'assistant « Créer un installateur ».

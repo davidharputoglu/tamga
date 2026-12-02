@@ -236,3 +236,19 @@ jobs:
         with:
           name: captures-windows
           path: captures/
+      - name: Captures dans le journal (JPEG en base64, pour les relire sans télécharger)
+        if: always()
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+          $ep = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 70L
+          foreach ($f in Get-ChildItem captures\*.png) {
+            $img = [System.Drawing.Image]::FromFile($f.FullName)
+            $ms = New-Object System.IO.MemoryStream
+            $img.Save($ms, $codec, $ep)
+            $img.Dispose()
+            "=====CAPTURE $($f.BaseName)====="
+            [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ }
+            "=====FIN====="
+          }

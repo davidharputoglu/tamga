@@ -370,5 +370,15 @@
   "source.izpack": "IzPack kurulum programı",
   "warn.izpack_ran": "TAMGA IzPack kurulum programını geçici bir klasörde çalıştırdı, ardından kurulan programı pakete yerleştirdi (/opt altında).",
   "warn.izpack_uninstaller": "IzPack kaldırıcısı çıkarıldı: program, sisteminizin paket yöneticisiyle kaldırılacak.",
-  "err.izpack_no_java": "Bu IzPack kurulum programını çalıştırmak için Java gerekir. TAMGA onu ne bu bilgisayarda ne de adoptium.net'te bulabildi (İnternet bağlantısını kontrol edin)."
+  "err.izpack_no_java": "Bu IzPack kurulum programını çalıştırmak için Java gerekir. TAMGA onu ne bu bilgisayarda ne de adoptium.net'te bulabildi (İnternet bağlantısını kontrol edin).",
+  "wizard.win_title": "Windows seçenekleri",
+  "wizard.win_languages": "Windows kurulum programının sunduğu diller:",
+  "wizard.win_license": "Kurulum sırasında kabul edilecek lisans (isteğe bağlı):",
+  "wizard.win_license_choose": "Bir metin dosyası seç…",
+  "wizard.win_license_none": "Lisans yok",
+  "wizard.win_license_remove": "Kaldır",
+  "wizard.win_java_note": "Windows için Java her zaman dahildir: program, başka bir şey kurmadan her 64 bit Windows bilgisayarda çalışır.",
+  "wizard.win_unavailable": "TAMGA'nın bu sürümünde yok",
+  "err.win_unavailable": "TAMGA'nın bu sürümü Windows kurulum programını içermiyor: Windows kurulum dosyaları oluşturulamaz.",
+  "warn.win_console": "Komut satırı programı: varsayılan olarak kısayol yok. Komut isteminden başlatın ya da taşınabilir sürümü kullanın."
 }
