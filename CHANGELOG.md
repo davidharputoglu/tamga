@@ -89,6 +89,8 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   lui-même construit, installé, lancé et désinstallé.
 
 ### Corrigé
+- Icônes de l'application (Linux, Windows, macOS) refaites toutes à partir de l'image d'origine
+  `assets/logo-tamga.png`, sans retouche.
 - Version de Java minimale : les classes réservées aux Java récents (jar multi-version, module-info) ne
   comptent plus.
 - Champs des formulaires alignés et contenus dans leur carte (y compris en arabe).
