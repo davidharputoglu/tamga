@@ -1,0 +1,90 @@
+# Test réel de l'installation en une ligne (install.sh) sur plusieurs distributions
+# Real-world test of the one-line installation (install.sh) on several distributions
+#
+#   curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
+#
+# Le script télécharge la dernière version publiée sur la page Releases, vérifie son empreinte
+# SHA-256 et l'installe ; puis TAMGA est lancé (tamga --version) et désinstallé.
+#
+# Lancement : onglet « Actions » → « Test installation en une ligne » → « Run workflow ».
+
+name: Test installation en une ligne
+
+on:
+  workflow_dispatch:
+
+jobs:
+  # Vraies machines Ubuntu (PC et ARM 64 bits), utilisateur normal avec sudo
+  ubuntu:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: La commande en une ligne (curl | bash), depuis GitHub
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.sh" | bash -s -- --yes
+          tamga --version
+          dpkg -s tamga | grep -E '^(Version|Architecture)'
+          test -f /usr/share/applications/TAMGA.desktop || ls /usr/share/applications | grep -i tamga
+      - name: Désinstallation
+        run: |
+          bash install.sh --uninstall --yes
+          if command -v tamga; then echo "tamga encore là"; exit 1; fi
+      - name: AppImage sans droits administrateur (--appimage)
+        if: matrix.runner != 'ubuntu-22.04'
+        run: |
+          LANG=fr_FR.UTF-8 bash install.sh --appimage --yes
+          ~/.local/bin/tamga --version
+          cat ~/.local/share/applications/tamga.desktop
+          bash install.sh --uninstall --yes
+          test ! -e ~/.local/bin/tamga
+
+  # Autres distributions, dans des conteneurs (root)
+  conteneurs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:12
+            prep: apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null
+          - image: linuxmintd/mint22-amd64
+            prep: apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null
+          - image: fedora:latest
+            prep: dnf install -y -q curl
+          - image: opensuse/tumbleweed
+            prep: zypper -n -q install curl gzip
+          - image: opensuse/leap:15.6
+            prep: zypper -n -q install curl gzip
+          - image: archlinux:latest
+            prep: pacman -Syu --noconfirm --quiet curl >/dev/null
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: curl
+        run: ${{ matrix.prep }}
+      - uses: actions/checkout@v4
+      - name: Installation en une ligne
+        run: |
+          cat install.sh | sh -s -- --yes
+          tamga --version
+      - name: Désinstallation
+        run: |
+          sh install.sh --uninstall --yes
+          if command -v tamga; then echo "tamga encore là"; exit 1; fi
+
+  # Système trop ancien (glibc 2.34) : le script doit s'arrêter proprement, sans rien installer.
+  trop-ancien:
+    runs-on: ubuntu-24.04
+    container: rockylinux:9
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refus attendu
+        run: |
+          if sh install.sh --yes > sortie.txt 2>&1; then cat sortie.txt; echo "aurait dû refuser"; exit 1; fi
+          cat sortie.txt
+          grep -q "glibc 2.34" sortie.txt
+          if command -v tamga; then exit 1; fi
