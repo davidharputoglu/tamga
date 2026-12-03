@@ -397,5 +397,10 @@
   "winprog.files_one": "1 arquivo, {size}",
   "winprog.icon_found": "Ícone encontrado no programa.",
   "winprog.icon_generated": "O programa não tem ícone: o TAMGA criou um com as iniciais do nome. Você pode escolher sua própria imagem.",
-  "err.no_exe": "Nenhum programa do Windows (.exe) foi encontrado."
+  "err.no_exe": "Nenhum programa do Windows (.exe) foi encontrado.",
+  "legal.intro_win": "O TAMGA é uma ferramenta experimental que cria instaladores do Windows. Leia estes poucos pontos.",
+  "legal.p1_win": "Use por sua conta e risco: teste os instaladores criados em um computador de teste antes de distribuí-los; um programa mal empacotado pode não funcionar.",
+  "legal.p3_win": "Os instaladores criados não são assinados digitalmente: o Windows (SmartScreen) pode mostrar um aviso antes de executá-los.",
+  "legal.p4_win": "Cabe a você verificar se tem o direito de redistribuir os programas que empacota (e o Java, incluído sob a GPL com a exceção Classpath).",
+  "legal.p5_win": "Windows, Java e os outros nomes citados pertencem aos seus respectivos proprietários. O TAMGA é um projeto independente."
 }

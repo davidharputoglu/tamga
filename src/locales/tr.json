@@ -397,5 +397,10 @@
   "winprog.files_one": "1 dosya, {size}",
   "winprog.icon_found": "Programda simge bulundu.",
   "winprog.icon_generated": "Programın simgesi yok: TAMGA adın baş harfleriyle bir simge oluşturdu. Kendi resminizi seçebilirsiniz.",
-  "err.no_exe": "Hiç Windows programı (.exe) bulunamadı."
+  "err.no_exe": "Hiç Windows programı (.exe) bulunamadı.",
+  "legal.intro_win": "TAMGA, Windows kurulum dosyaları oluşturan deneysel bir araçtır. Lütfen şu birkaç noktayı okuyun.",
+  "legal.p1_win": "Kullanım sizin sorumluluğunuzdadır: oluşturduğunuz kurulum dosyalarını dağıtmadan önce bir deneme bilgisayarında deneyin; kötü paketlenmiş bir program çalışmayabilir.",
+  "legal.p3_win": "Oluşturulan kurulum dosyaları dijital olarak imzalı değildir: Windows (SmartScreen) bunları çalıştırmadan önce bir uyarı gösterebilir.",
+  "legal.p4_win": "Paketlediğiniz programları (ve Classpath istisnalı GPL lisansıyla eklenen Java'yı) yeniden dağıtma hakkınız olduğunu doğrulamak size aittir.",
+  "legal.p5_win": "Windows, Java ve anılan diğer adlar sahiplerine aittir. TAMGA bağımsız bir projedir."
 }

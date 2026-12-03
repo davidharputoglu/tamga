@@ -2076,3 +2076,58 @@ CREDITS = {
 }
 for _code, _texts in CREDITS.items():
     EXTRA[_code].update(_texts)
+
+# Avertissement du premier lancement, version Windows.
+LEGAL_WIN = {
+ "fr": {
+  "legal.intro_win": "TAMGA est un outil expérimental qui crée des installateurs Windows. Merci de lire ces quelques points.",
+  "legal.p1_win": "Utilisation à vos risques : essayez les installateurs créés sur un ordinateur de test avant de les distribuer ; un programme mal empaqueté peut ne pas fonctionner.",
+  "legal.p3_win": "Les installateurs créés ne sont pas signés numériquement : Windows (SmartScreen) peut afficher un avertissement avant de les lancer.",
+  "legal.p4_win": "Il vous appartient de vérifier que vous avez le droit de redistribuer les programmes que vous empaquetez (et Java, inclus sous licence GPL avec exception Classpath).",
+  "legal.p5_win": "Windows, Java et les autres noms cités appartiennent à leurs propriétaires respectifs. TAMGA est un projet indépendant."
+ },
+ "en": {
+  "legal.intro_win": "TAMGA is an experimental tool that creates Windows installers. Please read these few points.",
+  "legal.p1_win": "Use at your own risk: try the installers you create on a test computer before distributing them; a badly packaged program may not work.",
+  "legal.p3_win": "The installers created are not digitally signed: Windows (SmartScreen) may show a warning before running them.",
+  "legal.p4_win": "It is your responsibility to make sure you are allowed to redistribute the programs you package (and Java, included under the GPL with the Classpath exception).",
+  "legal.p5_win": "Windows, Java and the other names mentioned belong to their respective owners. TAMGA is an independent project."
+ },
+ "tr": {
+  "legal.intro_win": "TAMGA, Windows kurulum dosyaları oluşturan deneysel bir araçtır. Lütfen şu birkaç noktayı okuyun.",
+  "legal.p1_win": "Kullanım sizin sorumluluğunuzdadır: oluşturduğunuz kurulum dosyalarını dağıtmadan önce bir deneme bilgisayarında deneyin; kötü paketlenmiş bir program çalışmayabilir.",
+  "legal.p3_win": "Oluşturulan kurulum dosyaları dijital olarak imzalı değildir: Windows (SmartScreen) bunları çalıştırmadan önce bir uyarı gösterebilir.",
+  "legal.p4_win": "Paketlediğiniz programları (ve Classpath istisnalı GPL lisansıyla eklenen Java'yı) yeniden dağıtma hakkınız olduğunu doğrulamak size aittir.",
+  "legal.p5_win": "Windows, Java ve anılan diğer adlar sahiplerine aittir. TAMGA bağımsız bir projedir."
+ },
+ "es": {
+  "legal.intro_win": "TAMGA es una herramienta experimental que crea instaladores de Windows. Lea estos pocos puntos.",
+  "legal.p1_win": "Uso bajo su propio riesgo: pruebe los instaladores creados en un ordenador de prueba antes de distribuirlos; un programa mal empaquetado puede no funcionar.",
+  "legal.p3_win": "Los instaladores creados no están firmados digitalmente: Windows (SmartScreen) puede mostrar una advertencia antes de ejecutarlos.",
+  "legal.p4_win": "Usted debe comprobar que tiene derecho a redistribuir los programas que empaqueta (y Java, incluido bajo la GPL con la excepción Classpath).",
+  "legal.p5_win": "Windows, Java y los demás nombres citados pertenecen a sus respectivos propietarios. TAMGA es un proyecto independiente."
+ },
+ "it": {
+  "legal.intro_win": "TAMGA è uno strumento sperimentale che crea programmi di installazione Windows. Leggi questi pochi punti.",
+  "legal.p1_win": "Uso a tuo rischio: prova i programmi di installazione creati su un computer di prova prima di distribuirli; un programma impacchettato male potrebbe non funzionare.",
+  "legal.p3_win": "I programmi di installazione creati non sono firmati digitalmente: Windows (SmartScreen) può mostrare un avviso prima di eseguirli.",
+  "legal.p4_win": "Spetta a te verificare di avere il diritto di ridistribuire i programmi che impacchetti (e Java, incluso con licenza GPL con eccezione Classpath).",
+  "legal.p5_win": "Windows, Java e gli altri nomi citati appartengono ai rispettivi proprietari. TAMGA è un progetto indipendente."
+ },
+ "pt": {
+  "legal.intro_win": "O TAMGA é uma ferramenta experimental que cria instaladores do Windows. Leia estes poucos pontos.",
+  "legal.p1_win": "Use por sua conta e risco: teste os instaladores criados em um computador de teste antes de distribuí-los; um programa mal empacotado pode não funcionar.",
+  "legal.p3_win": "Os instaladores criados não são assinados digitalmente: o Windows (SmartScreen) pode mostrar um aviso antes de executá-los.",
+  "legal.p4_win": "Cabe a você verificar se tem o direito de redistribuir os programas que empacota (e o Java, incluído sob a GPL com a exceção Classpath).",
+  "legal.p5_win": "Windows, Java e os outros nomes citados pertencem aos seus respectivos proprietários. O TAMGA é um projeto independente."
+ },
+ "ar": {
+  "legal.intro_win": "TAMGA أداة تجريبية تُنشئ مُثبِّتات ويندوز. يُرجى قراءة هذه النقاط القليلة.",
+  "legal.p1_win": "الاستخدام على مسؤوليتك: جرّب المُثبِّتات التي تُنشئها على حاسوب تجريبي قبل توزيعها؛ قد لا يعمل برنامج حُزِم بشكل سيئ.",
+  "legal.p3_win": "المُثبِّتات المُنشأة غير موقّعة رقمياً: قد يعرض ويندوز (SmartScreen) تحذيراً قبل تشغيلها.",
+  "legal.p4_win": "عليك التحقق من أن لديك الحق في إعادة توزيع البرامج التي تحزمها (وكذلك جافا، المضمّنة بترخيص GPL مع استثناء Classpath).",
+  "legal.p5_win": "ويندوز وجافا والأسماء الأخرى المذكورة ملك لأصحابها. TAMGA مشروع مستقل."
+ }
+}
+for _code, _texts in LEGAL_WIN.items():
+    EXTRA[_code].update(_texts)
