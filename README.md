@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/License-MIT-turquoise" alt="MIT">
   <img src="https://img.shields.io/badge/Rust-orange" alt="Rust">
   <img src="https://img.shields.io/badge/Tauri-blue" alt="Tauri">
+  <img src="https://img.shields.io/badge/Linux%20%C2%B7%20Windows-555" alt="Linux · Windows">
   <img src="https://img.shields.io/badge/UI-7%20languages-green" alt="7 languages">
 </p>
 
@@ -81,8 +82,15 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   version, publisher, menu category, icon), tick the files you want (.deb, .rpm, openSUSE .rpm, Arch, .sh)
   and TAMGA builds them all at once. No icon in the .jar? Choose an image (.png, .jpg, .ico…) or let TAMGA
   create one with the program's initials; every size needed is made automatically. Command line:
-  `tamga installer program.jar --for deb,rpm,arch,sh --with-java`. The Windows installer and portable
-  version will come with TAMGA for Windows.
+  `tamga installer program.jar --for deb,rpm,arch,sh --with-java`.
+- **Windows installers** (`setup.exe`) **and portable versions** (one .exe that runs without installing),
+  for a Java program (Java for Windows is always included) or a **Windows program** (an .exe, or its whole
+  folder when it needs the .dll files next to it — name, version, publisher and icon are read from the .exe).
+  The installer speaks 7 languages (chosen at start-up), shows the license if there is one, offers a
+  **standard** or **custom** installation (folder, for me or for all users, components, desktop and Start
+  menu shortcuts, file types), appears in Windows' “Apps” and comes with its uninstaller. Silent
+  installation for IT departments: `setup.exe /S [/D=folder] [/LANG=en] [/ALLUSERS] [/NODESKTOP]`.
+  Command line: `tamga windows program.exe` or `tamga installer program.jar --for win-setup,win-portable`.
 - **Recover the Java program**: when a package or an installer contains a program written in Java, TAMGA
   finds its main .jar, its start class and the other .jar files it needs, and merges them into **one .jar**
   that runs anywhere Java is installed (`tamga jar package.deb`). Only a Java program can become a .jar.
@@ -115,6 +123,18 @@ Download the installation files from the
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
 
+**TAMGA for Windows** (Windows 10 and 11, 64-bit) makes only Windows installers: drop an .exe, a .jar or a
+program's folder, and get its `setup.exe` and its portable version.
+
+| File | What it is |
+|---|---|
+| `tamga-0.1-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+
+Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
+click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
+up-to-date Windows 10.
+
 ### How the installation files are built
 
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
@@ -123,7 +143,8 @@ GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 2. or by pushing a version tag: `git tag v0.1 && git push origin v0.1`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
-(made by TAMGA itself from the .deb), the source code archive and `SHA256SUMS.txt`.
+(made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
+packaged by TAMGA itself), the source code archive and `SHA256SUMS.txt`.
 You can produce the same files on your own computer with `npm run build` (see below).
 
 ### Build TAMGA
@@ -152,6 +173,15 @@ npm run build        # builds the installers in src-tauri/target/release/bundle/
 
 Engine tests: `cd core && cargo test`.
 
+**Windows installers from Linux**: TAMGA includes the Windows launcher (`winstub/`) when it is compiled first:
+```bash
+rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64   # or: sudo dnf install mingw64-gcc
+(cd winstub && cargo build --release --target x86_64-pc-windows-gnu)
+```
+
+**TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1-windows-x64-setup.exe` and `…-portable.exe`.
+
 ### Code layout
 
 ```
@@ -160,6 +190,9 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   slack.rs, slp.rs, svr4.rs                 reading/writing each format
   src/install.rs                            direct installation
   src/deps.rs, mapping.rs, distro.rs        dependency translation
+  src/java.rs, winprog.rs, winpack.rs       Java programs, Windows programs, setup.exe / portable
+sfx/           format of the Windows installers (shared by the engine and the launcher)
+winstub/       Windows launcher: installation assistant, uninstaller, portable version (Win32)
 src-tauri/     desktop application (bridge between the interface and the engine)
 src/           interface (HTML, CSS, JavaScript) and translations (locales/)
 assets/        original logo
@@ -231,7 +264,15 @@ dépendances pour chaque distribution.
   .rpm, .rpm openSUSE, Arch, .sh) et TAMGA les fabrique tous d'un coup. Pas d'icône dans le .jar ? Choisissez
   une image (.png, .jpg, .ico…) ou laissez TAMGA en créer une avec les initiales du programme ; toutes les
   tailles nécessaires sont fabriquées. En mode texte : `tamga installer programme.jar --for deb,rpm,arch,sh --with-java`.
-  L'installateur Windows et la version portable arriveront avec TAMGA pour Windows.
+- **Installateurs Windows** (`setup.exe`) **et versions portables** (un seul .exe qui se lance sans rien
+  installer), pour un programme Java (le Java pour Windows est toujours inclus) ou un **programme Windows**
+  (un .exe, ou tout son dossier quand il a besoin des .dll posées à côté — nom, version, éditeur et icône sont
+  lus dans le .exe). L'installateur parle 7 langues (choisie au démarrage), affiche la licence s'il y en a une,
+  propose une installation **standard** ou **personnalisée** (dossier, pour moi ou pour tous les utilisateurs,
+  composants, raccourcis Bureau et menu Démarrer, types de fichiers), apparaît dans les « Applications » de
+  Windows et a son désinstallateur. Installation sans fenêtre pour les services informatiques :
+  `setup.exe /S [/D=dossier] [/LANG=fr] [/ALLUSERS] [/NODESKTOP]`. En mode texte : `tamga windows programme.exe`
+  ou `tamga installer programme.jar --for win-setup,win-portable`.
 - **Récupérer le programme Java** : quand un paquet ou un installateur contient un programme écrit en Java,
   TAMGA retrouve son .jar principal, sa classe de démarrage et les autres .jar dont il a besoin, et les réunit
   en **un seul .jar** qui se lance partout où Java est installé (`tamga jar paquet.deb`). Seul un programme
@@ -266,6 +307,18 @@ Les fichiers d'installation se téléchargent sur la page
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
 
+**TAMGA pour Windows** (Windows 10 et 11, 64 bits) ne fabrique que des installateurs Windows : déposez un .exe,
+un .jar ou le dossier d'un programme, et obtenez son `setup.exe` et sa version portable.
+
+| Fichier | Ce que c'est |
+|---|---|
+| `tamga-0.1-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+
+Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
+protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
+utilise Microsoft Edge WebView2, inclus dans Windows 11 et dans Windows 10 à jour.
+
 ### Comment ces fichiers sont construits
 
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
@@ -274,7 +327,8 @@ GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.ym
 2. ou en poussant une étiquette de version : `git tag v0.1 && git push origin v0.1`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
-le .sh (fabriqué par TAMGA lui-même à partir du .deb), l'archive du code source et
+le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
+(compilés sous Windows, puis empaquetés par TAMGA lui-même), l'archive du code source et
 le fichier `SHA256SUMS.txt`. Les mêmes fichiers peuvent être produits sur votre machine
 avec `npm run build` (voir ci-dessous).
 
@@ -304,6 +358,15 @@ npm run build        # fabrique les installateurs dans src-tauri/target/release/
 
 Tests du moteur : `cd core && cargo test`.
 
+**Installateurs Windows depuis Linux** : TAMGA inclut le lanceur Windows (`winstub/`) s'il est compilé avant :
+```bash
+rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou : sudo apt install gcc-mingw-w64-x86-64
+(cd winstub && cargo build --release --target x86_64-pc-windows-gnu)
+```
+
+**TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1-windows-x64-setup.exe` et `…-portable.exe`.
+
 ### Organisation du code
 
 ```
@@ -312,6 +375,9 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   slack.rs, slp.rs, svr4.rs                 lecture/écriture de chaque format
   src/install.rs                            installation directe
   src/deps.rs, mapping.rs, distro.rs        traduction des dépendances
+  src/java.rs, winprog.rs, winpack.rs       programmes Java, programmes Windows, setup.exe / portable
+sfx/           format des installateurs Windows (commun au moteur et au lanceur)
+winstub/       lanceur Windows : assistant d'installation, désinstallateur, version portable (Win32)
 src-tauri/     application de bureau (pont entre l'interface et le moteur)
 src/           interface (HTML, CSS, JavaScript) et traductions (locales/)
 assets/        logo d'origine
@@ -384,7 +450,14 @@ bağımlılık çevirisiyle.
   (.deb, .rpm, openSUSE .rpm, Arch, .sh); TAMGA hepsini birden oluşturur. .jar'da simge yok mu? Bir resim
   seçin (.png, .jpg, .ico…) ya da TAMGA programın baş harfleriyle bir simge oluştursun; gereken tüm
   boyutlar kendiliğinden hazırlanır. Komut satırında: `tamga installer program.jar --for deb,rpm,arch,sh --with-java`.
-  Windows kurulum programı ve taşınabilir sürüm, Windows için TAMGA ile gelecek.
+- **Windows kurulum dosyaları** (`setup.exe`) **ve taşınabilir sürümler** (kurulum gerektirmeden çalışan tek bir
+  .exe): bir Java programı (Windows için Java her zaman eklenir) ya da bir **Windows programı** için (bir .exe,
+  ya da yanındaki .dll dosyalarına ihtiyaç duyuyorsa tüm klasörü — ad, sürüm, yayıncı ve simge .exe'den okunur).
+  Kurulum programı 7 dil konuşur (başlangıçta seçilir), varsa lisansı gösterir, **standart** ya da **özel**
+  kurulum sunar (klasör, yalnızca benim için ya da tüm kullanıcılar için, bileşenler, Masaüstü ve Başlat menüsü
+  kısayolları, dosya türleri), Windows « Uygulamalar » listesinde görünür ve kaldırıcısıyla gelir. BT ekipleri
+  için penceresiz kurulum: `setup.exe /S [/D=klasör] [/LANG=tr] [/ALLUSERS] [/NODESKTOP]`. Komut satırında:
+  `tamga windows program.exe` ya da `tamga installer program.jar --for win-setup,win-portable`.
 - **Java programını geri alma**: bir paket ya da kurulum programı Java ile yazılmış bir program içeriyorsa,
   TAMGA ana .jar dosyasını, başlangıç sınıfını ve gereken diğer .jar dosyalarını bulur ve hepsini Java kurulu
   her yerde çalışan **tek bir .jar** içinde birleştirir (`tamga jar paket.deb`). Yalnızca Java ile yazılmış
@@ -419,6 +492,18 @@ sayfasından indirilir:
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
 
+**Windows için TAMGA** (Windows 10 ve 11, 64 bit) yalnızca Windows kurulum dosyaları üretir: bir .exe, bir .jar
+ya da bir programın klasörünü bırakın, `setup.exe` dosyasını ve taşınabilir sürümünü alın.
+
+| Dosya | Nedir |
+|---|---|
+| `tamga-0.1-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+
+İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
+**Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
+Microsoft Edge WebView2'yi kullanır.
+
 ### Kurulum dosyaları nasıl oluşturulur?
 
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
@@ -427,6 +512,7 @@ GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml
 2. ya da bir sürüm etiketi göndererek: `git tag v0.1 && git push origin v0.1`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
+Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
 kaynak kod arşivi ve `SHA256SUMS.txt` dosyasını içeren yeni bir Release yayımlanır.
 Aynı dosyaları kendi bilgisayarınızda `npm run build` ile de üretebilirsiniz (aşağıya bakın).
 
@@ -456,6 +542,15 @@ npm run build        # kurulum dosyalarını src-tauri/target/release/bundle/ i�
 
 Motor testleri: `cd core && cargo test`.
 
+**Linux'tan Windows kurulum dosyaları**: Windows başlatıcısı (`winstub/`) önce derlenirse TAMGA onu içerir:
+```bash
+rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64   # ya da: sudo dnf install mingw64-gcc
+(cd winstub && cargo build --release --target x86_64-pc-windows-gnu)
+```
+
+**Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1-windows-x64-setup.exe` ve `…-portable.exe`.
+
 ### Kod düzeni
 
 ```
@@ -464,6 +559,9 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   slack.rs, slp.rs, svr4.rs                 her biçimin okunması/yazılması
   src/install.rs                            doğrudan kurulum
   src/deps.rs, mapping.rs, distro.rs        bağımlılık çevirisi
+  src/java.rs, winprog.rs, winpack.rs       Java programları, Windows programları, setup.exe / taşınabilir
+sfx/           Windows kurulum dosyalarının biçimi (motor ve başlatıcı için ortak)
+winstub/       Windows başlatıcısı: kurulum sihirbazı, kaldırıcı, taşınabilir sürüm (Win32)
 src-tauri/     masaüstü uygulaması (arayüz ile motor arasındaki köprü)
 src/           arayüz (HTML, CSS, JavaScript) ve çeviriler (locales/)
 assets/        orijinal logo

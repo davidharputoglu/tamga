@@ -56,7 +56,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   par SHA-256, version LTS suffisante choisie automatiquement) ; `--with-java` en mode texte.
 - Assistant « Créer un installateur » pour les .jar : informations pré-remplies, icône trouvée, choisie ou
   créée (initiales, police Noto Sans Bold), tous les formats d'un coup (.deb, .rpm, .rpm openSUSE, Arch, .sh) ;
-  `tamga installer` en mode texte. Places réservées pour l'installateur et la version portable Windows.
+  `tamga installer` en mode texte.
 - Installateurs install4j : lancés en mode silencieux avec l'accord de l'utilisateur (réglage « Me demander
   à chaque fois » / « Toujours autoriser » / « Ne jamais lancer »), enfermés avec bubblewrap s'il est
   installé ; désinstallateur retiré, commandes dans /usr/bin, entrées de menu reprises (`--allow-installer`).
@@ -69,6 +69,24 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   réglage et même isolation qu'install4j ; Java téléchargé pour les lancer s'il manque.
 - Programmes installés par install4j ou IzPack : Java ajouté en dépendance s'ils n'ont pas le leur, ou inclus
   dans le paquet (« Inclure Java ») avec des commandes qui le désignent.
+- **Installateurs Windows** (`setup.exe`) et **versions portables** (un seul .exe, sans installation) :
+  - pour un programme Java (Java pour Windows inclus, javaw.exe pour les programmes à fenêtres) ou un
+    programme Windows (un .exe ou tout son dossier ; nom, version, éditeur et icône lus dans le .exe) ;
+  - assistant d'installation Windows natif en 7 langues (arabe de droite à gauche), page de licence,
+    installation standard ou personnalisée (dossier, pour moi ou pour tous, composants, raccourcis Bureau
+    et menu Démarrer, types de fichiers), entrée dans « Applications », désinstallateur ;
+  - droits d'administrateur demandés seulement pour une installation pour tous les utilisateurs ;
+  - installation sans fenêtre : `/S`, `/D=`, `/LANG=`, `/ALLUSERS`, `/NODESKTOP`, `/NOSTARTMENU`,
+    `/COMPONENTS=`, `/NOASSOC` ;
+  - version portable : extraite une seule fois, lancements suivants immédiats, programmes en ligne de
+    commande dans la console d'origine ;
+  - en mode texte : `tamga windows programme.exe|dossier` et `tamga installer programme.jar --for win-setup,win-portable`.
+- **TAMGA pour Windows** (Windows 10 et 11, 64 bits) : accueil consacré aux installateurs Windows (.exe,
+  .jar, dossier), livré en `setup.exe` et en version portable fabriqués par TAMGA lui-même
+  (`tools/build-windows.ps1`) ; mode verbeux affiché dans PowerShell.
+- Tests réels sur Windows (`.github/workflows/test-windows.yml`) : installation pour l'utilisateur et pour
+  tous, raccourcis, lancement, désinstallation, versions portables, captures de l'assistant, et TAMGA
+  lui-même construit, installé, lancé et désinstallé.
 
 ### Corrigé
 - Version de Java minimale : les classes réservées aux Java récents (jar multi-version, module-info) ne

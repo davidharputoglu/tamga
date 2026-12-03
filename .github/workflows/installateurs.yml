@@ -5,11 +5,14 @@
 #   1. Onglet « Actions » sur GitHub → « Installateurs TAMGA » → bouton « Run workflow ».
 #   2. Pousser une étiquette de version, par exemple : git tag v0.1 && git push origin v0.1
 #
-# Trois architectures sont construites en parallèle :
+# Construction en parallèle :
 #   x86_64  (PC classiques)             → .deb, .rpm, AppImage, .sh
 #   aarch64 (ARM 64 bits, Raspberry Pi) → .deb, .rpm, AppImage, .sh   (vraie machine ARM)
 #   armhf   (ARM 32 bits, Raspberry Pi) → .deb, .rpm, .sh             (compilation croisée)
+#   Windows (x64)                       → setup.exe et version portable (faits par TAMGA)
 # puis tout est publié sur la page « Releases » avec l'archive du code source et SHA256SUMS.txt.
+# Le lanceur des installateurs Windows (winstub) est compilé d'abord : il est inclus dans
+# TAMGA pour Linux, qui peut ainsi fabriquer des setup.exe et des versions portables.
 
 name: Installateurs TAMGA
 
@@ -27,9 +30,40 @@ env:
 
 jobs:
   # ---------------------------------------------------------------------------
+  # Lanceur des installateurs Windows (setup.exe, portable), inclus dans TAMGA pour Linux
+  # ---------------------------------------------------------------------------
+  winstub:
+    name: winstub
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Rust (avec la cible Windows)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - name: Compilateur MinGW
+        run: sudo apt-get install -y -qq gcc-mingw-w64-x86-64 >/dev/null
+
+      - name: Tests et compilation
+        run: |
+          (cd sfx && cargo test -q)
+          (cd winstub && cargo test -q && cargo build --release --target x86_64-pc-windows-gnu)
+          ls -la winstub/target/x86_64-pc-windows-gnu/release/tamga-winstub.exe
+
+      - name: Mise de côté
+        uses: actions/upload-artifact@v4
+        with:
+          name: winstub
+          path: winstub/target/x86_64-pc-windows-gnu/release/tamga-winstub.exe
+
+  # ---------------------------------------------------------------------------
   # PC (x86_64) et ARM 64 bits (aarch64) : construction sur une vraie machine
   # ---------------------------------------------------------------------------
   natif:
+    needs: [winstub]
     strategy:
       fail-fast: false
       matrix:
@@ -42,9 +76,17 @@ jobs:
     # Ubuntu 22.04 (glibc 2.35) : installateurs compatibles Debian 12, Ubuntu 22.04,
     # Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…
     runs-on: ${{ matrix.runner }}
+    env:
+      TAMGA_WINSTUB: ${{ github.workspace }}/winstub-bin/tamga-winstub.exe
     steps:
       - name: Récupération du code
         uses: actions/checkout@v4
+
+      - name: Lanceur des installateurs Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: winstub
+          path: winstub-bin
 
       - name: Bibliothèques nécessaires à Tauri
         run: |
@@ -101,8 +143,10 @@ jobs:
   # ---------------------------------------------------------------------------
   armhf:
     name: armhf
+    needs: [winstub]
     runs-on: ubuntu-22.04
     env:
+      TAMGA_WINSTUB: ${{ github.workspace }}/winstub-bin/tamga-winstub.exe
       PKG_CONFIG_ALLOW_CROSS: "1"
       PKG_CONFIG_LIBDIR: /usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig
       CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER: arm-linux-gnueabihf-gcc
@@ -112,6 +156,12 @@ jobs:
     steps:
       - name: Récupération du code
         uses: actions/checkout@v4
+
+      - name: Lanceur des installateurs Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: winstub
+          path: winstub-bin
 
       - name: Dépôts Ubuntu pour ARM 32 bits
         run: |
@@ -189,17 +239,56 @@ jobs:
           path: dist/
 
   # ---------------------------------------------------------------------------
+  # Windows : tamga.exe, puis son setup.exe et sa version portable faits par TAMGA
+  # ---------------------------------------------------------------------------
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    env:
+      TAMGA_WINSTUB: ${{ github.workspace }}\winstub\target\release\tamga-winstub.exe
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache de compilation Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: windows
+          workspaces: |
+            winstub -> target
+            core -> target
+            src-tauri -> target
+
+      - name: Construction (tools/build-windows.ps1)
+        shell: pwsh
+        run: ./tools/build-windows.ps1 -Out dist
+
+      - name: Mise de côté des fichiers
+        uses: actions/upload-artifact@v4
+        with:
+          name: tamga-windows
+          path: dist/
+
+  # ---------------------------------------------------------------------------
   # Publication : code source, empreintes, page Releases
   # ---------------------------------------------------------------------------
   publication:
     name: Publication
-    needs: [natif, armhf]
+    needs: [natif, armhf, windows]
     runs-on: ubuntu-22.04
     steps:
       - name: Récupération du code
         uses: actions/checkout@v4
 
-      - name: Récupération des installateurs des trois architectures
+      - name: Récupération des installateurs (Linux et Windows)
         uses: actions/download-artifact@v4
         with:
           pattern: tamga-*
@@ -229,10 +318,14 @@ jobs:
             | **aarch64 / arm64** (Raspberry Pi 4/5 64 bits, ARM) | `TAMGA_${{ env.VERSION }}_arm64.deb` | `TAMGA-${{ env.VERSION }}-1.aarch64.rpm` | `TAMGA_${{ env.VERSION }}_aarch64.AppImage` | `tamga-${{ env.VERSION }}-aarch64.sh` |
             | **armhf** (Raspberry Pi 32 bits) | `TAMGA_${{ env.VERSION }}_armhf.deb` | `TAMGA-${{ env.VERSION }}-1.armhfp.rpm` | — | `tamga-${{ env.VERSION }}-armhf.sh` |
 
+            **Windows 10 / 11 (64 bits)** : `tamga-${{ env.VERSION }}-windows-x64-setup.exe` (installation) · `tamga-${{ env.VERSION }}-windows-x64-portable.exe` (sans installation / no install / kurulumsuz)
+            TAMGA pour Windows crée des setup.exe et des versions portables de programmes .exe et .jar — Windows installers for .exe and .jar programs — .exe ve .jar programları için Windows kurulum dosyaları.
+
             - Debian / Ubuntu / Mint / Raspberry Pi OS : `sudo apt install ./TAMGA_….deb`
             - Fedora / RHEL / openSUSE : `sudo dnf install ./TAMGA-….rpm`
             - AppImage : `chmod +x TAMGA_….AppImage && ./TAMGA_….AppImage`
             - .sh : `sh tamga-….sh`
+            - Windows : double-clic / double-click / çift tıklama (Windows peut afficher « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même »)
 
             glibc ≥ 2.35. Voir / See / Bkz. CHANGELOG.md
           files: dist/*
