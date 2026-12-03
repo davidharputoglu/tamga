@@ -273,9 +273,15 @@ function showError(err) {
 }
 
 // ---------------------------------------------------------------- système
+/** TAMGA pour Windows : seulement les installateurs Windows. */
+function onWindows() {
+  return !!(state.sys && state.sys.os === "windows");
+}
+
 function systemLabel() {
   const s = state.sys;
   if (!s) return "";
+  if (s.os === "windows") return "Windows · " + s.arch;
   const fam = s.family ? t("family." + s.family) : t("home.system_unknown");
   return (s.name || s.id || "Linux") + " · " + fam;
 }
@@ -283,6 +289,7 @@ function systemLabel() {
 async function loadSystem() {
   try {
     state.sys = await invoke("system_info");
+    document.body.classList.toggle("os-windows", onWindows());
     const b = $("sys-badge");
     b.textContent = t("home.system") + " : " + systemLabel();
     b.title = b.textContent;
@@ -829,6 +836,12 @@ const batch = { files: [], running: false, current: null, outDir: "" };
 /** Fichiers choisis ou déposés : un seul → écran du paquet, plusieurs → conversion par lot. */
 function openPaths(paths) {
   if (!paths || !paths.length) return;
+  // TAMGA pour Windows : un programme à la fois ; tout ce qui n'est pas un .jar
+  // est un programme Windows (.exe ou dossier).
+  if (onWindows()) {
+    if (/\.jar$/i.test(paths[0])) openWizard(paths[0]); else openWinWizard(paths[0]);
+    return;
+  }
   if (paths.length === 1 && !batch.files.length) {
     // Un programme Java seul : l'assistant « Créer un installateur ».
     // Un programme Windows (.exe) : l'assistant, en mode Windows.
@@ -1008,6 +1021,13 @@ async function checkWinAvailable() {
   }
 }
 
+async function openWinFolderPicker() {
+  try {
+    const picked = await TAURI.dialog.open({ multiple: false, directory: true });
+    if (picked) openWinWizard(typeof picked === "string" ? picked : picked.path);
+  } catch (e) { showError(e); }
+}
+
 async function openWinProgramPicker() {
   try {
     const picked = await TAURI.dialog.open({ multiple: false, directory: false, filters: [{ name: "Windows (.exe)", extensions: ["exe"] }] });
@@ -1101,6 +1121,8 @@ function renderWizard() {
   const info = wizard.info;
   if (!info) return;
   const win = wizard.mode === "win";
+  // Seulement des installateurs Windows : programme Windows, ou TAMGA lancé sous Windows.
+  const winOnly = win || onWindows();
   const src = win ? winSource() : null;
   const shown = win ? src.info : info;
   $("wiz-icon").src = info.icon || "assets/logo.png";
@@ -1135,14 +1157,15 @@ function renderWizard() {
     chips.appendChild(el("span", "chip estimated", t("wizard.needs_java", { n: info.min_version })));
     if (info.version) chips.appendChild(el("span", "chip skipped", t("edit.version") + " " + info.version));
     if (info.class_path && info.class_path.length) notes.appendChild(el("div", "note", t("warn.jar_classpath")));
-    if (!info.gui) notes.appendChild(el("div", "note", t("wizard.cli_note", { id: $("wiz-id").value || info.id })));
+    if (!info.gui && !winOnly) notes.appendChild(el("div", "note", t("wizard.cli_note", { id: $("wiz-id").value || info.id })));
+    if (winOnly) notes.appendChild(el("div", "note", t("wizard.win_java_note")));
   }
   notes.hidden = !notes.children.length;
   // Champs et étapes propres aux programmes Java / à Linux.
-  document.querySelectorAll("#screen-wizard .linux-only").forEach(e => { e.hidden = win; });
-  $("wiz-java-card").hidden = win;
-  $("wiz-step-files").textContent = win ? "3" : "4";
-  $("wiz-advanced").hidden = win;
+  document.querySelectorAll("#screen-wizard .linux-only").forEach(e => { e.hidden = winOnly; });
+  $("wiz-java-card").hidden = winOnly;
+  $("wiz-step-files").textContent = winOnly ? "3" : "4";
+  $("wiz-advanced").hidden = winOnly;
   // Icône : d'où elle vient.
   let hint;
   if (wizard.iconPath) hint = t("wizard.icon_chosen", { file: baseName(wizard.iconPath) });
@@ -1152,7 +1175,7 @@ function renderWizard() {
   $("wiz-icon-hint").textContent = hint;
   $("wiz-icon-auto").hidden = !wizard.iconPath && info.icon_generated;
   // Programme en ligne de commande : pas d'entrée dans le menu, donc pas d'icône (Linux).
-  $("wiz-icon-field").hidden = !win && !info.gui;
+  $("wiz-icon-field").hidden = !winOnly && !info.gui;
   $("wiz-java-system-hint").textContent = t("wizard.java_system_hint", { n: info.min_version });
   // Fichiers à créer.
   const box = $("wiz-targets");
@@ -1164,7 +1187,7 @@ function renderWizard() {
     box.dataset.lang = currentLang;
     const firstTime = box.dataset.mode !== wizard.mode;
     box.dataset.mode = wizard.mode;
-    WIZ_TARGETS.filter(tg => !win || tg.win).forEach(tg => {
+    WIZ_TARGETS.filter(tg => !winOnly || tg.win).forEach(tg => {
       // Installateurs Windows : seulement si cette version de TAMGA contient leur lanceur.
       const off = tg.win && wizard.winAvailable === false;
       const lab = el("label", "check wiz-target" + (off ? " soon" : ""));
@@ -1172,7 +1195,7 @@ function renderWizard() {
       inp.type = "checkbox";
       inp.value = tg.id;
       inp.disabled = off;
-      inp.checked = !off && (win ? (firstTime || checked.has(tg.id)) : (checked.size && !firstTime ? checked.has(tg.id) : tg.id === mine));
+      inp.checked = !off && (winOnly ? (firstTime || checked.has(tg.id)) : (checked.size && !firstTime ? checked.has(tg.id) : tg.id === mine));
       inp.addEventListener("change", () => { syncWinOptions(); syncWizardGo(); });
       const txt = el("span");
       txt.appendChild(el("span", "mono", tg.ext));
@@ -1365,6 +1388,7 @@ function bind() {
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
   $("btn-open-wizard").addEventListener("click", openWizardPicker);
   $("btn-open-winprog").addEventListener("click", openWinProgramPicker);
+  $("btn-open-winfolder").addEventListener("click", openWinFolderPicker);
   $("wiz-folder").addEventListener("change", () => { wizard.useFolder = $("wiz-folder").checked; renderWizard(); });
   $("wiz-exe").addEventListener("change", async () => {
     // Autre programme principal : son nom, sa version et son icône.
@@ -1528,7 +1552,11 @@ async function start() {
     }
   }).catch(() => {});
   if (storageGet("tamga-legal") === LEGAL_VERSION) show("screen-home");
-  else show("screen-legal");
+  else {
+    show("screen-legal");
+    // Entrée = « J'ai lu et j'accepte ».
+    $("btn-accept").focus();
+  }
 }
 
 start();

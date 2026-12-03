@@ -45,7 +45,16 @@ function initDropzone(onFiles) {
   const pick = async () => {
     if (window.__TAURI__ && window.__TAURI__.dialog) {
       try {
-        const picked = await window.__TAURI__.dialog.open({
+        // TAMGA pour Windows : un programme (.exe ou .jar).
+        const onWindows = document.body.classList.contains("os-windows");
+        const picked = await window.__TAURI__.dialog.open(onWindows ? {
+          multiple: false,
+          directory: false,
+          filters: [
+            { name: t("dialog.programs"), extensions: ["exe", "jar"] },
+            { name: t("dialog.all_files"), extensions: ["*"] }
+          ]
+        } : {
           multiple: true,
           directory: false,
           filters: [

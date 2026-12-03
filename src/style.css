@@ -533,3 +533,7 @@ dialog.about .actions { justify-content: center; }
 }
 .install-status.ok { color: var(--vert); background: rgba(61, 220, 151, 0.1); border: 1px solid rgba(61, 220, 151, 0.35); }
 .install-status.bad { color: var(--rouge); background: rgba(255, 107, 122, 0.1); border: 1px solid rgba(255, 107, 122, 0.35); }
+
+/* TAMGA pour Windows : seulement les installateurs Windows (.exe, .jar, dossier) */
+body:not(.os-windows) .win-ui { display: none !important; }
+body.os-windows .linux-ui { display: none !important; }

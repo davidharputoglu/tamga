@@ -252,3 +252,148 @@ jobs:
             [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ }
             "=====FIN====="
           }
+
+  # ---------------------------------------------------------------------------
+  # TAMGA pour Windows : construit sur Windows, empaqueté par lui-même (setup.exe et
+  # portable), installé, lancé, désinstallé ; et TAMGA sous Windows fabrique des installateurs.
+  # ---------------------------------------------------------------------------
+  tamga:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAMGA_WINSTUB: ${{ github.workspace }}\winstub\target\release\tamga-winstub.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: tamga-windows
+          workspaces: |
+            winstub -> target
+            core -> target
+            src-tauri -> target
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Construction de TAMGA pour Windows (tools/build-windows.ps1)
+        run: ./tools/build-windows.ps1 -Out dist
+      - name: Tests du moteur sous Windows (installateurs Windows)
+        working-directory: core
+        run: cargo test --release -q win
+      - name: Outils de test (captures d'écran, raccourcis)
+        run: |
+          New-Item -ItemType Directory -Force captures | Out-Null
+          @'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Capture($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("captures\$name.png")
+            $g.Dispose(); $bmp.Dispose()
+          }
+          function Lnk($path) {
+            $s = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+            "$($s.TargetPath) | $($s.Arguments) | $($s.IconLocation)"
+          }
+          '@ | Set-Content outils.ps1
+          Add-Type -AssemblyName System.Drawing
+          foreach ($f in Get-ChildItem dist\*.exe) {
+            [System.Drawing.Icon]::ExtractAssociatedIcon($f.FullName).ToBitmap().Save("captures\icone-$($f.BaseName).png")
+            $v = (Get-Item $f.FullName).VersionInfo
+            "$($f.Name) ($($f.Length) octets) : $($v.FileDescription) | $($v.ProductName) $($v.ProductVersion) | $($v.CompanyName)"
+          }
+      - name: TAMGA sous Windows fabrique des installateurs Windows
+        shell: bash
+        run: |
+          set -x
+          sh tests/java/build.sh jars
+          T=core/target/release/tamga-cli.exe
+          $T installer jars/BonjourTamga-2.4.1.jar --for win-setup,win-portable --languages fr,en,tr --out out-java/
+          $T windows build-win/TAMGA --exe tamga.exe --for win-portable --out out-prog/
+          find out-java out-prog -type f -exec ls -la {} \;
+      - name: Installateur fait sous Windows (programme Java)
+        run: |
+          $setup = (Get-ChildItem out-java\windows\bonjour-tamga-*-setup.exe).FullName
+          $p = Start-Process -Wait -PassThru $setup -ArgumentList '/S','/D=C:\Test\Bonjour'
+          "code de sortie : $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content "$env:TEMP\tamga-setup-*.log" -ErrorAction SilentlyContinue; exit 1 }
+          $out = & 'C:\Test\Bonjour\jre\bin\java.exe' -jar 'C:\Test\Bonjour\bonjour-tamga.jar' --version
+          "programme : $out"
+          if ($out -notmatch 'Bonjour TAMGA 2.4.1') { exit 1 }
+          Start-Process -Wait 'C:\Test\Bonjour\uninstall.exe' -ArgumentList '/S'
+      - name: Installation de TAMGA (sans fenêtre)
+        run: |
+          $setup = (Get-ChildItem dist\tamga-*-windows-x64-setup.exe).FullName
+          $p = Start-Process -Wait -PassThru $setup -ArgumentList '/S','/LANG=fr'
+          "code de sortie : $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content "$env:TEMP\tamga-setup-*.log" -ErrorAction SilentlyContinue; exit 1 }
+          $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TAMGA-tamga'
+          "Applications : $($k.DisplayName) $($k.DisplayVersion) — $($k.Publisher) — $($k.InstallLocation)"
+          if ($k.DisplayName -ne 'TAMGA') { exit 1 }
+          Get-ChildItem $k.InstallLocation | Format-Table Name, Length
+          if (-not (Test-Path "$($k.InstallLocation)\tamga.exe")) { "tamga.exe manquant"; exit 1 }
+          . .\outils.ps1
+          $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\TAMGA.lnk"
+          if (-not (Test-Path $menu)) { "raccourci du menu Démarrer manquant"; exit 1 }
+          "menu Démarrer : $(Lnk $menu)"
+          "INSTALL_DIR=$($k.InstallLocation)" | Out-File -Append $env:GITHUB_ENV
+      - name: Lancement de TAMGA (accord, puis accueil Windows)
+        run: |
+          . .\outils.ps1
+          Add-Type -AssemblyName System.Windows.Forms
+          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\TAMGA.lnk"
+          Start-Sleep 15
+          Capture "tamga-1-accord"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 3
+          Capture "tamga-2-accueil"
+          $t = Get-Process tamga -ErrorAction SilentlyContinue
+          "tamga : $($t.Count) processus — $($t.Path)"
+          if (-not $t) { exit 1 }
+          $t | Stop-Process -Force
+      - name: Version portable de TAMGA
+        run: |
+          . .\outils.ps1
+          $exe = (Get-ChildItem dist\tamga-*-windows-x64-portable.exe).FullName
+          Start-Process $exe
+          Start-Sleep 15
+          Capture "tamga-3-portable"
+          $t = Get-Process tamga -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$env:LOCALAPPDATA\TAMGA\portable\*" }
+          "tamga portable : $($t.Path)"
+          if (-not $t) { exit 1 }
+          Get-Process tamga* -ErrorAction SilentlyContinue | Stop-Process -Force
+      - name: Désinstallation de TAMGA
+        run: |
+          Start-Sleep 2
+          $p = Start-Process -Wait -PassThru "$env:INSTALL_DIR\uninstall.exe" -ArgumentList '/S'
+          Start-Sleep 5
+          if (Test-Path "$env:INSTALL_DIR\tamga.exe") { "tamga.exe encore là"; exit 1 }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TAMGA-tamga') { "registre encore là"; exit 1 }
+          "TAMGA désinstallé proprement"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamga-windows
+          path: dist/
+      - name: Captures dans le journal (JPEG en base64, pour les relire sans télécharger)
+        if: always()
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+          $ep = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 70L
+          foreach ($f in Get-ChildItem captures\*.png) {
+            $img = [System.Drawing.Image]::FromFile($f.FullName)
+            $ms = New-Object System.IO.MemoryStream
+            $img.Save($ms, $codec, $ep)
+            $img.Dispose()
+            "=====CAPTURE $($f.BaseName)====="
+            [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ }
+            "=====FIN====="
+          }

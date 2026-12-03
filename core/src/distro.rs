@@ -20,6 +20,8 @@ pub struct SystemInfo {
     pub glibc: Option<String>,
     /// Outils trouvés : dpkg-query, apt-cache, rpm, dnf, zypper, pacman, ldconfig.
     pub tools: Vec<String>,
+    /// Système d'exploitation : « linux », « windows »…
+    pub os: String,
 }
 
 fn parse_os_release(text: &str) -> HashMap<String, String> {
@@ -89,6 +91,7 @@ impl SystemInfo {
             arch: crate::version::host_arch(),
             glibc,
             tools,
+            os: std::env::consts::OS.to_string(),
         }
     }
 

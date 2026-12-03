@@ -61,8 +61,14 @@ pub struct TerminalInfo {
     pub label: String,
 }
 
+/// Sous Windows, le journal s'affiche dans PowerShell.
+const POWERSHELL: (&str, &str) = ("powershell", "Windows PowerShell");
+
 /// Terminaux installés.
 pub fn available() -> Vec<TerminalInfo> {
+    if cfg!(windows) {
+        return vec![TerminalInfo { id: POWERSHELL.0.into(), label: POWERSHELL.1.into() }];
+    }
     KNOWN
         .iter()
         .filter(|k| crate::distro::which(k.bin).is_some())
@@ -72,6 +78,9 @@ pub fn available() -> Vec<TerminalInfo> {
 
 /// Terminal du bureau en cours (GNOME, KDE, Xfce…), sinon le premier trouvé.
 pub fn auto() -> Option<TerminalInfo> {
+    if cfg!(windows) {
+        return available().into_iter().next();
+    }
     let desk = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_ascii_lowercase();
     let prefs: &[&str] = if desk.contains("kde") {
         &["konsole"]
@@ -154,6 +163,9 @@ const APPIMAGE_VARS: &[&str] = &[
 /// Ouvre le terminal (`id` : « auto », un terminal connu, ou « custom ») sur le journal.
 /// Retourne le nom du terminal utilisé.
 pub fn open(id: &str, custom: Option<&str>, journal: &str) -> Result<String> {
+    if cfg!(windows) {
+        return open_powershell(journal);
+    }
     let (id, label) = if id == "auto" || id.is_empty() {
         let a = auto().ok_or_else(|| anyhow::anyhow!("err.no_terminal"))?;
         (a.id, a.label)
@@ -173,6 +185,26 @@ pub fn open(id: &str, custom: Option<&str>, journal: &str) -> Result<String> {
     }
     c.spawn().map_err(|e| anyhow::anyhow!("err.terminal_failed: {e}"))?;
     Ok(label)
+}
+
+/// Windows : une fenêtre PowerShell qui suit le journal.
+fn open_powershell(journal: &str) -> Result<String> {
+    let script = format!(
+        "$Host.UI.RawUI.WindowTitle = 'TAMGA'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; \
+         Get-Content -Encoding UTF8 -Tail 200 -Wait -LiteralPath '{}'",
+        journal.replace('\'', "''")
+    );
+    let mut c = Command::new("powershell.exe");
+    c.args(["-NoLogo", "-NoProfile", "-NoExit", "-Command", &script]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // CREATE_NEW_CONSOLE : TAMGA n'a pas de console à partager.
+        c.creation_flags(0x0000_0010);
+    }
+    crate::vlog!("terminal", "ouverture : powershell.exe (journal {journal})");
+    c.spawn().map_err(|e| anyhow::anyhow!("err.terminal_failed: {e}"))?;
+    Ok(POWERSHELL.1.to_string())
 }
 
 #[cfg(test)]

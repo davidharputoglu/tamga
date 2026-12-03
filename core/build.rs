@@ -9,7 +9,7 @@ fn main() {
     let candidates: Vec<PathBuf> = std::env::var_os("TAMGA_WINSTUB")
         .map(PathBuf::from)
         .into_iter()
-        .chain([manifest.join("../winstub/target/x86_64-pc-windows-gnu/release/tamga-winstub.exe"), manifest.join("../winstub/target/x86_64-pc-windows-msvc/release/tamga-winstub.exe")])
+        .chain([manifest.join("../winstub/target/x86_64-pc-windows-gnu/release/tamga-winstub.exe"), manifest.join("../winstub/target/x86_64-pc-windows-msvc/release/tamga-winstub.exe"), manifest.join("../winstub/target/release/tamga-winstub.exe")])
         .collect();
     let found = candidates.iter().find(|p| p.is_file());
     match found {

@@ -54,19 +54,25 @@
     <section class="screen" id="screen-home" hidden>
       <div class="hero">
         <h1>TAMGA</h1>
-        <p class="tagline" data-i18n="app.tagline">Le sceau qui unit vos paquets Linux</p>
+        <p class="tagline linux-ui" data-i18n="app.tagline">Le sceau qui unit vos paquets Linux</p>
+        <p class="tagline win-ui" data-i18n="app.tagline_win">Des installateurs Windows pour vos programmes</p>
       </div>
       <div id="dropzone" class="dropzone" tabindex="0" role="button">
         <svg class="drop-icon" viewBox="0 0 48 48" aria-hidden="true">
           <path d="M24 31V9M15 18l9-9 9 9"/><path d="M8 29v8a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-8"/>
         </svg>
-        <p class="drop-title" data-i18n="dropzone.hint">Glissez votre paquet ici</p>
-        <p class="drop-sub" data-i18n="dropzone.click_multi">ou cliquez pour choisir un ou plusieurs fichiers</p>
-        <p class="drop-formats">.deb · .rpm · .pkg.tar.zst · .sh · Slackware .txz/.tgz · .tar.* · .slp · Solaris .pkg</p>
+        <p class="drop-title linux-ui" data-i18n="dropzone.hint">Glissez votre paquet ici</p>
+        <p class="drop-sub linux-ui" data-i18n="dropzone.click_multi">ou cliquez pour choisir un ou plusieurs fichiers</p>
+        <p class="drop-formats linux-ui">.deb · .rpm · .pkg.tar.zst · .sh · Slackware .txz/.tgz · .tar.* · .slp · Solaris .pkg</p>
+        <p class="drop-title win-ui" data-i18n="dropzone.hint_win">Glissez votre programme ici</p>
+        <p class="drop-sub win-ui" data-i18n="dropzone.click_win">ou cliquez pour le choisir</p>
+        <p class="drop-formats win-ui">.exe · .jar · <span data-i18n="dropzone.folder_win">dossier</span></p>
       </div>
       <div class="home-links">
-        <button class="link-btn" id="btn-open-build-folder" data-i18n="home.open_folder">Ouvrir un dossier de construction</button>
-        <span class="muted">·</span>
+        <button class="link-btn linux-ui" id="btn-open-build-folder" data-i18n="home.open_folder">Ouvrir un dossier de construction</button>
+        <span class="muted linux-ui">·</span>
+        <button class="link-btn win-ui" id="btn-open-winfolder" data-i18n="home.winfolder">Choisir le dossier d'un programme</button>
+        <span class="muted win-ui">·</span>
         <button class="link-btn" id="btn-open-wizard" data-i18n="home.wizard">Créer un installateur pour un programme Java (.jar)</button>
         <span class="muted">·</span>
         <button class="link-btn" id="btn-open-winprog" data-i18n="home.winprog">Créer un installateur Windows (.exe)</button>
@@ -448,16 +454,16 @@
       <input type="checkbox" id="set-verbose">
       <span><span data-i18n="settings.verbose">Mode verbeux</span><small data-i18n="settings.verbose_hint"></small></span>
     </label>
-    <label class="field">
+    <label class="field linux-ui">
       <span data-i18n="settings.terminal">Terminal</span>
       <select id="set-terminal"></select>
     </label>
-    <label class="field" id="set-custom-row" hidden>
+    <label class="field linux-ui" id="set-custom-row" hidden>
       <span data-i18n="settings.custom_label">Commande du terminal</span>
       <input type="text" id="set-custom" spellcheck="false" autocomplete="off" placeholder="mon-terminal -e {cmd}">
       <small class="muted" data-i18n="settings.custom_hint"></small>
     </label>
-    <label class="field">
+    <label class="field linux-ui">
       <span data-i18n="settings.installers">Installateurs d'autres éditeurs (install4j…)</span>
       <select id="set-installers">
         <option value="ask" data-i18n="settings.installers_ask">Me demander à chaque fois (recommandé)</option>
