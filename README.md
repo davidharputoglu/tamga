@@ -3,9 +3,9 @@
 <h1 align="center">TAMGA</h1>
 
 <p align="center">
-  <i>The seal that unites your Linux packages</i><br>
-  <i>Le sceau qui unit vos paquets Linux</i><br>
-  <i>Linux paketlerinizi birleştiren mühür</i>
+  <i>The seal that unites your Linux packages — and makes your Windows installers</i><br>
+  <i>Le sceau qui unit vos paquets Linux — et fabrique vos installateurs Windows</i><br>
+  <i>Linux paketlerinizi birleştiren mühür — Windows kurulum dosyalarınızı da üretir</i>
 </p>
 
 <p align="center">
@@ -25,6 +25,20 @@
 <p align="center">
   🇹🇷 Türkçe · 🇫🇷 Français · 🇬🇧 English · 🇸🇦 العربية · 🇮🇹 Italiano · 🇵🇹 Português · 🇪🇸 Español
 </p>
+
+<p align="center">
+  <img src="docs/screenshots/home.jpg" width="49%" alt="TAMGA">
+  <img src="docs/screenshots/rune-voyage-jump.jpg" width="49%" alt="TAMGA — rune journey">
+</p>
+
+**Linux** — one line in a terminal / une ligne dans un terminal / terminalde tek satır:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
+```
+
+**Windows 10 / 11** — [`tamga-0.1-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+(or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
 
@@ -98,14 +112,35 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   content can only be obtained by running them. TAMGA does so **only with your consent** (Settings: ask every time — the default —,
   always allow, or never), without a window, in a temporary folder, without administrator rights and, when
   **bubblewrap** is installed, locked in (read-only system, no Internet, no access to your files).
-- **Command-line mode**: `tamga convert package.deb --to rpm [--install]` (see `tamga --help-cli`).
-- **Old Turkic runes**: while TAMGA works, the words *tamga* and *türük* written in the Orkhon
-  script light up around the seal. With the rune button at the top, you can choose your own words:
-  TAMGA writes them in runes for you.
+- **Command-line mode**: `tamga convert package.deb --to rpm [--install]` (see `tamga --help`).
+- **Old Turkic runes**: while TAMGA works, a ring of runes in the Orkhon script turns around the seal.
+  Each task starts with a **jump into hyperspace** (runes burst out of the seal at light speed), then a
+  **rain of runes** in which your words pass by in gold, in reading direction. The rune button at the top
+  opens **Your words in runes**: add your own words (written in runes as you type), pick Old Turkic words
+  with their meaning (tengri, ötüken, bengü, kağan, Umay…), go back to the default words (tamga, Türk, Allah,
+  Türkiye, Mohamed S.A.V., İslam) and preview the journey. It can be turned off in Settings, and nothing moves
+  when the system asks for less motion.
+
+### Screenshots
+
+| | | |
+|---|---|---|
+| <img src="docs/screenshots/home.jpg" alt="Home"> Home | <img src="docs/screenshots/package.jpg" alt="Package"> Package and target | <img src="docs/screenshots/dependencies.jpg" alt="Dependencies"> Dependencies |
+| <img src="docs/screenshots/result.jpg" alt="Result"> Result | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Installers for a Java program | <img src="docs/screenshots/assistant-windows.jpg" alt="Windows program"> Installers for a Windows program |
+| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Jump"> Jump into hyperspace | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Rain"> Rain of runes | <img src="docs/screenshots/runes-words.jpg" alt="Your words"> Your words in runes |
+| <img src="docs/screenshots/windows-home.jpg" alt="Windows"> TAMGA for Windows | <img src="docs/screenshots/windows-setup-type.jpg" alt="Setup"> A setup.exe made by TAMGA | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arabic"> …in 7 languages (Arabic, right to left) |
 
 ### Install TAMGA
 
-Download the installation files from the
+**In one line** (all distributions, x86_64 and ARM): the script picks the right file for your system
+(.deb, .rpm or .sh), checks its SHA-256 checksum and installs it with your package manager.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
+```
+
+Options: `… | bash -s -- --appimage` (AppImage in your home folder, no administrator rights),
+`--uninstall`, `--yes` (no questions). Or download a file yourself from the
 [**Releases**](https://github.com/davidharputoglu/tamga/releases) page:
 
 | File | For | Command |
@@ -134,6 +169,27 @@ program's folder, and get its `setup.exe` and its portable version.
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
 up-to-date Windows 10.
+
+### If something goes wrong
+
+- **Empty window on Linux** (NVIDIA card, Wayland, virtual machine): TAMGA already turns off the graphics
+  acceleration that causes it. If the window is still empty, start it with
+  `WEBKIT_DISABLE_COMPOSITING_MODE=1 tamga` and tell us about your computer in an issue.
+- **“Windows protected your PC”**: the files are not signed yet — **More info** → **Run anyway**.
+- **See everything TAMGA does**: Settings → **Verbose mode** (the log opens in a terminal, or in PowerShell
+  on Windows); in a terminal, `tamga convert … --verbose`.
+
+### Command line
+
+| Command | What it does |
+|---|---|
+| `tamga analyze package.deb` | describe a package (`--json` for scripts) |
+| `tamga deps package.deb --to rpm` | translated dependencies for the target |
+| `tamga convert package.deb --to rpm` | convert (`--install` to install right after, several files at once) |
+| `tamga installer program.jar --for deb,rpm,win-setup` | all the installers of a Java program |
+| `tamga windows program.exe` | `setup.exe` and portable version of a Windows program |
+| `tamga jar package.deb` | get the Java program of a package as one .jar |
+| `tamga --help` | all the options |
 
 ### How the installation files are built
 
@@ -195,6 +251,9 @@ sfx/           format of the Windows installers (shared by the engine and the la
 winstub/       Windows launcher: installation assistant, uninstaller, portable version (Win32)
 src-tauri/     desktop application (bridge between the interface and the engine)
 src/           interface (HTML, CSS, JavaScript) and translations (locales/)
+  src/runes.js, voyage.js                   Orkhon runes, rune journey (hyperspace jump, rain of runes)
+install.sh     one-line installation for Linux
+docs/          screenshots
 assets/        original logo
 ```
 
@@ -282,14 +341,35 @@ dépendances pour chaque distribution.
   défaut —, toujours autoriser, ou jamais), sans fenêtre, dans un dossier temporaire, sans droits
   administrateur et, si **bubblewrap** est installé, enfermé (système en lecture seule, sans Internet, sans
   accès à vos fichiers).
-- **Mode texte** : `tamga convert paquet.deb --to rpm [--install]` (voir `tamga --help-cli`).
-- **Runes turciques** : pendant le travail, les mots *tamga* et *türük* écrits en alphabet de
-  l'Orkhon s'illuminent autour du sceau. Le bouton runique en haut permet de choisir vos propres
-  mots : TAMGA les écrit en runes pour vous.
+- **Mode texte** : `tamga convert paquet.deb --to rpm [--install]` (voir `tamga --help`).
+- **Runes turciques** : pendant le travail, un anneau de runes de l'Orkhon tourne autour du sceau.
+  Chaque travail commence par un **saut dans l'hyperespace** (les runes jaillissent du sceau à la vitesse
+  de la lumière), puis une **pluie de runes** où vos mots passent en or, dans le sens de lecture. Le bouton
+  runique en haut ouvre **Vos mots en runes** : ajoutez vos propres mots (transcrits en runes pendant que vous
+  écrivez), choisissez des mots du vieux turc avec leur sens (tengri, ötüken, bengü, kağan, Umay…), revenez
+  aux mots par défaut (tamga, Türk, Allah, Türkiye, Mohamed S.A.V., İslam) et regardez l'aperçu du voyage.
+  Il se désactive dans les Paramètres, et rien ne bouge si le système demande moins d'animations.
+
+### Captures d'écran
+
+| | | |
+|---|---|---|
+| <img src="docs/screenshots/home.jpg" alt="Accueil"> Accueil | <img src="docs/screenshots/package.jpg" alt="Paquet"> Paquet et format voulu | <img src="docs/screenshots/dependencies.jpg" alt="Dépendances"> Dépendances |
+| <img src="docs/screenshots/result.jpg" alt="Résultat"> Résultat | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Installateurs d'un programme Java | <img src="docs/screenshots/assistant-windows.jpg" alt="Programme Windows"> Installateurs d'un programme Windows |
+| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Saut"> Saut dans l'hyperespace | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Pluie"> Pluie de runes | <img src="docs/screenshots/runes-words.jpg" alt="Vos mots"> Vos mots en runes |
+| <img src="docs/screenshots/windows-home.jpg" alt="Windows"> TAMGA pour Windows | <img src="docs/screenshots/windows-setup-type.jpg" alt="Installation"> Un setup.exe fait par TAMGA | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arabe"> …en 7 langues (arabe, de droite à gauche) |
 
 ### Installer TAMGA
 
-Les fichiers d'installation se téléchargent sur la page
+**En une ligne** (toutes les distributions, x86_64 et ARM) : le script choisit le bon fichier pour votre
+système (.deb, .rpm ou .sh), vérifie son empreinte SHA-256 et l'installe avec votre gestionnaire de paquets.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
+```
+
+Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, sans droits administrateur),
+`--uninstall` (désinstaller), `--yes` (sans question). Ou téléchargez vous-même un fichier sur la page
 [**Releases**](https://github.com/davidharputoglu/tamga/releases) du dépôt :
 
 | Fichier | Pour | Commande |
@@ -318,6 +398,28 @@ un .jar ou le dossier d'un programme, et obtenez son `setup.exe` et sa version p
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
 utilise Microsoft Edge WebView2, inclus dans Windows 11 et dans Windows 10 à jour.
+
+### En cas de problème
+
+- **Fenêtre vide sous Linux** (carte NVIDIA, Wayland, machine virtuelle) : TAMGA coupe déjà l'accélération
+  graphique qui en est la cause. Si la fenêtre reste vide, lancez-le avec
+  `WEBKIT_DISABLE_COMPOSITING_MODE=1 tamga` et décrivez votre ordinateur dans une « issue ».
+- **« Windows a protégé votre ordinateur »** : les fichiers ne sont pas encore signés —
+  **Informations complémentaires** → **Exécuter quand même**.
+- **Voir tout ce que fait TAMGA** : Paramètres → **Mode verbeux** (le journal s'ouvre dans un terminal, ou
+  dans PowerShell sous Windows) ; en mode texte, `tamga convert … --verbose`.
+
+### Mode texte
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `tamga analyze paquet.deb` | décrit un paquet (`--json` pour les scripts) |
+| `tamga deps paquet.deb --to rpm` | dépendances traduites pour la cible |
+| `tamga convert paquet.deb --to rpm` | convertit (`--install` pour installer aussitôt, plusieurs fichiers d'un coup) |
+| `tamga installer programme.jar --for deb,rpm,win-setup` | tous les installateurs d'un programme Java |
+| `tamga windows programme.exe` | `setup.exe` et version portable d'un programme Windows |
+| `tamga jar paquet.deb` | récupère le programme Java d'un paquet en un seul .jar |
+| `tamga --help` | toutes les options |
 
 ### Comment ces fichiers sont construits
 
@@ -380,6 +482,9 @@ sfx/           format des installateurs Windows (commun au moteur et au lanceur)
 winstub/       lanceur Windows : assistant d'installation, désinstallateur, version portable (Win32)
 src-tauri/     application de bureau (pont entre l'interface et le moteur)
 src/           interface (HTML, CSS, JavaScript) et traductions (locales/)
+  src/runes.js, voyage.js                   runes de l'Orkhon, voyage en runes (saut, pluie de runes)
+install.sh     installation en une ligne pour Linux
+docs/          captures d'écran
 assets/        logo d'origine
 ```
 
@@ -467,15 +572,36 @@ bağımlılık çevirisiyle.
   — varsayılan —, her zaman izin ver ya da asla), pencere açmadan, geçici bir klasörde, yönetici hakları
   olmadan ve **bubblewrap** kuruluysa kapatılmış olarak (salt okunur sistem, İnternet yok, dosyalarınıza
   erişim yok).
-- **Komut satırı modu**: `tamga convert paket.deb --to rpm [--install]` (bkz. `tamga --help-cli`).
-- **Köktürk runları**: TAMGA çalışırken, Orhun yazısıyla yazılmış *tamga* ve *türük* sözcükleri
-  mührün çevresinde parlar. Üstteki run düğmesiyle kendi sözcüklerinizi seçebilirsiniz: TAMGA
-  onları sizin için runlarla yazar.
+- **Komut satırı modu**: `tamga convert paket.deb --to rpm [--install]` (bkz. `tamga --help`).
+- **Köktürk runları**: TAMGA çalışırken mührün çevresinde Orhun runlarından bir halka döner. Her iş
+  **hiperuzaya sıçramayla** başlar (runlar ışık hızında mühürden fırlar), ardından sözcüklerinizin altın
+  renginde, okuma yönünde geçtiği bir **run yağmuru** gelir. Üstteki run düğmesi **Runlarla sözcükleriniz**
+  penceresini açar: kendi sözcüklerinizi ekleyin (yazarken runlara çevrilir), anlamlarıyla Eski Türkçe
+  sözcükler seçin (tengri, ötüken, bengü, kağan, Umay…), varsayılan sözcüklere dönün (tamga, Türk, Allah,
+  Türkiye, Mohamed S.A.V., İslam) ve yolculuğun önizlemesine bakın. Ayarlardan kapatılabilir; sistem daha az
+  animasyon isterse hiçbir şey hareket etmez.
+
+### Ekran görüntüleri
+
+| | | |
+|---|---|---|
+| <img src="docs/screenshots/home.jpg" alt="Giriş"> Giriş | <img src="docs/screenshots/package.jpg" alt="Paket"> Paket ve hedef biçim | <img src="docs/screenshots/dependencies.jpg" alt="Bağımlılıklar"> Bağımlılıklar |
+| <img src="docs/screenshots/result.jpg" alt="Sonuç"> Sonuç | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Bir Java programının kurulum dosyaları | <img src="docs/screenshots/assistant-windows.jpg" alt="Windows programı"> Bir Windows programının kurulum dosyaları |
+| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Sıçrama"> Hiperuzaya sıçrama | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Yağmur"> Run yağmuru | <img src="docs/screenshots/runes-words.jpg" alt="Sözcükleriniz"> Runlarla sözcükleriniz |
+| <img src="docs/screenshots/windows-home.jpg" alt="Windows"> Windows için TAMGA | <img src="docs/screenshots/windows-setup-type.jpg" alt="Kurulum"> TAMGA'nın ürettiği bir setup.exe | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arapça"> …7 dilde (Arapça, sağdan sola) |
 
 ### TAMGA'yı kurun
 
-Kurulum dosyaları deponun [**Releases**](https://github.com/davidharputoglu/tamga/releases)
-sayfasından indirilir:
+**Tek satırda** (tüm dağıtımlar, x86_64 ve ARM): betik sisteminiz için doğru dosyayı seçer (.deb, .rpm ya da
+.sh), SHA-256 özetini doğrular ve paket yöneticinizle kurar.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
+```
+
+Seçenekler: `… | bash -s -- --appimage` (ev klasörünüze AppImage, yönetici hakkı gerekmez), `--uninstall`
+(kaldır), `--yes` (soru sormadan). Ya da bir dosyayı [**Releases**](https://github.com/davidharputoglu/tamga/releases)
+sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
@@ -503,6 +629,27 @@ ya da bir programın klasörünü bırakın, `setup.exe` dosyasını ve taşına
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
 Microsoft Edge WebView2'yi kullanır.
+
+### Bir sorun olursa
+
+- **Linux'ta boş pencere** (NVIDIA kartı, Wayland, sanal makine): TAMGA buna yol açan grafik hızlandırmayı
+  zaten kapatır. Pencere hâlâ boşsa onu `WEBKIT_DISABLE_COMPOSITING_MODE=1 tamga` ile başlatın ve
+  bilgisayarınızı bir « issue » içinde anlatın.
+- **« Windows bilgisayarınızı korudu »**: dosyalar henüz imzalı değil — **Ek bilgi** → **Yine de çalıştır**.
+- **TAMGA'nın yaptığı her şeyi görmek**: Ayarlar → **Ayrıntılı mod** (günlük bir terminalde, Windows'ta
+  PowerShell'de açılır); komut satırında `tamga convert … --verbose`.
+
+### Komut satırı
+
+| Komut | Ne yapar |
+|---|---|
+| `tamga analyze paket.deb` | bir paketi anlatır (betikler için `--json`) |
+| `tamga deps paket.deb --to rpm` | hedef için çevrilmiş bağımlılıklar |
+| `tamga convert paket.deb --to rpm` | dönüştürür (hemen kurmak için `--install`, birden çok dosya bir arada) |
+| `tamga installer program.jar --for deb,rpm,win-setup` | bir Java programının tüm kurulum dosyaları |
+| `tamga windows program.exe` | bir Windows programının `setup.exe` dosyası ve taşınabilir sürümü |
+| `tamga jar paket.deb` | bir paketin Java programını tek bir .jar olarak alır |
+| `tamga --help` | tüm seçenekler |
 
 ### Kurulum dosyaları nasıl oluşturulur?
 
@@ -564,6 +711,9 @@ sfx/           Windows kurulum dosyalarının biçimi (motor ve başlatıcı iç
 winstub/       Windows başlatıcısı: kurulum sihirbazı, kaldırıcı, taşınabilir sürüm (Win32)
 src-tauri/     masaüstü uygulaması (arayüz ile motor arasındaki köprü)
 src/           arayüz (HTML, CSS, JavaScript) ve çeviriler (locales/)
+  src/runes.js, voyage.js                   Orhun runları, run yolculuğu (sıçrama, run yağmuru)
+install.sh     Linux için tek satırda kurulum
+docs/          ekran görüntüleri
 assets/        orijinal logo
 ```
 

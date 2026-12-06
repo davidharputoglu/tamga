@@ -41,6 +41,10 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   transcription en direct (formes dures et douces des consonnes, ligatures ng, nç, nt), 16 mots du vieux turc
   proposés avec leur sens (tengri, ötüken, bengü, kağan, Umay…), mots par défaut (tamga, Türk, Allah, Türkiye,
   Mohamed S.A.V., İslam) et aperçu.
+- Installation en une ligne pour Linux : `curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash`
+  (bon fichier pour la distribution et le processeur, empreinte SHA-256 vérifiée, apt/dnf/zypper/pacman ;
+  `--appimage` sans droits administrateur, `--uninstall`) ; testée sur Ubuntu, Debian, Mint, Fedora, Arch, ARM.
+- Page GitHub : captures d'écran, installation en une ligne, aide en cas de problème, résumé du mode texte.
 - Voyage en runes pendant le travail : saut dans l'hyperespace au départ (les runes jaillissent du sceau à la
   vitesse de la lumière), puis pluie de runes turciques sur deux plans de profondeur, où passent vos mots en
   or, dans le sens de lecture ; réglage pour le désactiver, arrêté si le système demande moins d'animations.

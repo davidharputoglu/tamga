@@ -312,6 +312,12 @@ jobs:
           body: |
             Fichiers d'installation de TAMGA ${{ env.VERSION }} — Installation files — Kurulum dosyaları
 
+            **Linux, en une ligne / in one line / tek satırda** (choisit le bon fichier, vérifie son empreinte / picks the right file, checks its checksum / doğru dosyayı seçer, özetini doğrular) :
+
+            ```bash
+            curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
+            ```
+
             | Processeur / CPU / İşlemci | .deb | .rpm | AppImage | .sh |
             |---|---|---|---|---|
             | **x86_64** (PC) | `TAMGA_${{ env.VERSION }}_amd64.deb` | `TAMGA-${{ env.VERSION }}-1.x86_64.rpm` | `TAMGA_${{ env.VERSION }}_amd64.AppImage` | `tamga-${{ env.VERSION }}-x86_64.sh` |
@@ -327,6 +333,6 @@ jobs:
             - .sh : `sh tamga-….sh`
             - Windows : double-clic / double-click / çift tıklama (Windows peut afficher « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même »)
 
-            glibc ≥ 2.35. Voir / See / Bkz. CHANGELOG.md
+            glibc ≥ 2.35. Voir / See / Bkz. [README](https://github.com/davidharputoglu/tamga#readme) · CHANGELOG.md
           files: dist/*
           fail_on_unmatched_files: true
