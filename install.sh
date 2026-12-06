@@ -276,17 +276,19 @@ step() { printf '\033[36m→\033[0m %s\n' "$*"; }
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# Version a.b.c >= x.y.z ?
+# Version a.b.c >= x.y.z ? (en sh pur : certains systèmes minimaux n'ont pas awk)
 ver_ge() {
-  awk -v a="$1" -v b="$2" 'BEGIN {
-    n = split(a, x, "."); m = split(b, y, ".")
-    for (i = 1; i <= (n > m ? n : m); i++) {
-      p = (i <= n ? x[i] + 0 : 0); q = (i <= m ? y[i] + 0 : 0)
-      if (p > q) exit 0
-      if (p < q) exit 1
-    }
-    exit 0
-  }'
+  va=$1; vb=$2
+  while [ -n "$va$vb" ]; do
+    x=${va%%.*}; y=${vb%%.*}
+    if [ "$va" = "$x" ]; then va=""; else va=${va#*.}; fi
+    if [ "$vb" = "$y" ]; then vb=""; else vb=${vb#*.}; fi
+    case "$x" in "" | *[!0-9]*) x=0 ;; esac
+    case "$y" in "" | *[!0-9]*) y=0 ;; esac
+    if [ "$x" -gt "$y" ]; then return 0; fi
+    if [ "$x" -lt "$y" ]; then return 1; fi
+  done
+  return 0
 }
 
 fetch() {
@@ -296,10 +298,11 @@ fetch() {
 }
 
 sha256_of() {
-  if have sha256sum; then sha256sum "$1" | awk '{print $1}'
-  elif have shasum; then shasum -a 256 "$1" | awk '{print $1}'
-  elif have openssl; then openssl dgst -sha256 "$1" | awk '{print $NF}'
+  if have sha256sum; then tamga_s=$(sha256sum "$1")
+  elif have shasum; then tamga_s=$(shasum -a 256 "$1")
+  elif have openssl; then tamga_s=$(openssl dgst -sha256 -r "$1")
   else die "$M_NOSUM"; fi
+  printf '%s' "${tamga_s%% *}"
 }
 
 # Un clavier est-il là ? (curl | bash dans un terminal : oui ; tâche automatique : non)
@@ -369,8 +372,15 @@ detect_system() {
 }
 
 check_glibc() {
-  g=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')
-  [ -n "$g" ] || g=$(ldd --version 2>&1 | head -n 1 | grep -o '[0-9][0-9]*\.[0-9][0-9]*' | tail -n 1)
+  tamga_o=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
+  g=${tamga_o#glibc }
+  if [ "$g" = "$tamga_o" ]; then
+    # « ldd (Ubuntu GLIBC 2.39-0ubuntu8) 2.39 » : le dernier mot de la première ligne.
+    tamga_o=$(ldd --version 2>&1 || true)
+    tamga_o=$(printf '%s\n' "$tamga_o" | { read -r l || true; printf '%s' "$l"; })
+    g=${tamga_o##* }
+    case "$g" in [0-9]*.[0-9]*) ;; *) g="" ;; esac
+  fi
   if [ -z "$g" ]; then die "$M_MUSL"; fi
   ver_ge "$g" "$GLIBC_MIN" || die "$(sayf "$M_GLIBC" "$g" "$GLIBC_MIN")"
 }
@@ -390,9 +400,14 @@ prepare_download() {
   fetch "$BASE/SHA256SUMS.txt" "$WORK/SHA256SUMS.txt" 2>/dev/null || die "$(sayf "$M_NORELEASE" "$BASE")"
 }
 
-# Nom du fichier dans SHA256SUMS.txt qui correspond au motif (expression régulière).
+# Nom du fichier de SHA256SUMS.txt qui correspond au motif (« TAMGA_*_amd64.deb »).
 pick() {
-  awk -v re="$1" '{ f = $2; sub(/^\*/, "", f) } f ~ re { print f; exit }' "$WORK/SHA256SUMS.txt"
+  while read -r tamga_sum tamga_name tamga_rest; do
+    tamga_name=${tamga_name#\*}
+    # shellcheck disable=SC2254
+    case "$tamga_name" in $1) printf '%s' "$tamga_name"; return 0 ;; esac
+  done < "$WORK/SHA256SUMS.txt"
+  return 0
 }
 
 download() {
@@ -401,24 +416,29 @@ download() {
   step "$(sayf "$M_DOWNLOAD" "$FILE")"
   fetch "$BASE/$FILE" "$WORK/$FILE" || die "$M_FAIL"
   chmod 644 "$WORK/$FILE"
-  expected=$(awk -v f="$FILE" '{ g = $2; sub(/^\*/, "", g) } g == f { print $1; exit }' "$WORK/SHA256SUMS.txt")
+  expected=""
+  while read -r tamga_sum tamga_name tamga_rest; do
+    if [ "${tamga_name#\*}" = "$FILE" ]; then expected=$tamga_sum; break; fi
+  done < "$WORK/SHA256SUMS.txt"
   actual=$(sha256_of "$WORK/$FILE")
   [ -n "$expected" ] && [ "$expected" = "$actual" ] || { rm -f "$WORK/$FILE"; die "$M_SUMBAD"; }
   step "$M_SUMOK"
 }
 
+# « TAMGA_0.1_amd64.deb », « TAMGA-0.1-1.x86_64.rpm », « tamga-0.1-x86_64.sh » → 0.1
 version_of() {
-  printf '%s' "$1" | sed -n 's/^TAMGA_\([0-9.]*\)_.*/\1/p; s/^TAMGA-\([0-9.]*\)-.*/\1/p; s/^tamga-\([0-9.]*\)-.*/\1/p' | head -n 1
+  tamga_v=${1#TAMGA_}; tamga_v=${tamga_v#TAMGA-}; tamga_v=${tamga_v#tamga-}
+  printf '%s' "${tamga_v%%[_-]*}"
 }
 
 # ---------------------------------------------------------------- installation
 
 install_system() {
   case "$FAMILY" in
-    deb) FILE=$(pick "^TAMGA_[0-9.]+_${DEB_ARCH}[.]deb\$"); HOW="apt" ;;
-    dnf) FILE=$(pick "^TAMGA-[0-9.]+-[0-9]+[.]${RPM_ARCH}[.]rpm\$"); if have dnf; then HOW="dnf"; else HOW="yum"; fi ;;
-    zypper) FILE=$(pick "^TAMGA-[0-9.]+-[0-9]+[.]${RPM_ARCH}[.]rpm\$"); HOW="zypper" ;;
-    *) FILE=$(pick "^tamga-[0-9.]+-${ARCH}[.]sh\$"); HOW="sh"; if [ "$FAMILY" = pacman ]; then HOW="pacman + sh"; fi ;;
+    deb) FILE=$(pick "TAMGA_*_${DEB_ARCH}.deb"); HOW="apt" ;;
+    dnf) FILE=$(pick "TAMGA-*-*.${RPM_ARCH}.rpm"); if have dnf; then HOW="dnf"; else HOW="yum"; fi ;;
+    zypper) FILE=$(pick "TAMGA-*-*.${RPM_ARCH}.rpm"); HOW="zypper" ;;
+    *) FILE=$(pick "tamga-*-${ARCH}.sh"); HOW="sh"; if [ "$FAMILY" = pacman ]; then HOW="pacman + sh"; fi ;;
   esac
   [ -n "$FILE" ] || die "$M_NOTFOUND"
   VERSION=$(version_of "$FILE")
@@ -459,7 +479,7 @@ install_system() {
 # AppImage dans ~/.local : sans droits administrateur.
 install_appimage() {
   [ -n "$AI_ARCH" ] || die "$(sayf "$M_NOAI" "$ARCH")"
-  FILE=$(pick "^TAMGA_[0-9.]+_${AI_ARCH}[.]AppImage\$")
+  FILE=$(pick "TAMGA_*_${AI_ARCH}.AppImage")
   [ -n "$FILE" ] || die "$M_NOTFOUND"
   VERSION=$(version_of "$FILE")
   DATA="${XDG_DATA_HOME:-$HOME/.local/share}"

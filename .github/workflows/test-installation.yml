@@ -55,9 +55,9 @@ jobs:
           - image: fedora:latest
             prep: dnf install -y -q curl
           - image: opensuse/tumbleweed
-            prep: zypper -n -q install curl gzip
+            prep: zypper -n -q install curl gzip tar
           - image: opensuse/leap:15.6
-            prep: zypper -n -q install curl gzip
+            prep: zypper -n -q install curl gzip tar
           - image: archlinux:latest
             prep: pacman -Syu --noconfirm --quiet curl >/dev/null
     name: ${{ matrix.image }}
