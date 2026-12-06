@@ -195,7 +195,10 @@ h1 {
 .legal-license { font-size: 0.9rem; color: var(--texte-doux); }
 
 /* --- Attente */
-.busy { text-align: center; margin-top: 12vh; }
+.busy { text-align: center; margin-top: 12vh; position: relative; z-index: 1; }
+/* Voyage en runes : derrière le sceau et le texte */
+#voyage { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.busy .busy-title, .busy .muted { text-shadow: 0 0 10px var(--fond), 0 0 4px var(--fond); }
 .seal-spinner { width: 120px; height: 120px; margin: 0 auto 22px; position: relative; }
 .seal-spinner img { width: 100%; height: 100%; border-radius: 26px; animation: pulse 1.6s ease-in-out infinite; }
 .seal-spinner::after {
@@ -338,20 +341,44 @@ dialog.settings-dialog .field small { font-size: 0.75rem; }
 .rune-btn span { font-family: "TAMGA Runes", sans-serif; font-size: 17px; line-height: 1; color: var(--turquoise); }
 dialog.runes-dialog .runes-heading { letter-spacing: 0.04em; padding-left: 0; margin-top: 0; font-size: 1.2rem; text-align: center; }
 dialog.runes-dialog .field { margin-top: 10px; }
+dialog.runes-dialog { width: min(680px, calc(100% - 32px)); max-height: calc(100vh - 40px); overflow-y: auto; }
+.runes-add input {
+  font: inherit; color: var(--texte); background: var(--fond); border: 1px solid var(--ligne);
+  border-radius: 10px; padding: 9px 12px; outline: none;
+}
+.runes-add input:focus { border-color: var(--turquoise); }
 .runes-count { color: var(--texte-doux); margin-top: 4px; text-align: right; min-height: 1.2em; }
 .runes-count.bad { color: var(--rouge); }
-.runes-preview {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px;
-  margin: 10px 0 12px; padding: 14px 12px; min-height: 86px;
+/* Liste des mots choisis (comme dans Akbuzat) */
+.runes-list {
+  list-style: none; margin: 10px 0 0; padding: 4px;
+  max-height: 228px; overflow-y: auto;
   border: 1px solid var(--turquoise-ligne); border-radius: 12px; background: rgba(0, 225, 217, 0.04);
 }
-.runes-preview figure { margin: 0; text-align: center; }
-.runes-preview .r {
-  display: block; font-family: "TAMGA Runes", sans-serif; font-size: 30px; line-height: 1.3;
-  color: var(--turquoise); text-shadow: 0 0 10px rgba(0, 225, 217, 0.35);
-  direction: rtl; unicode-bidi: isolate; letter-spacing: 0.12em;
+.runes-row {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 4px 8px; border-radius: 8px;
 }
-.runes-preview figcaption { font-size: 0.78rem; color: var(--texte-doux); margin-top: 2px; }
+.runes-row:hover { background: rgba(255, 255, 255, 0.03); }
+.runes-row .r {
+  font-family: "TAMGA Runes", sans-serif; font-size: 26px; line-height: 1.35;
+  color: var(--turquoise); text-shadow: 0 0 10px rgba(0, 225, 217, 0.35);
+  direction: rtl; unicode-bidi: isolate; letter-spacing: 0.1em; text-align: right; white-space: nowrap; overflow: hidden;
+}
+.runes-row .l { color: var(--texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runes-del {
+  border: 0; background: transparent; color: var(--texte-doux); cursor: pointer;
+  width: 28px; height: 28px; border-radius: 8px; font-size: 14px;
+}
+.runes-del:hover { color: var(--rouge); background: rgba(255, 107, 122, 0.1); }
+/* Ajout d'un mot, avec aperçu en direct */
+.runes-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) auto; gap: 10px; align-items: center; margin: 6px 0 4px; }
+.runes-add input { width: 100%; min-width: 0; }
+.runes-live {
+  font-family: "TAMGA Runes", sans-serif; font-size: 24px; color: var(--turquoise); min-height: 1.4em;
+  direction: rtl; unicode-bidi: isolate; text-align: center; white-space: nowrap; overflow: hidden;
+  text-shadow: 0 0 8px rgba(0, 225, 217, 0.4);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .rune-word.fade { animation: none; }
@@ -537,3 +564,44 @@ dialog.about .actions { justify-content: center; }
 /* TAMGA pour Windows : seulement les installateurs Windows (.exe, .jar, dossier) */
 body:not(.os-windows) .win-ui { display: none !important; }
 body.os-windows .linux-ui { display: none !important; }
+
+/* --- Mots du vieux turc proposés (fenêtre « Vos mots en runes ») */
+.runes-sub { margin: 10px 0 6px; color: var(--texte-doux); text-align: start; }
+.runes-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 2px;
+  margin-bottom: 10px;
+}
+.rune-chip {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  text-align: start;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--ligne);
+  background: var(--carte-2);
+  color: var(--texte);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color .15s, background .15s;
+}
+.rune-chip:hover { border-color: var(--turquoise-ligne); }
+.rune-chip .r {
+  grid-row: 1 / 3;
+  font-family: "TAMGA Runes", sans-serif;
+  font-size: 18px;
+  color: var(--turquoise);
+  opacity: 0.55;
+  direction: rtl;
+}
+.rune-chip .l { font-weight: 600; font-size: 13px; }
+.rune-chip .m { font-size: 11px; color: var(--texte-doux); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rune-chip.on { border-color: var(--turquoise); background: var(--turquoise-doux); }
+.rune-chip.on .r { opacity: 1; text-shadow: 0 0 8px rgba(0, 225, 217, 0.6); }

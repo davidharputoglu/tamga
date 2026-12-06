@@ -10,9 +10,28 @@
 // - ligatures : ng → 𐰭, nç → 𐰨, nt/nd → 𐰦 (en fin de syllabe) ;
 // - sons absents du vieux turc : f → p, v/w → b, h/q → k, c → ç, j → y, x → ks.
 
-const RUNE_MAX = 40;        // nombre maximal de runes (hors séparateurs)
-const RUNE_MAX_WORDS = 8;
-const RUNE_DEFAULT = "tamga, türük";
+const RUNE_MAX = 56;        // nombre maximal de runes (hors séparateurs)
+const RUNE_MAX_WORDS = 12;
+// Mots par défaut : tamga, puis ceux du jeu Akbuzat (TÜRK s'écrit comme « türük » en runes).
+const RUNE_DEFAULT = "tamga, Türk, Allah, Türkiye, Mohamed S.A.V., İslam";
+
+// Mots du vieux turc proposés dans « Vos mots en runes » (sens traduits : runes.w.<id>).
+const RUNE_SUGGESTED = [
+  { id: "tamga", latin: "tamga" }, { id: "turuk", latin: "türük" }, { id: "tengri", latin: "tengri" },
+  { id: "kok", latin: "kök" }, { id: "otuken", latin: "ötüken" }, { id: "bengu", latin: "bengü" },
+  { id: "budun", latin: "budun" }, { id: "kagan", latin: "kağan" }, { id: "bilge", latin: "bilge" },
+  { id: "umay", latin: "Umay" }, { id: "kut", latin: "kut" }, { id: "yol", latin: "yol" },
+  { id: "kun", latin: "kün" }, { id: "ay", latin: "ay" }, { id: "yer", latin: "yer" }, { id: "boru", latin: "börü" }
+];
+
+// Graphies des inscriptions de l'Orkhon pour quelques mots, quand elles s'écartent de la règle.
+const RUNE_KNOWN = {
+  "ötüken": "\u{10C07}\u{10C45}\u{10C1C}\u{10C24}",   // ötükän : ö t² ük n²
+  "bengü": "\u{10C0B}\u{10C2D}\u{10C07}",               // bäŋü : b² ŋ ü
+  "budun": "\u{10C09}\u{10C06}\u{10C11}\u{10C23}",     // bodun : b¹ o d¹ n¹
+  "bodun": "\u{10C09}\u{10C06}\u{10C11}\u{10C23}",
+  "kök": "\u{10C1A}\u{10C07}\u{10C1A}"                  // kök : k² ö k²
+};
 
 const RUNE_BACK = new Set(["a", "ı", "o", "u"]);
 const RUNE_VOWELS = new Set(["a", "ı", "o", "u", "e", "i", "ö", "ü"]);
@@ -146,7 +165,7 @@ function parseRuneWords(text) {
     .map(latin => ({
       latin,
       // Plusieurs mots séparés par des espaces : « : » entre eux, comme dans les inscriptions.
-      runes: latin.split(" ").map(wordToRunes).filter(Boolean).join(":")
+      runes: latin.split(" ").map(w => RUNE_KNOWN[runeNormalize(w)] || wordToRunes(w)).filter(Boolean).join(":")
     }))
     .filter(w => w.runes);
 }
@@ -171,4 +190,4 @@ function saveRuneText(text) {
   } catch (e) { /* stockage indisponible */ }
 }
 
-if (typeof module !== "undefined") module.exports = { wordToRunes, parseRuneWords, runeCount, runeNormalize };
+if (typeof module !== "undefined") module.exports = { wordToRunes, parseRuneWords, runeCount, runeNormalize, RUNE_SUGGESTED };

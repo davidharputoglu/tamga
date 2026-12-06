@@ -87,6 +87,8 @@
 
     <!-- 3. Attente -->
     <section class="screen" id="screen-busy" hidden>
+      <!-- Voyage en runes : saut dans l'hyperespace, puis pluie de runes (voyage.js) -->
+      <canvas id="voyage" aria-hidden="true" hidden></canvas>
       <div class="busy">
         <!-- Runes turciques (alphabet de l'Orkhon) qui tournent autour du sceau pendant le travail -->
         <div class="rune-stage">
@@ -96,7 +98,7 @@
         <p class="rune-word" id="rune-word" dir="rtl" lang="otk" aria-hidden="true"></p>
         <p class="busy-title" id="busy-title"></p>
         <p class="muted" id="busy-file"></p>
-        <p class="muted small"><span data-i18n="busy.wait"></span> <span id="busy-time"></span></p>
+        <p class="muted small" id="busy-wait-line"><span data-i18n="busy.wait"></span> <span id="busy-time"></span></p>
         <pre class="install-log" id="busy-log" hidden></pre>
       </div>
     </section>
@@ -457,6 +459,10 @@
   <dialog id="settings" class="about settings-dialog">
     <h2 class="runes-heading" data-i18n="settings.title">Paramètres</h2>
     <label class="check">
+      <input type="checkbox" id="set-rune-anim">
+      <span><span data-i18n="settings.rune_anim">Voyage en runes pendant le travail</span><small data-i18n="settings.rune_anim_hint"></small></span>
+    </label>
+    <label class="check">
       <input type="checkbox" id="set-verbose">
       <span><span data-i18n="settings.verbose">Mode verbeux</span><small data-i18n="settings.verbose_hint"></small></span>
     </label>
@@ -507,15 +513,22 @@
   <!-- Vos mots en runes turciques -->
   <dialog id="runes-dialog" class="about runes-dialog">
     <h2 class="runes-heading" data-i18n="runes.title">Vos mots en runes</h2>
-    <p class="muted small" data-i18n="runes.help"></p>
-    <label class="field">
-      <input type="text" id="runes-input" maxlength="160" autocomplete="off" spellcheck="false" data-i18n-placeholder="runes.placeholder">
-    </label>
+    <p class="muted small" data-i18n="runes.intro"></p>
+    <!-- Mots choisis : runes, lettres latines, supprimer -->
+    <ul class="runes-list" id="runes-list" aria-live="polite"></ul>
     <p class="runes-count small" id="runes-count"></p>
-    <div class="runes-preview" id="runes-preview" aria-live="polite"></div>
+    <!-- Ajout : un mot ou une expression, transcrit en direct -->
+    <div class="runes-add">
+      <input type="text" id="runes-input" maxlength="40" autocomplete="off" spellcheck="false" data-i18n-placeholder="runes.placeholder">
+      <span class="runes-live" id="runes-live" dir="rtl" lang="otk" aria-hidden="true"></span>
+      <button class="btn small" id="btn-runes-add" data-i18n="runes.add">Ajouter</button>
+    </div>
+    <p class="runes-sub small" data-i18n="runes.suggested">Mots proposés</p>
+    <div class="runes-chips" id="runes-chips"></div>
     <p class="muted small" data-i18n="runes.note"></p>
     <div class="actions">
-      <button class="btn ghost small" id="btn-runes-reset" data-i18n="runes.reset">Mots d'origine</button>
+      <button class="btn ghost small" id="btn-runes-reset" data-i18n="runes.reset">Mots par défaut</button>
+      <button class="btn ghost small" id="btn-runes-preview" data-i18n="runes.preview">Aperçu</button>
       <button class="btn ghost small" id="btn-runes-cancel" data-i18n="runes.cancel">Annuler</button>
       <button class="btn primary small" id="btn-runes-save" data-i18n="runes.save">Enregistrer</button>
     </div>
@@ -526,6 +539,7 @@
   <script src="i18n.js"></script>
   <script src="dropzone.js"></script>
   <script src="runes.js"></script>
+  <script src="voyage.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

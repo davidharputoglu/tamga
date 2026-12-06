@@ -37,8 +37,13 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   Tcl…) est ajouté aux dépendances avec le bon nom de paquet pour la distribution cible.
 - Runes turciques animées pendant le travail : *tamga* et *türük* en alphabet de l'Orkhon,
   police Noto Sans Old Turkic (SIL Open Font License 1.1).
-- Fenêtre « Vos mots en runes » : vos propres mots, écrits automatiquement en runes de l'Orkhon
-  (formes dures et douces des consonnes, ligatures ng, nç, nt), avec aperçu ; ils défilent pendant le travail.
+- Fenêtre « Vos mots en runes » (comme dans le jeu Akbuzat) : liste des mots avec suppression, ajout avec
+  transcription en direct (formes dures et douces des consonnes, ligatures ng, nç, nt), 16 mots du vieux turc
+  proposés avec leur sens (tengri, ötüken, bengü, kağan, Umay…), mots par défaut (tamga, Türk, Allah, Türkiye,
+  Mohamed S.A.V., İslam) et aperçu.
+- Voyage en runes pendant le travail : saut dans l'hyperespace au départ (les runes jaillissent du sceau à la
+  vitesse de la lumière), puis pluie de runes turciques sur deux plans de profondeur, où passent vos mots en
+  or, dans le sens de lecture ; réglage pour le désactiver, arrêté si le système demande moins d'animations.
 - Bibliothèques manquantes fournies avec le paquet : recherche dans les dépôts officiels de la distribution
   d'origine (Debian, Ubuntu, Fedora, AlmaLinux/EPEL, openSUSE, Arch), téléchargement HTTPS vérifié par
   SHA-256, dossier privé /usr/lib/tamga/<paquet> et programmes lancés avec ce dossier ; ce dont ces
@@ -89,6 +94,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   lui-même construit, installé, lancé et désinstallé.
 
 ### Corrigé
+- `tamga --help`, `tamga -h` et `tamga help` affichent l'aide du mode texte (au lieu d'ouvrir la fenêtre).
 - Fenêtre vide sur certains ordinateurs Linux (carte NVIDIA, Wayland, machine virtuelle) :
   TAMGA désactive le rendu « DMA-BUF » de WebKitGTK, et l'affichage composé dans une machine
   virtuelle. Une variable `WEBKIT_DISABLE_…` donnée par la personne est gardée.

@@ -9,7 +9,7 @@ use anyhow::{bail, Context, Result};
 use std::path::PathBuf;
 
 pub const USAGE: &str = "\
-TAMGA — convertisseur de paquets Linux / Linux package converter
+TAMGA — convertisseur de paquets Linux et installateurs Windows / Linux package converter and Windows installer maker
 
 Utilisation / Usage:
   tamga analyze <paquet> [--json]
@@ -54,7 +54,10 @@ Formats écrits / written (--to) : deb rpm arch sh slack tar slp
 
 /// Commandes reconnues (pour savoir si le programme doit rester en mode texte).
 pub fn is_cli_command(arg: &str) -> bool {
-    matches!(arg, "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "--version" | "-V" | "--help-cli")
+    matches!(
+        arg,
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+    )
 }
 
 struct Args {
@@ -290,7 +293,7 @@ fn run_inner(args: &[String]) -> Result<()> {
             println!("TAMGA {}", crate::TAMGA_VERSION);
             Ok(())
         }
-        "--help-cli" => {
+        "--help-cli" | "--help" | "-h" | "help" => {
             print!("{USAGE}");
             Ok(())
         }

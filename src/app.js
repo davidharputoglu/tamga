@@ -58,6 +58,8 @@ function fmtSize(n) {
 
 function show(id) {
   document.querySelectorAll(".screen").forEach(s => { s.hidden = s.id !== id; });
+  state.screen = id;
+  if (id !== "screen-busy" && typeof RuneVoyage !== "undefined") RuneVoyage.stop();
   $("lang-selector").hidden = !(id === "screen-home" || id === "screen-legal");
   window.scrollTo(0, 0);
 }
@@ -80,10 +82,10 @@ function runeTitle() {
   return loadRuneText() === RUNE_DEFAULT ? t("busy.runes") : t("busy.runes_words", { words: latin });
 }
 
-function buildRunes() {
+function buildRunes(text) {
   const ring = $("rune-ring");
   if (!ring) return;
-  runeState.words = parseRuneWords(loadRuneText());
+  runeState.words = parseRuneWords(text || loadRuneText());
   if (!runeState.words.length) runeState.words = parseRuneWords(RUNE_DEFAULT);
   runeState.index = 0;
   ring.innerHTML = "";
@@ -131,47 +133,144 @@ function startRuneWords() {
   runeState.timer = setInterval(() => { runeState.index++; showRuneWord(); }, 4000);
 }
 
-// Fenêtre « Vos mots en runes »
-function renderRunePreview() {
-  const words = parseRuneWords($("runes-input").value);
-  const count = runeCount(words);
-  const box = $("runes-preview");
-  box.innerHTML = "";
-  words.forEach(w => {
-    const fig = el("figure");
-    fig.appendChild(el("span", "r", w.runes));
-    fig.appendChild(el("figcaption", "", w.latin));
-    box.appendChild(fig);
+// Fenêtre « Vos mots en runes » (comme dans le jeu Akbuzat) : liste des mots, ajout avec aperçu
+// en direct, mots du vieux turc proposés, mots par défaut, aperçu du voyage.
+const runeDraft = { words: [] };          // mots en cours de modification (lettres latines)
+const runePreview = { active: false, back: "screen-home", timer: null };
+
+function draftRunes() {
+  return runeDraft.words.map(l => parseRuneWords(l)[0]).filter(Boolean);
+}
+
+function renderRuneDialog() {
+  const words = draftRunes();
+  const list = $("runes-list");
+  list.innerHTML = "";
+  words.forEach((w, i) => {
+    const li = el("li", "runes-row");
+    li.appendChild(el("span", "r", w.runes));
+    li.appendChild(el("span", "l", w.latin));
+    const del = el("button", "runes-del", "✕");
+    del.type = "button";
+    del.title = t("runes.remove");
+    del.setAttribute("aria-label", t("runes.remove") + " : " + w.latin);
+    del.addEventListener("click", () => { runeDraft.words.splice(i, 1); renderRuneDialog(); });
+    li.appendChild(del);
+    list.appendChild(li);
   });
+  const count = runeCount(words);
   const c = $("runes-count");
   let bad = false;
   if (!words.length) { c.textContent = t("runes.empty"); bad = true; }
   else if (count > RUNE_MAX || words.length > RUNE_MAX_WORDS) {
     c.textContent = t("runes.too_long", { max: RUNE_MAX, n: count }); bad = true;
-  } else c.textContent = count + " / " + RUNE_MAX;
+  } else c.textContent = t("runes.counter", { n: words.length, max_w: RUNE_MAX_WORDS, r: count, max: RUNE_MAX });
   c.classList.toggle("bad", bad);
   $("btn-runes-save").disabled = bad;
+  $("btn-runes-preview").disabled = !words.length;
+  // Aperçu en direct du mot en cours d'écriture
+  const typed = parseRuneWords($("runes-input").value);
+  $("runes-live").textContent = typed.map(w => w.runes).join(" ");
+  $("btn-runes-add").disabled = !typed.length || typed.every(w => words.some(x => x.runes === w.runes));
+  renderRuneChips();
 }
 
-function openRunes() {
-  $("runes-input").value = loadRuneText();
-  renderRunePreview();
+/** Ajoute un mot (ou plusieurs, séparés par des virgules) ; un mot déjà présent n'est pas doublé. */
+function addRuneWords(text) {
+  parseRuneWords(text).forEach(p => {
+    if (!draftRunes().some(w => w.runes === p.runes)) runeDraft.words.push(p.latin.slice(0, 40));
+  });
+}
+
+/** Mots proposés : un clic les ajoute à la liste ou les en retire. */
+function renderRuneChips() {
+  const box = $("runes-chips");
+  const chosen = new Set(draftRunes().map(w => w.runes));
+  if (!box.children.length || box.dataset.lang !== currentLang) {
+    box.innerHTML = "";
+    box.dataset.lang = currentLang;
+    RUNE_SUGGESTED.forEach(sw => {
+      const b = el("button", "rune-chip");
+      b.type = "button";
+      b.dataset.latin = sw.latin;
+      b.dataset.runes = parseRuneWords(sw.latin)[0].runes;
+      const meaning = t("runes.w." + sw.id);
+      b.title = sw.latin + " — " + meaning;
+      b.appendChild(el("span", "r", b.dataset.runes));
+      b.appendChild(el("span", "l", sw.latin));
+      b.appendChild(el("span", "m", meaning));
+      b.addEventListener("click", () => toggleRuneWord(sw.latin));
+      box.appendChild(b);
+    });
+  }
+  box.querySelectorAll(".rune-chip").forEach(b => {
+    const on = chosen.has(b.dataset.runes);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+
+function toggleRuneWord(latin) {
+  const runes = parseRuneWords(latin)[0].runes;
+  const i = draftRunes().findIndex(w => w.runes === runes);
+  if (i >= 0) runeDraft.words.splice(i, 1); else addRuneWords(latin);
+  renderRuneDialog();
+}
+
+function openRunes(keepDraft) {
+  if (!keepDraft) runeDraft.words = parseRuneWords(loadRuneText()).map(w => w.latin);
+  $("runes-input").value = "";
+  renderRuneDialog();
   $("runes-dialog").showModal();
   $("runes-input").focus();
 }
 
 function saveRunes() {
-  const text = parseRuneWords($("runes-input").value).map(w => w.latin).join(", ");
-  if (!text) return;
+  const text = runeDraft.words.join(", ");
+  if (!text || $("btn-runes-save").disabled) return;
   saveRuneText(text);
   buildRunes();
   $("runes-dialog").close();
   toast(t("runes.saved"));
 }
 
+/** Aperçu : l'écran de travail avec les mots en cours, sans rien enregistrer. */
+function previewRunes() {
+  const text = runeDraft.words.join(", ");
+  if (!text) return;
+  runePreview.back = state.screen || "screen-home";
+  runePreview.active = true;
+  $("runes-dialog").close();
+  buildRunes(text);
+  busy("runes.preview_title", t("runes.preview_hint"));
+  $("busy-wait-line").hidden = true;
+  const end = e => { if (e) e.preventDefault(); endRunePreview(); };
+  setTimeout(() => {
+    if (!runePreview.active) return;
+    document.addEventListener("pointerdown", end, { once: true });
+    document.addEventListener("keydown", end, { once: true });
+  }, 400);
+  runePreview.timer = setTimeout(end, 12000);
+}
+
+function endRunePreview() {
+  if (!runePreview.active) return;
+  runePreview.active = false;
+  clearTimeout(runePreview.timer);
+  stopBusy();
+  $("busy-wait-line").hidden = false;
+  buildRunes();
+  show(runePreview.back);
+  // Après l'événement qui a fini l'aperçu (sinon la touche Échap refermerait aussitôt la fenêtre).
+  setTimeout(() => openRunes(true), 60);
+}
+
 // ---------------------------------------------------------------- paramètres
 // Mode verbeux : TAMGA écrit tout ce qu'il fait dans un journal, affiché en direct dans un terminal.
 const settings = {
+  // Voyage en runes pendant le travail (saut dans l'hyperespace, pluie de runes) : oui par défaut.
+  get runeAnimation() { return storageGet("tamga-rune-anim") !== "0"; },
+  set runeAnimation(v) { storageSet("tamga-rune-anim", v ? "1" : "0"); },
   get verbose() { return storageGet("tamga-verbose") === "1"; },
   set verbose(v) { storageSet("tamga-verbose", v ? "1" : "0"); },
   get terminal() { return storageGet("tamga-terminal") || "auto"; },
@@ -234,6 +333,7 @@ async function openSettings() {
   }
   fillTerminals();
   $("set-verbose").checked = settings.verbose;
+  $("set-rune-anim").checked = settings.runeAnimation;
   $("set-installers").value = settings.installers;
   $("set-custom").value = settings.custom;
   if (!settings.journal) await applyVerbose(false);
@@ -254,6 +354,8 @@ function busy(titleKey, file) {
   }, 500);
   startRuneWords();
   show("screen-busy");
+  // Saut dans l'hyperespace, puis pluie de runes où passent les mots choisis, tant que TAMGA travaille.
+  if (settings.runeAnimation) RuneVoyage.start(runeState.words.map(w => w.runes), false);
 }
 function stopBusy() { clearInterval(state.busyTimer); clearInterval(runeState.timer); }
 
@@ -1484,11 +1586,26 @@ function bind() {
   $("set-custom").addEventListener("input", () => { settings.custom = $("set-custom").value.trim(); });
   $("btn-open-terminal").addEventListener("click", () => openTerminal(false));
   $("btn-runes").addEventListener("click", openRunes);
-  $("runes-input").addEventListener("input", renderRunePreview);
-  $("runes-input").addEventListener("keydown", e => { if (e.key === "Enter" && !$("btn-runes-save").disabled) { e.preventDefault(); saveRunes(); } });
+  $("runes-input").addEventListener("input", renderRuneDialog);
+  const addTyped = () => {
+    if ($("btn-runes-add").disabled) return;
+    addRuneWords($("runes-input").value);
+    $("runes-input").value = "";
+    renderRuneDialog();
+    $("runes-input").focus();
+  };
+  $("runes-input").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    // Entrée : ajoute le mot écrit ; champ vide : enregistre.
+    if ($("runes-input").value.trim()) addTyped(); else saveRunes();
+  });
+  $("btn-runes-add").addEventListener("click", addTyped);
   $("btn-runes-save").addEventListener("click", saveRunes);
   $("btn-runes-cancel").addEventListener("click", () => $("runes-dialog").close());
-  $("btn-runes-reset").addEventListener("click", () => { $("runes-input").value = RUNE_DEFAULT; renderRunePreview(); });
+  $("btn-runes-reset").addEventListener("click", () => { runeDraft.words = parseRuneWords(RUNE_DEFAULT).map(w => w.latin); renderRuneDialog(); });
+  $("btn-runes-preview").addEventListener("click", previewRunes);
+  $("set-rune-anim").addEventListener("change", () => { settings.runeAnimation = $("set-rune-anim").checked; });
   $("btn-about").addEventListener("click", () => { $("cache-msg").textContent = ""; $("about").showModal(); });
   $("btn-about-close").addEventListener("click", () => $("about").close());
   $("btn-legal").addEventListener("click", () => { $("about").close(); show("screen-legal"); });
@@ -1504,7 +1621,7 @@ function bind() {
     if (!$("screen-busy").hidden && $("busy-title").dataset.key) $("busy-title").textContent = t($("busy-title").dataset.key);
     const stage = document.querySelector(".rune-stage");
     if (stage) stage.title = runeTitle();
-    if ($("runes-dialog").open) renderRunePreview();
+    if ($("runes-dialog").open) renderRuneDialog();
     if ($("settings").open) fillTerminals();
     if (settings.journal) $("set-journal").textContent = t("settings.journal", { path: settings.journal });
     if (state.analysis && !$("screen-package").hidden) {
