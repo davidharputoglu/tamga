@@ -17,11 +17,13 @@ jobs:
       - name: Installation (install.sh, donc le .rpm)
         run: |
           sh install.sh --yes
-          rpm -q TAMGA webkit2gtk4.1 mesa-dri-drivers || true
+          rpm -q tamga webkit2gtk4.1 mesa-dri-drivers || true
           curl -fsSL -o /tmp/TAMGA.AppImage https://github.com/davidharputoglu/tamga/releases/latest/download/TAMGA_0.1_amd64.AppImage
           chmod +x /tmp/TAMGA.AppImage
       - name: Lancements et captures
+        shell: bash
         run: |
+          set +e
           mkdir -p captures
           Xvfb :99 -screen 0 1280x900x24 >/dev/null 2>&1 &
           export DISPLAY=:99
@@ -34,7 +36,8 @@ jobs:
             sleep 20
             import -window root "captures/$nom.png"
             echo "processus encore en vie : $(kill -0 $p 2>/dev/null && echo oui || echo non)"
-            kill $p 2>/dev/null; sleep 1; pkill -f TAMGA.AppImage 2>/dev/null; pkill -x tamga 2>/dev/null; sleep 1
+            kill $p 2>/dev/null; sleep 1; pkill -f TAMGA.AppImage 2>/dev/null; pkill -x tamga 2>/dev/null; pkill -f squashfs-root 2>/dev/null; sleep 1
+            ls -la "captures/$nom.png"
             head -c 3000 "captures/$nom.log"
           }
           essai rpm-normal tamga
@@ -44,9 +47,10 @@ jobs:
           essai appimage-dmabuf APPIMAGE_EXTRACT_AND_RUN=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 /tmp/TAMGA.AppImage
       - name: Captures dans le journal
         if: always()
+        shell: bash
         run: |
           for f in captures/*.png; do
-            convert "$f" -resize 50% -quality 70 "${f%.png}.jpg"
+            magick "$f" -resize 60% -quality 70 "${f%.png}.jpg" || cp "$f" "${f%.png}.jpg"
             echo "=====CAPTURE $(basename "${f%.png}")====="
             base64 -w 4000 "${f%.png}.jpg"
             echo "=====FIN====="
