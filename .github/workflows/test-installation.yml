@@ -56,7 +56,8 @@ jobs:
             prep: dnf install -y -q curl
           - image: opensuse/tumbleweed
             prep: zypper -n -q install curl gzip tar
-          - image: opensuse/leap:15.6
+          # Leap 15.6 : fin de vie (clé de signature expirée en juin 2026) → Leap 16.0.
+          - image: registry.opensuse.org/opensuse/leap:16.0
             prep: zypper -n -q install curl gzip tar
           - image: archlinux:latest
             prep: pacman -Syu --noconfirm --quiet curl >/dev/null
