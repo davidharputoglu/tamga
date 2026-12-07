@@ -113,6 +113,9 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   always allow, or never), without a window, in a temporary folder, without administrator rights and, when
   **bubblewrap** is installed, locked in (read-only system, no Internet, no access to your files).
 - **Command-line mode**: `tamga convert package.deb --to rpm [--install]` (see `tamga --help`).
+- **Updates itself**: TAMGA looks for a new version on its GitHub Releases page and installs it
+  (Settings → **Updates**; in a terminal, `tamga update`).
+- **Your language**: Settings → language (English, Français, Türkçe, Español, Italiano, Português, العربية).
 - **Old Turkic runes**: while TAMGA works, a ring of runes in the Orkhon script turns around the seal.
   Each task starts with a **jump into hyperspace** (runes burst out of the seal at light speed), then a
   **rain of runes** in which your words pass by in gold, in reading direction. The rune button at the top
@@ -170,6 +173,13 @@ Both are made by TAMGA itself. They are not signed yet: Windows may show “Wind
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
 up-to-date Windows 10.
 
+**Updates**: at startup (then every 12 hours) TAMGA reads `latest.json` on the Releases page. When a newer
+build is out, it downloads the file that matches how it was installed, checks its SHA-256 checksum and
+installs it — without any window for the AppImage and on Windows (installed for you, or portable). A .deb,
+.rpm or .sh installation, or a Windows installation for all users, needs administrator rights: TAMGA then
+shows an **Install the update** button. The new version starts next time (or **Restart now**). Turn this off,
+or check now, in Settings → **Updates**. Versions installed before this feature must be updated once by hand.
+
 ### If something goes wrong
 
 - **Empty window on Linux** (NVIDIA card, Wayland, virtual machine): TAMGA already turns off the graphics
@@ -189,6 +199,7 @@ up-to-date Windows 10.
 | `tamga installer program.jar --for deb,rpm,win-setup` | all the installers of a Java program |
 | `tamga windows program.exe` | `setup.exe` and portable version of a Windows program |
 | `tamga jar package.deb` | get the Java program of a package as one .jar |
+| `tamga update` | check for a new version of TAMGA and install it (`--check`: only check) |
 | `tamga --help` | all the options |
 
 ### How the installation files are built
@@ -245,6 +256,7 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   src/deb.rs, rpm.rs, pacman.rs, shell.rs,
   slack.rs, slp.rs, svr4.rs                 reading/writing each format
   src/install.rs                            direct installation
+  src/update.rs                             TAMGA updating itself (GitHub Releases, latest.json)
   src/deps.rs, mapping.rs, distro.rs        dependency translation
   src/java.rs, winprog.rs, winpack.rs       Java programs, Windows programs, setup.exe / portable
 sfx/           format of the Windows installers (shared by the engine and the launcher)
@@ -342,6 +354,9 @@ dépendances pour chaque distribution.
   administrateur et, si **bubblewrap** est installé, enfermé (système en lecture seule, sans Internet, sans
   accès à vos fichiers).
 - **Mode texte** : `tamga convert paquet.deb --to rpm [--install]` (voir `tamga --help`).
+- **Mise à jour toute seule** : TAMGA cherche une nouvelle version sur sa page Releases de GitHub et
+  l'installe (Paramètres → **Mises à jour** ; dans un terminal, `tamga update`).
+- **Votre langue** : Paramètres → langue (Français, English, Türkçe, Español, Italiano, Português, العربية).
 - **Runes turciques** : pendant le travail, un anneau de runes de l'Orkhon tourne autour du sceau.
   Chaque travail commence par un **saut dans l'hyperespace** (les runes jaillissent du sceau à la vitesse
   de la lumière), puis une **pluie de runes** où vos mots passent en or, dans le sens de lecture. Le bouton
@@ -399,6 +414,15 @@ Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : 
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
 utilise Microsoft Edge WebView2, inclus dans Windows 11 et dans Windows 10 à jour.
 
+**Mises à jour** : au démarrage (puis toutes les 12 heures), TAMGA lit `latest.json` sur la page Releases.
+Quand une construction plus récente est publiée, il télécharge le fichier qui correspond à sa façon d'être
+installé, vérifie son empreinte SHA-256 et l'installe — sans aucune fenêtre pour l'AppImage et sous Windows
+(installé pour vous, ou version portable). Une installation .deb, .rpm ou .sh, ou une installation Windows
+pour tous les utilisateurs, demande les droits d'administrateur : TAMGA affiche alors un bouton **Installer la
+mise à jour**. La nouvelle version démarre au lancement suivant (ou **Redémarrer maintenant**). Pour arrêter
+ou chercher tout de suite : Paramètres → **Mises à jour**. Les versions installées avant cette fonction se
+mettent à jour une fois à la main.
+
 ### En cas de problème
 
 - **Fenêtre vide sous Linux** (carte NVIDIA, Wayland, machine virtuelle) : TAMGA coupe déjà l'accélération
@@ -419,6 +443,7 @@ utilise Microsoft Edge WebView2, inclus dans Windows 11 et dans Windows 10 à jo
 | `tamga installer programme.jar --for deb,rpm,win-setup` | tous les installateurs d'un programme Java |
 | `tamga windows programme.exe` | `setup.exe` et version portable d'un programme Windows |
 | `tamga jar paquet.deb` | récupère le programme Java d'un paquet en un seul .jar |
+| `tamga update` | cherche une nouvelle version de TAMGA et l'installe (`--check` : seulement chercher) |
 | `tamga --help` | toutes les options |
 
 ### Comment ces fichiers sont construits
@@ -476,6 +501,7 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   src/deb.rs, rpm.rs, pacman.rs, shell.rs,
   slack.rs, slp.rs, svr4.rs                 lecture/écriture de chaque format
   src/install.rs                            installation directe
+  src/update.rs                             mise à jour de TAMGA (GitHub Releases, latest.json)
   src/deps.rs, mapping.rs, distro.rs        traduction des dépendances
   src/java.rs, winprog.rs, winpack.rs       programmes Java, programmes Windows, setup.exe / portable
 sfx/           format des installateurs Windows (commun au moteur et au lanceur)
@@ -573,6 +599,9 @@ bağımlılık çevirisiyle.
   olmadan ve **bubblewrap** kuruluysa kapatılmış olarak (salt okunur sistem, İnternet yok, dosyalarınıza
   erişim yok).
 - **Komut satırı modu**: `tamga convert paket.deb --to rpm [--install]` (bkz. `tamga --help`).
+- **Kendini günceller**: TAMGA, GitHub Releases sayfasında yeni sürüm arar ve kurar
+  (Ayarlar → **Güncellemeler**; terminalde `tamga update`).
+- **Diliniz**: Ayarlar → dil (Türkçe, Français, English, Español, Italiano, Português, العربية).
 - **Köktürk runları**: TAMGA çalışırken mührün çevresinde Orhun runlarından bir halka döner. Her iş
   **hiperuzaya sıçramayla** başlar (runlar ışık hızında mühürden fırlar), ardından sözcüklerinizin altın
   renginde, okuma yönünde geçtiği bir **run yağmuru** gelir. Üstteki run düğmesi **Runlarla sözcükleriniz**
@@ -630,6 +659,14 @@ ya da bir programın klasörünü bırakın, `setup.exe` dosyasını ve taşına
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
 Microsoft Edge WebView2'yi kullanır.
 
+**Güncellemeler**: TAMGA açılışta (sonra her 12 saatte bir) Releases sayfasındaki `latest.json` dosyasını okur.
+Daha yeni bir derleme yayımlandığında, kuruluş biçimine uyan dosyayı indirir, SHA-256 özetini doğrular ve
+kurar — AppImage ve Windows'ta (sizin için kurulu ya da taşınabilir) hiçbir pencere açmadan. .deb, .rpm ya da
+.sh kurulumu veya Windows'ta tüm kullanıcılar için kurulum yönetici hakları ister: TAMGA o zaman bir
+**Güncellemeyi kur** düğmesi gösterir. Yeni sürüm bir sonraki açılışta başlar (ya da **Şimdi yeniden başlat**).
+Kapatmak ya da hemen denetlemek için: Ayarlar → **Güncellemeler**. Bu özellikten önce kurulan sürümler bir kez
+elle güncellenmelidir.
+
 ### Bir sorun olursa
 
 - **Linux'ta boş pencere** (NVIDIA kartı, Wayland, sanal makine): TAMGA buna yol açan grafik hızlandırmayı
@@ -649,6 +686,7 @@ Microsoft Edge WebView2'yi kullanır.
 | `tamga installer program.jar --for deb,rpm,win-setup` | bir Java programının tüm kurulum dosyaları |
 | `tamga windows program.exe` | bir Windows programının `setup.exe` dosyası ve taşınabilir sürümü |
 | `tamga jar paket.deb` | bir paketin Java programını tek bir .jar olarak alır |
+| `tamga update` | TAMGA'nın yeni sürümünü arar ve kurar (`--check`: yalnızca ara) |
 | `tamga --help` | tüm seçenekler |
 
 ### Kurulum dosyaları nasıl oluşturulur?
@@ -705,6 +743,7 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   src/deb.rs, rpm.rs, pacman.rs, shell.rs,
   slack.rs, slp.rs, svr4.rs                 her biçimin okunması/yazılması
   src/install.rs                            doğrudan kurulum
+  src/update.rs                             TAMGA'nın kendini güncellemesi (GitHub Releases, latest.json)
   src/deps.rs, mapping.rs, distro.rs        bağımlılık çevirisi
   src/java.rs, winprog.rs, winpack.rs       Java programları, Windows programları, setup.exe / taşınabilir
 sfx/           Windows kurulum dosyalarının biçimi (motor ve başlatıcı için ortak)

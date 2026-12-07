@@ -22,6 +22,8 @@ struct Session {
 struct AppState {
     session: Mutex<Option<Arc<Session>>>,
     system: Mutex<Option<SystemInfo>>,
+    /// Dernière recherche de nouvelle version.
+    update: Mutex<Option<tamga_core::update::Check>>,
 }
 
 fn err_string(e: anyhow::Error) -> String {
@@ -184,6 +186,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(AppState::default())
         .setup(|app| {
+            // Ménage d'une mise à jour précédente (anciens fichiers mis de côté, téléchargements).
+            std::thread::spawn(tamga_core::update::cleanup);
             // Test automatique de bout en bout (versions de développement seulement).
             #[cfg(debug_assertions)]
             if let Ok(script) = std::env::var("TAMGA_E2E_JS") {
@@ -206,6 +210,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             win_available,
+            update_info,
+            update_check,
+            update_install,
+            update_restart,
             win_program_info,
             build_win_program,
             extract_java,
@@ -467,4 +475,53 @@ pub fn run_cli_if_requested() -> Option<i32> {
     } else {
         None
     }
+}
+
+// ---------------------------------------------------------------- mise à jour de TAMGA
+
+/// Version installée : numéro de construction, façon d'être installé.
+#[tauri::command]
+fn update_info() -> tamga_core::update::Installed {
+    tamga_core::update::detect()
+}
+
+/// Cherche une nouvelle version sur GitHub.
+#[tauri::command]
+async fn update_check(state: State<'_, AppState>) -> Result<tamga_core::update::Check, String> {
+    let c = tauri::async_runtime::spawn_blocking(tamga_core::update::check).await.map_err(|e| e.to_string())?.map_err(err_string)?;
+    *state.update.lock().unwrap() = Some(c.clone());
+    Ok(c)
+}
+
+/// Télécharge et installe la nouvelle version trouvée (événements « update-progress »).
+#[tauri::command]
+async fn update_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let c = state.update.lock().unwrap().clone().ok_or_else(|| "err.update_no_asset".to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a1 = app.clone();
+        let mut last = (u64::MAX, 0u64);
+        let mut progress = move |done: u64, total: u64| {
+            // Pas plus d'un événement par pour cent.
+            let pct = if total > 0 { done * 100 / total } else { done / (1024 * 1024) };
+            if pct != last.0 || done == total {
+                last = (pct, done);
+                let _ = a1.emit("update-progress", serde_json::json!({ "stage": "download", "done": done, "total": total }));
+            }
+        };
+        let file = tamga_core::update::download(&c, &mut progress).map_err(err_string)?;
+        let _ = app.emit("update-progress", serde_json::json!({ "stage": "install" }));
+        tamga_core::update::install(&c, &file, tamga_core::install::Elevation::Pkexec, |l| tamga_core::vlog!("mise à jour", "{l}")).map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Relance TAMGA (la nouvelle version) et ferme celui-ci.
+#[tauri::command]
+fn update_restart(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let cur = state.update.lock().unwrap().as_ref().map(|c| c.current.clone()).unwrap_or_else(tamga_core::update::detect);
+    tamga_core::update::relaunch(&cur).map_err(err_string)?;
+    app.exit(0);
+    Ok(())
 }

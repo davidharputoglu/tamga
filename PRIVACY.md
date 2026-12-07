@@ -35,5 +35,12 @@
   du programme, ses raccourcis, son entrée dans « Applications » et, si vous les cochez, ses types de
   fichiers ; le désinstallateur retire tout cela. Une version portable s'extrait une seule fois dans
   `%LOCALAPPDATA%\TAMGA\portable\` (dossier que vous pouvez supprimer à tout moment).
+- Mises à jour de TAMGA (fenêtre « Paramètres » → « Mises à jour », activées par défaut, désactivables) :
+  au démarrage puis toutes les 12 heures, TAMGA lit en **HTTPS** le fichier `latest.json` de sa page
+  Releases sur **github.com** (fichiers servis par objects.githubusercontent.com). S'il y a une nouvelle
+  version, il télécharge de la même façon le fichier d'installation qui lui correspond et vérifie son
+  empreinte SHA-256. Rien n'est envoyé : GitHub voit seulement, comme pour tout téléchargement, votre
+  adresse IP et le nom des fichiers demandés. Le fichier téléchargé est gardé dans `~/.cache/tamga/update/`
+  (Windows : `%LOCALAPPDATA%\tamga\update\`) le temps de l'installation.
 - TAMGA fonctionne entièrement hors-ligne pour les conversions simples et pour les installateurs Windows
   des programmes Windows.

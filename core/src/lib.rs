@@ -47,6 +47,7 @@ pub mod svr4;
 pub mod tarutil;
 pub mod terminal;
 pub mod tree;
+pub mod update;
 pub mod version;
 pub mod winpack;
 pub mod winprog;

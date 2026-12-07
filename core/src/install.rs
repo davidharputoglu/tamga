@@ -26,7 +26,7 @@ pub struct InstallPlan {
     pub display: String,
 }
 
-fn is_root() -> bool {
+pub(crate) fn is_root() -> bool {
     std::env::var("USER").map(|u| u == "root").unwrap_or(false)
         || Command::new("id").arg("-u").output().map(|o| String::from_utf8_lossy(&o.stdout).trim() == "0").unwrap_or(false)
 }

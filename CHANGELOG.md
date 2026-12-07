@@ -96,9 +96,16 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 - Tests réels sur Windows (`.github/workflows/test-windows.yml`) : installation pour l'utilisateur et pour
   tous, raccourcis, lancement, désinstallation, versions portables, captures de l'assistant, et TAMGA
   lui-même construit, installé, lancé et désinstallé.
-
 - Choix de la langue de l'application dans la fenêtre **Paramètres** (drapeaux et noms des langues),
   au lieu de la barre en bas de l'écran d'accueil.
+- **Mise à jour automatique** : TAMGA lit `latest.json` sur sa page Releases (au démarrage puis toutes les
+  12 heures), reconnaît sa façon d'être installé (.deb, .rpm, .sh, AppImage, setup.exe, version portable),
+  télécharge le bon fichier, vérifie son empreinte SHA-256 et l'installe : sans fenêtre pour l'AppImage et
+  sous Windows, avec un bouton « Installer la mise à jour » quand il faut les droits d'administrateur.
+  Bandeau « Redémarrer maintenant », réglages dans Paramètres → Mises à jour, `tamga update` en mode texte.
+  Le numéro de construction (GitHub Actions) est gravé dans TAMGA et affiché dans les Paramètres.
+- Tests réels de la mise à jour : Ubuntu, Debian, Fedora, openSUSE, Arch, AppImage, ARM
+  (`.github/workflows/test-update.yml`) et Windows (installation ouverte pendant la mise à jour, version portable).
 
 ### Corrigé
 - `tamga --help`, `tamga -h` et `tamga help` affichent l'aide du mode texte (au lieu d'ouvrir la fenêtre).

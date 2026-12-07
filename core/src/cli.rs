@@ -44,6 +44,9 @@ Utilisation / Usage:
 Plusieurs paquets / several packages : tamga convert a.deb b.deb c.deb --to rpm --out dossier/
 Un dossier de construction se reconvertit / a build folder converts back : tamga convert mon-dossier/ --to deb
   tamga system
+  tamga update [--check] [--yes] [--json]
+               cherche une nouvelle version de TAMGA sur GitHub et l'installe
+               / check GitHub for a new version of TAMGA and install it
 
 Formats lus / read : .deb .rpm Arch (.pkg.tar.*) .sh (TAMGA) Slackware (.txz .tgz .tbz .tlz)
   archives tar (.tar .tar.gz .tar.xz .tar.bz2 .tar.zst .tar.lz .tar.lzma .tar.Z .tar.lz4…)
@@ -56,7 +59,7 @@ Formats écrits / written (--to) : deb rpm arch sh slack tar slp
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -87,6 +90,9 @@ struct Args {
     choices: crate::java::JarChoices,
     /// Commande « windows » : programme principal (dans un dossier).
     main_exe: Option<String>,
+    /// Commande « update » : seulement chercher ; installer sans question.
+    check: bool,
+    yes: bool,
 }
 
 fn parse(args: &[String]) -> Result<Args> {
@@ -115,6 +121,8 @@ fn parse(args: &[String]) -> Result<Args> {
         targets: Vec::new(),
         choices: Default::default(),
         main_exe: None,
+        check: false,
+        yes: false,
     };
     let mut i = 1;
     let val = |i: &mut usize| -> Result<String> {
@@ -141,6 +149,8 @@ fn parse(args: &[String]) -> Result<Args> {
             "--allow-installer" => a.allow_installer = true,
             "--no-usrmerge" => a.usrmerge = false,
             "--json" => a.json = true,
+            "--check" => a.check = true,
+            "--yes" | "-y" => a.yes = true,
             "--name" => a.meta.name = Some(val(&mut i)?),
             "--version" => a.meta.version = Some(val(&mut i)?),
             "--release" => a.meta.release = Some(val(&mut i)?),
@@ -274,7 +284,7 @@ pub fn run(args: &[String]) -> i32 {
     match run_inner(args) {
         Ok(()) => 0,
         Err(e) => {
-            eprintln!("TAMGA : {e:#}");
+            eprintln!("TAMGA : {}", explain(&format!("{e:#}")));
             1
         }
     }
@@ -297,6 +307,7 @@ fn run_inner(args: &[String]) -> Result<()> {
             print!("{USAGE}");
             Ok(())
         }
+        "update" => update(&a),
         "system" => {
             println!("{}", serde_json::to_string_pretty(&sys)?);
             Ok(())
@@ -462,4 +473,82 @@ fn run_inner(args: &[String]) -> Result<()> {
             Ok(())
         }
     }
+}
+
+fn method_label(m: crate::update::Method) -> &'static str {
+    use crate::update::Method;
+    match m {
+        Method::Deb => "paquet .deb / .deb package",
+        Method::Rpm => "paquet .rpm / .rpm package",
+        Method::Sh => "installateur .sh / .sh installer",
+        Method::AppImage => "AppImage",
+        Method::WinSetup => "installation Windows / Windows setup",
+        Method::WinPortable => "version portable / portable version",
+        Method::Manual => "copie manuelle / manual copy",
+    }
+}
+
+/// `tamga update` : cherche une nouvelle version et l'installe.
+fn update(a: &Args) -> Result<()> {
+    use crate::update;
+    let c = update::check()?;
+    if a.json {
+        println!("{}", serde_json::to_string_pretty(&c)?);
+        return Ok(());
+    }
+    let cur = &c.current;
+    let commit = |s: &str| if s.is_empty() { String::new() } else { format!(", {}", &s[..s.len().min(7)]) };
+    println!("TAMGA {} (construction / build {}{}) — {}", cur.version, cur.build, commit(&cur.commit), method_label(cur.method));
+    println!("Publiée / published : TAMGA {} (construction / build {}{})", c.latest.version, c.latest.build, commit(&c.latest.commit));
+    if !c.newer {
+        println!("TAMGA est à jour / TAMGA is up to date.");
+        return Ok(());
+    }
+    let Some(asset) = c.asset.clone() else {
+        println!("Nouvelle version disponible / new version available : {}", c.page);
+        println!("Cette copie de TAMGA ne peut pas se mettre à jour seule / this copy cannot update itself.");
+        return Ok(());
+    };
+    if a.check {
+        println!("Nouvelle version disponible / new version available : {asset}");
+        return Ok(());
+    }
+    if !a.yes {
+        eprint!("Installer {asset} ? / Install {asset}? [O/n] ");
+        let mut line = String::new();
+        std::io::stdin().read_line(&mut line)?;
+        if matches!(line.trim().to_lowercase().as_str(), "n" | "no" | "non" | "h" | "hayır" | "hayir") {
+            return Ok(());
+        }
+    }
+    let mut shown = u64::MAX;
+    let mut progress = |done: u64, total: u64| {
+        if let Some(pct) = (done * 100).checked_div(total) {
+            if pct != shown {
+                shown = pct;
+                eprint!("\rTéléchargement / download : {pct} %");
+            }
+        }
+    };
+    let file = update::download(&c, &mut progress)?;
+    eprintln!();
+    update::install(&c, &file, crate::install::Elevation::Sudo, |l| println!("{l}"))?;
+    println!("Mise à jour installée / update installed : TAMGA {} (construction / build {}).", c.latest.version, c.latest.build);
+    Ok(())
+}
+
+/// Texte lisible pour les erreurs du mode texte qui arrivent sous forme de clé (« err.… »).
+fn explain(msg: &str) -> String {
+    let (key, rest) = msg.split_once(" : ").map(|(k, r)| (k, format!(" ({r})"))).unwrap_or((msg, String::new()));
+    let text = match key.trim() {
+        "err.update_network" => "impossible de joindre GitHub / cannot reach GitHub",
+        "err.update_checksum" => "fichier téléchargé abîmé (empreinte SHA-256 différente) / downloaded file is damaged (SHA-256 mismatch)",
+        "err.update_not_writable" => "pas le droit de remplacer ce fichier / not allowed to replace this file",
+        "err.update_failed" => "l'installation de la nouvelle version a échoué / installing the new version failed",
+        "err.update_no_asset" => "aucun fichier publié pour cette installation / no published file for this installation",
+        "err.install_cancelled" => "installation annulée / installation cancelled",
+        "err.no_pkexec" => "pkexec est introuvable / pkexec not found",
+        _ => return msg.to_string(),
+    };
+    format!("{text}{rest}")
 }

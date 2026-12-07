@@ -28,6 +28,19 @@
     </div>
   </header>
 
+  <!-- Nouvelle version de TAMGA -->
+  <div class="update-bar" id="update-bar" role="status" aria-live="polite" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="update-icon"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>
+    <span class="update-text" id="update-text"></span>
+    <progress id="update-progress" max="100" hidden></progress>
+    <span class="update-actions">
+      <button class="btn primary small" id="btn-update-install" data-i18n="update.install" hidden>Installer la mise à jour</button>
+      <button class="btn primary small" id="btn-update-restart" data-i18n="update.restart" hidden>Redémarrer maintenant</button>
+      <button class="btn ghost small" id="btn-update-page" data-i18n="update.download_page" hidden>Page de téléchargement</button>
+      <button class="btn ghost small" id="btn-update-later" data-i18n="update.later">Plus tard</button>
+    </span>
+  </div>
+
   <main id="app">
     <!-- 1. Avertissement au premier lancement -->
     <section class="screen" id="screen-legal" hidden>
@@ -486,6 +499,22 @@
       </select>
       <small class="muted" data-i18n="settings.installers_hint"></small>
     </label>
+    <div class="settings-update">
+      <h3 data-i18n="update.title">Mises à jour</h3>
+      <p class="small muted" id="update-version"></p>
+      <label class="check">
+        <input type="checkbox" id="set-update-check">
+        <span><span data-i18n="update.check_label">Chercher les nouvelles versions au démarrage</span><small data-i18n="update.check_hint"></small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="set-update-auto">
+        <span><span data-i18n="update.auto_label">Installer automatiquement les nouvelles versions</span><small data-i18n="update.auto_hint"></small></span>
+      </label>
+      <div class="update-now">
+        <button class="btn ghost small" id="btn-update-now" data-i18n="update.check_now">Chercher maintenant</button>
+        <span class="small" id="update-status"></span>
+      </div>
+    </div>
     <p class="muted small settings-journal" id="set-journal"></p>
     <p class="small" id="set-msg"></p>
     <div class="actions">

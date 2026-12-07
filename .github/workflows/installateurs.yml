@@ -27,6 +27,10 @@ permissions:
 env:
   # linuxdeploy (fabrication des AppImage) est lui-même une AppImage : on l'extrait au lieu de le monter.
   APPIMAGE_EXTRACT_AND_RUN: "1"
+  # Numéro de construction et commit, gravés dans TAMGA : la mise à jour automatique les compare
+  # à ceux de latest.json (la version affichée peut rester la même d'une construction à l'autre).
+  TAMGA_BUILD: ${{ github.run_number }}
+  TAMGA_COMMIT: ${{ github.sha }}
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -303,6 +307,28 @@ jobs:
           git archive --format=tar.gz --prefix="tamga-${VERSION}/" -o "dist/tamga-${VERSION}-source.tar.gz" HEAD
           cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
 
+      # latest.json : ce que lit la mise à jour automatique de TAMGA (version, construction,
+      # empreinte de chaque fichier). Publié en dernier, une fois tous les fichiers en place.
+      - name: Description de la dernière version (latest.json)
+        run: |
+          mkdir -p annonce
+          python3 - "$VERSION" <<'PY'
+          import datetime, json, os, sys
+          files = {}
+          for line in open("dist/SHA256SUMS.txt", encoding="utf-8"):
+              digest, name = line.split(None, 1)
+              files[name.strip().lstrip("*")] = digest
+          latest = {
+              "version": sys.argv[1],
+              "build": int(os.environ["TAMGA_BUILD"]),
+              "commit": os.environ["TAMGA_COMMIT"],
+              "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "files": files,
+          }
+          json.dump(latest, open("annonce/latest.json", "w", encoding="utf-8"), indent=1)
+          PY
+          cat annonce/latest.json
+
       # Avec l'outil gh de GitHub : création de la release si elle n'existe pas, puis texte, commit visé et
       # fichiers (les fichiers du même nom sont remplacés).
       - name: Publication sur la page Releases
@@ -334,6 +360,10 @@ jobs:
           - .sh : `sh tamga-….sh`
           - Windows : double-clic / double-click / çift tıklama (Windows peut afficher « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même »)
 
+          **Mises à jour / Updates / Güncellemeler** : TAMGA cherche lui-même les nouvelles versions et les installe (Paramètres → Mises à jour) — TAMGA checks for and installs new versions itself (Settings → Updates) — TAMGA yeni sürümleri kendisi denetler ve kurar (Ayarlar → Güncellemeler). En mode texte / command line : `tamga update`.
+
+          Construction / build / derleme : ${{ github.run_number }} (`${{ github.sha }}`)
+
           glibc ≥ 2.35. Voir / See / Bkz. [README](https://github.com/davidharputoglu/tamga#readme) · CHANGELOG.md
           NOTES
           tag="v${VERSION}"
@@ -342,4 +372,5 @@ jobs:
           fi
           gh release edit "$tag" --title "TAMGA ${VERSION}" --notes-file notes.md --target "$GITHUB_SHA"
           gh release upload "$tag" dist/* --clobber
+          gh release upload "$tag" annonce/latest.json --clobber
           gh release view "$tag" --json assets -q '.assets[] | "\(.name) \(.size)"'

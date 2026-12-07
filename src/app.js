@@ -281,6 +281,11 @@ const settings = {
   // Installateurs install4j : « ask » (par défaut), « always » ou « never ».
   get installers() { return storageGet("tamga-installers") || "ask"; },
   set installers(v) { storageSet("tamga-installers", v); },
+  // Mises à jour de TAMGA : recherche au démarrage et installation automatique, oui par défaut.
+  get updateCheck() { return storageGet("tamga-update-check") !== "0"; },
+  set updateCheck(v) { storageSet("tamga-update-check", v ? "1" : "0"); },
+  get updateAuto() { return storageGet("tamga-update-auto") !== "0"; },
+  set updateAuto(v) { storageSet("tamga-update-auto", v ? "1" : "0"); },
   terminals: null,
   journal: ""
 };
@@ -335,6 +340,11 @@ async function openSettings() {
   fillTerminals();
   $("set-verbose").checked = settings.verbose;
   $("set-rune-anim").checked = settings.runeAnimation;
+  $("set-update-check").checked = settings.updateCheck;
+  $("set-update-auto").checked = settings.updateAuto;
+  updateStatus("");
+  if (!upd.info && TAURI) { try { upd.info = await invoke("update_info"); } catch (e) { upd.info = null; } }
+  renderUpdateVersion();
   $("set-installers").value = settings.installers;
   $("set-custom").value = settings.custom;
   if (!settings.journal) await applyVerbose(false);
@@ -342,6 +352,135 @@ async function openSettings() {
   // Le focus va sur la langue choisie (et non sur la première langue de la liste).
   const active = document.querySelector("#lang-selector .lang-btn.active");
   if (active) active.focus();
+}
+
+// ---------------------------------------------------------------- mise à jour de TAMGA
+const UPDATE_PAGE = "https://github.com/davidharputoglu/tamga/releases/latest";
+const UPDATE_EVERY = 12 * 3600 * 1000;
+const upd = { info: null, check: null, stage: "", busy: false, dismissed: -1, timer: null, first: null, pct: 0 };
+
+function openPage(url) {
+  if (TAURI && TAURI.opener && TAURI.opener.openUrl) TAURI.opener.openUrl(url).catch(err => console.error(err));
+  else window.open(url, "_blank");
+}
+
+function updateMethodLabel(m) { return t("update.method." + (m || "manual")); }
+
+/** Ligne « Version 0.1 · construction 57 (abc1234) · paquet .deb » des Paramètres. */
+function renderUpdateVersion() {
+  const i = upd.info;
+  if (!i) { $("update-version").textContent = ""; return; }
+  const build = i.dev ? t("update.dev_build") : t("update.build", { build: i.build }) + (i.commit ? " (" + i.commit + ")" : "");
+  $("update-version").textContent = t("update.version_line", { version: i.version, build, method: updateMethodLabel(i.method) });
+}
+
+/** Message d'erreur de la mise à jour, avec le détail (code, adresse…). */
+function updErrText(e) {
+  const raw = String(e && e.message ? e.message : e);
+  const i = raw.indexOf(" : ");
+  const key = (i > 0 ? raw.slice(0, i) : raw).trim();
+  const detail = i > 0 ? raw.slice(i + 3).trim() : "";
+  return key.startsWith("err.") && hasT(key) ? t(key) + (detail ? " (" + detail + ")" : "") : raw;
+}
+
+function updateStatus(text, bad) {
+  $("update-status").textContent = text || "";
+  $("update-status").classList.toggle("bad", !!bad);
+}
+
+/** Bandeau sous l'en-tête : « available », « download », « install », « done », « error », « manual ». */
+function updateBar(stage, extra) {
+  upd.stage = stage;
+  upd.lastExtra = extra;
+  const c = upd.check;
+  const bar = $("update-bar");
+  const latest = c ? c.latest : { version: "", build: 0 };
+  const vars = Object.assign({ version: latest.version, build: latest.build }, extra || {});
+  const texts = {
+    available: c && c.silent ? "update.available" : "update.available_admin",
+    manual: "update.manual",
+    download: "update.downloading",
+    install: "update.installing",
+    done: "update.done",
+    error: "update.failed"
+  };
+  $("update-text").textContent = t(texts[stage], vars);
+  bar.classList.toggle("bad", stage === "error");
+  $("update-progress").hidden = stage !== "download";
+  if (stage === "download") $("update-progress").value = vars.pct || 0;
+  $("btn-update-install").hidden = !(stage === "available" || stage === "error") || !c || !c.asset;
+  $("btn-update-install").textContent = t(stage === "error" ? "update.retry" : "update.install");
+  $("btn-update-restart").hidden = stage !== "done";
+  $("btn-update-page").hidden = !(stage === "manual" || stage === "error");
+  $("btn-update-later").hidden = stage === "download" || stage === "install";
+  bar.hidden = false;
+}
+
+/** Cherche une nouvelle version. `auto` : recherche du démarrage (sans message si rien de neuf). */
+async function runUpdateCheck(auto) {
+  if (!TAURI || upd.busy) return;
+  if (!auto) updateStatus(t("update.checking"));
+  let c;
+  try {
+    c = await invoke("update_check");
+  } catch (e) {
+    if (!auto) updateStatus(t("update.check_failed", { error: updErrText(e) }), true);
+    return;
+  }
+  upd.check = c;
+  upd.info = c.current;
+  renderUpdateVersion();
+  if (!c.newer) {
+    if (!auto) updateStatus(t("update.uptodate"));
+    if (upd.stage !== "done") $("update-bar").hidden = true;
+    return;
+  }
+  if (!auto) updateStatus(t("update.found", { version: c.latest.version, build: c.latest.build }));
+  if (upd.stage === "done") return;
+  if (auto && upd.dismissed === c.latest.build) return;
+  if (!c.asset) { updateBar("manual"); return; }
+  // Installation sans fenêtre : AppImage, Windows pour cet utilisateur, version portable.
+  if (auto && settings.updateAuto && c.silent) { installUpdate(); return; }
+  updateBar("available");
+}
+
+/** Télécharge et installe la nouvelle version ; elle démarre au prochain lancement. */
+async function installUpdate() {
+  if (!TAURI || upd.busy || !upd.check) return;
+  upd.busy = true;
+  updateBar("download", { pct: 0 });
+  try {
+    await invoke("update_install");
+    updateBar("done");
+    upd.info = Object.assign({}, upd.check.current, { version: upd.check.latest.version, build: upd.check.latest.build, commit: (upd.check.latest.commit || "").slice(0, 7), dev: false });
+    renderUpdateVersion();
+  } catch (e) {
+    updateBar("error", { error: updErrText(e) });
+  } finally {
+    upd.busy = false;
+  }
+}
+
+/** Recherche au démarrage puis toutes les 12 heures (si la case est cochée). */
+function scheduleUpdateChecks() {
+  clearTimeout(upd.first);
+  clearInterval(upd.timer);
+  if (!TAURI || !settings.updateCheck || !upd.info || upd.info.dev) return;
+  upd.first = setTimeout(() => runUpdateCheck(true), 5000);
+  upd.timer = setInterval(() => runUpdateCheck(true), UPDATE_EVERY);
+}
+
+async function initUpdates() {
+  if (!TAURI) return;
+  try { upd.info = await invoke("update_info"); } catch (e) { upd.info = null; }
+  renderUpdateVersion();
+  if (TAURI.event) TAURI.event.listen("update-progress", ev => {
+    const p = ev.payload || {};
+    if (p.stage === "install") updateBar("install");
+    else if (p.total) updateBar("download", { pct: Math.floor(p.done * 100 / p.total) });
+  }).catch(() => {});
+  onLangChange(() => { renderUpdateVersion(); if (upd.stage && !$("update-bar").hidden) updateBar(upd.stage, upd.lastExtra); });
+  scheduleUpdateChecks();
 }
 
 // ---------------------------------------------------------------- attente
@@ -1467,7 +1606,7 @@ function bind() {
   document.querySelectorAll("[data-action='home']").forEach(b => b.addEventListener("click", goHome));
   document.querySelectorAll("[data-action='quit']").forEach(b => b.addEventListener("click", () => invoke("quit_app").catch(() => window.close())));
   $("brand-home").addEventListener("click", () => { if ($("screen-legal").hidden && $("screen-busy").hidden) goHome(); });
-  $("btn-accept").addEventListener("click", () => { storageSet("tamga-legal", LEGAL_VERSION); goHome(); });
+  $("btn-accept").addEventListener("click", () => { storageSet("tamga-legal", LEGAL_VERSION); goHome(); if (!upd.info) initUpdates(); });
   $("btn-deps").addEventListener("click", checkDeps);
   $("btn-deps-back").addEventListener("click", () => show("screen-package"));
   $("btn-convert").addEventListener("click", () => doConvert(false));
@@ -1610,6 +1749,13 @@ function bind() {
   $("btn-runes-reset").addEventListener("click", () => { runeDraft.words = parseRuneWords(RUNE_DEFAULT).map(w => w.latin); renderRuneDialog(); });
   $("btn-runes-preview").addEventListener("click", previewRunes);
   $("set-rune-anim").addEventListener("change", () => { settings.runeAnimation = $("set-rune-anim").checked; });
+  $("set-update-check").addEventListener("change", () => { settings.updateCheck = $("set-update-check").checked; scheduleUpdateChecks(); });
+  $("set-update-auto").addEventListener("change", () => { settings.updateAuto = $("set-update-auto").checked; });
+  $("btn-update-now").addEventListener("click", () => runUpdateCheck(false));
+  $("btn-update-install").addEventListener("click", () => installUpdate());
+  $("btn-update-restart").addEventListener("click", () => invoke("update_restart").catch(e => updateBar("error", { error: updErrText(e) })));
+  $("btn-update-page").addEventListener("click", () => openPage(upd.check ? upd.check.page : UPDATE_PAGE));
+  $("btn-update-later").addEventListener("click", () => { upd.dismissed = upd.check ? upd.check.latest.build : 0; $("update-bar").hidden = true; });
   $("btn-about").addEventListener("click", () => { $("cache-msg").textContent = ""; $("about").showModal(); });
   $("btn-about-close").addEventListener("click", () => $("about").close());
   $("btn-legal").addEventListener("click", () => { $("about").close(); show("screen-legal"); });
@@ -1672,7 +1818,7 @@ async function start() {
       if (d) d.textContent = t(p.key) + " " + (p.detail || "");
     }
   }).catch(() => {});
-  if (storageGet("tamga-legal") === LEGAL_VERSION) show("screen-home");
+  if (storageGet("tamga-legal") === LEGAL_VERSION) { show("screen-home"); initUpdates(); }
   else {
     show("screen-legal");
     // Entrée = « J'ai lu et j'accepte ».

@@ -618,3 +618,23 @@ body.os-windows .linux-ui { display: none !important; }
 
 /* Les champs et boutons prennent la police de la page (sinon : police du système, parfois absente). */
 button, input, select, textarea { font-family: inherit; }
+
+/* --- Nouvelle version de TAMGA */
+.update-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 10px auto 0; max-width: 920px; width: calc(100% - 32px);
+  padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--turquoise-ligne); background: rgba(0, 225, 217, 0.07);
+  font-size: 0.9rem;
+}
+.update-bar[hidden] { display: none; }
+.update-bar.bad { border-color: rgba(255, 120, 120, 0.45); background: rgba(255, 120, 120, 0.08); }
+.update-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--turquoise); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.update-text { flex: 1 1 260px; text-align: start; }
+.update-bar progress { flex: 0 1 160px; accent-color: var(--turquoise); }
+.update-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.settings-update { text-align: start; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--turquoise-ligne); }
+.settings-update h3 { margin: 0 0 4px; font-size: 1rem; color: var(--turquoise); }
+.settings-update .check { margin-top: 10px; }
+.update-now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+#update-status.bad { color: #ff8a8a; }

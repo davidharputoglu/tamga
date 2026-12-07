@@ -354,10 +354,54 @@ jobs:
           Capture "tamga-1-accord"
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 3
           Capture "tamga-2-accueil"
+          # Paramètres (premier bouton de l'en-tête) : langues avec leurs drapeaux, mises à jour.
+          [System.Windows.Forms.SendKeys]::SendWait("{TAB}"); Start-Sleep 1
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2
+          Capture "tamga-2b-parametres"
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
           $t = Get-Process tamga -ErrorAction SilentlyContinue
           "tamga : $($t.Count) processus — $($t.Path)"
           if (-not $t) { exit 1 }
-          $t | Stop-Process -Force
+          # TAMGA reste ouvert : la mise à jour qui suit doit remplacer un tamga.exe en cours d'utilisation.
+      - name: Mise à jour de TAMGA installé (setup.exe, TAMGA ouvert)
+        run: |
+          . .\outils.ps1
+          # Une « nouvelle version » servie sur cette machine : les fichiers construits plus haut,
+          # annoncés avec un numéro de construction plus grand.
+          New-Item -ItemType Directory -Force srv | Out-Null
+          Copy-Item (Get-ChildItem dist\tamga-*-windows-x64-*.exe).FullName srv\
+          $files = @{}
+          foreach ($f in Get-ChildItem srv\*.exe) { $files[$f.Name] = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower() }
+          @{ version = '0.1'; build = 999999; commit = 'essai'; date = ''; files = $files } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM srv\latest.json
+          Get-Content srv\latest.json
+          $server = Start-Process -PassThru -WindowStyle Hidden python -ArgumentList '-m','http.server','8765','--bind','127.0.0.1','--directory','srv'
+          Start-Sleep 3
+          $env:TAMGA_UPDATE_BASE = 'http://127.0.0.1:8765'
+          "TAMGA_UPDATE_BASE=http://127.0.0.1:8765" | Out-File -Append $env:GITHUB_ENV
+          $p = Start-Process -Wait -PassThru -NoNewWindow "$env:INSTALL_DIR\tamga.exe" -ArgumentList 'update','--json' -RedirectStandardOutput info.txt
+          Get-Content info.txt
+          if (-not (Select-String -Path info.txt -Pattern '"win-setup"' -Quiet)) { "installation setup.exe non reconnue"; exit 1 }
+          $before = (Get-Item "$env:INSTALL_DIR\tamga.exe").LastWriteTimeUtc
+          Start-Sleep 2
+          $p = Start-Process -Wait -PassThru -NoNewWindow "$env:INSTALL_DIR\tamga.exe" -ArgumentList 'update','--yes' -RedirectStandardOutput maj.txt -RedirectStandardError maj-err.txt
+          Get-Content maj.txt, maj-err.txt
+          "code de sortie : $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content "$env:TEMP\tamga-setup-*.log" -ErrorAction SilentlyContinue; exit 1 }
+          if (-not (Select-String -Path maj.txt -Pattern 'update installed' -Quiet)) { exit 1 }
+          Get-ChildItem $env:INSTALL_DIR | Format-Table Name, Length, LastWriteTimeUtc
+          # TAMGA était ouvert : son ancien fichier a été mis de côté, le nouveau est en place.
+          if (-not (Test-Path "$env:INSTALL_DIR\tamga.old-tamga")) { "ancien tamga.exe non mis de côté"; exit 1 }
+          if ((Get-Item "$env:INSTALL_DIR\tamga.exe").LastWriteTimeUtc -le $before) { "tamga.exe non remplacé"; exit 1 }
+          # Au démarrage suivant, TAMGA fait le ménage.
+          Get-Process tamga -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\TAMGA.lnk"
+          Start-Sleep 15
+          Capture "tamga-4-apres-mise-a-jour"
+          if (Test-Path "$env:INSTALL_DIR\tamga.old-tamga") { "ancien fichier toujours là"; exit 1 }
+          if (-not (Get-Process tamga -ErrorAction SilentlyContinue)) { "la nouvelle version ne démarre pas"; exit 1 }
+          Get-Process tamga -ErrorAction SilentlyContinue | Stop-Process -Force
+          "mise à jour de l'installation : OK"
       - name: Version portable de TAMGA
         run: |
           . .\outils.ps1
@@ -369,6 +413,31 @@ jobs:
           "tamga portable : $($t.Path)"
           if (-not $t) { exit 1 }
           Get-Process tamga* -ErrorAction SilentlyContinue | Stop-Process -Force
+      - name: Mise à jour de la version portable
+        run: |
+          . .\outils.ps1
+          New-Item -ItemType Directory -Force C:\Test\Portable | Out-Null
+          Copy-Item (Get-ChildItem dist\tamga-*-windows-x64-portable.exe).FullName C:\Test\Portable\TAMGA-portable.exe
+          $exe = 'C:\Test\Portable\TAMGA-portable.exe'
+          $p = Start-Process -Wait -PassThru -NoNewWindow $exe -ArgumentList 'update','--json' -RedirectStandardOutput pinfo.txt
+          Get-Content pinfo.txt
+          if (-not (Select-String -Path pinfo.txt -Pattern '"win-portable"' -Quiet)) { "version portable non reconnue"; exit 1 }
+          $p = Start-Process -Wait -PassThru -NoNewWindow $exe -ArgumentList 'update','--yes' -RedirectStandardOutput pmaj.txt -RedirectStandardError pmaj-err.txt
+          Get-Content pmaj.txt, pmaj-err.txt
+          "code de sortie : $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit 1 }
+          Get-ChildItem C:\Test\Portable | Format-Table Name, Length, LastWriteTimeUtc
+          if (-not (Test-Path 'C:\Test\Portable\TAMGA-portable.old-tamga')) { "ancien lanceur non mis de côté"; exit 1 }
+          $want = (Get-FileHash (Get-ChildItem srv\tamga-*-portable.exe).FullName).Hash
+          if ((Get-FileHash $exe).Hash -ne $want) { "nouvelle version portable absente"; exit 1 }
+          Start-Process $exe
+          Start-Sleep 15
+          Capture "tamga-5-portable-apres-mise-a-jour"
+          if (-not (Get-Process tamga -ErrorAction SilentlyContinue)) { "la version portable ne démarre pas"; exit 1 }
+          Get-Process tamga* -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          if (Test-Path 'C:\Test\Portable\TAMGA-portable.old-tamga') { "ancien lanceur toujours là"; exit 1 }
+          "mise à jour de la version portable : OK"
       - name: Désinstallation de TAMGA
         run: |
           Start-Sleep 2

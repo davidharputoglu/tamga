@@ -63,6 +63,8 @@ pub fn run(exe: &Path, footer: &Footer, man: &Manifest, _opts: &Opts) -> i32 {
     let mut cmd = std::process::Command::new(dir.join(&rel));
     cmd.args(man.launch.args.iter().map(|a| logic::subst(a, &dir)));
     cmd.args(std::env::args().skip(1));
+    // Le programme sait d'où il a été lancé (TAMGA s'en sert pour se mettre à jour).
+    cmd.env("TAMGA_PORTABLE_EXE", exe);
     if use_conout {
         if let Ok(o) = std::fs::OpenOptions::new().write(true).open("CONOUT$") {
             if let Ok(e) = o.try_clone() {

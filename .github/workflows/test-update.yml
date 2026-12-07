@@ -1,0 +1,66 @@
+# Test réel de la mise à jour automatique sous Linux : TAMGA publié est installé (install.sh), puis
+# une « nouvelle version » (le même fichier, annoncé avec un numéro de construction plus grand) est
+# servie sur la machine ; `tamga update --yes` doit la télécharger, vérifier son empreinte et
+# l'installer avec le bon outil (apt, dnf, zypper, installateur .sh, AppImage).
+# (La mise à jour sous Windows est testée dans test-windows.yml.)
+#
+# Lancement : onglet « Actions » → « Test mise à jour » → « Run workflow ».
+
+name: Test mise à jour
+
+on:
+  workflow_dispatch:
+
+jobs:
+  systeme:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:24.04
+            nom: ubuntu-24.04-deb
+            runner: ubuntu-24.04
+            prep: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates python3 >/dev/null
+          - image: ubuntu:24.04
+            nom: ubuntu-24.04-arm64-deb
+            runner: ubuntu-24.04-arm
+            prep: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates python3 >/dev/null
+          - image: debian:12
+            nom: debian-12-deb
+            runner: ubuntu-24.04
+            prep: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates python3 >/dev/null
+          - image: fedora:latest
+            nom: fedora-rpm
+            runner: ubuntu-24.04
+            prep: dnf install -y -q curl python3 >/dev/null
+          - image: opensuse/tumbleweed
+            nom: opensuse-rpm
+            runner: ubuntu-24.04
+            prep: zypper -n -q install curl gzip tar gawk python3
+          - image: archlinux:latest
+            nom: arch-sh
+            runner: ubuntu-24.04
+            prep: pacman -Syu --noconfirm --quiet curl python >/dev/null
+    name: ${{ matrix.nom }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    steps:
+      - name: Outils
+        run: ${{ matrix.prep }}
+      - uses: actions/checkout@v4
+      - name: Installation (install.sh)
+        run: sh install.sh --yes
+      - name: Mise à jour (tamga update)
+        shell: bash
+        run: sh tests/update/linux.sh tamga
+
+  appimage:
+    name: appimage (sans droits administrateur)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installation (install.sh --appimage)
+        run: sh install.sh --yes --appimage
+      - name: Mise à jour (tamga update)
+        shell: bash
+        run: sh tests/update/linux.sh "$HOME/.local/bin/tamga" "$HOME/.local/share/tamga/TAMGA.AppImage"
