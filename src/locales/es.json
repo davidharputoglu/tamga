@@ -428,5 +428,6 @@
   "runes.preview_title": "Vista previa del viaje en runas",
   "runes.preview_hint": "Haga clic o pulse una tecla para volver.",
   "settings.rune_anim": "Viaje en runas durante el trabajo",
-  "settings.rune_anim_hint": "Un salto al hiperespacio al empezar y luego una lluvia de runas túrquicas en la que pasan sus palabras. Desmarque para dejar solo el anillo de runas."
+  "settings.rune_anim_hint": "Un salto al hiperespacio al empezar y luego una lluvia de runas túrquicas en la que pasan sus palabras. Desmarque para dejar solo el anillo de runas.",
+  "runes.too_many": "Demasiadas palabras: {max} como máximo ({n} por ahora)."
 }

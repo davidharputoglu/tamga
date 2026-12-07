@@ -29,7 +29,7 @@ jobs:
             prep: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates xvfb imagemagick procps >/dev/null
           - image: opensuse/tumbleweed
             nom: opensuse-tumbleweed
-            prep: zypper -n -q install curl gzip tar xorg-x11-server-Xvfb ImageMagick Mesa-dri procps
+            prep: zypper -n -q install curl gzip tar gawk xorg-x11-server-Xvfb ImageMagick Mesa-dri procps
           - image: archlinux:latest
             nom: arch
             prep: pacman -Syu --noconfirm --quiet curl xorg-server-xvfb imagemagick procps-ng >/dev/null
@@ -61,7 +61,8 @@ jobs:
           echo "écart des couleurs : $ecart"
           kill $p 2>/dev/null
           echo "=====CAPTURE ${{ matrix.nom }}====="
-          ( (command -v magick >/dev/null && magick fenetre.png -resize 60% -quality 70 jpg:-) || convert fenetre.png -resize 60% -quality 70 jpg:- ) | base64 -w 4000
+          if command -v magick >/dev/null; then magick fenetre.png -resize 60% -quality 70 fenetre.jpg; else convert fenetre.png -resize 60% -quality 70 fenetre.jpg; fi
+          if [ -s fenetre.jpg ]; then base64 -w 4000 fenetre.jpg; else base64 -w 4000 fenetre.png; fi
           echo "=====FIN====="
           [ "$vivant" = 1 ] || exit 1
           awk -v e="$ecart" 'BEGIN { exit !(e > 0.05) }' || { echo "fenêtre vide ?"; exit 1; }

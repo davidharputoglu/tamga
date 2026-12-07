@@ -428,5 +428,6 @@
   "runes.preview_title": "Preview of the rune journey",
   "runes.preview_hint": "Click or press a key to go back.",
   "settings.rune_anim": "Rune journey while TAMGA works",
-  "settings.rune_anim_hint": "A jump into hyperspace at the start, then a rain of Old Turkic runes in which your words pass by. Untick to keep only the ring of runes."
+  "settings.rune_anim_hint": "A jump into hyperspace at the start, then a rain of Old Turkic runes in which your words pass by. Untick to keep only the ring of runes.",
+  "runes.too_many": "Too many words: {max} at most ({n} for now)."
 }

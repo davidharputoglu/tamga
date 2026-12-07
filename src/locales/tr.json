@@ -428,5 +428,6 @@
   "runes.preview_title": "Run yolculuğunun önizlemesi",
   "runes.preview_hint": "Geri dönmek için tıklayın ya da bir tuşa basın.",
   "settings.rune_anim": "Çalışırken run yolculuğu",
-  "settings.rune_anim_hint": "Başta hiperuzaya sıçrama, ardından sözcüklerinizin geçtiği bir Köktürk runları yağmuru. Yalnızca run halkası için işareti kaldırın."
+  "settings.rune_anim_hint": "Başta hiperuzaya sıçrama, ardından sözcüklerinizin geçtiği bir Köktürk runları yağmuru. Yalnızca run halkası için işareti kaldırın.",
+  "runes.too_many": "Çok fazla sözcük: en çok {max} ({n} şu anda)."
 }

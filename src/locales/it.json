@@ -428,5 +428,6 @@
   "runes.preview_title": "Anteprima del viaggio in rune",
   "runes.preview_hint": "Fai clic o premi un tasto per tornare indietro.",
   "settings.rune_anim": "Viaggio in rune durante il lavoro",
-  "settings.rune_anim_hint": "Un salto nell'iperspazio all'inizio, poi una pioggia di rune turciche in cui passano le tue parole. Togli la spunta per tenere solo l'anello di rune."
+  "settings.rune_anim_hint": "Un salto nell'iperspazio all'inizio, poi una pioggia di rune turciche in cui passano le tue parole. Togli la spunta per tenere solo l'anello di rune.",
+  "runes.too_many": "Troppe parole: {max} al massimo ({n} per ora)."
 }

@@ -162,7 +162,9 @@ function renderRuneDialog() {
   const c = $("runes-count");
   let bad = false;
   if (!words.length) { c.textContent = t("runes.empty"); bad = true; }
-  else if (count > RUNE_MAX || words.length > RUNE_MAX_WORDS) {
+  else if (words.length > RUNE_MAX_WORDS) {
+    c.textContent = t("runes.too_many", { max: RUNE_MAX_WORDS, n: words.length }); bad = true;
+  } else if (count > RUNE_MAX) {
     c.textContent = t("runes.too_long", { max: RUNE_MAX, n: count }); bad = true;
   } else c.textContent = t("runes.counter", { n: words.length, max_w: RUNE_MAX_WORDS, r: count, max: RUNE_MAX });
   c.classList.toggle("bad", bad);

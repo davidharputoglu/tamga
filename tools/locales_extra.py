@@ -2367,3 +2367,8 @@ RUNE_VOYAGE = {
 }
 for _code, _texts in RUNE_VOYAGE.items():
     EXTRA[_code].update(_texts)
+
+# Limite du nombre de mots en runes.
+RUNE_LIMIT = {"fr": {"runes.too_many": "Trop de mots : {max} au maximum ({n} pour l'instant)."}, "en": {"runes.too_many": "Too many words: {max} at most ({n} for now)."}, "tr": {"runes.too_many": "Çok fazla sözcük: en çok {max} ({n} şu anda)."}, "es": {"runes.too_many": "Demasiadas palabras: {max} como máximo ({n} por ahora)."}, "it": {"runes.too_many": "Troppe parole: {max} al massimo ({n} per ora)."}, "pt": {"runes.too_many": "Palavras demais: {max} no máximo ({n} por enquanto)."}, "ar": {"runes.too_many": "كلمات كثيرة: {max} كحد أقصى ({n} حالياً)."}}
+for _code, _texts in RUNE_LIMIT.items():
+    EXTRA[_code].update(_texts)
