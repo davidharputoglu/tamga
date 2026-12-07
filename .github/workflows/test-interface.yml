@@ -1,0 +1,67 @@
+# Test réel de l'interface : TAMGA publié est installé (install.sh) puis sa fenêtre est ouverte
+# sur un écran virtuel, sur plusieurs distributions ; une capture de chaque fenêtre est imprimée
+# dans le journal (JPEG en base64, entre =====CAPTURE nom===== et =====FIN=====).
+#
+# Lancement : onglet « Actions » → « Test interface » → « Run workflow ».
+
+name: Test interface
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fenetre:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:45
+            nom: fedora-45
+            prep: dnf install -y -q curl xorg-x11-server-Xvfb ImageMagick mesa-dri-drivers procps-ng >/dev/null
+          - image: ubuntu:22.04
+            nom: ubuntu-22.04
+            prep: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates xvfb imagemagick procps >/dev/null
+          - image: ubuntu:24.04
+            nom: ubuntu-24.04
+            prep: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates xvfb imagemagick procps >/dev/null
+          - image: debian:12
+            nom: debian-12
+            prep: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates xvfb imagemagick procps >/dev/null
+          - image: opensuse/tumbleweed
+            nom: opensuse-tumbleweed
+            prep: zypper -n -q install curl gzip tar xorg-x11-server-Xvfb ImageMagick Mesa-dri procps
+          - image: archlinux:latest
+            nom: arch
+            prep: pacman -Syu --noconfirm --quiet curl xorg-server-xvfb imagemagick procps-ng >/dev/null
+    name: ${{ matrix.nom }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: Outils
+        run: ${{ matrix.prep }}
+      - uses: actions/checkout@v4
+      - name: Installation (install.sh)
+        run: sh install.sh --yes
+      - name: Ouverture de la fenêtre
+        shell: bash
+        run: |
+          set +e
+          Xvfb :99 -screen 0 1280x900x24 >/dev/null 2>&1 &
+          export DISPLAY=:99
+          sleep 2
+          tamga > tamga.log 2>&1 &
+          p=$!
+          sleep 20
+          capture() { if command -v import >/dev/null; then import -window root "$1"; else magick import -window root "$1"; fi; }
+          capture fenetre.png
+          if kill -0 $p 2>/dev/null; then echo "TAMGA tourne (pid $p)"; vivant=1; else echo "TAMGA s'est arrêté"; vivant=0; fi
+          echo "--- messages de TAMGA ---"; head -c 4000 tamga.log; echo
+          # Une fenêtre vide serait presque d'une seule couleur : on mesure l'écart des couleurs.
+          ecart=$( (command -v magick >/dev/null && magick fenetre.png -format '%[fx:standard_deviation]' info:) || convert fenetre.png -format '%[fx:standard_deviation]' info:)
+          echo "écart des couleurs : $ecart"
+          kill $p 2>/dev/null
+          echo "=====CAPTURE ${{ matrix.nom }}====="
+          ( (command -v magick >/dev/null && magick fenetre.png -resize 60% -quality 70 jpg:-) || convert fenetre.png -resize 60% -quality 70 jpg:- ) | base64 -w 4000
+          echo "=====FIN====="
+          [ "$vivant" = 1 ] || exit 1
+          awk -v e="$ecart" 'BEGIN { exit !(e > 0.05) }' || { echo "fenêtre vide ?"; exit 1; }
