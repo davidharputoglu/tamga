@@ -116,7 +116,7 @@
   "about.privacy": "Gizlilik",
   "about.privacy_text": "Kişisel veri yok, telemetri yok, reklam yok. Çevrimiçi aramada Repology'ye yalnızca paket adları gönderilir.",
   "about.credits_title": "Teknolojiler",
-  "about.credits": "Rust, Tauri ve özgür kütüphaneler tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runlar: Noto Sans Old Turkic yazı tipi (SIL Open Font License 1.1). Oluşturulan simgeler: Noto Sans Bold yazı tipi (SIL Open Font License 1.1). Dahil edilen Java: Eclipse Temurin (adoptium.net).",
+  "about.credits": "Rust, Tauri ve özgür kütüphaneler tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runlar: Noto Sans Old Turkic yazı tipi (SIL Open Font License 1.1). Oluşturulan simgeler: Noto Sans Bold yazı tipi (SIL Open Font License 1.1). Dahil edilen Java: Eclipse Temurin (adoptium.net). Arayüz: Noto Sans ve Noto Sans Arabic yazı tipleri; bayraklar: Noto Color Emoji (SIL Open Font License 1.1); simgeler: DejaVu Sans (özgür lisans).",
   "about.cache": "Arama önbelleğini temizle",
   "about.cache_done": "Önbellek temizlendi.",
   "about.close": "Kapat",

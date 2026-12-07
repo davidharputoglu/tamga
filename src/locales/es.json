@@ -116,7 +116,7 @@
   "about.privacy": "Privacidad",
   "about.privacy_text": "Sin datos personales, sin telemetría, sin publicidad. En la búsqueda en línea solo se envía a Repology el nombre de los paquetes.",
   "about.credits_title": "Tecnologías",
-  "about.credits": "Rust, Tauri y las bibliotecas libres tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runas: fuente Noto Sans Old Turkic (SIL Open Font License 1.1). Iconos creados: fuente Noto Sans Bold (SIL Open Font License 1.1). Java incluido: Eclipse Temurin (adoptium.net).",
+  "about.credits": "Rust, Tauri y las bibliotecas libres tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runas: fuente Noto Sans Old Turkic (SIL Open Font License 1.1). Iconos creados: fuente Noto Sans Bold (SIL Open Font License 1.1). Java incluido: Eclipse Temurin (adoptium.net). Interfaz: fuentes Noto Sans y Noto Sans Arabic; banderas: Noto Color Emoji (SIL Open Font License 1.1); símbolos: DejaVu Sans (licencia libre).",
   "about.cache": "Vaciar la caché de búsquedas",
   "about.cache_done": "Caché vaciada.",
   "about.close": "Cerrar",

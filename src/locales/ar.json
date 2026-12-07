@@ -116,7 +116,7 @@
   "about.privacy": "الخصوصية",
   "about.privacy_text": "لا بيانات شخصية، ولا قياس عن بُعد، ولا إعلانات. عند البحث عبر الإنترنت تُرسَل أسماء الحزم فقط إلى Repology.",
   "about.credits_title": "التقنيات",
-  "about.credits": "Rust وTauri والمكتبات الحرة tar وflate2 وliblzma وzstd وbzip2 وlz4_flex وgoblin. الرموز الرونية: خط Noto Sans Old Turkic ‏(SIL Open Font License 1.1). الأيقونات المُنشأة: خط Noto Sans Bold ‏(SIL Open Font License 1.1). Java المضمّنة: Eclipse Temurin ‏(adoptium.net).",
+  "about.credits": "Rust وTauri والمكتبات الحرة tar وflate2 وliblzma وzstd وbzip2 وlz4_flex وgoblin. الرموز الرونية: خط Noto Sans Old Turkic ‏(SIL Open Font License 1.1). الأيقونات المُنشأة: خط Noto Sans Bold ‏(SIL Open Font License 1.1). Java المضمّنة: Eclipse Temurin ‏(adoptium.net). الواجهة: خطوط Noto Sans وNoto Sans Arabic؛ الأعلام: Noto Color Emoji (رخصة SIL Open Font License 1.1)؛ الرموز: DejaVu Sans (رخصة حرة).",
   "about.cache": "مسح ذاكرة البحث المؤقتة",
   "about.cache_done": "تم مسح الذاكرة المؤقتة.",
   "about.close": "إغلاق",

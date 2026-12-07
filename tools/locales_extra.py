@@ -2372,3 +2372,30 @@ for _code, _texts in RUNE_VOYAGE.items():
 RUNE_LIMIT = {"fr": {"runes.too_many": "Trop de mots : {max} au maximum ({n} pour l'instant)."}, "en": {"runes.too_many": "Too many words: {max} at most ({n} for now)."}, "tr": {"runes.too_many": "Çok fazla sözcük: en çok {max} ({n} şu anda)."}, "es": {"runes.too_many": "Demasiadas palabras: {max} como máximo ({n} por ahora)."}, "it": {"runes.too_many": "Troppe parole: {max} al massimo ({n} per ora)."}, "pt": {"runes.too_many": "Palavras demais: {max} no máximo ({n} por enquanto)."}, "ar": {"runes.too_many": "كلمات كثيرة: {max} كحد أقصى ({n} حالياً)."}}
 for _code, _texts in RUNE_LIMIT.items():
     EXTRA[_code].update(_texts)
+
+# Crédits : polices de l'interface et des drapeaux fournies avec TAMGA.
+CREDITS_FONTS = {
+ "fr": {
+  "about.credits": "Rust, Tauri, et les bibliothèques libres tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runes : police Noto Sans Old Turkic (SIL Open Font License 1.1). Icônes créées : police Noto Sans Bold (SIL Open Font License 1.1). Java inclus : Eclipse Temurin (adoptium.net). Interface : polices Noto Sans et Noto Sans Arabic ; drapeaux : Noto Color Emoji (SIL Open Font License 1.1) ; symboles : DejaVu Sans (licence libre)."
+ },
+ "en": {
+  "about.credits": "Rust, Tauri, and the free libraries tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runes: Noto Sans Old Turkic font (SIL Open Font License 1.1). Generated icons: Noto Sans Bold font (SIL Open Font License 1.1). Bundled Java: Eclipse Temurin (adoptium.net). Interface: Noto Sans and Noto Sans Arabic fonts; flags: Noto Color Emoji (SIL Open Font License 1.1); symbols: DejaVu Sans (free licence)."
+ },
+ "tr": {
+  "about.credits": "Rust, Tauri ve özgür kütüphaneler tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runlar: Noto Sans Old Turkic yazı tipi (SIL Open Font License 1.1). Oluşturulan simgeler: Noto Sans Bold yazı tipi (SIL Open Font License 1.1). Dahil edilen Java: Eclipse Temurin (adoptium.net). Arayüz: Noto Sans ve Noto Sans Arabic yazı tipleri; bayraklar: Noto Color Emoji (SIL Open Font License 1.1); simgeler: DejaVu Sans (özgür lisans)."
+ },
+ "es": {
+  "about.credits": "Rust, Tauri y las bibliotecas libres tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runas: fuente Noto Sans Old Turkic (SIL Open Font License 1.1). Iconos creados: fuente Noto Sans Bold (SIL Open Font License 1.1). Java incluido: Eclipse Temurin (adoptium.net). Interfaz: fuentes Noto Sans y Noto Sans Arabic; banderas: Noto Color Emoji (SIL Open Font License 1.1); símbolos: DejaVu Sans (licencia libre)."
+ },
+ "it": {
+  "about.credits": "Rust, Tauri e le librerie libere tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Rune: carattere Noto Sans Old Turkic (SIL Open Font License 1.1). Icone create: carattere Noto Sans Bold (SIL Open Font License 1.1). Java incluso: Eclipse Temurin (adoptium.net). Interfaccia: caratteri Noto Sans e Noto Sans Arabic; bandiere: Noto Color Emoji (SIL Open Font License 1.1); simboli: DejaVu Sans (licenza libera)."
+ },
+ "pt": {
+  "about.credits": "Rust, Tauri e as bibliotecas livres tar, flate2, liblzma, zstd, bzip2, lz4_flex, goblin. Runas: fonte Noto Sans Old Turkic (SIL Open Font License 1.1). Ícones criados: fonte Noto Sans Bold (SIL Open Font License 1.1). Java incluído: Eclipse Temurin (adoptium.net). Interface: fontes Noto Sans e Noto Sans Arabic; bandeiras: Noto Color Emoji (SIL Open Font License 1.1); símbolos: DejaVu Sans (licença livre)."
+ },
+ "ar": {
+  "about.credits": "Rust وTauri والمكتبات الحرة tar وflate2 وliblzma وzstd وbzip2 وlz4_flex وgoblin. الرموز الرونية: خط Noto Sans Old Turkic ‏(SIL Open Font License 1.1). الأيقونات المُنشأة: خط Noto Sans Bold ‏(SIL Open Font License 1.1). Java المضمّنة: Eclipse Temurin ‏(adoptium.net). الواجهة: خطوط Noto Sans وNoto Sans Arabic؛ الأعلام: Noto Color Emoji (رخصة SIL Open Font License 1.1)؛ الرموز: DejaVu Sans (رخصة حرة)."
+ }
+}
+for _code, _texts in CREDITS_FONTS.items():
+    EXTRA[_code].update(_texts)

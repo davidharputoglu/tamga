@@ -102,6 +102,9 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 - Fenêtre vide sur certains ordinateurs Linux (carte NVIDIA, Wayland, machine virtuelle) :
   TAMGA désactive le rendu « DMA-BUF » de WebKitGTK, et l'affichage composé dans une machine
   virtuelle. Une variable `WEBKIT_DISABLE_…` donnée par la personne est gardée.
+- Texte invisible sur les systèmes sans polices (openSUSE minimal…) et drapeaux des langues en carrés
+  sous Windows : TAMGA embarque ses polices (Noto Sans, Noto Sans Arabic, drapeaux Noto Color Emoji,
+  flèches et signes DejaVu Sans). Les boutons « ✕ » de la fenêtre des runes s'affichent partout.
 - Icônes de l'application (Linux, Windows, macOS) refaites toutes à partir de l'image d'origine
   `assets/logo-tamga.png`, sans retouche.
 - Version de Java minimale : les classes réservées aux Java récents (jar multi-version, module-info) ne
