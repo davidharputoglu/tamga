@@ -429,5 +429,6 @@
   "runes.preview_hint": "Clique ou pressione uma tecla para voltar.",
   "settings.rune_anim": "Viagem em runas durante o trabalho",
   "settings.rune_anim_hint": "Um salto no hiperespaço no início e depois uma chuva de runas túrquicas onde passam as suas palavras. Desmarque para manter só o anel de runas.",
-  "runes.too_many": "Palavras demais: {max} no máximo ({n} por enquanto)."
+  "runes.too_many": "Palavras demais: {max} no máximo ({n} por enquanto).",
+  "settings.language": "Idioma da aplicação"
 }

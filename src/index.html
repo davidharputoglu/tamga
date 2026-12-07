@@ -432,8 +432,6 @@
     </section>
   </main>
 
-  <div id="lang-selector" class="lang-selector"></div>
-
   <!-- À propos -->
   <dialog id="about" class="about">
     <img src="assets/logo.png" alt="" class="about-logo">
@@ -458,6 +456,10 @@
   <!-- Paramètres : mode verbeux et terminal -->
   <dialog id="settings" class="about settings-dialog">
     <h2 class="runes-heading" data-i18n="settings.title">Paramètres</h2>
+    <div class="field settings-lang">
+      <span data-i18n="settings.language">Langue de l'application</span>
+      <div id="lang-selector" class="lang-selector" role="group"></div>
+    </div>
     <label class="check">
       <input type="checkbox" id="set-rune-anim">
       <span><span data-i18n="settings.rune_anim">Voyage en runes pendant le travail</span><small data-i18n="settings.rune_anim_hint"></small></span>

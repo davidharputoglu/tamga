@@ -2399,3 +2399,16 @@ CREDITS_FONTS = {
 }
 for _code, _texts in CREDITS_FONTS.items():
     EXTRA[_code].update(_texts)
+
+# Choix de la langue : dans la fenêtre Paramètres.
+SETTINGS_LANG = {
+    "fr": {"settings.language": "Langue de l'application"},
+    "en": {"settings.language": "Application language"},
+    "tr": {"settings.language": "Uygulama dili"},
+    "es": {"settings.language": "Idioma de la aplicación"},
+    "it": {"settings.language": "Lingua dell'applicazione"},
+    "pt": {"settings.language": "Idioma da aplicação"},
+    "ar": {"settings.language": "لغة التطبيق"},
+}
+for _code, _texts in SETTINGS_LANG.items():
+    EXTRA[_code].update(_texts)

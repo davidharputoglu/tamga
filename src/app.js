@@ -60,7 +60,6 @@ function show(id) {
   document.querySelectorAll(".screen").forEach(s => { s.hidden = s.id !== id; });
   state.screen = id;
   if (id !== "screen-busy" && typeof RuneVoyage !== "undefined") RuneVoyage.stop();
-  $("lang-selector").hidden = !(id === "screen-home" || id === "screen-legal");
   window.scrollTo(0, 0);
 }
 
@@ -340,6 +339,9 @@ async function openSettings() {
   $("set-custom").value = settings.custom;
   if (!settings.journal) await applyVerbose(false);
   $("settings").showModal();
+  // Le focus va sur la langue choisie (et non sur la première langue de la liste).
+  const active = document.querySelector("#lang-selector .lang-btn.active");
+  if (active) active.focus();
 }
 
 // ---------------------------------------------------------------- attente

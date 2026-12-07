@@ -429,5 +429,6 @@
   "runes.preview_hint": "Cliquez ou appuyez sur une touche pour revenir.",
   "settings.rune_anim": "Voyage en runes pendant le travail",
   "settings.rune_anim_hint": "Saut dans l'hyperespace au départ, puis pluie de runes turciques où passent vos mots. Décochez pour garder seulement l'anneau de runes.",
-  "runes.too_many": "Trop de mots : {max} au maximum ({n} pour l'instant)."
+  "runes.too_many": "Trop de mots : {max} au maximum ({n} pour l'instant).",
+  "settings.language": "Langue de l'application"
 }

@@ -97,6 +97,9 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   tous, raccourcis, lancement, désinstallation, versions portables, captures de l'assistant, et TAMGA
   lui-même construit, installé, lancé et désinstallé.
 
+- Choix de la langue de l'application dans la fenêtre **Paramètres** (drapeaux et noms des langues),
+  au lieu de la barre en bas de l'écran d'accueil.
+
 ### Corrigé
 - `tamga --help`, `tamga -h` et `tamga help` affichent l'aide du mode texte (au lieu d'ouvrir la fenêtre).
 - Fenêtre vide sur certains ordinateurs Linux (carte NVIDIA, Wayland, machine virtuelle) :
@@ -105,6 +108,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 - Texte invisible sur les systèmes sans polices (openSUSE minimal…) et drapeaux des langues en carrés
   sous Windows : TAMGA embarque ses polices (Noto Sans, Noto Sans Arabic, drapeaux Noto Color Emoji,
   flèches et signes DejaVu Sans). Les boutons « ✕ » de la fenêtre des runes s'affichent partout.
+- Arabe : les textes des fenêtres (Paramètres, avertissement, résultats…) sont alignés à droite.
 - Icônes de l'application (Linux, Windows, macOS) refaites toutes à partir de l'image d'origine
   `assets/logo-tamga.png`, sans retouche.
 - Version de Java minimale : les classes réservées aux Java récents (jar multi-version, module-info) ne
