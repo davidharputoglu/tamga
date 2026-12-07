@@ -59,6 +59,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # Bibliothèques graphiques présentes sur tout ordinateur de bureau (l'AppImage ne les contient pas).
+      - name: Bibliothèques graphiques
+        run: sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libegl1 libgl1 libgles2 libgbm1 >/dev/null
       - name: Installation (install.sh --appimage)
         run: sh install.sh --yes --appimage
       - name: Mise à jour (tamga update)
