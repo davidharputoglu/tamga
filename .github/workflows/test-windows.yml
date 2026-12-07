@@ -354,9 +354,8 @@ jobs:
           Capture "tamga-1-accord"
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 3
           Capture "tamga-2-accueil"
-          # Paramètres (premier bouton de l'en-tête) : langues avec leurs drapeaux, mises à jour.
-          [System.Windows.Forms.SendKeys]::SendWait("{TAB}"); Start-Sleep 1
-          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2
+          # Paramètres (Ctrl+,) : langues avec leurs drapeaux, mises à jour.
+          [System.Windows.Forms.SendKeys]::SendWait("^,"); Start-Sleep 2
           Capture "tamga-2b-parametres"
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
           $t = Get-Process tamga -ErrorAction SilentlyContinue

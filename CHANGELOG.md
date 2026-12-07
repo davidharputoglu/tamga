@@ -98,6 +98,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   lui-même construit, installé, lancé et désinstallé.
 - Choix de la langue de l'application dans la fenêtre **Paramètres** (drapeaux et noms des langues),
   au lieu de la barre en bas de l'écran d'accueil.
+- Raccourci **Ctrl+,** (⌘+, sur Mac) pour ouvrir les Paramètres.
 - **Mise à jour automatique** : TAMGA lit `latest.json` sur sa page Releases (au démarrage puis toutes les
   12 heures), reconnaît sa façon d'être installé (.deb, .rpm, .sh, AppImage, setup.exe, version portable),
   télécharge le bon fichier, vérifie son empreinte SHA-256 et l'installe : sans fenêtre pour l'AppImage et

@@ -1715,6 +1715,14 @@ function bind() {
   $("opt-online").addEventListener("change", syncBundle);
   syncBundle();
   $("btn-settings").addEventListener("click", openSettings);
+  // Ctrl+, (⌘+, sur Mac) : Paramètres, comme dans la plupart des applications.
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ",") {
+      e.preventDefault();
+      const other = document.querySelector("dialog[open]:not(#settings)");
+      if (!other && !$("settings").open) openSettings();
+    }
+  });
   $("btn-settings-close").addEventListener("click", () => $("settings").close());
   $("set-verbose").addEventListener("change", async () => {
     settings.verbose = $("set-verbose").checked;
