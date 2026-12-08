@@ -49,6 +49,17 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
 
+### What's new in 0.1.1
+
+- **Real settings**: a full page with sections (General, Appearance, Runes, Conversion, Updates, Advanced),
+  opened by the **⚙ Settings** button or **Ctrl+,**, and saved in a real file that survives updates.
+- **Light theme** (or same as the system), **interface size** (80–150 %), **save folder** of your choice.
+- **Runes written as in the game Akbuzat**, with Akbuzat's default words; **no limit** on the number of words;
+  for each word: **ring**, **rain** or both; your words can be taken from the Akbuzat game.
+- **Every terminal** for verbose mode, **Hyper** included; Windows Terminal and Hyper on Windows.
+- **Updates itself** from this page (setup.exe, portable, AppImage silently; .deb/.rpm/.sh with one click).
+- Fixed: rune words seemed lost after a restart. Full list in [CHANGELOG.md](CHANGELOG.md).
+
 ### What TAMGA does
 
 | From ↓ / To → | .deb | .rpm | Arch | .sh | Slackware | tar | .slp |
@@ -193,7 +204,10 @@ or check now, in Settings → **Updates**. Versions installed before this featur
   `WEBKIT_DISABLE_COMPOSITING_MODE=1 tamga` and tell us about your computer in an issue.
 - **“Windows protected your PC”**: the files are not signed yet — **More info** → **Run anyway**.
 - **See everything TAMGA does**: Settings → **Verbose mode** (the log opens in a terminal, or in PowerShell
-  on Windows); in a terminal, `tamga convert … --verbose`.
+  on Windows); in a terminal, `tamga convert … --verbose`. With **Hyper**, which cannot run a command sent by
+  another program, TAMGA opens it in the log folder and copies the command: paste it and press Enter.
+- **Settings**: they are in `~/.config/tamga/settings.json` (Windows: `%APPDATA%\tamga\settings.json`);
+  Settings → **Advanced** shows the file and can **reset** everything.
 
 ### Command line
 
@@ -263,6 +277,8 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   slack.rs, slp.rs, svr4.rs                 reading/writing each format
   src/install.rs                            direct installation
   src/update.rs                             TAMGA updating itself (GitHub Releases, latest.json)
+  src/prefs.rs                              settings file (settings.json), Akbuzat's rune words
+  src/terminal.rs                           terminals for the verbose mode (Hyper included)
   src/deps.rs, mapping.rs, distro.rs        dependency translation
   src/java.rs, winprog.rs, winpack.rs       Java programs, Windows programs, setup.exe / portable
 sfx/           format of the Windows installers (shared by the engine and the launcher)
@@ -291,6 +307,18 @@ The runes use the Noto Sans Old Turkic font, under the
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
+
+### Nouveautés de la 0.1.1
+
+- **Vrais paramètres** : une page entière à rubriques (Général, Apparence, Runes, Conversion, Mises à jour,
+  Avancé), ouverte par le bouton **⚙ Paramètres** ou **Ctrl+,**, et enregistrée dans un vrai fichier qui reste
+  après une mise à jour.
+- **Thème clair** (ou comme le système), **taille de l'interface** (80 à 150 %), **dossier d'enregistrement** au choix.
+- **Runes écrites comme dans le jeu Akbuzat**, avec les mots par défaut d'Akbuzat ; **aucune limite** au nombre
+  de mots ; pour chaque mot : **anneau**, **pluie** ou les deux ; vos mots peuvent être repris du jeu Akbuzat.
+- **Tous les terminaux** pour le mode verbeux, **Hyper** compris ; Windows Terminal et Hyper sous Windows.
+- **Mise à jour toute seule** depuis cette page (setup.exe, portable, AppImage sans fenêtre ; .deb/.rpm/.sh en un clic).
+- Corrigé : les mots en runes semblaient perdus au redémarrage. Liste complète dans [CHANGELOG.md](CHANGELOG.md).
 
 ### Ce que fait TAMGA
 
@@ -444,7 +472,11 @@ mettent à jour une fois à la main.
 - **« Windows a protégé votre ordinateur »** : les fichiers ne sont pas encore signés —
   **Informations complémentaires** → **Exécuter quand même**.
 - **Voir tout ce que fait TAMGA** : Paramètres → **Mode verbeux** (le journal s'ouvre dans un terminal, ou
-  dans PowerShell sous Windows) ; en mode texte, `tamga convert … --verbose`.
+  dans PowerShell sous Windows) ; en mode texte, `tamga convert … --verbose`. Avec **Hyper**, qui ne sait pas
+  lancer une commande envoyée par un autre programme, TAMGA l'ouvre dans le dossier du journal et copie la
+  commande : collez-la et appuyez sur Entrée.
+- **Paramètres** : ils sont dans `~/.config/tamga/settings.json` (Windows : `%APPDATA%\tamga\settings.json`) ;
+  Paramètres → **Avancé** montre le fichier et peut tout **réinitialiser**.
 
 ### Mode texte
 
@@ -515,6 +547,8 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   slack.rs, slp.rs, svr4.rs                 lecture/écriture de chaque format
   src/install.rs                            installation directe
   src/update.rs                             mise à jour de TAMGA (GitHub Releases, latest.json)
+  src/prefs.rs                              fichier des paramètres (settings.json), mots en runes d'Akbuzat
+  src/terminal.rs                           terminaux du mode verbeux (Hyper compris)
   src/deps.rs, mapping.rs, distro.rs        traduction des dépendances
   src/java.rs, winprog.rs, winpack.rs       programmes Java, programmes Windows, setup.exe / portable
 sfx/           format des installateurs Windows (commun au moteur et au lanceur)
@@ -543,6 +577,17 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
+
+### 0.1.1 sürümündeki yenilikler
+
+- **Gerçek ayarlar**: bölümlere ayrılmış tam bir sayfa (Genel, Görünüm, Runlar, Dönüştürme, Güncellemeler,
+  Gelişmiş); **⚙ Ayarlar** düğmesi ya da **Ctrl+,** ile açılır, güncellemeden sonra da kalan gerçek bir dosyaya kaydedilir.
+- **Açık tema** (ya da sistemle aynı), **arayüz boyutu** (%80–150), istediğiniz **kayıt klasörü**.
+- **Runlar Akbuzat oyunundaki gibi yazılır**, Akbuzat'ın varsayılan sözcükleriyle; sözcük sayısında **sınır yok**;
+  her sözcük için **halka**, **yağmur** ya da ikisi; sözcükleriniz Akbuzat oyunundan alınabilir.
+- Ayrıntılı mod için **tüm terminaller**, **Hyper** dahil; Windows'ta Windows Terminal ve Hyper.
+- Bu sayfadan **kendini günceller** (setup.exe, taşınabilir, AppImage pencere açmadan; .deb/.rpm/.sh tek tıkla).
+- Düzeltildi: run sözcükleri yeniden başlatınca kaybolmuş gibi görünüyordu. Tam liste: [CHANGELOG.md](CHANGELOG.md).
 
 ### TAMGA ne yapar?
 
@@ -693,7 +738,10 @@ elle güncellenmelidir.
   bilgisayarınızı bir « issue » içinde anlatın.
 - **« Windows bilgisayarınızı korudu »**: dosyalar henüz imzalı değil — **Ek bilgi** → **Yine de çalıştır**.
 - **TAMGA'nın yaptığı her şeyi görmek**: Ayarlar → **Ayrıntılı mod** (günlük bir terminalde, Windows'ta
-  PowerShell'de açılır); komut satırında `tamga convert … --verbose`.
+  PowerShell'de açılır); komut satırında `tamga convert … --verbose`. Başka bir programın gönderdiği komutu
+  çalıştıramayan **Hyper** ile TAMGA onu günlük klasöründe açar ve komutu kopyalar: yapıştırıp Enter'a basın.
+- **Ayarlar**: `~/.config/tamga/settings.json` dosyasındadır (Windows: `%APPDATA%\tamga\settings.json`);
+  Ayarlar → **Gelişmiş** dosyayı gösterir ve her şeyi **sıfırlayabilir**.
 
 ### Komut satırı
 
@@ -763,6 +811,8 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   slack.rs, slp.rs, svr4.rs                 her biçimin okunması/yazılması
   src/install.rs                            doğrudan kurulum
   src/update.rs                             TAMGA'nın kendini güncellemesi (GitHub Releases, latest.json)
+  src/prefs.rs                              ayarlar dosyası (settings.json), Akbuzat'ın run sözcükleri
+  src/terminal.rs                           ayrıntılı mod terminalleri (Hyper dahil)
   src/deps.rs, mapping.rs, distro.rs        bağımlılık çevirisi
   src/java.rs, winprog.rs, winpack.rs       Java programları, Windows programları, setup.exe / taşınabilir
 sfx/           Windows kurulum dosyalarının biçimi (motor ve başlatıcı için ortak)

@@ -42,5 +42,10 @@
   empreinte SHA-256. Rien n'est envoyé : GitHub voit seulement, comme pour tout téléchargement, votre
   adresse IP et le nom des fichiers demandés. Le fichier téléchargé est gardé dans `~/.cache/tamga/update/`
   (Windows : `%LOCALAPPDATA%\tamga\update\`) le temps de l'installation.
+- Paramètres de TAMGA : gardés sur votre ordinateur, dans `~/.config/tamga/settings.json` (Windows :
+  `%APPDATA%\tamga\settings.json`). Rien n'est envoyé. Paramètres → Avancé → « Réinitialiser » les efface.
+- Bouton « Reprendre mes mots du jeu Akbuzat » : TAMGA lit seulement, sur votre ordinateur, le fichier des
+  réglages du jeu (`~/.local/share/Akbuzat/settings.cfg`, Windows : `%APPDATA%\Akbuzat\settings.cfg`)
+  pour y trouver vos mots en runes. Rien n'est modifié ni envoyé.
 - TAMGA fonctionne entièrement hors-ligne pour les conversions simples et pour les installateurs Windows
   des programmes Windows.
