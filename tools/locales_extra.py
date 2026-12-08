@@ -3237,3 +3237,80 @@ RUNE_PLACES = {
 }
 for _code, _texts in RUNE_PLACES.items():
     EXTRA[_code].update(_texts)
+
+# Architectures : les deux noms (celui des .rpm / Arch et celui des .deb), le nom du fichier
+# créé, et l'avertissement immédiat quand l'architecture choisie ne convient pas aux programmes.
+ARCH_NAMES = {
+    "fr": {
+        "arch.x86_64": "x86_64 / amd64 — PC classique (Intel, AMD)",
+        "arch.aarch64": "aarch64 / arm64 — ARM 64 bits (Raspberry Pi 3, 4 et 5 en 64 bits, serveurs ARM)",
+        "arch.armv7": "armv7 / armhf — ARM 32 bits (Raspberry Pi en 32 bits)",
+        "arch.i686": "i686 / i386 — ancien PC 32 bits",
+        "arch.ppc64le": "ppc64le / ppc64el — serveur IBM POWER",
+        "arch.noarch": "toutes (all / noarch / any) — sans programme compilé (scripts, documents, thèmes…)",
+        "edit.arch_warn": "Les programmes de ce paquet sont faits pour {machine}. Changer l'architecture change seulement le nom du fichier et l'étiquette du paquet, pas les programmes : sur un autre type de processeur, ils ne fonctionneront pas.",
+        "deps.file": "Fichier qui sera créé :",
+    },
+    "en": {
+        "arch.x86_64": "x86_64 / amd64 — regular PC (Intel, AMD)",
+        "arch.aarch64": "aarch64 / arm64 — 64-bit ARM (Raspberry Pi 3, 4 and 5 in 64-bit mode, ARM servers)",
+        "arch.armv7": "armv7 / armhf — 32-bit ARM (Raspberry Pi in 32-bit mode)",
+        "arch.i686": "i686 / i386 — old 32-bit PC",
+        "arch.ppc64le": "ppc64le / ppc64el — IBM POWER server",
+        "arch.noarch": "all (all / noarch / any) — no compiled program (scripts, documents, themes…)",
+        "edit.arch_warn": "The programs in this package are made for {machine}. Changing the architecture only changes the file name and the package label, not the programs: they will not work on another type of processor.",
+        "deps.file": "File to be created:",
+    },
+    "tr": {
+        "arch.x86_64": "x86_64 / amd64 — klasik PC (Intel, AMD)",
+        "arch.aarch64": "aarch64 / arm64 — 64 bit ARM (64 bit kipte Raspberry Pi 3, 4 ve 5, ARM sunucular)",
+        "arch.armv7": "armv7 / armhf — 32 bit ARM (32 bit kipte Raspberry Pi)",
+        "arch.i686": "i686 / i386 — eski 32 bit PC",
+        "arch.ppc64le": "ppc64le / ppc64el — IBM POWER sunucu",
+        "arch.noarch": "tümü (all / noarch / any) — derlenmiş program yok (betikler, belgeler, temalar…)",
+        "edit.arch_warn": "Bu paketteki programlar {machine} için yapılmış. Mimariyi değiştirmek yalnızca dosya adını ve paketin etiketini değiştirir, programları değil: başka bir işlemci türünde çalışmazlar.",
+        "deps.file": "Oluşturulacak dosya:",
+    },
+    "ar": {
+        "arch.x86_64": "x86_64 / amd64 — حاسوب عادي (Intel وAMD)",
+        "arch.aarch64": "aarch64 / arm64 — ARM ‏64 بت (Raspberry Pi 3 و4 و5 بنظام 64 بت، خوادم ARM)",
+        "arch.armv7": "armv7 / armhf — ARM ‏32 بت (Raspberry Pi بنظام 32 بت)",
+        "arch.i686": "i686 / i386 — حاسوب قديم 32 بت",
+        "arch.ppc64le": "ppc64le / ppc64el — خادم IBM POWER",
+        "arch.noarch": "الكل (all / noarch / any) — بلا برامج مترجمة (نصوص برمجية، مستندات، سمات…)",
+        "edit.arch_warn": "برامج هذه الحزمة مصنوعة لـ {machine}. تغيير المعمارية يغيّر فقط اسم الملف وتسمية الحزمة، لا البرامج: لن تعمل على نوع آخر من المعالجات.",
+        "deps.file": "الملف الذي سيُنشأ:",
+    },
+    "it": {
+        "arch.x86_64": "x86_64 / amd64 — PC classico (Intel, AMD)",
+        "arch.aarch64": "aarch64 / arm64 — ARM a 64 bit (Raspberry Pi 3, 4 e 5 a 64 bit, server ARM)",
+        "arch.armv7": "armv7 / armhf — ARM a 32 bit (Raspberry Pi a 32 bit)",
+        "arch.i686": "i686 / i386 — vecchio PC a 32 bit",
+        "arch.ppc64le": "ppc64le / ppc64el — server IBM POWER",
+        "arch.noarch": "tutte (all / noarch / any) — nessun programma compilato (script, documenti, temi…)",
+        "edit.arch_warn": "I programmi di questo pacchetto sono fatti per {machine}. Cambiare l'architettura cambia solo il nome del file e l'etichetta del pacchetto, non i programmi: su un altro tipo di processore non funzioneranno.",
+        "deps.file": "File che verrà creato:",
+    },
+    "pt": {
+        "arch.x86_64": "x86_64 / amd64 — PC normal (Intel, AMD)",
+        "arch.aarch64": "aarch64 / arm64 — ARM de 64 bits (Raspberry Pi 3, 4 e 5 em 64 bits, servidores ARM)",
+        "arch.armv7": "armv7 / armhf — ARM de 32 bits (Raspberry Pi em 32 bits)",
+        "arch.i686": "i686 / i386 — PC antigo de 32 bits",
+        "arch.ppc64le": "ppc64le / ppc64el — servidor IBM POWER",
+        "arch.noarch": "todas (all / noarch / any) — sem programa compilado (scripts, documentos, temas…)",
+        "edit.arch_warn": "Os programas deste pacote foram feitos para {machine}. Mudar a arquitetura muda apenas o nome do arquivo e a etiqueta do pacote, não os programas: em outro tipo de processador, eles não vão funcionar.",
+        "deps.file": "Arquivo que será criado:",
+    },
+    "es": {
+        "arch.x86_64": "x86_64 / amd64 — PC normal (Intel, AMD)",
+        "arch.aarch64": "aarch64 / arm64 — ARM de 64 bits (Raspberry Pi 3, 4 y 5 en 64 bits, servidores ARM)",
+        "arch.armv7": "armv7 / armhf — ARM de 32 bits (Raspberry Pi en 32 bits)",
+        "arch.i686": "i686 / i386 — PC antiguo de 32 bits",
+        "arch.ppc64le": "ppc64le / ppc64el — servidor IBM POWER",
+        "arch.noarch": "todas (all / noarch / any) — sin programa compilado (scripts, documentos, temas…)",
+        "edit.arch_warn": "Los programas de este paquete están hechos para {machine}. Cambiar la arquitectura solo cambia el nombre del archivo y la etiqueta del paquete, no los programas: en otro tipo de procesador no funcionarán.",
+        "deps.file": "Archivo que se creará:",
+    },
+}
+for _code, _texts in ARCH_NAMES.items():
+    EXTRA[_code].update(_texts)

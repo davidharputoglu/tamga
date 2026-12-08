@@ -3,6 +3,24 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [Non publié]
+
+### Corrigé
+- **Nom du fichier créé quand on change l'architecture** : en choisissant par exemple
+  « aarch64 / arm64 » (Raspberry Pi 3, 4 et 5 en 64 bits) pour un paquet x86_64, la fenêtre
+  d'enregistrement proposait encore un nom en `_amd64.deb`. Le nom suit maintenant l'architecture
+  choisie, avec le mot de chaque format : `_arm64.deb`, `.aarch64.rpm`, `-aarch64.pkg.tar.zst` ;
+  `_armhf.deb`, `.armv7hl.rpm`, `-armv7h.pkg.tar.zst` ; `_i386.deb`, `.i686.rpm` ; `_all.deb`,
+  `.noarch.rpm`, `-any.pkg.tar.zst`. Même chose quand Java est inclus dans un paquet « toutes architectures ».
+
+### Ajouté
+- Le nom du fichier qui sera créé est affiché sur l'écran des dépendances, avant l'enregistrement.
+- Avertissement immédiat quand l'architecture choisie ne correspond pas aux programmes du paquet :
+  changer l'architecture change le nom et l'étiquette du paquet, pas les programmes.
+- Les architectures sont présentées avec leurs deux noms (x86_64 / amd64, aarch64 / arm64,
+  armv7 / armhf, i686 / i386…).
+- « Convertir et installer » n'est plus proposé quand l'architecture choisie n'est pas celle de l'ordinateur.
+
 ## [Prévu pour plus tard]
 
 ### À venir

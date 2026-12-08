@@ -865,6 +865,23 @@ function fillArch(current) {
   sel.appendChild(auto);
   ARCHES.forEach(a => { const o = el("option", "", t("arch." + a)); o.value = a; sel.appendChild(o); });
   sel.value = "auto";
+  archWarn();
+}
+
+/** Architecture choisie ≠ processeur des programmes du paquet : on prévient tout de suite. */
+function archWarn() {
+  const w = $("edit-arch-warn");
+  const chosen = $("edit-arch").value;
+  const machine = state.analysis && state.analysis.elf && state.analysis.elf.machine;
+  const wrong = !!machine && chosen !== "auto" && chosen !== machine;
+  w.hidden = !wrong;
+  // « x86_64 / amd64 » : les deux noms, sans l'explication qui suit le tiret.
+  if (wrong) w.textContent = t("edit.arch_warn", { machine: t("arch." + machine).split(" — ")[0] });
+}
+
+/** Nom du fichier qui sera créé (architecture choisie comprise : …_arm64.deb, ….aarch64.rpm…). */
+function outputName() {
+  return invoke("default_output", { format: state.target, meta: metaOverride(), compression: compression(), javaBundle: javaBundle() });
 }
 
 /** Révision + 1 : « 3 » → « 4 », « 1ubuntu2 » → « 2ubuntu2 », « » → « 1 » (comme le moteur). */
@@ -905,7 +922,16 @@ function compression() {
 }
 
 function canInstall(fmt) {
-  return state.installable.includes(fmt);
+  return state.installable.includes(fmt) && archFitsHere();
+}
+
+/** Architecture choisie à la main : installable sur cet ordinateur seulement si c'est la sienne. */
+function archFitsHere() {
+  const a = $("edit-arch").value;
+  if (!a || a === "auto" || a === "noarch") return true;
+  let host = state.sys && state.sys.arch;
+  if (host === "arm") host = "armv7";
+  return !host || a === host;
 }
 
 function fillDistros(sel, target) {
@@ -1013,6 +1039,8 @@ function renderDeps() {
   const target = TARGETS.find(x => x.id === state.target);
   const comp = COMPRESSIONS[state.target] && $("compression").selectedOptions[0];
   $("deps-target").textContent = "→ " + (comp ? comp.textContent : target.ext) + " · " + $("distro").selectedOptions[0].textContent;
+  $("deps-file").textContent = "";
+  outputName().then(p => { $("deps-file").textContent = baseName(p); }).catch(() => {});
   $("deps-note").textContent = state.target === "sh" ? t("deps.sh_note") : (GENERIC.includes(state.target) ? t("deps.generic_note") : "");
   $("btn-convert-install").hidden = !canInstall(state.target);
 
@@ -1086,7 +1114,7 @@ async function doConvert(installAfter) {
   const meta = metaOverride();
   let output;
   try {
-    let suggested = await invoke("default_output", { format: state.target, meta, compression: compression() });
+    let suggested = await outputName();
     // Dossier choisi dans les Paramètres (sinon : à côté du fichier d'origine).
     if (settings.outdirMode === "fixed") suggested = joinPath(settings.outdir, baseName(suggested));
     output = await TAURI.dialog.save({
@@ -1966,6 +1994,7 @@ function bind() {
     settingsMsg("");
   });
   $("set-custom").addEventListener("input", () => { settings.custom = $("set-custom").value.trim(); });
+  $("edit-arch").addEventListener("change", archWarn);
   $("btn-open-terminal").addEventListener("click", () => openTerminal(false));
   // Mots en runes (rubrique Runes des Paramètres) : chaque changement est enregistré aussitôt.
   $("runes-input").addEventListener("input", renderRuneDialog);

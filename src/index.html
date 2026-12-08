@@ -207,7 +207,8 @@
             <label class="field"><span data-i18n="edit.release">Révision</span><input id="edit-release" spellcheck="false"></label>
             <label class="field"><span data-i18n="edit.license">Licence</span><input id="edit-license" spellcheck="false"></label>
             <label class="field wide"><span data-i18n="edit.arch">Architecture</span><select id="edit-arch"></select>
-              <small class="muted" data-i18n="edit.arch_hint"></small></label>
+              <small class="muted" data-i18n="edit.arch_hint"></small>
+              <span class="note arch-warn" id="edit-arch-warn" hidden></span></label>
             <label class="field wide"><span data-i18n="edit.summary">Résumé</span><input id="edit-summary"></label>
             <label class="field wide"><span data-i18n="edit.maintainer">Mainteneur</span><input id="edit-maintainer" spellcheck="false"></label>
             <label class="field wide"><span data-i18n="edit.url">Site web</span><input id="edit-url" spellcheck="false"></label>
@@ -224,6 +225,7 @@
     <section class="screen" id="screen-deps" hidden>
       <div class="card">
         <h3><span data-i18n="deps.title">Dépendances</span> <span class="muted small" id="deps-target"></span></h3>
+        <p class="small muted deps-file"><span data-i18n="deps.file">Fichier qui sera créé :</span> <span class="mono" id="deps-file"></span></p>
         <p class="muted small" id="deps-note"></p>
         <div class="table-wrap">
           <table class="deps">

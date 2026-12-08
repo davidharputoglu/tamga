@@ -444,6 +444,11 @@ details summary:hover { filter: brightness(1.15); }
 }
 .field input, .field select { min-width: 0; width: 100%; }
 .field input:focus, .field select:focus, .add-dep input:focus { border-color: var(--turquoise); }
+/* Architecture choisie qui ne convient pas aux programmes du paquet. */
+.field .arch-warn { margin-top: 4px; line-height: 1.4; }
+/* Nom du fichier qui sera créé (…_arm64.deb) : toujours de gauche à droite. */
+.deps-file { margin: -6px 0 12px; }
+.deps-file .mono { color: var(--texte); direction: ltr; unicode-bidi: isolate; }
 .grid-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
 .grid-form .wide { grid-column: span 4; }
 .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; cursor: pointer; }

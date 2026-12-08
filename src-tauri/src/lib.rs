@@ -134,19 +134,13 @@ async fn install_package(path: String, format: Format, app: tauri::AppHandle, st
 
 /// Chemin de sortie conseillé : même dossier que le paquet d'origine.
 #[tauri::command]
-fn default_output(format: Format, meta: MetaOverride, compression: Option<String>, state: State<'_, AppState>) -> Result<String, String> {
+fn default_output(format: Format, mut meta: MetaOverride, compression: Option<String>, java_bundle: Option<bool>, state: State<'_, AppState>) -> Result<String, String> {
     let s = current(&state)?;
-    let mut m = s.pkg.meta.clone();
-    if let Some(n) = meta.name.filter(|n| !n.trim().is_empty()) {
-        m.name = n;
-    }
-    if let Some(v) = meta.version.filter(|v| !v.trim().is_empty()) {
-        m.version = v;
-    }
-    if let Some(r) = meta.release {
-        m.release = r;
-    }
-    let name = convert::default_file_name_with(&m, format, compression.as_deref());
+    // Champs vides : on garde ceux du paquet (le nom proposé ne doit pas commencer par « _ »).
+    meta.name = meta.name.filter(|n| !n.trim().is_empty());
+    meta.version = meta.version.filter(|v| !v.trim().is_empty());
+    // Architecture choisie (ex. aarch64 → …_arm64.deb) et Java inclus : comme le paquet créé.
+    let name = convert::suggested_file_name(&s.pkg, &s.elf, &meta, format, compression.as_deref(), java_bundle.unwrap_or(false), &system(&state));
     let dir = s.source.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
     Ok(dir.join(name).to_string_lossy().to_string())
 }

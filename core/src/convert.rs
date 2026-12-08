@@ -444,6 +444,24 @@ fn java_machine(meta: &Metadata, elf: &ElfInfo, sys: &SystemInfo) -> String {
     elf.machine.clone().unwrap_or_else(|| version::canonical_arch(if sys.arch.is_empty() { std::env::consts::ARCH } else { &sys.arch }))
 }
 
+/// Informations du paquet qui sera créé, comme la conversion les écrira : corrections de
+/// l'utilisateur (architecture comprise) et processeur du Java inclus. Sert au nom de
+/// fichier proposé, pour qu'il corresponde toujours au paquet (…_arm64.deb, ….aarch64.rpm…).
+pub fn output_meta(pkg: &Package, elf: &ElfInfo, o: &MetaOverride, java_bundle: bool, sys: &SystemInfo) -> Metadata {
+    let mut meta = pkg.meta.clone();
+    apply_override(&mut meta, o);
+    // Mêmes règles que plus bas : Java inclus → paquet propre à un processeur.
+    if java_bundle && meta.java.as_ref().is_some_and(|j| !(j.external && j.bundled)) {
+        meta.arch = java_machine(&meta, elf, sys);
+    }
+    meta
+}
+
+/// Nom de fichier proposé pour le paquet créé.
+pub fn suggested_file_name(pkg: &Package, elf: &ElfInfo, o: &MetaOverride, format: Format, compression: Option<&str>, java_bundle: bool, sys: &SystemInfo) -> String {
+    default_file_name_with(&output_meta(pkg, elf, o, java_bundle, sys), format, compression)
+}
+
 /// Convertit le paquet chargé vers le format demandé.
 pub fn convert(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions, sys: &SystemInfo) -> Result<ConvertResult> {
     convert_with_progress(pkg, elf, opts, sys, None)
@@ -810,5 +828,48 @@ mod tests {
         assert_eq!(default_file_name(&m, Format::Tar), "my-app-1.2-3-x86_64.tar.gz");
         assert_eq!(default_file_name_with(&m, Format::Tar, Some("zst")), "my-app-1.2-3-x86_64.tar.zst");
         assert_eq!(default_file_name(&m, Format::Slp), "my-app-1.2.slp");
+    }
+
+    /// Le nom proposé suit l'architecture choisie, avec les mots de chaque format.
+    #[test]
+    fn suggested_name_follows_chosen_arch() {
+        let meta = Metadata { name: "bonjour".into(), version: "1.0".into(), release: "1".into(), arch: "x86_64".into(), ..Default::default() };
+        let pkg = Package { meta, tree: Tree::new().unwrap(), format: Format::Rpm, warnings: vec![] };
+        let elf = ElfInfo { machine: Some("x86_64".into()), ..Default::default() };
+        let sys = SystemInfo::default();
+        let names = |arch: Option<&str>| -> Vec<String> {
+            let o = MetaOverride { arch: arch.map(str::to_string), ..Default::default() };
+            [Format::Deb, Format::Rpm, Format::Arch, Format::Sh, Format::Tar]
+                .into_iter()
+                .map(|f| suggested_file_name(&pkg, &elf, &o, f, None, false, &sys))
+                .collect()
+        };
+        let x86 = ["bonjour_1.0-1_amd64.deb", "bonjour-1.0-1.x86_64.rpm", "bonjour-1.0-1-x86_64.pkg.tar.zst", "bonjour-1.0-1-x86_64.sh", "bonjour-1.0-1-x86_64.tar.gz"];
+        assert_eq!(names(None), x86);
+        assert_eq!(names(Some("auto")), x86);
+        assert_eq!(names(Some("aarch64")), ["bonjour_1.0-1_arm64.deb", "bonjour-1.0-1.aarch64.rpm", "bonjour-1.0-1-aarch64.pkg.tar.zst", "bonjour-1.0-1-aarch64.sh", "bonjour-1.0-1-aarch64.tar.gz"]);
+        assert_eq!(names(Some("arm64")), names(Some("aarch64")));
+        assert_eq!(names(Some("armv7")), ["bonjour_1.0-1_armhf.deb", "bonjour-1.0-1.armv7hl.rpm", "bonjour-1.0-1-armv7h.pkg.tar.zst", "bonjour-1.0-1-armv7.sh", "bonjour-1.0-1-armv7.tar.gz"]);
+        assert_eq!(names(Some("armhf")), names(Some("armv7")));
+        assert_eq!(names(Some("i686")), ["bonjour_1.0-1_i386.deb", "bonjour-1.0-1.i686.rpm", "bonjour-1.0-1-i686.pkg.tar.zst", "bonjour-1.0-1-i686.sh", "bonjour-1.0-1-i686.tar.gz"]);
+        assert_eq!(names(Some("noarch"))[..3], ["bonjour_1.0-1_all.deb", "bonjour-1.0-1.noarch.rpm", "bonjour-1.0-1-any.pkg.tar.zst"]);
+        assert_eq!(names(Some("riscv64"))[0], "bonjour_1.0-1_riscv64.deb");
+        assert_eq!(names(Some("ppc64le"))[0], "bonjour_1.0-1_ppc64el.deb");
+    }
+
+    /// Java inclus dans un paquet « toutes architectures » : le paquet devient propre au
+    /// processeur du Java inclus, et son nom aussi.
+    #[test]
+    fn suggested_name_with_bundled_java() {
+        let java = crate::java::JavaInfo { min_version: 17, jar: "usr/share/app/app.jar".into(), ..Default::default() };
+        let meta = Metadata { name: "app".into(), version: "2.0".into(), release: "1".into(), arch: "noarch".into(), java: Some(java), ..Default::default() };
+        let pkg = Package { meta, tree: Tree::new().unwrap(), format: Format::Deb, warnings: vec![] };
+        let elf = ElfInfo::default();
+        let sys = SystemInfo { arch: "x86_64".into(), ..Default::default() };
+        let none = MetaOverride::default();
+        assert_eq!(suggested_file_name(&pkg, &elf, &none, Format::Deb, None, false, &sys), "app_2.0-1_all.deb");
+        assert_eq!(suggested_file_name(&pkg, &elf, &none, Format::Deb, None, true, &sys), "app_2.0-1_amd64.deb");
+        let pi = MetaOverride { arch: Some("aarch64".into()), ..Default::default() };
+        assert_eq!(suggested_file_name(&pkg, &elf, &pi, Format::Deb, None, true, &sys), "app_2.0-1_arm64.deb");
     }
 }
