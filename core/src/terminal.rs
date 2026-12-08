@@ -18,6 +18,9 @@ enum Style {
     ESingle,
     /// `terminal sh -c CMD`
     Direct,
+    /// Le terminal ne sait pas lancer une commande venue d'un autre programme (Hyper) :
+    /// il s'ouvre dans le dossier du journal, et la commande est donnée à taper.
+    Folder,
 }
 
 struct Known {
@@ -52,6 +55,8 @@ const KNOWN: &[Known] = &[
     Known { id: "xterm", label: "XTerm", bin: "xterm", pre: &["-u8", "-T", "TAMGA"], style: Style::DashE },
     Known { id: "xdg-terminal-exec", label: "xdg-terminal-exec", bin: "xdg-terminal-exec", pre: &[], style: Style::Direct },
     Known { id: "x-terminal-emulator", label: "x-terminal-emulator (Debian)", bin: "x-terminal-emulator", pre: &[], style: Style::DashE },
+    // En dernier : Hyper ne peut pas lancer la commande lui-même (voir Style::Folder).
+    Known { id: "hyper", label: "Hyper", bin: "hyper", pre: &[], style: Style::Folder },
 ];
 
 /// Un terminal disponible sur cette machine.
@@ -61,25 +66,75 @@ pub struct TerminalInfo {
     pub label: String,
 }
 
-/// Sous Windows, le journal s'affiche dans PowerShell.
+/// Sous Windows, le journal s'affiche dans PowerShell (par défaut), Windows Terminal ou Hyper.
 const POWERSHELL: (&str, &str) = ("powershell", "Windows PowerShell");
+const WINDOWS_TERMINALS: &[(&str, &str)] = &[POWERSHELL, ("wt", "Windows Terminal"), ("hyper", "Hyper")];
+
+/// Programme d'un terminal de Windows, s'il est installé.
+fn windows_exe(id: &str) -> Option<std::path::PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from);
+    let found = |p: std::path::PathBuf| p.is_file().then_some(p);
+    match id {
+        "powershell" => Some("powershell.exe".into()),
+        "wt" => local.and_then(|l| found(l.join("Microsoft").join("WindowsApps").join("wt.exe"))),
+        "hyper" => local.and_then(|l| found(l.join("Programs").join("Hyper").join("Hyper.exe"))),
+        _ => None,
+    }
+}
 
 /// Terminaux installés.
 pub fn available() -> Vec<TerminalInfo> {
     if cfg!(windows) {
-        return vec![TerminalInfo { id: POWERSHELL.0.into(), label: POWERSHELL.1.into() }];
+        return WINDOWS_TERMINALS
+            .iter()
+            .filter(|(id, _)| windows_exe(id).is_some())
+            .map(|(id, label)| TerminalInfo { id: (*id).into(), label: (*label).into() })
+            .collect();
     }
     KNOWN
         .iter()
-        .filter(|k| crate::distro::which(k.bin).is_some())
+        .filter(|k| known_path(k).is_some())
         .map(|k| TerminalInfo { id: k.id.into(), label: k.label.into() })
         .collect()
+}
+
+/// Programme d'un terminal connu s'il est installé (dans le PATH, ou à son emplacement habituel).
+fn known_path(k: &Known) -> Option<String> {
+    crate::distro::which(k.bin).or_else(|| {
+        // Hyper (paquet .rpm ou .deb) s'installe dans /opt/Hyper.
+        let extra: &[&str] = if k.id == "hyper" { &["/opt/Hyper/hyper"] } else { &[] };
+        extra.iter().find(|p| std::path::Path::new(p).is_file()).map(|p| p.to_string())
+    })
+}
+
+/// Un terminal connu de TAMGA, installé ou non sur cette machine.
+#[derive(Clone, Debug, Serialize)]
+pub struct TerminalChoice {
+    pub id: String,
+    pub label: String,
+    pub installed: bool,
+}
+
+/// Tous les terminaux que TAMGA sait ouvrir (liste complète, installés en premier).
+pub fn all() -> Vec<TerminalChoice> {
+    if cfg!(windows) {
+        return WINDOWS_TERMINALS
+            .iter()
+            .map(|(id, label)| TerminalChoice { id: (*id).into(), label: (*label).into(), installed: windows_exe(id).is_some() })
+            .collect();
+    }
+    let mut v: Vec<TerminalChoice> = KNOWN
+        .iter()
+        .map(|k| TerminalChoice { id: k.id.into(), label: k.label.into(), installed: known_path(k).is_some() })
+        .collect();
+    v.sort_by_key(|c| !c.installed);
+    v
 }
 
 /// Terminal du bureau en cours (GNOME, KDE, Xfce…), sinon le premier trouvé.
 pub fn auto() -> Option<TerminalInfo> {
     if cfg!(windows) {
-        return available().into_iter().next();
+        return Some(TerminalInfo { id: POWERSHELL.0.into(), label: POWERSHELL.1.into() });
     }
     let desk = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_ascii_lowercase();
     let prefs: &[&str] = if desk.contains("kde") {
@@ -106,7 +161,7 @@ pub fn auto() -> Option<TerminalInfo> {
     let order = prefs.iter().copied().chain(["xdg-terminal-exec", "x-terminal-emulator"]).chain(KNOWN.iter().map(|k| k.id));
     for id in order {
         if let Some(k) = KNOWN.iter().find(|k| k.id == id) {
-            if crate::distro::which(k.bin).is_some() {
+            if known_path(k).is_some() {
                 return Some(TerminalInfo { id: k.id.into(), label: k.label.into() });
             }
         }
@@ -149,6 +204,7 @@ fn argv(id: &str, custom: Option<&str>, cmd: &str) -> Result<Vec<String>> {
         Style::DashX => v.extend(["-x".into(), "sh".into(), "-c".into(), cmd.into()]),
         Style::ESingle => v.extend(["-e".into(), format!("sh -c {}", sh_quote(cmd))]),
         Style::Direct => v.extend(["sh".into(), "-c".into(), cmd.into()]),
+        Style::Folder => bail!("err.terminal_unknown"),
     }
     Ok(v)
 }
@@ -162,9 +218,32 @@ const APPIMAGE_VARS: &[&str] = &[
 
 /// Ouvre le terminal (`id` : « auto », un terminal connu, ou « custom ») sur le journal.
 /// Retourne le nom du terminal utilisé.
-pub fn open(id: &str, custom: Option<&str>, journal: &str) -> Result<String> {
+/// Terminal ouvert : son nom et, s'il n'a pas pu lancer la commande lui-même (Hyper), la commande
+/// que l'utilisateur doit taper dans la fenêtre (déjà ouverte dans le dossier du journal).
+#[derive(Clone, Debug, Serialize)]
+pub struct Opened {
+    pub name: String,
+    pub typed: Option<String>,
+}
+
+/// Commande à taper pour suivre le journal, depuis son dossier.
+fn typed_command(journal: &str) -> String {
+    let file = std::path::Path::new(journal).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| "journal.log".into());
     if cfg!(windows) {
-        return open_powershell(journal);
+        format!("powershell -NoProfile -Command \"Get-Content -Encoding UTF8 -Tail 200 -Wait {file}\"")
+    } else {
+        format!("tail -n 200 -F {file}")
+    }
+}
+
+fn journal_dir(journal: &str) -> String {
+    std::path::Path::new(journal).parent().map(|d| d.to_string_lossy().to_string()).unwrap_or_else(|| ".".into())
+}
+
+/// Ouvre un terminal qui suit le journal.
+pub fn open(id: &str, custom: Option<&str>, journal: &str) -> Result<Opened> {
+    if cfg!(windows) {
+        return open_windows(id, journal);
     }
     let (id, label) = if id == "auto" || id.is_empty() {
         let a = auto().ok_or_else(|| anyhow::anyhow!("err.no_terminal"))?;
@@ -174,42 +253,86 @@ pub fn open(id: &str, custom: Option<&str>, journal: &str) -> Result<String> {
     } else {
         (id.to_string(), KNOWN.iter().find(|k| k.id == id).map(|k| k.label.to_string()).unwrap_or_default())
     };
-    let v = argv(&id, custom, &follow_command(journal))?;
+    let folder = KNOWN.iter().find(|k| k.id == id).filter(|k| k.style == Style::Folder);
+    let v = match folder {
+        Some(k) => vec![known_path(k).unwrap_or_else(|| k.bin.to_string()), journal_dir(journal)],
+        None => argv(&id, custom, &follow_command(journal))?,
+    };
     crate::vlog!("terminal", "ouverture : {}", v.iter().map(|a| if a.contains(' ') { sh_quote(a) } else { a.clone() }).collect::<Vec<_>>().join(" "));
     let mut c = Command::new(&v[0]);
     c.args(&v[1..]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    if folder.is_some() {
+        c.current_dir(journal_dir(journal));
+    }
     if std::env::var_os("APPIMAGE").is_some() {
         for k in APPIMAGE_VARS {
             c.env_remove(k);
         }
     }
     c.spawn().map_err(|e| anyhow::anyhow!("err.terminal_failed: {e}"))?;
-    Ok(label)
+    Ok(Opened { name: label, typed: folder.map(|_| typed_command(journal)) })
 }
 
-/// Windows : une fenêtre PowerShell qui suit le journal.
-fn open_powershell(journal: &str) -> Result<String> {
-    let script = format!(
+/// Script PowerShell qui suit le journal.
+fn powershell_script(journal: &str) -> String {
+    format!(
         "$Host.UI.RawUI.WindowTitle = 'TAMGA'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; \
          Get-Content -Encoding UTF8 -Tail 200 -Wait -LiteralPath '{}'",
         journal.replace('\'', "''")
-    );
-    let mut c = Command::new("powershell.exe");
-    c.args(["-NoLogo", "-NoProfile", "-NoExit", "-Command", &script]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        // CREATE_NEW_CONSOLE : TAMGA n'a pas de console à partager.
-        c.creation_flags(0x0000_0010);
+    )
+}
+
+/// Windows : PowerShell (par défaut), Windows Terminal ou Hyper.
+fn open_windows(id: &str, journal: &str) -> Result<Opened> {
+    let id = if id.is_empty() || id == "auto" || id == "custom" { POWERSHELL.0 } else { id };
+    let label = WINDOWS_TERMINALS.iter().find(|(i, _)| *i == id).map(|(_, l)| l.to_string()).unwrap_or_else(|| POWERSHELL.1.into());
+    let exe = windows_exe(id).ok_or_else(|| anyhow::anyhow!("err.no_terminal"))?;
+    let mut c = Command::new(&exe);
+    let mut typed = None;
+    match id {
+        "wt" => {
+            // Script dans un fichier : Windows Terminal coupe sa ligne de commande aux « ; ».
+            let ps1 = std::path::Path::new(&journal_dir(journal)).join("tamga-journal.ps1");
+            std::fs::write(&ps1, format!("\u{feff}{}\r\n", powershell_script(journal)))?;
+            c.args(["-w", "new", "--title", "TAMGA", "powershell.exe", "-NoLogo", "-NoProfile", "-NoExit", "-ExecutionPolicy", "Bypass", "-File"]);
+            c.arg(&ps1);
+        }
+        "hyper" => {
+            c.arg(journal_dir(journal)).current_dir(journal_dir(journal));
+            typed = Some(typed_command(journal));
+        }
+        _ => {
+            c.args(["-NoLogo", "-NoProfile", "-NoExit", "-Command", &powershell_script(journal)]);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                // CREATE_NEW_CONSOLE : TAMGA n'a pas de console à partager.
+                c.creation_flags(0x0000_0010);
+            }
+        }
     }
-    crate::vlog!("terminal", "ouverture : powershell.exe (journal {journal})");
+    crate::vlog!("terminal", "ouverture : {} (journal {journal})", exe.display());
     c.spawn().map_err(|e| anyhow::anyhow!("err.terminal_failed: {e}"))?;
-    Ok(POWERSHELL.1.to_string())
+    Ok(Opened { name: label, typed })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_list_contains_every_known_terminal() {
+        let all = all();
+        if cfg!(windows) {
+            assert_eq!(all.len(), WINDOWS_TERMINALS.len());
+            return;
+        }
+        assert_eq!(all.len(), KNOWN.len());
+        // Les terminaux installés passent en premier.
+        let first_missing = all.iter().position(|c| !c.installed).unwrap_or(all.len());
+        assert!(all[first_missing..].iter().all(|c| !c.installed));
+        assert_eq!(all.iter().filter(|c| c.installed).count(), available().len());
+    }
 
     #[test]
     fn commands() {
@@ -222,5 +345,11 @@ mod tests {
         assert_eq!(argv("custom", Some("myterm -e"), "X").unwrap()[2], "myterm -e sh -c 'X'");
         assert!(argv("custom", Some("  "), "X").is_err());
         assert!(argv("nope", None, "X").is_err());
+        // Hyper ne lance pas de commande : il s'ouvre dans le dossier, la commande est à taper.
+        assert!(argv("hyper", None, "X").is_err());
+        assert_eq!(journal_dir("/home/a/.cache/tamga/journal.log"), "/home/a/.cache/tamga");
+        if !cfg!(windows) {
+            assert_eq!(typed_command("/home/a/.cache/tamga/journal.log"), "tail -n 200 -F journal.log");
+        }
     }
 }

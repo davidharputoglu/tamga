@@ -37,6 +37,7 @@ pub mod osfs;
 pub mod model;
 pub mod pacman;
 pub mod polish;
+pub mod prefs;
 pub mod repos;
 pub mod rpm;
 pub mod scripts;
@@ -55,10 +56,9 @@ pub mod winprog;
 pub use convert::{analyze, convert, Analysis, ConvertOptions, ConvertResult};
 pub use model::{Dependency, Format, Metadata, Package};
 
-/// Version affichée de TAMGA, choisie par l'auteur (« 0.1 » jusqu'à nouvel ordre).
-/// Les fichiers techniques (Cargo.toml, package.json, tauri.conf.json) exigent trois
-/// chiffres et portent donc « 0.1.0 ».
-pub const TAMGA_VERSION: &str = "0.1";
+/// Version affichée de TAMGA, choisie par l'auteur (0.1.1 depuis le 8 décembre 2026).
+/// Elle doit être la même que dans Cargo.toml, package.json et tauri.conf.json.
+pub const TAMGA_VERSION: &str = "0.1.1";
 
 /// Identité utilisée par défaut comme mainteneur des paquets convertis.
 pub const DEFAULT_MAINTAINER: &str = "TAMGA <tamga@localhost>";
@@ -93,7 +93,7 @@ mod send_sync {
         check::<crate::elf::ElfInfo>();
     }
 
-    /// La version affichée doit correspondre à celle de Cargo.toml (0.1 ↔ 0.1.0).
+    /// La version affichée doit correspondre à celle de Cargo.toml.
     #[test]
     fn display_version_matches_cargo() {
         let cargo = env!("CARGO_PKG_VERSION");

@@ -325,7 +325,7 @@ mod tests {
         assert!(icon.width() >= 32);
         let (name, version, publisher) = exe_version(&data);
         assert_eq!(name, "TAMGA");
-        assert_eq!(version, "0.1");
+        assert_eq!(version, crate::TAMGA_VERSION);
         assert_eq!(publisher, "TAMGA");
         let d = tempfile::tempdir().unwrap();
         let app = d.path().join("MonOutil");

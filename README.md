@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.1-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -86,8 +86,12 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 - **Build folder**: instead of a finished package, get a folder (files + an information sheet) to edit
   by hand, then open it again in TAMGA to build the package.
 - **Alien's other options**: fix file permissions, choose the architecture, increase the release by 1.
-- **Verbose mode** (Settings): everything TAMGA does is shown live in a terminal of your choice
-  and saved in `~/.cache/tamga/journal.log`.
+- **Settings** (**⚙ Settings** button at the top, or **Ctrl+,**): language, dark or light theme, interface
+  size, rune words, save folder, updates, verbose mode. They are kept in a real file
+  (`~/.config/tamga/settings.json`, `%APPDATA%\tamga\settings.json` on Windows) that survives updates.
+- **Verbose mode** (Settings): everything TAMGA does is shown live in a terminal of your choice (the full list of
+  known terminals is shown, Hyper included; Windows: PowerShell, Windows Terminal or Hyper) and saved in
+  `~/.cache/tamga/journal.log`.
 - **Java programs (.jar)**: a .jar becomes a real Linux package — command in `/usr/bin`, menu entry and
   icons for programs with windows, Java declared as a dependency with the right name for each distribution.
   Option **Include Java**: TAMGA adds Java (Eclipse Temurin, downloaded from adoptium.net and checked by
@@ -108,7 +112,7 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 - **Recover the Java program**: when a package or an installer contains a program written in Java, TAMGA
   finds its main .jar, its start class and the other .jar files it needs, and merges them into **one .jar**
   that runs anywhere Java is installed (`tamga jar package.deb`). Only a Java program can become a .jar.
-- **install4j and IzPack installers** (`.sh` files and installer `.jar` files of many Java programs): their
+- **Java installers from other publishers** (`.sh` files and installer `.jar` files of many Java programs): their
   content can only be obtained by running them. TAMGA does so **only with your consent** (Settings: ask every time — the default —,
   always allow, or never), without a window, in a temporary folder, without administrator rights and, when
   **bubblewrap** is installed, locked in (read-only system, no Internet, no access to your files).
@@ -118,11 +122,12 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 - **Your language**: Settings → language (English, Français, Türkçe, Español, Italiano, Português, العربية).
 - **Old Turkic runes**: while TAMGA works, a ring of runes in the Orkhon script turns around the seal.
   Each task starts with a **jump into hyperspace** (runes burst out of the seal at light speed), then a
-  **rain of runes** in which your words pass by in gold, in reading direction. The rune button at the top
-  opens **Your words in runes**: add your own words (written in runes as you type), pick Old Turkic words
-  with their meaning (tengri, ötüken, bengü, kağan, Umay…), go back to the default words (tamga, Türk, Allah,
-  Türkiye, Mohamed S.A.V., İslam) and preview the journey. It can be turned off in Settings, and nothing moves
-  when the system asks for less motion.
+  **rain of runes** in which your words pass by in gold, in reading direction. **Settings → Runes**: add as many
+  words as you like (written in runes as you type, with the same spelling as in the game **Akbuzat**), choose for
+  each word whether it appears in the **ring**, in the **rain** or in both, pick Old Turkic words with their meaning
+  (tengri, ötüken, bengü, kağan, Umay…), go back to Akbuzat's default words (TÜRK, ALLAH, TÜRKİYE,
+  MOHAMED S.A.V., İSLAM), take your words from the Akbuzat game installed on the computer, and preview the
+  journey. It can be turned off, and nothing moves when the system asks for less motion.
 
 ### Screenshots
 
@@ -130,7 +135,8 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 |---|---|---|
 | <img src="docs/screenshots/home.jpg" alt="Home"> Home | <img src="docs/screenshots/package.jpg" alt="Package"> Package and target | <img src="docs/screenshots/dependencies.jpg" alt="Dependencies"> Dependencies |
 | <img src="docs/screenshots/result.jpg" alt="Result"> Result | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Installers for a Java program | <img src="docs/screenshots/assistant-windows.jpg" alt="Windows program"> Installers for a Windows program |
-| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Jump"> Jump into hyperspace | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Rain"> Rain of runes | <img src="docs/screenshots/runes-words.jpg" alt="Your words"> Your words in runes |
+| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Jump"> Jump into hyperspace | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Rain"> Rain of runes | <img src="docs/screenshots/runes-words.jpg" alt="Your words"> Your words in runes (Settings) |
+| <img src="docs/screenshots/settings.jpg" alt="Settings"> Settings | <img src="docs/screenshots/settings-light.jpg" alt="Light theme"> Light theme | |
 | <img src="docs/screenshots/windows-home.jpg" alt="Windows"> TAMGA for Windows | <img src="docs/screenshots/windows-setup-type.jpg" alt="Setup"> A setup.exe made by TAMGA | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arabic"> …in 7 languages (Arabic, right to left) |
 
 ### Install TAMGA
@@ -148,15 +154,15 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1-1.x86_64.rpm` |
-| `TAMGA_0.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1_amd64.deb` |
-| `TAMGA_0.1_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1_amd64.AppImage && ./TAMGA_0.1_amd64.AppImage` |
-| `tamga-0.1-x86_64.sh` | all distributions | `sh tamga-0.1-x86_64.sh` |
-| `tamga-0.1-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.1-1.x86_64.rpm` |
+| `TAMGA_0.1.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.1_amd64.deb` |
+| `TAMGA_0.1.1_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.1_amd64.AppImage && ./TAMGA_0.1.1_amd64.AppImage` |
+| `tamga-0.1.1-x86_64.sh` | all distributions | `sh tamga-0.1.1-x86_64.sh` |
+| `tamga-0.1.1-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1_arm64.deb`, `TAMGA-0.1-1.aarch64.rpm`, `TAMGA_0.1_aarch64.AppImage`, `tamga-0.1-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1_armhf.deb`, `TAMGA-0.1-1.armhfp.rpm`, `tamga-0.1-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.1_arm64.deb`, `TAMGA-0.1.1-1.aarch64.rpm`, `TAMGA_0.1.1_aarch64.AppImage`, `tamga-0.1.1-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.1_armhf.deb`, `TAMGA-0.1.1-1.armhfp.rpm`, `tamga-0.1.1-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -166,8 +172,8 @@ program's folder, and get its `setup.exe` and its portable version.
 
 | File | What it is |
 |---|---|
-| `tamga-0.1-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.1-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.1-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -207,7 +213,7 @@ or check now, in Settings → **Updates**. Versions installed before this featur
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1 && git push origin v0.1`.
+2. or by pushing a version tag: `git tag v0.1.1 && git push origin v0.1.1`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -247,7 +253,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.1-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -324,8 +330,12 @@ dépendances pour chaque distribution.
 - **Dossier de construction** : au lieu d'un paquet fini, un dossier (fichiers + fiche d'informations)
   à retoucher à la main, puis à rouvrir dans TAMGA pour fabriquer le paquet.
 - **Les autres options d'Alien** : corriger les droits des fichiers, choisir l'architecture, augmenter la révision de 1.
-- **Mode verbeux** (Paramètres) : tout ce que fait TAMGA s'affiche en direct dans le terminal de votre
-  choix et s'enregistre dans `~/.cache/tamga/journal.log`.
+- **Paramètres** (bouton **⚙ Paramètres** en haut, ou **Ctrl+,**) : langue, thème sombre ou clair, taille de
+  l'interface, mots en runes, dossier d'enregistrement, mises à jour, mode verbeux. Ils sont gardés dans un vrai
+  fichier (`~/.config/tamga/settings.json`, `%APPDATA%\tamga\settings.json` sous Windows) qui reste après une mise à jour.
+- **Mode verbeux** (Paramètres) : tout ce que fait TAMGA s'affiche en direct dans le terminal de votre choix
+  (la liste complète des terminaux connus est proposée, Hyper compris ; sous Windows : PowerShell, Windows
+  Terminal ou Hyper) et s'enregistre dans `~/.cache/tamga/journal.log`.
 - **Programmes Java (.jar)** : un .jar devient un vrai paquet Linux — commande dans `/usr/bin`, entrée de
   menu et icônes pour les programmes à fenêtres, Java déclaré en dépendance avec le bon nom pour chaque
   distribution. Option **Inclure Java** : TAMGA ajoute Java (Eclipse Temurin, téléchargé depuis adoptium.net
@@ -348,7 +358,7 @@ dépendances pour chaque distribution.
   TAMGA retrouve son .jar principal, sa classe de démarrage et les autres .jar dont il a besoin, et les réunit
   en **un seul .jar** qui se lance partout où Java est installé (`tamga jar paquet.deb`). Seul un programme
   écrit en Java peut devenir un .jar.
-- **Installateurs install4j et IzPack** (fichiers `.sh` et installateurs `.jar` de nombreux programmes Java) :
+- **Installateurs Java d'autres éditeurs** (fichiers `.sh` et installateurs `.jar` de nombreux programmes Java) :
   leur contenu ne s'obtient qu'en les lançant. TAMGA ne le fait **qu'avec votre accord** (Paramètres : me demander à chaque fois — par
   défaut —, toujours autoriser, ou jamais), sans fenêtre, dans un dossier temporaire, sans droits
   administrateur et, si **bubblewrap** est installé, enfermé (système en lecture seule, sans Internet, sans
@@ -359,11 +369,13 @@ dépendances pour chaque distribution.
 - **Votre langue** : Paramètres → langue (Français, English, Türkçe, Español, Italiano, Português, العربية).
 - **Runes turciques** : pendant le travail, un anneau de runes de l'Orkhon tourne autour du sceau.
   Chaque travail commence par un **saut dans l'hyperespace** (les runes jaillissent du sceau à la vitesse
-  de la lumière), puis une **pluie de runes** où vos mots passent en or, dans le sens de lecture. Le bouton
-  runique en haut ouvre **Vos mots en runes** : ajoutez vos propres mots (transcrits en runes pendant que vous
-  écrivez), choisissez des mots du vieux turc avec leur sens (tengri, ötüken, bengü, kağan, Umay…), revenez
-  aux mots par défaut (tamga, Türk, Allah, Türkiye, Mohamed S.A.V., İslam) et regardez l'aperçu du voyage.
-  Il se désactive dans les Paramètres, et rien ne bouge si le système demande moins d'animations.
+  de la lumière), puis une **pluie de runes** où vos mots passent en or, dans le sens de lecture.
+  **Paramètres → Runes** : ajoutez autant de mots que vous voulez (transcrits en runes pendant que vous écrivez,
+  avec la même écriture que dans le jeu **Akbuzat**), choisissez pour chaque mot s'il apparaît dans
+  l'**anneau**, dans la **pluie** ou dans les deux, prenez des mots du vieux turc avec leur sens (tengri, ötüken,
+  bengü, kağan, Umay…), revenez aux mots par défaut d'Akbuzat (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V.,
+  İSLAM), reprenez vos mots du jeu Akbuzat installé sur l'ordinateur et regardez l'aperçu du voyage.
+  Il se désactive, et rien ne bouge si le système demande moins d'animations.
 
 ### Captures d'écran
 
@@ -371,7 +383,8 @@ dépendances pour chaque distribution.
 |---|---|---|
 | <img src="docs/screenshots/home.jpg" alt="Accueil"> Accueil | <img src="docs/screenshots/package.jpg" alt="Paquet"> Paquet et format voulu | <img src="docs/screenshots/dependencies.jpg" alt="Dépendances"> Dépendances |
 | <img src="docs/screenshots/result.jpg" alt="Résultat"> Résultat | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Installateurs d'un programme Java | <img src="docs/screenshots/assistant-windows.jpg" alt="Programme Windows"> Installateurs d'un programme Windows |
-| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Saut"> Saut dans l'hyperespace | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Pluie"> Pluie de runes | <img src="docs/screenshots/runes-words.jpg" alt="Vos mots"> Vos mots en runes |
+| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Saut"> Saut dans l'hyperespace | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Pluie"> Pluie de runes | <img src="docs/screenshots/runes-words.jpg" alt="Vos mots"> Vos mots en runes (Paramètres) |
+| <img src="docs/screenshots/settings.jpg" alt="Paramètres"> Paramètres | <img src="docs/screenshots/settings-light.jpg" alt="Thème clair"> Thème clair | |
 | <img src="docs/screenshots/windows-home.jpg" alt="Windows"> TAMGA pour Windows | <img src="docs/screenshots/windows-setup-type.jpg" alt="Installation"> Un setup.exe fait par TAMGA | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arabe"> …en 7 langues (arabe, de droite à gauche) |
 
 ### Installer TAMGA
@@ -389,15 +402,15 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1-1.x86_64.rpm` |
-| `TAMGA_0.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1_amd64.deb` |
-| `TAMGA_0.1_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1_amd64.AppImage && ./TAMGA_0.1_amd64.AppImage` |
-| `tamga-0.1-x86_64.sh` | toutes distributions | `sh tamga-0.1-x86_64.sh` |
-| `tamga-0.1-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.1-1.x86_64.rpm` |
+| `TAMGA_0.1.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.1_amd64.deb` |
+| `TAMGA_0.1.1_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.1_amd64.AppImage && ./TAMGA_0.1.1_amd64.AppImage` |
+| `tamga-0.1.1-x86_64.sh` | toutes distributions | `sh tamga-0.1.1-x86_64.sh` |
+| `tamga-0.1.1-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1_arm64.deb`, `TAMGA-0.1-1.aarch64.rpm`, `TAMGA_0.1_aarch64.AppImage`, `tamga-0.1-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1_armhf.deb`, `TAMGA-0.1-1.armhfp.rpm`, `tamga-0.1-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.1_arm64.deb`, `TAMGA-0.1.1-1.aarch64.rpm`, `TAMGA_0.1.1_aarch64.AppImage`, `tamga-0.1.1-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.1_armhf.deb`, `TAMGA-0.1.1-1.armhfp.rpm`, `tamga-0.1.1-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -407,8 +420,8 @@ un .jar ou le dossier d'un programme, et obtenez son `setup.exe` et sa version p
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.1-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.1-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -451,7 +464,7 @@ mettent à jour une fois à la main.
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1 && git push origin v0.1`.
+2. ou en poussant une étiquette de version : `git tag v0.1.1 && git push origin v0.1.1`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -492,7 +505,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.1-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -570,7 +583,11 @@ bağımlılık çevirisiyle.
 - **Yapı klasörü**: bitmiş paket yerine elle düzenlenebilecek bir klasör (dosyalar + bilgi fişi);
   sonra paketi oluşturmak için TAMGA'da yeniden açılır.
 - **Alien'in diğer seçenekleri**: dosya izinlerini düzeltme, mimariyi seçme, revizyonu 1 artırma.
-- **Ayrıntılı mod** (Ayarlar): TAMGA'nın yaptığı her şey seçtiğiniz uçbirimde canlı gösterilir ve
+- **Ayarlar** (üstteki **⚙ Ayarlar** düğmesi ya da **Ctrl+,**): dil, koyu ya da açık tema, arayüz boyutu,
+  run sözcükleri, kayıt klasörü, güncellemeler, ayrıntılı mod. Güncellemeden sonra da kalan gerçek bir dosyada
+  saklanır (`~/.config/tamga/settings.json`, Windows'ta `%APPDATA%\tamga\settings.json`).
+- **Ayrıntılı mod** (Ayarlar): TAMGA'nın yaptığı her şey seçtiğiniz uçbirimde canlı gösterilir (bilinen
+  terminallerin tam listesi sunulur, Hyper dahil; Windows'ta PowerShell, Windows Terminal ya da Hyper) ve
   `~/.cache/tamga/journal.log` dosyasına kaydedilir.
 - **Java programları (.jar)**: bir .jar gerçek bir Linux paketine dönüşür — `/usr/bin` içinde komut,
   pencereli programlar için menü girdisi ve simgeler, her dağıtım için doğru adla Java bağımlılığı.
@@ -593,7 +610,7 @@ bağımlılık çevirisiyle.
   TAMGA ana .jar dosyasını, başlangıç sınıfını ve gereken diğer .jar dosyalarını bulur ve hepsini Java kurulu
   her yerde çalışan **tek bir .jar** içinde birleştirir (`tamga jar paket.deb`). Yalnızca Java ile yazılmış
   bir program .jar olabilir.
-- **install4j ve IzPack kurulum programları** (birçok Java programının `.sh` dosyaları ve `.jar` kurulum
+- **Başka yayıncıların Java kurulum programları** (birçok Java programının `.sh` dosyaları ve `.jar` kurulum
   programları): içerikleri ancak çalıştırılarak alınabilir. TAMGA bunu **yalnızca sizin onayınızla** yapar (Ayarlar: her seferinde sor
   — varsayılan —, her zaman izin ver ya da asla), pencere açmadan, geçici bir klasörde, yönetici hakları
   olmadan ve **bubblewrap** kuruluysa kapatılmış olarak (salt okunur sistem, İnternet yok, dosyalarınıza
@@ -604,10 +621,11 @@ bağımlılık çevirisiyle.
 - **Diliniz**: Ayarlar → dil (Türkçe, Français, English, Español, Italiano, Português, العربية).
 - **Köktürk runları**: TAMGA çalışırken mührün çevresinde Orhun runlarından bir halka döner. Her iş
   **hiperuzaya sıçramayla** başlar (runlar ışık hızında mühürden fırlar), ardından sözcüklerinizin altın
-  renginde, okuma yönünde geçtiği bir **run yağmuru** gelir. Üstteki run düğmesi **Runlarla sözcükleriniz**
-  penceresini açar: kendi sözcüklerinizi ekleyin (yazarken runlara çevrilir), anlamlarıyla Eski Türkçe
-  sözcükler seçin (tengri, ötüken, bengü, kağan, Umay…), varsayılan sözcüklere dönün (tamga, Türk, Allah,
-  Türkiye, Mohamed S.A.V., İslam) ve yolculuğun önizlemesine bakın. Ayarlardan kapatılabilir; sistem daha az
+  renginde, okuma yönünde geçtiği bir **run yağmuru** gelir. **Ayarlar → Runlar**: istediğiniz kadar sözcük
+  ekleyin (yazarken runlara çevrilir, **Akbuzat** oyunundaki yazımla), her sözcüğün **halkada**, **yağmurda** ya da
+  ikisinde de görünmesini seçin, anlamlarıyla Eski Türkçe sözcükler seçin (tengri, ötüken, bengü, kağan, Umay…),
+  Akbuzat'ın varsayılan sözcüklerine dönün (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V., İSLAM), bilgisayarda kurulu
+  Akbuzat oyunundaki sözcüklerinizi alın ve yolculuğun önizlemesine bakın. Kapatılabilir; sistem daha az
   animasyon isterse hiçbir şey hareket etmez.
 
 ### Ekran görüntüleri
@@ -616,7 +634,8 @@ bağımlılık çevirisiyle.
 |---|---|---|
 | <img src="docs/screenshots/home.jpg" alt="Giriş"> Giriş | <img src="docs/screenshots/package.jpg" alt="Paket"> Paket ve hedef biçim | <img src="docs/screenshots/dependencies.jpg" alt="Bağımlılıklar"> Bağımlılıklar |
 | <img src="docs/screenshots/result.jpg" alt="Sonuç"> Sonuç | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Bir Java programının kurulum dosyaları | <img src="docs/screenshots/assistant-windows.jpg" alt="Windows programı"> Bir Windows programının kurulum dosyaları |
-| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Sıçrama"> Hiperuzaya sıçrama | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Yağmur"> Run yağmuru | <img src="docs/screenshots/runes-words.jpg" alt="Sözcükleriniz"> Runlarla sözcükleriniz |
+| <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Sıçrama"> Hiperuzaya sıçrama | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Yağmur"> Run yağmuru | <img src="docs/screenshots/runes-words.jpg" alt="Sözcükleriniz"> Runlarla sözcükleriniz (Ayarlar) |
+| <img src="docs/screenshots/settings.jpg" alt="Ayarlar"> Ayarlar | <img src="docs/screenshots/settings-light.jpg" alt="Açık tema"> Açık tema | |
 | <img src="docs/screenshots/windows-home.jpg" alt="Windows"> Windows için TAMGA | <img src="docs/screenshots/windows-setup-type.jpg" alt="Kurulum"> TAMGA'nın ürettiği bir setup.exe | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arapça"> …7 dilde (Arapça, sağdan sola) |
 
 ### TAMGA'yı kurun
@@ -634,15 +653,15 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1-1.x86_64.rpm` |
-| `TAMGA_0.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1_amd64.deb` |
-| `TAMGA_0.1_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1_amd64.AppImage && ./TAMGA_0.1_amd64.AppImage` |
-| `tamga-0.1-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1-x86_64.sh` |
-| `tamga-0.1-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.1-1.x86_64.rpm` |
+| `TAMGA_0.1.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.1_amd64.deb` |
+| `TAMGA_0.1.1_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.1_amd64.AppImage && ./TAMGA_0.1.1_amd64.AppImage` |
+| `tamga-0.1.1-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.1-x86_64.sh` |
+| `tamga-0.1.1-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1_arm64.deb`, `TAMGA-0.1-1.aarch64.rpm`, `TAMGA_0.1_aarch64.AppImage`, `tamga-0.1-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1_armhf.deb`, `TAMGA-0.1-1.armhfp.rpm`, `tamga-0.1-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.1_arm64.deb`, `TAMGA-0.1.1-1.aarch64.rpm`, `TAMGA_0.1.1_aarch64.AppImage`, `tamga-0.1.1-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.1_armhf.deb`, `TAMGA-0.1.1-1.armhfp.rpm`, `tamga-0.1.1-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -652,8 +671,8 @@ ya da bir programın klasörünü bırakın, `setup.exe` dosyasını ve taşına
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.1-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.1-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -694,7 +713,7 @@ elle güncellenmelidir.
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1 && git push origin v0.1`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.1 && git push origin v0.1.1`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -734,7 +753,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.1-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 

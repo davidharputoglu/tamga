@@ -67,3 +67,32 @@ jobs:
       - name: Mise à jour (tamga update)
         shell: bash
         run: sh tests/update/linux.sh "$HOME/.local/bin/tamga" "$HOME/.local/share/tamga/TAMGA.AppImage"
+
+  # Vraie mise à jour d'une version publiée vers la dernière (par exemple 0.1 → 0.1.1), depuis GitHub.
+  depuis-ancienne:
+    name: ancienne version → dernière (${{ matrix.image }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:24.04
+            prep: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates >/dev/null
+          - image: fedora:latest
+            prep: dnf install -y -q curl >/dev/null
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: Outils
+        run: ${{ matrix.prep }}
+      - uses: actions/checkout@v4
+      - name: Installation de TAMGA 0.1 (construction avec la mise à jour automatique)
+        run: TAMGA_VERSION=0.1 sh install.sh --yes && tamga --version
+      - name: Mise à jour vers la dernière version publiée
+        run: |
+          tamga update --check
+          tamga update --yes
+          v=$(tamga --version)
+          echo "après la mise à jour : $v"
+          latest=$(curl -fsSL https://github.com/davidharputoglu/tamga/releases/latest/download/latest.json | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')
+          echo "dernière publiée : $latest"
+          case "$v" in *"$latest"*) echo "mise à jour réelle : OK" ;; *) echo "ÉCHEC : version $v au lieu de $latest"; exit 1 ;; esac

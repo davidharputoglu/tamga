@@ -3,6 +3,41 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.1] - 2026-12-08 — Vrais paramètres, runes d'Akbuzat
+
+### Ajouté
+- **Vrais paramètres** : une page entière, avec ses rubriques (Général, Apparence, Runes, Conversion,
+  Mises à jour, Avancé), ouverte par le bouton **⚙ Paramètres** de l'en-tête ou **Ctrl+,**.
+- Réglages enregistrés dans un **vrai fichier** (`~/.config/tamga/settings.json`,
+  `%APPDATA%\tamga\settings.json` sous Windows), gardé après une mise à jour ou une réinstallation ;
+  les anciens réglages sont repris automatiquement. Bouton « Afficher le dossier » et
+  « Réinitialiser les paramètres ».
+- **Thème clair** (ou comme le système) et **taille de l'interface** (80 à 150 %).
+- **Dossier d'enregistrement** : à côté du fichier d'origine, ou toujours le même dossier.
+- **Vos mots en runes** directement dans les Paramètres (rubrique Runes), enregistrés aussitôt,
+  **sans plafond** : autant de mots et de runes que l'on veut (l'anneau fait défiler les mots quand ils
+  sont trop nombreux pour tenir autour du sceau ; la pluie de runes les montre tous).
+- Mode verbeux : **liste complète des terminaux** connus ; ceux qui ne sont pas installés sont grisés.
+  **Hyper** ajouté (il s'ouvre dans le dossier du journal et la commande à coller est copiée, car Hyper ne
+  sait pas lancer une commande envoyée par un autre programme). Sous Windows : PowerShell, Windows Terminal ou Hyper.
+- Pour chaque mot en runes : **Anneau**, **Pluie** ou les deux. Bouton « Reprendre mes mots du jeu Akbuzat »
+  (lit le fichier de réglages du jeu sur l'ordinateur).
+- Explication du bouton « Créer un installateur pour un programme Windows (.exe) » (infobulle, titre
+  de la fenêtre de choix, première ligne de l'assistant).
+
+### Modifié
+- Les runes s'écrivent **comme dans le jeu Akbuzat** (même règles que `rune_script.gd`) : chaque voyelle
+  est écrite, la forme des consonnes suit la voyelle la plus proche, K à cinq formes, h → k, v/f → b,
+  c/j → ç ; les mots par défaut sont exactement ceux d'Akbuzat (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V., İSLAM).
+- Les installateurs de programmes Java faits par d'autres éditeurs sont appelés ainsi partout,
+  sans nom de marque.
+- Le bouton des runes de l'en-tête est retiré (tout est dans les Paramètres).
+
+### Corrigé
+- Les mots en runes choisis semblaient perdus au redémarrage : la fenêtre s'ouvrait sans relire
+  les mots enregistrés (et un nouvel enregistrement les remplaçait).
+- Le bouton des Paramètres ressemblait à un soleil : c'est maintenant une roue dentée avec son nom.
+
 ## [0.1] - Le moteur de conversion
 
 ### Ajouté

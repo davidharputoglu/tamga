@@ -17,6 +17,7 @@
   --gris: #7b8496;
   --rayon: 14px;
   --ombre: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --sur-turquoise: #04232a;   /* texte posé sur le turquoise */
   color-scheme: dark;
 }
 
@@ -160,7 +161,7 @@ h1 {
 .lang-btn:hover { background: rgba(0, 225, 217, 0.15); }
 .lang-btn.active {
   background: linear-gradient(135deg, var(--turquoise), var(--turquoise-fonce));
-  color: #06282c;
+  color: var(--sur-turquoise);
   border-color: transparent;
   font-weight: 600;
 }
@@ -176,7 +177,7 @@ h1 {
   font-weight: 600;
 }
 .btn.small { padding: 6px 12px; font-size: 0.85rem; }
-.btn.primary { background: linear-gradient(135deg, var(--turquoise), var(--turquoise-fonce)); color: #04232a; }
+.btn.primary { background: linear-gradient(135deg, var(--turquoise), var(--turquoise-fonce)); color: var(--sur-turquoise); }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.ghost { background: transparent; color: var(--texte); border-color: var(--ligne); }
 .btn.ghost:hover { border-color: var(--turquoise-ligne); color: var(--turquoise); }
@@ -338,11 +339,6 @@ h1 {
 .installer-points li { margin: 3px 0; }
 
 /* Paramètres */
-dialog.settings-dialog .check { text-align: start; margin-top: 14px; }
-dialog.settings-dialog .field { text-align: start; }
-dialog.settings-dialog .field small { font-size: 0.75rem; }
-dialog.settings-dialog .settings-lang .lang-selector { justify-content: flex-start; padding: 6px 0 0; gap: 6px; }
-dialog.settings-dialog .settings-lang .lang-btn { padding: 5px 12px; }
 .settings-journal { word-break: break-all; margin-top: 10px; }
 #set-msg { min-height: 1.2em; color: var(--turquoise); }
 #set-msg.bad { color: var(--rouge); }
@@ -633,8 +629,140 @@ button, input, select, textarea { font-family: inherit; }
 .update-text { flex: 1 1 260px; text-align: start; }
 .update-bar progress { flex: 0 1 160px; accent-color: var(--turquoise); }
 .update-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.settings-update { text-align: start; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--turquoise-ligne); }
-.settings-update h3 { margin: 0 0 4px; font-size: 1rem; color: var(--turquoise); }
-.settings-update .check { margin-top: 10px; }
+#update-status.bad { color: var(--rouge); }
+
+/* --- Paramètres : page entière, rubriques à gauche */
+dialog.settings-page {
+  margin: auto; padding: 0;
+  width: min(1000px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); max-height: none; max-width: none;
+  background: var(--fond-2); color: var(--texte);
+  border: 1px solid var(--turquoise-ligne); border-radius: 18px; box-shadow: var(--ombre);
+  overflow: hidden;
+}
+dialog.settings-page[open] { display: flex; flex-direction: column; }
+dialog.settings-page::backdrop { background: rgba(5, 8, 12, 0.7); backdrop-filter: blur(3px); }
+.settings-head {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+  border-bottom: 1px solid var(--ligne); background: var(--carte);
+}
+.settings-head h2 { margin: 0; font-size: 1.15rem; letter-spacing: 0.06em; color: var(--turquoise); }
+.settings-head-icon { width: 22px; height: 22px; color: var(--turquoise); flex: none; }
+.settings-head-hint { flex: 1; text-align: end; }
+.settings-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+.settings-nav {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 10px;
+  border-inline-end: 1px solid var(--ligne); background: var(--carte); overflow-y: auto;
+}
+.settings-nav button {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 12px; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: var(--texte-doux); font: inherit; font-size: 0.92rem; text-align: start; cursor: pointer;
+}
+.settings-nav button svg { width: 18px; height: 18px; flex: none; }
+.settings-nav button:hover { color: var(--texte); background: var(--turquoise-doux); }
+.settings-nav button.active { color: var(--turquoise); background: var(--turquoise-doux); border-color: var(--turquoise-ligne); }
+.settings-body { overflow-y: auto; padding: 6px 26px 40px; scroll-behavior: smooth; }
+.set-sec { padding-top: 18px; }
+.set-sec + .set-sec { margin-top: 10px; border-top: 1px solid var(--ligne); }
+.set-sec h3 { margin: 0 0 6px; font-size: 1.02rem; color: var(--turquoise); letter-spacing: 0.03em; }
+.set-intro { margin: 0 0 4px; }
+.set-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px 24px; align-items: start;
+  padding: 12px 0; border-bottom: 1px dashed var(--ligne);
+}
+.set-row:last-child { border-bottom: none; }
+.set-label { display: flex; flex-direction: column; gap: 3px; text-align: start; font-size: 0.93rem; }
+.set-label small { color: var(--texte-doux); font-size: 0.8rem; line-height: 1.4; }
+.set-ctl { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.set-ctl select, .set-ctl input[type="text"] {
+  width: 100%; max-width: 360px; background: var(--fond); color: var(--texte);
+  border: 1px solid var(--ligne); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 0.9rem; outline: none;
+}
+.set-ctl select:focus, .set-ctl input[type="text"]:focus { border-color: var(--turquoise); }
+.set-ctl .check { margin-top: 0; font-size: 0.9rem; }
+.set-ctl .lang-selector { justify-content: flex-start; padding: 0; gap: 6px; }
+.set-ctl .lang-btn { padding: 5px 12px; }
+#set-custom-row { display: grid; gap: 4px; width: 100%; max-width: 360px; }
+/* Ligne-case à cocher : toute la ligne est cliquable. */
+.set-check { grid-template-columns: auto minmax(0, 1fr); gap: 12px; cursor: pointer; }
+.set-check input { margin-top: 3px; accent-color: var(--turquoise); width: 17px; height: 17px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--ligne); border-radius: 10px; overflow: hidden; }
+.seg button { padding: 7px 14px; background: transparent; color: var(--texte-doux); border: none; font: inherit; font-size: 0.88rem; cursor: pointer; }
+.seg button + button { border-inline-start: 1px solid var(--ligne); }
+.seg button:hover { color: var(--texte); background: var(--turquoise-doux); }
+.seg button[aria-checked="true"] { background: var(--turquoise); color: var(--sur-turquoise); font-weight: 600; }
+.set-rune-preview {
+  margin: 0; font-family: "TAMGA Runes", sans-serif; font-size: 1.35rem; line-height: 1.6;
+  color: var(--turquoise); text-shadow: 0 0 10px var(--turquoise-doux); word-break: break-word;
+}
+.set-path { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-inline-start: 26px; }
+.set-path .mono, .set-file { color: var(--texte-doux); word-break: break-all; }
 .update-now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-#update-status.bad { color: #ff8a8a; }
+#set-msg { margin: 12px 0 0; }
+#set-msg.bad { color: var(--rouge); }
+#set-msg.ok { color: var(--vert); }
+@media (max-width: 760px) {
+  .settings-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .settings-nav { flex-direction: row; overflow-x: auto; border-inline-end: none; border-bottom: 1px solid var(--ligne); padding: 8px; }
+  .settings-nav button { width: auto; white-space: nowrap; }
+  .set-row { grid-template-columns: minmax(0, 1fr); }
+  .settings-head-hint { display: none; }
+}
+
+/* --- Thème clair (Paramètres → Apparence) */
+:root[data-theme="light"] {
+  --turquoise: #008f8a;
+  --turquoise-fonce: #006a80;
+  --turquoise-doux: rgba(0, 143, 138, 0.10);
+  --turquoise-ligne: rgba(0, 120, 120, 0.32);
+  --fond: #f2f5f8;
+  --fond-2: #edf1f5;
+  --carte: #ffffff;
+  --carte-2: #eef3f6;
+  --ligne: rgba(16, 32, 44, 0.13);
+  --texte: #15212b;
+  --texte-doux: #55626e;
+  --vert: #10805a;
+  --jaune: #8f5f00;
+  --rouge: #c2303e;
+  --gris: #6a737d;
+  --ombre: 0 12px 36px rgba(20, 40, 60, 0.14);
+  --sur-turquoise: #ffffff;
+  color-scheme: light;
+}
+:root[data-theme="light"] body {
+  background: radial-gradient(1200px 600px at 50% -10%, rgba(0, 143, 138, 0.08), transparent 60%), var(--fond);
+}
+:root[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.9); }
+:root[data-theme="light"] .lang-btn { background: #ffffff; border-color: var(--turquoise-ligne); }
+:root[data-theme="light"] dialog::backdrop { background: rgba(30, 45, 60, 0.35); }
+:root[data-theme="light"] .note { color: var(--jaune); }
+:root[data-theme="light"] .dropzone { border-color: rgba(0, 143, 138, 0.45); }
+/* Pendant le voyage en runes, l'écran de travail reste sombre (la pluie de runes est faite pour la nuit). */
+:root[data-theme="light"] #screen-busy:has(#voyage:not([hidden])) {
+  --turquoise: #00E1D9; --texte: #E6E6E6; --texte-doux: #9aa3b5; --fond: #12151d; --ligne: rgba(255, 255, 255, 0.08);
+  color: var(--texte);
+}
+:root[data-theme="light"] #voyage:not([hidden]) { background: #0d1017; }
+.wiz-intro { margin: 0 0 12px; text-align: start; }
+
+/* Bouton Paramètres de l'en-tête : roue dentée et mot « Paramètres », bien visibles. */
+.icon-btn.settings-btn { width: auto; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--texte); font: inherit; font-size: 0.85rem; }
+.icon-btn.settings-btn svg { color: var(--turquoise); }
+@media (max-width: 760px) { .icon-btn.settings-btn span { display: none; } .icon-btn.settings-btn { padding: 0; width: 34px; justify-content: center; } }
+/* Vos mots en runes, dans la rubrique Runes des Paramètres */
+.set-block { padding: 12px 0; display: grid; gap: 8px; }
+.set-block .runes-list { margin-top: 4px; }
+.set-runes-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.runes-saved { color: var(--vert); }
+/* Chaque mot : où il apparaît (l'anneau autour du sceau, la pluie de runes) */
+#runes-editor .runes-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto auto; }
+#runes-editor .runes-list { max-height: 320px; }
+.rune-places { display: inline-flex; gap: 6px; }
+.rune-place {
+  padding: 3px 10px; border-radius: 999px; font: inherit; font-size: 0.78rem; cursor: pointer;
+  background: transparent; color: var(--texte-doux); border: 1px solid var(--ligne);
+}
+.rune-place:hover { border-color: var(--turquoise-ligne); color: var(--texte); }
+.rune-place.on { background: var(--turquoise-doux); color: var(--turquoise); border-color: var(--turquoise-ligne); font-weight: 600; }
+@media (max-width: 760px) { #runes-editor .runes-row { grid-template-columns: minmax(0, 1fr) auto; } #runes-editor .runes-row .l { grid-column: 1; } }

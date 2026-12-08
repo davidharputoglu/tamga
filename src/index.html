@@ -16,11 +16,9 @@
     </div>
     <div class="topbar-right">
       <span class="sys-badge" id="sys-badge" hidden></span>
-      <button class="icon-btn" id="btn-settings" data-i18n-title="settings.title" title="Paramètres" aria-keyshortcuts="Control+Comma">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5"/></svg>
-      </button>
-      <button class="icon-btn rune-btn" id="btn-runes" data-i18n-title="runes.title" title="Vos mots en runes">
-        <span aria-hidden="true">&#x10C43;</span>
+      <button class="icon-btn settings-btn" id="btn-settings" data-i18n-title="settings.title" title="Paramètres" aria-keyshortcuts="Control+Comma">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span data-i18n="settings.title">Paramètres</span>
       </button>
       <button class="icon-btn" id="btn-about" data-i18n-title="about.title" title="À propos">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
@@ -93,9 +91,9 @@
         <span class="muted win-ui">·</span>
         <button class="link-btn" id="btn-open-wizard" data-i18n="home.wizard">Créer un installateur pour un programme Java (.jar)</button>
         <span class="muted">·</span>
-        <button class="link-btn" id="btn-open-winprog" data-i18n="home.winprog">Créer un installateur Windows (.exe)</button>
+        <button class="link-btn" id="btn-open-winprog" data-i18n="home.winprog" data-i18n-title="home.winprog_hint">Créer un installateur pour un programme Windows (.exe)</button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.1</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -315,6 +313,7 @@
     <!-- Assistant « Créer un installateur » (programme Java) -->
     <section class="screen" id="screen-wizard" hidden>
       <div class="card wizard-card">
+        <p class="small muted wiz-intro" id="wiz-intro" data-i18n="home.winprog_hint" hidden></p>
         <h3><span class="step-num">1</span> <span data-i18n="wizard.step1">Le programme</span></h3>
         <div class="wizard-program">
           <img class="wizard-icon" id="wiz-icon" alt="">
@@ -451,7 +450,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.1</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>
@@ -467,59 +466,166 @@
   </dialog>
 
   <!-- Paramètres : mode verbeux et terminal -->
-  <dialog id="settings" class="about settings-dialog">
-    <h2 class="runes-heading" data-i18n="settings.title">Paramètres</h2>
-    <div class="field settings-lang">
-      <span data-i18n="settings.language">Langue de l'application</span>
-      <div id="lang-selector" class="lang-selector" role="group"></div>
-    </div>
-    <label class="check">
-      <input type="checkbox" id="set-rune-anim">
-      <span><span data-i18n="settings.rune_anim">Voyage en runes pendant le travail</span><small data-i18n="settings.rune_anim_hint"></small></span>
-    </label>
-    <label class="check">
-      <input type="checkbox" id="set-verbose">
-      <span><span data-i18n="settings.verbose">Mode verbeux</span><small data-i18n="settings.verbose_hint"></small></span>
-    </label>
-    <label class="field linux-ui">
-      <span data-i18n="settings.terminal">Terminal</span>
-      <select id="set-terminal"></select>
-    </label>
-    <label class="field linux-ui" id="set-custom-row" hidden>
-      <span data-i18n="settings.custom_label">Commande du terminal</span>
-      <input type="text" id="set-custom" spellcheck="false" autocomplete="off" placeholder="mon-terminal -e {cmd}">
-      <small class="muted" data-i18n="settings.custom_hint"></small>
-    </label>
-    <label class="field linux-ui">
-      <span data-i18n="settings.installers">Installateurs d'autres éditeurs (install4j…)</span>
-      <select id="set-installers">
-        <option value="ask" data-i18n="settings.installers_ask">Me demander à chaque fois (recommandé)</option>
-        <option value="always" data-i18n="settings.installers_always">Toujours autoriser</option>
-        <option value="never" data-i18n="settings.installers_never">Ne jamais lancer</option>
-      </select>
-      <small class="muted" data-i18n="settings.installers_hint"></small>
-    </label>
-    <div class="settings-update">
-      <h3 data-i18n="update.title">Mises à jour</h3>
-      <p class="small muted" id="update-version"></p>
-      <label class="check">
-        <input type="checkbox" id="set-update-check">
-        <span><span data-i18n="update.check_label">Chercher les nouvelles versions au démarrage</span><small data-i18n="update.check_hint"></small></span>
-      </label>
-      <label class="check">
-        <input type="checkbox" id="set-update-auto">
-        <span><span data-i18n="update.auto_label">Installer automatiquement les nouvelles versions</span><small data-i18n="update.auto_hint"></small></span>
-      </label>
-      <div class="update-now">
-        <button class="btn ghost small" id="btn-update-now" data-i18n="update.check_now">Chercher maintenant</button>
-        <span class="small" id="update-status"></span>
+  <!-- Paramètres : une vraie page, avec ses rubriques -->
+  <dialog id="settings" class="settings-page" aria-labelledby="settings-title">
+    <header class="settings-head">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="settings-head-icon"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <h2 id="settings-title" data-i18n="settings.title">Paramètres</h2>
+      <span class="settings-head-hint small muted" data-i18n="settings.shortcut_text">Ctrl+, ouvre les Paramètres, Échap les ferme.</span>
+      <button class="icon-btn" id="btn-settings-close" data-i18n-title="about.close" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="settings-wrap">
+      <nav class="settings-nav" id="settings-nav">
+        <button type="button" data-sec="set-sec-general"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i18n="settings.sec_general">Général</span></button>
+        <button type="button" data-sec="set-sec-look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-1-1-1.5-2-1.5h-2a2 2 0 0 1-2-2V7c0-2-1-4-3-4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/></svg><span data-i18n="settings.sec_look">Apparence</span></button>
+        <button type="button" data-sec="set-sec-runes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M7 8l8-5M7 13l8 5M17 3v18"/></svg><span data-i18n="settings.sec_runes">Runes</span></button>
+        <button type="button" data-sec="set-sec-work"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg><span class="linux-ui" data-i18n="settings.sec_work">Conversion</span><span class="win-ui" data-i18n="settings.sec_work_win">Installateurs</span></button>
+        <button type="button" data-sec="set-sec-updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg><span data-i18n="update.title">Mises à jour</span></button>
+        <button type="button" data-sec="set-sec-advanced"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg><span data-i18n="settings.sec_advanced">Avancé</span></button>
+      </nav>
+      <div class="settings-body" id="settings-body">
+
+        <section class="set-sec" id="set-sec-general">
+          <h3 data-i18n="settings.sec_general">Général</h3>
+          <div class="set-row">
+            <div class="set-label"><span data-i18n="settings.language">Langue de l'application</span><small data-i18n="settings.language_hint">Textes, messages et aide de TAMGA.</small></div>
+            <div class="set-ctl"><div id="lang-selector" class="lang-selector" role="group"></div></div>
+          </div>
+        </section>
+
+        <section class="set-sec" id="set-sec-look">
+          <h3 data-i18n="settings.sec_look">Apparence</h3>
+          <div class="set-row">
+            <div class="set-label"><span data-i18n="settings.theme">Thème</span><small data-i18n="settings.theme_hint">Couleurs de la fenêtre.</small></div>
+            <div class="set-ctl">
+              <div class="seg" role="radiogroup" id="set-theme">
+                <button type="button" role="radio" data-value="dark" data-i18n="settings.theme_dark">Sombre</button>
+                <button type="button" role="radio" data-value="light" data-i18n="settings.theme_light">Clair</button>
+                <button type="button" role="radio" data-value="system" data-i18n="settings.theme_system">Comme le système</button>
+              </div>
+            </div>
+          </div>
+          <div class="set-row">
+            <label class="set-label" for="set-zoom"><span data-i18n="settings.zoom">Taille de l'interface</span><small data-i18n="settings.zoom_hint">Agrandit ou réduit le texte et tous les éléments de la fenêtre.</small></label>
+            <div class="set-ctl">
+              <select id="set-zoom">
+                <option value="0.8">80 %</option>
+                <option value="0.9">90 %</option>
+                <option value="1">100 %</option>
+                <option value="1.1">110 %</option>
+                <option value="1.25">125 %</option>
+                <option value="1.5">150 %</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="set-sec" id="set-sec-runes">
+          <h3 data-i18n="settings.sec_runes">Runes</h3>
+          <label class="set-row set-check">
+            <input type="checkbox" id="set-rune-anim">
+            <span class="set-label"><span data-i18n="settings.rune_anim">Voyage en runes pendant le travail</span><small data-i18n="settings.rune_anim_hint"></small></span>
+          </label>
+          <div class="set-block" id="runes-editor">
+            <div class="set-label"><span data-i18n="runes.title">Vos mots en runes</span><small data-i18n="runes.intro"></small></div>
+            <!-- Mots choisis : runes, lettres latines, supprimer -->
+            <ul class="runes-list" id="runes-list" aria-live="polite"></ul>
+            <p class="runes-count small" id="runes-count"></p>
+            <!-- Ajout : un mot ou une expression, transcrit en direct -->
+            <div class="runes-add">
+              <input type="text" id="runes-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="runes.placeholder">
+              <span class="runes-live" id="runes-live" dir="rtl" lang="otk" aria-hidden="true"></span>
+              <button class="btn small" id="btn-runes-add" type="button" data-i18n="runes.add">Ajouter</button>
+            </div>
+            <p class="runes-sub small" data-i18n="runes.suggested">Mots proposés</p>
+            <div class="runes-chips" id="runes-chips"></div>
+            <p class="muted small" data-i18n="runes.note"></p>
+            <div class="set-runes-actions">
+              <button class="btn ghost small" id="btn-runes-reset" type="button" data-i18n="runes.reset">Mots par défaut</button>
+              <button class="btn ghost small" id="btn-runes-akbuzat" type="button" data-i18n="runes.akbuzat" hidden>Reprendre mes mots du jeu Akbuzat</button>
+              <button class="btn ghost small" id="btn-runes-preview" type="button" data-i18n="runes.preview">Aperçu</button>
+              <span class="small runes-saved" id="runes-saved" aria-live="polite"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="set-sec" id="set-sec-work">
+          <h3><span class="linux-ui" data-i18n="settings.sec_work">Conversion</span><span class="win-ui" data-i18n="settings.sec_work_win">Installateurs</span></h3>
+          <div class="set-row">
+            <div class="set-label"><span data-i18n="settings.outdir">Dossier d'enregistrement</span><small data-i18n="settings.outdir_hint">Dossier proposé quand TAMGA enregistre un paquet ou un installateur. Vous pouvez toujours en choisir un autre au moment d'enregistrer.</small></div>
+            <div class="set-ctl">
+              <label class="check"><input type="radio" name="set-outdir" value="source"><span data-i18n="settings.outdir_source">À côté du fichier d'origine</span></label>
+              <label class="check"><input type="radio" name="set-outdir" value="fixed"><span data-i18n="settings.outdir_fixed">Toujours dans ce dossier :</span></label>
+              <div class="set-path">
+                <span class="mono small" id="set-outdir-path"></span>
+                <button class="btn ghost small" id="btn-set-outdir" type="button" data-i18n="settings.outdir_choose">Choisir…</button>
+              </div>
+            </div>
+          </div>
+          <div class="set-row linux-ui">
+            <label class="set-label" for="set-installers"><span data-i18n="settings.installers">Installateurs Java d'autres éditeurs</span><small data-i18n="settings.installers_hint"></small></label>
+            <div class="set-ctl">
+              <select id="set-installers">
+                <option value="ask" data-i18n="settings.installers_ask">Me demander à chaque fois (recommandé)</option>
+                <option value="always" data-i18n="settings.installers_always">Toujours autoriser</option>
+                <option value="never" data-i18n="settings.installers_never">Ne jamais lancer</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="set-sec" id="set-sec-updates">
+          <h3 data-i18n="update.title">Mises à jour</h3>
+          <p class="small muted set-intro" id="update-version"></p>
+          <label class="set-row set-check">
+            <input type="checkbox" id="set-update-check">
+            <span class="set-label"><span data-i18n="update.check_label">Chercher les nouvelles versions au démarrage</span><small data-i18n="update.check_hint"></small></span>
+          </label>
+          <label class="set-row set-check">
+            <input type="checkbox" id="set-update-auto">
+            <span class="set-label"><span data-i18n="update.auto_label">Installer automatiquement les nouvelles versions</span><small data-i18n="update.auto_hint"></small></span>
+          </label>
+          <div class="update-now">
+            <button class="btn ghost small" id="btn-update-now" type="button" data-i18n="update.check_now">Chercher maintenant</button>
+            <span class="small" id="update-status"></span>
+          </div>
+        </section>
+
+        <section class="set-sec" id="set-sec-advanced">
+          <h3 data-i18n="settings.sec_advanced">Avancé</h3>
+          <label class="set-row set-check">
+            <input type="checkbox" id="set-verbose">
+            <span class="set-label"><span data-i18n="settings.verbose">Mode verbeux</span><small data-i18n="settings.verbose_hint"></small></span>
+          </label>
+          <div class="set-row">
+            <label class="set-label" for="set-terminal"><span data-i18n="settings.terminal">Terminal</span><small data-i18n="settings.terminal_hint">Terminal qui affiche le journal du mode verbeux.</small></label>
+            <div class="set-ctl">
+              <select id="set-terminal"></select>
+              <div id="set-custom-row" hidden>
+                <input type="text" id="set-custom" spellcheck="false" autocomplete="off" placeholder="mon-terminal -e {cmd}" data-i18n-title="settings.custom_label">
+                <small class="muted" data-i18n="settings.custom_hint"></small>
+              </div>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-label"><span data-i18n="settings.journal_label">Journal</span><small class="settings-journal" id="set-journal"></small></div>
+            <div class="set-ctl"><button class="btn ghost small" id="btn-open-terminal" type="button" data-i18n="settings.open">Ouvrir le terminal</button></div>
+          </div>
+          <div class="set-row">
+            <div class="set-label"><span data-i18n="settings.file">Fichier des paramètres</span><small data-i18n="settings.file_hint">Tous vos réglages y sont enregistrés ; ils restent après une mise à jour ou une réinstallation.</small></div>
+            <div class="set-ctl">
+              <span class="mono small set-file" id="set-file-path"></span>
+              <button class="btn ghost small" id="btn-set-file" type="button" data-i18n="settings.file_show">Afficher le dossier</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-label"><span data-i18n="settings.reset">Réinitialiser</span><small data-i18n="settings.reset_hint">Remet tous les réglages comme au premier démarrage, vos mots en runes compris.</small></div>
+            <div class="set-ctl"><button class="btn warn small" id="btn-set-reset" type="button" data-i18n="settings.reset_button">Réinitialiser les paramètres</button></div>
+          </div>
+          <p class="small" id="set-msg"></p>
+        </section>
+
       </div>
-    </div>
-    <p class="muted small settings-journal" id="set-journal"></p>
-    <p class="small" id="set-msg"></p>
-    <div class="actions">
-      <button class="btn ghost small" id="btn-open-terminal" data-i18n="settings.open">Ouvrir le terminal</button>
-      <button class="btn primary small" id="btn-settings-close" data-i18n="about.close">Fermer</button>
     </div>
   </dialog>
 
@@ -541,29 +647,6 @@
     </div>
   </dialog>
 
-  <!-- Vos mots en runes turciques -->
-  <dialog id="runes-dialog" class="about runes-dialog">
-    <h2 class="runes-heading" data-i18n="runes.title">Vos mots en runes</h2>
-    <p class="muted small" data-i18n="runes.intro"></p>
-    <!-- Mots choisis : runes, lettres latines, supprimer -->
-    <ul class="runes-list" id="runes-list" aria-live="polite"></ul>
-    <p class="runes-count small" id="runes-count"></p>
-    <!-- Ajout : un mot ou une expression, transcrit en direct -->
-    <div class="runes-add">
-      <input type="text" id="runes-input" maxlength="40" autocomplete="off" spellcheck="false" data-i18n-placeholder="runes.placeholder">
-      <span class="runes-live" id="runes-live" dir="rtl" lang="otk" aria-hidden="true"></span>
-      <button class="btn small" id="btn-runes-add" data-i18n="runes.add">Ajouter</button>
-    </div>
-    <p class="runes-sub small" data-i18n="runes.suggested">Mots proposés</p>
-    <div class="runes-chips" id="runes-chips"></div>
-    <p class="muted small" data-i18n="runes.note"></p>
-    <div class="actions">
-      <button class="btn ghost small" id="btn-runes-reset" data-i18n="runes.reset">Mots par défaut</button>
-      <button class="btn ghost small" id="btn-runes-preview" data-i18n="runes.preview">Aperçu</button>
-      <button class="btn ghost small" id="btn-runes-cancel" data-i18n="runes.cancel">Annuler</button>
-      <button class="btn primary small" id="btn-runes-save" data-i18n="runes.save">Enregistrer</button>
-    </div>
-  </dialog>
 
   <div id="toast" class="toast" hidden></div>
 

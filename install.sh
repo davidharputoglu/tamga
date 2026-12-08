@@ -14,7 +14,7 @@
 #   --appimage   AppImage dans ~/.local, sans droits administrateur / no root needed
 #   --uninstall  désinstaller TAMGA / uninstall TAMGA
 #   --help
-# TAMGA_VERSION=0.1 : une version précise au lieu de la dernière / a given version.
+# TAMGA_VERSION=0.1.1 : une version précise au lieu de la dernière / a given version.
 
 # Tout est dans des fonctions, lancées à la dernière ligne : un téléchargement interrompu
 # n'exécute rien. / Everything runs from the last line: a cut download runs nothing.
@@ -58,7 +58,7 @@ set_language() {
   --yes        sans question
   --appimage   AppImage dans ~/.local, sans droits administrateur
   --uninstall  désinstaller TAMGA
-Variable TAMGA_VERSION=0.1 : une version précise au lieu de la dernière."
+Variable TAMGA_VERSION=0.1.1 : une version précise au lieu de la dernière."
     ;;
   tr)
     M_TITLE="TAMGA — kurulum"
@@ -92,7 +92,7 @@ Variable TAMGA_VERSION=0.1 : une version précise au lieu de la dernière."
   --yes        soru sormadan
   --appimage   ~/.local içine AppImage, yönetici yetkisi gerekmez
   --uninstall  TAMGA'yı kaldır
-TAMGA_VERSION=0.1 değişkeni: en sonuncusu yerine belirli bir sürüm."
+TAMGA_VERSION=0.1.1 değişkeni: en sonuncusu yerine belirli bir sürüm."
     ;;
   es)
     M_TITLE="TAMGA — instalación"
@@ -126,7 +126,7 @@ TAMGA_VERSION=0.1 değişkeni: en sonuncusu yerine belirli bir sürüm."
   --yes        sin preguntas
   --appimage   AppImage en ~/.local, sin permisos de administrador
   --uninstall  desinstalar TAMGA
-Variable TAMGA_VERSION=0.1: una versión concreta en lugar de la última."
+Variable TAMGA_VERSION=0.1.1: una versión concreta en lugar de la última."
     ;;
   it)
     M_TITLE="TAMGA — installazione"
@@ -160,7 +160,7 @@ Variable TAMGA_VERSION=0.1: una versión concreta en lugar de la última."
   --yes        senza domande
   --appimage   AppImage in ~/.local, senza diritti di amministratore
   --uninstall  disinstalla TAMGA
-Variabile TAMGA_VERSION=0.1: una versione precisa invece dell'ultima."
+Variabile TAMGA_VERSION=0.1.1: una versione precisa invece dell'ultima."
     ;;
   pt)
     M_TITLE="TAMGA — instalação"
@@ -194,7 +194,7 @@ Variabile TAMGA_VERSION=0.1: una versione precisa invece dell'ultima."
   --yes        sem perguntas
   --appimage   AppImage em ~/.local, sem direitos de administrador
   --uninstall  desinstalar o TAMGA
-Variável TAMGA_VERSION=0.1: uma versão específica em vez da mais recente."
+Variável TAMGA_VERSION=0.1.1: uma versão específica em vez da mais recente."
     ;;
   ar)
     M_TITLE="TAMGA — التثبيت"
@@ -228,7 +228,7 @@ Variável TAMGA_VERSION=0.1: uma versão específica em vez da mais recente."
   --yes        دون أسئلة
   --appimage   ملف AppImage في ‎~/.local دون صلاحيات المدير
   --uninstall  إلغاء تثبيت TAMGA
-المتغير TAMGA_VERSION=0.1: إصدار محدد بدلاً من الأحدث."
+المتغير TAMGA_VERSION=0.1.1: إصدار محدد بدلاً من الأحدث."
     ;;
   *)
     M_TITLE="TAMGA — installation"
@@ -262,7 +262,7 @@ Variável TAMGA_VERSION=0.1: uma versão específica em vez da mais recente."
   --yes        no questions
   --appimage   AppImage in ~/.local, no administrator rights needed
   --uninstall  uninstall TAMGA
-Variable TAMGA_VERSION=0.1: a given version instead of the latest one."
+Variable TAMGA_VERSION=0.1.1: a given version instead of the latest one."
     ;;
   esac
 }

@@ -1,6 +1,6 @@
 [package]
 name = "tamga"
-version = "0.1.0"
+version = "0.1.1"
 description = "TAMGA — le sceau qui unit vos paquets Linux"
 authors = ["David HARPUTOGLU"]
 license = "MIT"

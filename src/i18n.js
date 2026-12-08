@@ -14,8 +14,62 @@ let dict = {};
 let fallback = {};
 const langListeners = [];
 
-function storageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function storageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignoré */ } }
+// ---------------------------------------------------------------- paramètres enregistrés
+// Les paramètres sont gardés par TAMGA dans un vrai fichier (settings.json, dans le dossier de
+// configuration de l'utilisateur) ; le stockage du navigateur intégré n'en garde qu'une copie.
+const prefs = { data: null };
+
+function prefsInvoke(cmd, args) {
+  const T = window.__TAURI__;
+  return T && T.core ? T.core.invoke(cmd, args) : Promise.reject(new Error("hors de TAMGA"));
+}
+
+/** Lit le fichier des paramètres ; la première fois, reprend ceux du navigateur intégré. */
+async function loadPrefs() {
+  let data = null;
+  try { data = await prefsInvoke("settings_read"); } catch (e) { data = null; }
+  prefs.data = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  if (!Object.keys(prefs.data).length) {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("tamga-")) prefs.data[k] = localStorage.getItem(k);
+      }
+    } catch (e) { /* stockage indisponible */ }
+    if (Object.keys(prefs.data).length) savePrefs();
+  }
+}
+
+function savePrefs() {
+  prefsInvoke("settings_write", { values: prefs.data }).catch(err => console.error(err));
+}
+
+function storageGet(k) {
+  if (prefs.data) return Object.prototype.hasOwnProperty.call(prefs.data, k) ? String(prefs.data[k]) : null;
+  try { return localStorage.getItem(k); } catch (e) { return null; }
+}
+
+function storageSet(k, v) {
+  if (prefs.data) { prefs.data[k] = String(v); savePrefs(); }
+  try { localStorage.setItem(k, v); } catch (e) { /* ignoré */ }
+}
+
+function storageRemove(k) {
+  if (prefs.data && Object.prototype.hasOwnProperty.call(prefs.data, k)) { delete prefs.data[k]; savePrefs(); }
+  try { localStorage.removeItem(k); } catch (e) { /* ignoré */ }
+}
+
+/** Remet tous les paramètres à zéro, sauf ceux de `keep` (l'accord du premier lancement). */
+function resetPrefs(keep) {
+  const kept = {};
+  (keep || []).forEach(k => { const v = storageGet(k); if (v !== null) kept[k] = v; });
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith("tamga-")).forEach(k => localStorage.removeItem(k));
+    Object.entries(kept).forEach(([k, v]) => localStorage.setItem(k, v));
+  } catch (e) { /* ignoré */ }
+  prefs.data = kept;
+  savePrefs();
+}
 
 function detectLang() {
   const saved = storageGet("tamga-lang");

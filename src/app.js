@@ -73,36 +73,62 @@ function toast(msg) {
 
 // ---------------------------------------------------------------- runes
 // Mots écrits en runes turciques (alphabet de l'Orkhon) autour du sceau pendant le travail.
-// Par défaut « tamga : türük » ; l'utilisateur peut choisir ses propres mots (runes.js).
-const runeState = { words: [], index: 0, timer: null };
+// Mots choisis dans les Paramètres (runes.js) : `words` pour l'anneau, `rain` pour la pluie de runes.
+const runeState = { words: [], rain: [], index: 0, timer: null };
 
 function runeTitle() {
   const latin = runeState.words.map(w => w.latin).join(", ");
-  return loadRuneText() === RUNE_DEFAULT ? t("busy.runes") : t("busy.runes_words", { words: latin });
+  return sameRuneList(loadRuneList(), runeDefaults()) ? t("busy.runes") : t("busy.runes_words", { words: latin });
 }
 
-function buildRunes(text) {
+// Anneau autour du sceau : au plus RING_MAX runes visibles. Avec beaucoup de mots, l'anneau les fait
+// défiler (il recommence au mot affiché) : aucun mot n'est laissé de côté.
+const RING_MAX = 72;
+
+function ringUnit(start) {
+  const words = runeState.words;
+  const unit = [];
+  for (let k = 0; k < words.length; k++) {
+    const w = words[(start + k) % words.length];
+    const part = Array.from(w.runes.replace(/ /g, ":")).concat(":");
+    if (unit.length && unit.length + part.length > RING_MAX) break;
+    unit.push(...part);
+  }
+  return unit;
+}
+
+function drawRing(start) {
   const ring = $("rune-ring");
   if (!ring) return;
-  runeState.words = parseRuneWords(text || loadRuneText());
-  if (!runeState.words.length) runeState.words = parseRuneWords(RUNE_DEFAULT);
-  runeState.index = 0;
   ring.innerHTML = "";
-  // Anneau : les mots séparés par « : », répétés pour faire le tour, comme l'anneau du logo.
-  const unit = [];
-  runeState.words.forEach(w => { unit.push(...Array.from(w.runes), ":"); });
+  // Les mots séparés par « : », répétés pour faire le tour, comme l'anneau du logo.
+  const unit = ringUnit(start);
   const reps = Math.max(1, Math.round(30 / unit.length));
   const glyphs = [];
   for (let r = 0; r < reps; r++) glyphs.push(...unit);
   const n = glyphs.length;
   ring.style.setProperty("--step", (360 / n) + "deg");
   ring.style.setProperty("--delay", (3 / n) + "s");  // une vague de lumière fait le tour en 3 s
-  ring.style.setProperty("--size", Math.max(12, Math.min(21, Math.floor(21 * 32 / n))) + "px");
+  ring.style.setProperty("--size", Math.max(10, Math.min(21, Math.floor(21 * 32 / n))) + "px");
   glyphs.forEach((g, i) => {
     const sp = el("span", "", g);
     sp.style.setProperty("--i", i);
     ring.appendChild(sp);
   });
+}
+
+function buildRunes(list) {
+  if (!$("rune-ring")) return;
+  const all = runeEntries(list || loadRuneList());
+  runeState.words = all.filter(w => w.ring);
+  runeState.rain = all.filter(w => w.rain);
+  runeState.index = 0;
+  // Aucun mot pour l'anneau : le sceau reste seul.
+  $("rune-ring").hidden = !runeState.words.length;
+  $("rune-word").hidden = !runeState.words.length;
+  const total = runeState.words.reduce((n, w) => n + Array.from(w.runes).length + 1, 0);
+  runeState.ringScrolls = total > RING_MAX;
+  drawRing(0);
   showRuneWord();
   const stage = document.querySelector(".rune-stage");
   if (stage) stage.title = runeTitle();
@@ -111,6 +137,7 @@ function buildRunes(text) {
 /** Affiche le mot courant sous le sceau, lettre par lettre (de droite à gauche). */
 function showRuneWord() {
   const word = $("rune-word");
+  if (!runeState.words.length) { word.innerHTML = ""; return; }
   const w = runeState.words[runeState.index % runeState.words.length];
   word.innerHTML = "";
   word.classList.remove("fade");
@@ -127,18 +154,40 @@ function showRuneWord() {
 function startRuneWords() {
   clearInterval(runeState.timer);
   runeState.index = 0;
+  if (runeState.ringScrolls) drawRing(0);
   showRuneWord();
   if (runeState.words.length < 2) return;
-  runeState.timer = setInterval(() => { runeState.index++; showRuneWord(); }, 4000);
+  runeState.timer = setInterval(() => {
+    runeState.index++;
+    showRuneWord();
+    if (runeState.ringScrolls) drawRing(runeState.index % runeState.words.length);
+  }, 4000);
 }
 
 // Fenêtre « Vos mots en runes » (comme dans le jeu Akbuzat) : liste des mots, ajout avec aperçu
 // en direct, mots du vieux turc proposés, mots par défaut, aperçu du voyage.
-const runeDraft = { words: [] };          // mots en cours de modification (lettres latines)
+const runeDraft = { words: [] };          // mots en cours de modification : [{ latin, ring, rain }]
 const runePreview = { active: false, back: "screen-home", timer: null };
 
 function draftRunes() {
-  return runeDraft.words.map(l => parseRuneWords(l)[0]).filter(Boolean);
+  return runeEntries(runeDraft.words);
+}
+
+/** Petit bouton « Anneau » ou « Pluie » d'un mot : allume ou éteint cet endroit. */
+function runePlaceButton(i, place, on) {
+  const b = el("button", "rune-place" + (on ? " on" : ""), t(place === "ring" ? "runes.place_ring" : "runes.place_rain"));
+  b.type = "button";
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.title = t(place === "ring" ? "runes.place_ring_hint" : "runes.place_rain_hint");
+  b.addEventListener("click", () => {
+    const w = runeDraft.words[i];
+    const other = place === "ring" ? "rain" : "ring";
+    // Un mot apparaît au moins à un endroit : éteindre le dernier allume l'autre.
+    w[place] = !w[place];
+    if (!w[place] && !w[other]) w[other] = true;
+    runesChanged();
+  });
+  return b;
 }
 
 function renderRuneDialog() {
@@ -149,25 +198,26 @@ function renderRuneDialog() {
     const li = el("li", "runes-row");
     li.appendChild(el("span", "r", w.runes));
     li.appendChild(el("span", "l", w.latin));
+    const places = el("span", "rune-places");
+    places.appendChild(runePlaceButton(i, "ring", w.ring));
+    places.appendChild(runePlaceButton(i, "rain", w.rain));
+    li.appendChild(places);
     const del = el("button", "runes-del", "✕");
     del.type = "button";
     del.title = t("runes.remove");
     del.setAttribute("aria-label", t("runes.remove") + " : " + w.latin);
-    del.addEventListener("click", () => { runeDraft.words.splice(i, 1); renderRuneDialog(); });
+    del.addEventListener("click", () => { runeDraft.words.splice(i, 1); runesChanged(); });
     li.appendChild(del);
     list.appendChild(li);
   });
   const count = runeCount(words);
   const c = $("runes-count");
   let bad = false;
+  // Aucun plafond : autant de mots et de runes que l'on veut (seule une liste vide est refusée).
   if (!words.length) { c.textContent = t("runes.empty"); bad = true; }
-  else if (words.length > RUNE_MAX_WORDS) {
-    c.textContent = t("runes.too_many", { max: RUNE_MAX_WORDS, n: words.length }); bad = true;
-  } else if (count > RUNE_MAX) {
-    c.textContent = t("runes.too_long", { max: RUNE_MAX, n: count }); bad = true;
-  } else c.textContent = t("runes.counter", { n: words.length, max_w: RUNE_MAX_WORDS, r: count, max: RUNE_MAX });
+  else c.textContent = t("runes.counter_free", { n: words.length, r: count });
   c.classList.toggle("bad", bad);
-  $("btn-runes-save").disabled = bad;
+  runeDraft.valid = !bad;
   $("btn-runes-preview").disabled = !words.length;
   // Aperçu en direct du mot en cours d'écriture
   const typed = parseRuneWords($("runes-input").value);
@@ -179,7 +229,7 @@ function renderRuneDialog() {
 /** Ajoute un mot (ou plusieurs, séparés par des virgules) ; un mot déjà présent n'est pas doublé. */
 function addRuneWords(text) {
   parseRuneWords(text).forEach(p => {
-    if (!draftRunes().some(w => w.runes === p.runes)) runeDraft.words.push(p.latin.slice(0, 40));
+    if (!draftRunes().some(w => w.runes === p.runes)) runeDraft.words.push({ latin: p.latin, ring: true, rain: true });
   });
 }
 
@@ -215,34 +265,55 @@ function toggleRuneWord(latin) {
   const runes = parseRuneWords(latin)[0].runes;
   const i = draftRunes().findIndex(w => w.runes === runes);
   if (i >= 0) runeDraft.words.splice(i, 1); else addRuneWords(latin);
-  renderRuneDialog();
+  runesChanged();
 }
 
-function openRunes(keepDraft) {
-  if (!keepDraft) runeDraft.words = parseRuneWords(loadRuneText()).map(w => w.latin);
+/** Rubrique « Runes » des Paramètres : les mots enregistrés (ou le brouillon gardé pendant l'aperçu). */
+function fillRunes(keepDraft) {
+  if (!keepDraft) runeDraft.words = loadRuneList().map(w => Object.assign({}, w));
   $("runes-input").value = "";
+  $("runes-saved").textContent = "";
   renderRuneDialog();
-  $("runes-dialog").showModal();
-  $("runes-input").focus();
+  checkAkbuzat();
 }
 
-function saveRunes() {
-  const text = runeDraft.words.join(", ");
-  if (!text || $("btn-runes-save").disabled) return;
-  saveRuneText(text);
+/** Mots choisis dans le jeu Akbuzat sur cet ordinateur (fichier des paramètres du jeu). */
+async function importAkbuzatWords() {
+  let words = null;
+  try { words = await invoke("akbuzat_rune_words"); } catch (e) { words = null; }
+  if (!words || !words.length) { $("runes-saved").textContent = t("runes.akbuzat_none"); return; }
+  runeDraft.words = words.map(latin => ({ latin, ring: true, rain: true }));
+  runesChanged();
+  $("runes-saved").textContent = "✓ " + t("runes.akbuzat_done", { n: words.length });
+}
+
+/** Le bouton n'apparaît que si le jeu Akbuzat a gardé des mots sur cet ordinateur. */
+async function checkAkbuzat() {
+  let words = null;
+  try { words = TAURI ? await invoke("akbuzat_rune_words") : null; } catch (e) { words = null; }
+  $("btn-runes-akbuzat").hidden = !(words && words.length);
+}
+
+/** Un mot ajouté, retiré ou les mots par défaut : enregistré tout de suite (si la liste est valable). */
+function runesChanged() {
+  renderRuneDialog();
+  if (!runeDraft.valid) { $("runes-saved").textContent = ""; return; }
+  if (sameRuneList(runeDraft.words, loadRuneList())) return;
+  saveRuneList(runeDraft.words);
   buildRunes();
-  $("runes-dialog").close();
-  toast(t("runes.saved"));
+  const st = $("runes-saved");
+  st.textContent = "✓ " + t("runes.saved");
+  clearTimeout(runeDraft.savedTimer);
+  runeDraft.savedTimer = setTimeout(() => { st.textContent = ""; }, 2500);
 }
 
 /** Aperçu : l'écran de travail avec les mots en cours, sans rien enregistrer. */
 function previewRunes() {
-  const text = runeDraft.words.join(", ");
-  if (!text) return;
+  if (!runeDraft.words.length) return;
   runePreview.back = state.screen || "screen-home";
   runePreview.active = true;
-  $("runes-dialog").close();
-  buildRunes(text);
+  $("settings").close();
+  buildRunes(runeDraft.words);
   busy("runes.preview_title", t("runes.preview_hint"));
   $("busy-wait-line").hidden = true;
   const end = e => { if (e) e.preventDefault(); endRunePreview(); };
@@ -263,7 +334,7 @@ function endRunePreview() {
   buildRunes();
   show(runePreview.back);
   // Après l'événement qui a fini l'aperçu (sinon la touche Échap refermerait aussitôt la fenêtre).
-  setTimeout(() => openRunes(true), 60);
+  setTimeout(() => openSettings("set-sec-runes", true), 60);
 }
 
 // ---------------------------------------------------------------- paramètres
@@ -286,6 +357,17 @@ const settings = {
   set updateCheck(v) { storageSet("tamga-update-check", v ? "1" : "0"); },
   get updateAuto() { return storageGet("tamga-update-auto") !== "0"; },
   set updateAuto(v) { storageSet("tamga-update-auto", v ? "1" : "0"); },
+  // Thème : « dark » (par défaut), « light » ou « system ».
+  get theme() { const v = storageGet("tamga-theme"); return ["dark", "light", "system"].includes(v) ? v : "dark"; },
+  set theme(v) { storageSet("tamga-theme", v); },
+  // Taille de l'interface (zoom de la fenêtre) : 1 = 100 %.
+  get zoom() { const z = parseFloat(storageGet("tamga-zoom")); return z >= 0.5 && z <= 2 ? z : 1; },
+  set zoom(v) { storageSet("tamga-zoom", String(v)); },
+  // Dossier d'enregistrement proposé : « source » (à côté du fichier d'origine) ou « fixed ».
+  get outdirMode() { return storageGet("tamga-outdir-mode") === "fixed" && this.outdir ? "fixed" : "source"; },
+  set outdirMode(v) { storageSet("tamga-outdir-mode", v); },
+  get outdir() { return storageGet("tamga-outdir") || ""; },
+  set outdir(v) { storageSet("tamga-outdir", v); },
   terminals: null,
   journal: ""
 };
@@ -304,19 +386,41 @@ function errText(e) {
 function fillTerminals() {
   const sel = $("set-terminal");
   sel.innerHTML = "";
-  const tl = settings.terminals || { auto: null, available: [] };
-  const add = (value, label) => { const o = document.createElement("option"); o.value = value; o.textContent = label; sel.appendChild(o); };
-  add("auto", tl.auto ? t("settings.terminal_auto", { name: tl.auto.label }) : t("settings.terminal_auto_none"));
-  tl.available.forEach(x => add(x.id, x.label));
-  add("custom", t("settings.terminal_custom"));
-  sel.value = Array.from(sel.options).some(o => o.value === settings.terminal) ? settings.terminal : "auto";
+  const tl = settings.terminals || { auto: null, available: [], all: [] };
+  const add = (parent, value, label, disabled) => {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = label; o.disabled = !!disabled;
+    parent.appendChild(o);
+  };
+  add(sel, "auto", tl.auto ? t("settings.terminal_auto", { name: tl.auto.label }) : t("settings.terminal_auto_none"));
+  // Liste complète : les terminaux installés, puis ceux que TAMGA connaît mais qui manquent ici.
+  const all = tl.all && tl.all.length ? tl.all : tl.available.map(x => Object.assign({ installed: true }, x));
+  const group = (label, items, disabled) => {
+    if (!items.length) return;
+    const g = document.createElement("optgroup");
+    g.label = label;
+    items.forEach(x => add(g, x.id, disabled ? t("settings.terminal_missing", { name: x.label }) : x.label, disabled));
+    sel.appendChild(g);
+  };
+  group(t("settings.terminal_installed"), all.filter(x => x.installed), false);
+  group(t("settings.terminal_others"), all.filter(x => !x.installed), true);
+  if (!onWindows()) add(sel, "custom", t("settings.terminal_custom"));
+  sel.value = Array.from(sel.options).some(o => o.value === settings.terminal && !o.disabled) ? settings.terminal : "auto";
   $("set-custom-row").hidden = sel.value !== "custom";
 }
 
 async function openTerminal(quiet) {
   try {
-    const name = await invoke("open_terminal", { terminal: settings.terminal, custom: settings.custom || null });
-    if (!quiet) settingsMsg(t("settings.opened", { name }));
+    const r = await invoke("open_terminal", { terminal: settings.terminal, custom: settings.custom || null });
+    const name = r && typeof r === "object" ? r.name : String(r);
+    if (r && r.typed) {
+      // Hyper : il s'ouvre dans le dossier du journal ; la commande est copiée, il reste à la coller.
+      let copied = false;
+      try { await navigator.clipboard.writeText(r.typed); copied = true; } catch (e) { copied = false; }
+      const msg = t(copied ? "settings.opened_type_copied" : "settings.opened_type", { name, cmd: r.typed });
+      settingsMsg(msg);
+      if (quiet) toast(msg);
+    } else if (!quiet) settingsMsg(t("settings.opened", { name }));
   } catch (e) {
     settingsMsg(errText(e), true);
     if (quiet) toast(errText(e));
@@ -327,13 +431,100 @@ async function applyVerbose(openTerm) {
   try {
     const r = await invoke("set_verbose", { enabled: settings.verbose });
     settings.journal = r.journal;
-    $("set-journal").textContent = t("settings.journal", { path: r.journal });
+    $("set-journal").textContent = r.journal;
     if (settings.verbose && openTerm) await openTerminal(true);
   } catch (e) { console.error(e); }
 }
 
-async function openSettings() {
-  settingsMsg("");
+// ---------------------------------------------------------------- apparence
+const themeQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+
+function applyTheme() {
+  const pref = settings.theme;
+  const light = pref === "light" || (pref === "system" && !!themeQuery && themeQuery.matches);
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  document.querySelectorAll("#set-theme button").forEach(b => b.setAttribute("aria-checked", b.dataset.value === pref ? "true" : "false"));
+}
+
+function applyZoom() {
+  const z = settings.zoom;
+  const view = TAURI && TAURI.webview && TAURI.webview.getCurrentWebview ? TAURI.webview.getCurrentWebview() : null;
+  const css = () => { document.documentElement.style.zoom = z === 1 ? "" : String(z); };
+  if (view && view.setZoom) view.setZoom(z).catch(css); else css();
+  $("set-zoom").value = String(z);
+}
+
+// ---------------------------------------------------------------- dossier d'enregistrement
+/** Dossier proposé pour enregistrer ce qui vient du fichier `source`. */
+function outputDirFor(source) {
+  return settings.outdirMode === "fixed" ? settings.outdir : dirName(source);
+}
+
+function joinPath(dir, name) {
+  const sep = dir.includes("\\") && !dir.includes("/") ? "\\" : "/";
+  return dir.replace(/[\\/]+$/, "") + sep + name;
+}
+
+function renderOutdir() {
+  const mode = settings.outdirMode;
+  document.querySelectorAll("input[name='set-outdir']").forEach(r => { r.checked = r.value === mode; });
+  $("set-outdir-path").textContent = settings.outdir || t("settings.outdir_none");
+}
+
+async function chooseOutdir() {
+  if (!TAURI || !TAURI.dialog) return;
+  try {
+    const dir = await TAURI.dialog.open({ directory: true, multiple: false, defaultPath: settings.outdir || undefined, title: t("settings.outdir") });
+    if (dir) { settings.outdir = typeof dir === "string" ? dir : dir.path; settings.outdirMode = "fixed"; }
+  } catch (e) { settingsMsg(errText(e), true); }
+  renderOutdir();
+}
+
+// ---------------------------------------------------------------- page des paramètres
+/** Rubrique affichée dans la colonne de gauche. */
+function markSettingsSection(id) {
+  document.querySelectorAll("#settings-nav button").forEach(b => b.classList.toggle("active", b.dataset.sec === id));
+}
+
+function settingsScrollSpy() {
+  const body = $("settings-body");
+  let current = null;
+  document.querySelectorAll("#settings-body .set-sec").forEach(sec => {
+    if (sec.offsetParent !== null && sec.offsetTop - body.offsetTop <= body.scrollTop + 40) current = sec.id;
+  });
+  if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) {
+    const all = Array.from(document.querySelectorAll("#settings-body .set-sec")).filter(x => x.offsetParent !== null);
+    if (all.length) current = all[all.length - 1].id;
+  }
+  markSettingsSection(current || "set-sec-general");
+}
+
+let resetArmed = null;
+
+async function resetSettings() {
+  const b = $("btn-set-reset");
+  if (!resetArmed) {
+    b.textContent = t("settings.reset_confirm");
+    resetArmed = setTimeout(() => { resetArmed = null; b.textContent = t("settings.reset_button"); }, 6000);
+    return;
+  }
+  clearTimeout(resetArmed);
+  resetArmed = null;
+  b.textContent = t("settings.reset_button");
+  const wasVerbose = settings.verbose;
+  resetPrefs(["tamga-legal"]);
+  applyTheme();
+  applyZoom();
+  await loadLang(detectLang());
+  buildRunes();
+  if (wasVerbose) await applyVerbose(false);
+  await fillSettings();
+  scheduleUpdateChecks();
+  settingsMsg(t("settings.reset_done"));
+  $("set-msg").classList.add("ok");
+}
+
+async function fillSettings(keepRuneDraft) {
   if (!settings.terminals) {
     try { settings.terminals = await invoke("list_terminals"); } catch (e) { settings.terminals = { auto: null, available: [] }; }
   }
@@ -342,16 +533,31 @@ async function openSettings() {
   $("set-rune-anim").checked = settings.runeAnimation;
   $("set-update-check").checked = settings.updateCheck;
   $("set-update-auto").checked = settings.updateAuto;
+  $("set-installers").value = settings.installers;
+  $("set-custom").value = settings.custom;
+  $("set-zoom").value = String(settings.zoom);
+  applyTheme();
+  renderOutdir();
+  fillRunes(keepRuneDraft);
   updateStatus("");
   if (!upd.info && TAURI) { try { upd.info = await invoke("update_info"); } catch (e) { upd.info = null; } }
   renderUpdateVersion();
-  $("set-installers").value = settings.installers;
-  $("set-custom").value = settings.custom;
+  if (TAURI) { try { $("set-file-path").textContent = await invoke("settings_location"); } catch (e) { $("set-file-path").textContent = ""; } }
   if (!settings.journal) await applyVerbose(false);
+}
+
+async function openSettings(section, keepRuneDraft) {
+  settingsMsg("");
+  $("set-msg").classList.remove("ok");
+  await fillSettings(keepRuneDraft === true);
   $("settings").showModal();
+  const sec = typeof section === "string" && $(section) ? section : "set-sec-general";
+  $("settings-body").scrollTop = 0;
+  if (sec !== "set-sec-general") $(sec).scrollIntoView({ block: "start" });
+  markSettingsSection(sec);
   // Le focus va sur la langue choisie (et non sur la première langue de la liste).
   const active = document.querySelector("#lang-selector .lang-btn.active");
-  if (active) active.focus();
+  if (active && sec === "set-sec-general") active.focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------- mise à jour de TAMGA
@@ -370,6 +576,7 @@ function updateMethodLabel(m) { return t("update.method." + (m || "manual")); }
 function renderUpdateVersion() {
   const i = upd.info;
   if (!i) { $("update-version").textContent = ""; return; }
+  document.querySelectorAll(".app-version").forEach(e => { e.textContent = i.version; });
   const build = i.dev ? t("update.dev_build") : t("update.build", { build: i.build }) + (i.commit ? " (" + i.commit + ")" : "");
   $("update-version").textContent = t("update.version_line", { version: i.version, build, method: updateMethodLabel(i.method) });
 }
@@ -498,7 +705,7 @@ function busy(titleKey, file) {
   startRuneWords();
   show("screen-busy");
   // Saut dans l'hyperespace, puis pluie de runes où passent les mots choisis, tant que TAMGA travaille.
-  if (settings.runeAnimation) RuneVoyage.start(runeState.words.map(w => w.runes), false);
+  if (settings.runeAnimation) RuneVoyage.start(runeState.rain.map(w => w.runes), false);
 }
 function stopBusy() { clearInterval(state.busyTimer); clearInterval(runeState.timer); }
 
@@ -732,7 +939,7 @@ async function extractJar() {
   if (!a || !a.java_app) return;
   let dir;
   try {
-    dir = await TAURI.dialog.open({ directory: true, multiple: false, defaultPath: dirName(a.path) || undefined, title: t("javaout.button") });
+    dir = await TAURI.dialog.open({ directory: true, multiple: false, defaultPath: outputDirFor(a.path) || undefined, title: t("javaout.button") });
   } catch (e) { showError(e); return; }
   if (!dir) return;
   busy("javaout.busy", a.file_name);
@@ -879,7 +1086,9 @@ async function doConvert(installAfter) {
   const meta = metaOverride();
   let output;
   try {
-    const suggested = await invoke("default_output", { format: state.target, meta, compression: compression() });
+    let suggested = await invoke("default_output", { format: state.target, meta, compression: compression() });
+    // Dossier choisi dans les Paramètres (sinon : à côté du fichier d'origine).
+    if (settings.outdirMode === "fixed") suggested = joinPath(settings.outdir, baseName(suggested));
     output = await TAURI.dialog.save({
       title: t("save.title"),
       defaultPath: suggested
@@ -1096,7 +1305,7 @@ function openPaths(paths) {
     return;
   }
   addBatchFiles(paths);
-  if (!batch.outDir) batch.outDir = dirName(paths[0]);
+  if (!batch.outDir) batch.outDir = outputDirFor(paths[0]);
   fillBatchFormats();
   renderBatch();
   show("screen-batch");
@@ -1268,14 +1477,14 @@ async function checkWinAvailable() {
 
 async function openWinFolderPicker() {
   try {
-    const picked = await TAURI.dialog.open({ multiple: false, directory: true });
+    const picked = await TAURI.dialog.open({ multiple: false, directory: true, title: t("home.winfolder") });
     if (picked) openWinWizard(typeof picked === "string" ? picked : picked.path);
   } catch (e) { showError(e); }
 }
 
 async function openWinProgramPicker() {
   try {
-    const picked = await TAURI.dialog.open({ multiple: false, directory: false, filters: [{ name: "Windows (.exe)", extensions: ["exe"] }] });
+    const picked = await TAURI.dialog.open({ multiple: false, directory: false, title: t("home.winprog"), filters: [{ name: "Windows (.exe)", extensions: ["exe"] }] });
     if (picked) openWinWizard(typeof picked === "string" ? picked : picked.path);
   } catch (e) { showError(e); }
 }
@@ -1302,7 +1511,7 @@ async function openWinWizard(path) {
     wizard.iconAuto = false;
     wizard.idEdited = false;
     wizard.items = [];
-    if (!wizard.outDir) wizard.outDir = dirName(path);
+    if (!wizard.outDir) wizard.outDir = outputDirFor(path);
     $("wiz-file").textContent = baseName(path);
     $("wiz-title").value = info.title;
     $("wiz-id").value = info.id;
@@ -1337,7 +1546,7 @@ async function openWizard(path) {
     wizard.iconAuto = false;
     wizard.idEdited = false;
     wizard.items = [];
-    if (!wizard.outDir) wizard.outDir = dirName(path);
+    if (!wizard.outDir) wizard.outDir = outputDirFor(path);
     $("wiz-file").textContent = baseName(path);
     $("wiz-title").value = info.title;
     $("wiz-id").value = info.id;
@@ -1370,6 +1579,7 @@ function renderWizard() {
   const winOnly = win || onWindows();
   const src = win ? winSource() : null;
   const shown = win ? src.info : info;
+  $("wiz-intro").hidden = !win;
   $("wiz-icon").src = info.icon || "assets/logo.png";
   $("wiz-icon-2").src = info.icon || "assets/logo.png";
   // Ce que TAMGA a compris du programme, en mots simples.
@@ -1724,6 +1934,27 @@ function bind() {
     }
   });
   $("btn-settings-close").addEventListener("click", () => $("settings").close());
+  document.querySelectorAll("#settings-nav button").forEach(b => b.addEventListener("click", () => {
+    markSettingsSection(b.dataset.sec);
+    $(b.dataset.sec).scrollIntoView({ block: "start", behavior: "smooth" });
+  }));
+  $("settings-body").addEventListener("scroll", () => { clearTimeout(state.spyTimer); state.spyTimer = setTimeout(settingsScrollSpy, 60); });
+  document.querySelectorAll("#set-theme button").forEach(b => b.addEventListener("click", () => { settings.theme = b.dataset.value; applyTheme(); }));
+  if (themeQuery) themeQuery.addEventListener("change", () => { if (settings.theme === "system") applyTheme(); });
+  $("set-zoom").addEventListener("change", () => { settings.zoom = parseFloat($("set-zoom").value) || 1; applyZoom(); });
+  document.querySelectorAll("input[name='set-outdir']").forEach(r => r.addEventListener("change", () => {
+    if (r.value === "fixed" && !settings.outdir) { chooseOutdir(); return; }
+    settings.outdirMode = r.value;
+    renderOutdir();
+  }));
+  $("btn-set-outdir").addEventListener("click", chooseOutdir);
+  $("btn-set-file").addEventListener("click", async () => {
+    const path = $("set-file-path").textContent;
+    if (path && TAURI && TAURI.opener) {
+      try { await TAURI.opener.revealItemInDir(path); } catch (e) { settingsMsg(errText(e), true); }
+    }
+  });
+  $("btn-set-reset").addEventListener("click", resetSettings);
   $("set-verbose").addEventListener("change", async () => {
     settings.verbose = $("set-verbose").checked;
     settingsMsg("");
@@ -1736,25 +1967,23 @@ function bind() {
   });
   $("set-custom").addEventListener("input", () => { settings.custom = $("set-custom").value.trim(); });
   $("btn-open-terminal").addEventListener("click", () => openTerminal(false));
-  $("btn-runes").addEventListener("click", openRunes);
+  // Mots en runes (rubrique Runes des Paramètres) : chaque changement est enregistré aussitôt.
   $("runes-input").addEventListener("input", renderRuneDialog);
   const addTyped = () => {
     if ($("btn-runes-add").disabled) return;
     addRuneWords($("runes-input").value);
     $("runes-input").value = "";
-    renderRuneDialog();
+    runesChanged();
     $("runes-input").focus();
   };
   $("runes-input").addEventListener("keydown", e => {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    // Entrée : ajoute le mot écrit ; champ vide : enregistre.
-    if ($("runes-input").value.trim()) addTyped(); else saveRunes();
+    if ($("runes-input").value.trim()) addTyped();
   });
   $("btn-runes-add").addEventListener("click", addTyped);
-  $("btn-runes-save").addEventListener("click", saveRunes);
-  $("btn-runes-cancel").addEventListener("click", () => $("runes-dialog").close());
-  $("btn-runes-reset").addEventListener("click", () => { runeDraft.words = parseRuneWords(RUNE_DEFAULT).map(w => w.latin); renderRuneDialog(); });
+  $("btn-runes-reset").addEventListener("click", () => { runeDraft.words = runeDefaults(); runesChanged(); });
+  $("btn-runes-akbuzat").addEventListener("click", importAkbuzatWords);
   $("btn-runes-preview").addEventListener("click", previewRunes);
   $("set-rune-anim").addEventListener("change", () => { settings.runeAnimation = $("set-rune-anim").checked; });
   $("set-update-check").addEventListener("change", () => { settings.updateCheck = $("set-update-check").checked; scheduleUpdateChecks(); });
@@ -1779,8 +2008,8 @@ function bind() {
     if (!$("screen-busy").hidden && $("busy-title").dataset.key) $("busy-title").textContent = t($("busy-title").dataset.key);
     const stage = document.querySelector(".rune-stage");
     if (stage) stage.title = runeTitle();
-    if ($("runes-dialog").open) renderRuneDialog();
-    if ($("settings").open) fillTerminals();
+    if ($("settings").open) renderRuneDialog();
+    if ($("settings").open) { fillTerminals(); renderOutdir(); }
     if (settings.journal) $("set-journal").textContent = t("settings.journal", { path: settings.journal });
     if (state.analysis && !$("screen-package").hidden) {
       const keepTarget = state.target;
@@ -1804,6 +2033,9 @@ function bind() {
 }
 
 async function start() {
+  await loadPrefs();
+  applyTheme();
+  applyZoom();
   await initI18n();
   buildRunes();
   // Mode verbeux gardé de la dernière fois : on rouvre le terminal du journal.

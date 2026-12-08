@@ -3,7 +3,7 @@
 #
 # Deux façons de lancer la construction :
 #   1. Onglet « Actions » sur GitHub → « Installateurs TAMGA » → bouton « Run workflow ».
-#   2. Pousser une étiquette de version, par exemple : git tag v0.1 && git push origin v0.1
+#   2. Pousser une étiquette de version, par exemple : git tag v0.1.1 && git push origin v0.1.1
 #
 # Construction en parallèle :
 #   x86_64  (PC classiques)             → .deb, .rpm, AppImage, .sh
@@ -368,9 +368,9 @@ jobs:
           NOTES
           tag="v${VERSION}"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --title "TAMGA ${VERSION}" --notes-file notes.md --target "$GITHUB_SHA"
+            gh release create "$tag" --title "TAMGA ${VERSION}" --notes-file notes.md --target "$GITHUB_SHA" --latest
           fi
-          gh release edit "$tag" --title "TAMGA ${VERSION}" --notes-file notes.md --target "$GITHUB_SHA"
+          gh release edit "$tag" --title "TAMGA ${VERSION}" --notes-file notes.md --target "$GITHUB_SHA" --latest
           gh release upload "$tag" dist/* --clobber
           gh release upload "$tag" annonce/latest.json --clobber
           gh release view "$tag" --json assets -q '.assets[] | "\(.name) \(.size)"'

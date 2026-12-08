@@ -210,6 +210,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             win_available,
+            settings_read,
+            settings_write,
+            settings_location,
+            akbuzat_rune_words,
             update_info,
             update_check,
             update_install,
@@ -446,16 +450,18 @@ fn set_verbose(enabled: bool, state: State<'_, AppState>) -> Result<VerboseState
 struct Terminals {
     auto: Option<tamga_core::terminal::TerminalInfo>,
     available: Vec<tamga_core::terminal::TerminalInfo>,
+    /// Liste complète des terminaux connus (ceux qui ne sont pas installés sont grisés).
+    all: Vec<tamga_core::terminal::TerminalChoice>,
 }
 
 #[tauri::command]
 fn list_terminals() -> Terminals {
-    Terminals { auto: tamga_core::terminal::auto(), available: tamga_core::terminal::available() }
+    Terminals { auto: tamga_core::terminal::auto(), available: tamga_core::terminal::available(), all: tamga_core::terminal::all() }
 }
 
 /// Ouvre un terminal qui affiche le journal en direct. Retourne le nom du terminal.
 #[tauri::command]
-fn open_terminal(terminal: String, custom: Option<String>) -> Result<String, String> {
+fn open_terminal(terminal: String, custom: Option<String>) -> Result<tamga_core::terminal::Opened, String> {
     let journal = tamga_core::journal::path();
     if let Some(d) = journal.parent() {
         let _ = std::fs::create_dir_all(d);
@@ -524,4 +530,30 @@ fn update_restart(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(
     tamga_core::update::relaunch(&cur).map_err(err_string)?;
     app.exit(0);
     Ok(())
+}
+
+// ---------------------------------------------------------------- paramètres (fichier settings.json)
+
+/// Paramètres de l'interface, lus dans leur fichier.
+#[tauri::command]
+fn settings_read() -> serde_json::Map<String, serde_json::Value> {
+    tamga_core::prefs::read()
+}
+
+/// Enregistre les paramètres de l'interface (commande synchrone : les écritures restent dans l'ordre).
+#[tauri::command]
+fn settings_write(values: serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
+    tamga_core::prefs::write(&values).map_err(|e| format!("{e:#}"))
+}
+
+/// Emplacement du fichier des paramètres (affiché dans les Paramètres).
+#[tauri::command]
+fn settings_location() -> String {
+    tamga_core::prefs::path().to_string_lossy().to_string()
+}
+
+/// Mots en runes choisis dans le jeu Akbuzat sur cet ordinateur (vide si le jeu n'en a pas gardé).
+#[tauri::command]
+fn akbuzat_rune_words() -> Vec<String> {
+    tamga_core::prefs::akbuzat_rune_words()
 }
