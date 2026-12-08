@@ -60,6 +60,17 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 - **Updates itself** from this page (setup.exe, portable, AppImage silently; .deb/.rpm/.sh with one click).
 - Fixed: rune words seemed lost after a restart. Full list in [CHANGELOG.md](CHANGELOG.md).
 
+### Planned for a later version
+
+- **Make any program portable**, a kind of personal PortableApps.com:
+  - **installation capture**: TAMGA notes the state of Windows, you install the program as usual, then TAMGA
+    records everything that changed (the program's files, the registry, the AppData and ProgramData folders);
+  - a **USB-stick launcher** that puts all this back when the program starts, keeps its settings on the stick
+    and leaves the PC clean afterwards;
+  - a **menu on the stick** that lists your portable programs and starts them with one click.
+- Today, the portable version runs without being installed, but the program's settings stay on the PC it runs on.
+- Programs that need a driver, a Windows service or an activation tied to the PC still won't be portable.
+
 ### What TAMGA does
 
 | From ↓ / To → | .deb | .rpm | Arch | .sh | Slackware | tar | .slp |
@@ -319,6 +330,18 @@ dépendances pour chaque distribution.
 - **Tous les terminaux** pour le mode verbeux, **Hyper** compris ; Windows Terminal et Hyper sous Windows.
 - **Mise à jour toute seule** depuis cette page (setup.exe, portable, AppImage sans fenêtre ; .deb/.rpm/.sh en un clic).
 - Corrigé : les mots en runes semblaient perdus au redémarrage. Liste complète dans [CHANGELOG.md](CHANGELOG.md).
+
+### Prévu pour plus tard
+
+- **Rendre n'importe quel logiciel portable**, une sorte de PortableApps.com personnel :
+  - **capture de l'installation** : TAMGA note l'état de Windows, vous installez le logiciel normalement, puis
+    TAMGA relève tout ce qui a changé (les fichiers du programme, le registre, les dossiers AppData et ProgramData) ;
+  - un **lanceur pour clé USB** qui remet tout cela en place au lancement, garde les réglages sur la clé et
+    laisse le PC propre en partant ;
+  - un **menu sur la clé** qui liste vos logiciels portables et les lance d'un clic.
+- Aujourd'hui, la version portable se lance sans installation, mais les réglages du programme restent sur le PC utilisé.
+- Les logiciels qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC ne pourront
+  toujours pas être rendus portables.
 
 ### Ce que fait TAMGA
 
@@ -588,6 +611,17 @@ bağımlılık çevirisiyle.
 - Ayrıntılı mod için **tüm terminaller**, **Hyper** dahil; Windows'ta Windows Terminal ve Hyper.
 - Bu sayfadan **kendini günceller** (setup.exe, taşınabilir, AppImage pencere açmadan; .deb/.rpm/.sh tek tıkla).
 - Düzeltildi: run sözcükleri yeniden başlatınca kaybolmuş gibi görünüyordu. Tam liste: [CHANGELOG.md](CHANGELOG.md).
+
+### Sonraki sürümler için planlananlar
+
+- **Herhangi bir programı taşınabilir yapmak**, kişisel bir PortableApps.com gibi:
+  - **kurulumu kaydetme**: TAMGA Windows'un durumunu not eder, programı her zamanki gibi kurarsınız, ardından
+    TAMGA değişen her şeyi kaydeder (programın dosyaları, kayıt defteri, AppData ve ProgramData klasörleri);
+  - program açılırken bunları yerine koyan, ayarlarını USB bellekte tutan ve kapanınca bilgisayarı temiz
+    bırakan bir **USB bellek başlatıcısı**;
+  - taşınabilir programlarınızı listeleyen ve tek tıkla açan, **USB bellekte bir menü**.
+- Bugün taşınabilir sürüm kurulum gerektirmeden çalışır, ama programın ayarları kullanılan bilgisayarda kalır.
+- Sürücü, Windows hizmeti ya da bilgisayara bağlı etkinleştirme gerektiren programlar yine taşınabilir yapılamayacak.
 
 ### TAMGA ne yapar?
 

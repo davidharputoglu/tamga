@@ -3,6 +3,17 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [Prévu pour plus tard]
+
+### À venir
+- **Rendre n'importe quel logiciel portable**, une sorte de PortableApps.com personnel :
+  **capture de l'installation** (TAMGA note l'état de Windows avant et après l'installation du logiciel, et
+  relève les fichiers du programme, le registre, les dossiers AppData et ProgramData), **lanceur pour clé USB**
+  (tout est remis en place au lancement, les réglages restent sur la clé, le PC est laissé propre) et
+  **menu sur la clé** qui liste les logiciels portables et les lance d'un clic.
+  Limite : les logiciels qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC
+  ne pourront toujours pas être rendus portables.
+
 ## [0.1.1] - 2026-12-08 — Vrais paramètres, runes d'Akbuzat
 
 ### Ajouté
