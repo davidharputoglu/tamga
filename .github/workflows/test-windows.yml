@@ -366,12 +366,13 @@ jobs:
         run: |
           . .\outils.ps1
           # Une « nouvelle version » servie sur cette machine : les fichiers construits plus haut,
-          # annoncés avec un numéro de construction plus grand.
+          # annoncés avec la même version et un numéro de construction plus grand.
+          $version = (Get-Content src-tauri\tauri.conf.json -Raw | ConvertFrom-Json).version
           New-Item -ItemType Directory -Force srv | Out-Null
           Copy-Item (Get-ChildItem dist\tamga-*-windows-x64-*.exe).FullName srv\
           $files = @{}
           foreach ($f in Get-ChildItem srv\*.exe) { $files[$f.Name] = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower() }
-          @{ version = '0.1'; build = 999999; commit = 'essai'; date = ''; files = $files } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM srv\latest.json
+          @{ version = $version; build = 999999; commit = 'essai'; date = ''; files = $files } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM srv\latest.json
           Get-Content srv\latest.json
           $server = Start-Process -PassThru -WindowStyle Hidden python -ArgumentList '-m','http.server','8765','--bind','127.0.0.1','--directory','srv'
           Start-Sleep 3
