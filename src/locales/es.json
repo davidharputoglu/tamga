@@ -634,5 +634,10 @@
   "err.appimage_bad": "Esta AppImage está dañada o es de un tipo desconocido.",
   "err.appimage_type1": "AppImage antigua (tipo 1): no compatible.",
   "err.appimage_no_program": "No hay ningún programa que iniciar en este paquete: no puede convertirse en AppImage.",
-  "err.appimage_arch": "No es posible una AppImage para este procesador (solo x86_64, aarch64, armhf e i686)."
+  "err.appimage_arch": "No es posible una AppImage para este procesador (solo x86_64, aarch64, armhf e i686).",
+  "home.wininstalled": "Rehacer el instalador de un programa instalado",
+  "installed.intro_win": "Elija un programa: TAMGA abre el asistente de Windows en su carpeta, para hacer un instalador (setup.exe) y una versión portable. Solo se toman los archivos de su carpeta (no lo que su instalador puso en el registro, los servicios o los controladores).",
+  "installed.no_folder": "carpeta desconocida",
+  "installed.no_folder_hint": "Windows no indica la carpeta de este programa: use « Elegir la carpeta de un programa ».",
+  "err.win_only": "Esta función solo existe en Windows."
 }

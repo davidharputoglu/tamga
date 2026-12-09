@@ -965,7 +965,16 @@ async function openInstalledScreen() {
     $("installed-list").innerHTML = "";
     $("installed-list").appendChild(el("li", "muted", t("installed.loading")));
     try {
-      installed.list = await invoke("installed_list");
+      if (onWindows()) {
+        // Windows : la liste « Applications » ; un programme → l'assistant Windows sur son dossier.
+        const apps = await invoke("win_installed_list");
+        installed.list = { manager: "windows", items: apps.map(a => ({
+          id: a.id, name: a.name, version: a.version, arch: "", summary: a.publisher, size: a.size,
+          app: !!a.location, location: a.location, main_exe: a.main_exe
+        })) };
+      } else {
+        installed.list = await invoke("installed_list");
+      }
     } catch (e) {
       installed.list = { manager: null, items: [] };
       console.warn("installed_list", e);
@@ -982,13 +991,13 @@ function renderInstalled() {
   const l = installed.list;
   if (!l) return;
   if (!l.manager && !l.items.length) {
-    box.appendChild(el("li", "note", t("installed.no_manager")));
+    box.appendChild(el("li", "note", t(onWindows() ? "installed.none" : "installed.no_manager")));
     $("installed-count").textContent = "";
     $("installed-more").hidden = true;
     return;
   }
   const q = $("installed-search").value.trim().toLowerCase();
-  const appsOnly = $("installed-apps").checked && !q;
+  const appsOnly = $("installed-apps").checked && !q && !onWindows();
   const items = l.items.filter(i => (!appsOnly || i.app) && (!q || i.name.toLowerCase().includes(q) || (i.summary || "").toLowerCase().includes(q)));
   $("installed-count").textContent = t("installed.count", { n: items.length, total: l.items.length });
   const MAX = 300;
@@ -999,11 +1008,16 @@ function renderInstalled() {
     const top = el("div", "installed-top");
     top.appendChild(el("span", "installed-name", i.name));
     top.appendChild(el("span", "muted small mono", i.version));
-    if (i.app) top.appendChild(el("span", "chip installed", t("installed.in_menu")));
-    top.appendChild(el("span", "installed-size muted small", fmtSize(i.size) + " · " + archShort(i.arch)));
+    if (i.app && !onWindows()) top.appendChild(el("span", "chip installed", t("installed.in_menu")));
+    if (onWindows() && !i.location) top.appendChild(el("span", "chip skipped", t("installed.no_folder")));
+    top.appendChild(el("span", "installed-size muted small", fmtSize(i.size) + (i.arch ? " · " + archShort(i.arch) : "")));
     li.appendChild(top);
     if (i.summary) li.appendChild(el("div", "small muted installed-sum", i.summary));
-    const go = () => openInstalled(i);
+    const go = () => {
+      if (!onWindows()) return openInstalled(i);
+      if (!i.location) { toast(t("installed.no_folder_hint")); return; }
+      openWinWizard(i.location, i.main_exe);
+    };
     li.addEventListener("click", go);
     li.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
     box.appendChild(li);
@@ -1827,11 +1841,13 @@ async function openWinProgramPicker() {
 }
 
 /** Assistant pour un programme Windows : un .exe (avec ou sans son dossier) ou un dossier. */
-async function openWinWizard(path) {
+async function openWinWizard(path, mainExe) {
   busy("busy.analyzing", baseName(path));
   try {
     await checkWinAvailable();
-    const info = await invoke("win_program_info", { path, mainExe: null });
+    let info;
+    try { info = await invoke("win_program_info", { path, mainExe: mainExe || null }); }
+    catch (e) { if (!mainExe) throw e; info = await invoke("win_program_info", { path, mainExe: null }); }
     let folderInfo = null;
     if (!info.is_dir) {
       try { folderInfo = await invoke("win_program_info", { path: dirName(path), mainExe: baseName(path) }); } catch (e) { folderInfo = null; }
@@ -2182,6 +2198,7 @@ function bind() {
   $("btn-make-folder").addEventListener("click", makeFolder);
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
   $("btn-open-installed").addEventListener("click", openInstalledScreen);
+  $("btn-open-wininstalled").addEventListener("click", openInstalledScreen);
   $("btn-open-multi").addEventListener("click", () => openMulti());
   $("btn-open-progfolder").addEventListener("click", openProgFolder);
   $("pf-go").addEventListener("click", runProgFolder);

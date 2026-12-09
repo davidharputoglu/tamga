@@ -319,6 +319,20 @@ jobs:
           $T installer jars/BonjourTamga-2.4.1.jar --for win-setup,win-portable --languages fr,en,tr --out out-java/
           $T windows build-win/TAMGA --exe tamga.exe --for win-portable --out out-prog/
           find out-java out-prog -type f -exec ls -la {} \;
+      - name: Programmes installés (liste « Applications ») puis installateur refait
+        run: |
+          $T = 'core\target\release\tamga-cli.exe'
+          $json = & $T installed --json | Out-String
+          $apps = $json | ConvertFrom-Json
+          "programmes trouvés : $($apps.Count)"
+          $apps | Select-Object -First 15 name, version, location | Format-Table -AutoSize | Out-String -Width 200
+          $z = $apps | Where-Object { $_.name -like '7-Zip*' -and $_.location } | Select-Object -First 1
+          if (-not $z) { "7-Zip introuvable dans la liste"; exit 1 }
+          "7-Zip : $($z.location) (principal : $($z.main_exe))"
+          & $T windows $z.location --for win-portable --out out-installed\
+          $exe = Get-ChildItem out-installed -Recurse -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { exit 1 }
+          "version portable refaite : $($exe.FullName) ($($exe.Length) octets)"
       - name: Installateur fait sous Windows (programme Java)
         run: |
           $setup = (Get-ChildItem out-java\windows\bonjour-tamga-*-setup.exe).FullName

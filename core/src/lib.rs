@@ -55,6 +55,7 @@ pub mod tree;
 pub mod update;
 pub mod version;
 pub mod winpack;
+pub mod winapps;
 pub mod winprog;
 
 pub use convert::{analyze, convert, Analysis, ConvertOptions, ConvertResult};

@@ -634,5 +634,10 @@
   "err.appimage_bad": "هذه AppImage تالفة أو من نوع غير معروف.",
   "err.appimage_type1": "AppImage قديمة (النوع 1): غير مدعومة.",
   "err.appimage_no_program": "لا يوجد برنامج للتشغيل في هذه الحزمة: لا يمكن تحويلها إلى AppImage.",
-  "err.appimage_arch": "لا يمكن إنشاء AppImage لهذا المعالج (فقط x86_64 وaarch64 وarmhf وi686)."
+  "err.appimage_arch": "لا يمكن إنشاء AppImage لهذا المعالج (فقط x86_64 وaarch64 وarmhf وi686).",
+  "home.wininstalled": "إعادة إنشاء مثبِّت برنامج مثبَّت",
+  "installed.intro_win": "اختر برنامجًا: يفتح TAMGA معالج Windows على مجلده لإنشاء مثبِّت (setup.exe) ونسخة محمولة. تؤخذ ملفات مجلده فقط (لا ما وضعه مثبِّته في السجل أو الخدمات أو التعريفات).",
+  "installed.no_folder": "مجلد غير معروف",
+  "installed.no_folder_hint": "لا يذكر Windows مجلد هذا البرنامج: استخدم « اختيار مجلد برنامج ».",
+  "err.win_only": "هذه الميزة موجودة في Windows فقط."
 }

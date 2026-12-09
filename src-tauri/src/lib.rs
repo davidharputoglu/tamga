@@ -174,6 +174,14 @@ async fn capture_run(workdir: String, build: String, install: String, name: Stri
     Ok(open_made(pkg, "captured", &state))
 }
 
+/// Windows : programmes installés (liste « Applications »).
+#[tauri::command]
+async fn win_installed_list() -> Result<Vec<tamga_core::winapps::WinApp>, String> {
+    tauri::async_runtime::spawn_blocking(|| tamga_core::winapps::list().map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// Plusieurs paquets d'un coup : cherche les paquets dans les fichiers, dossiers ou archives donnés.
 #[tauri::command]
 async fn multi_gather(paths: Vec<String>, state: State<'_, AppState>) -> Result<serde_json::Value, String> {
@@ -353,6 +361,7 @@ pub fn run() {
             multi_gather,
             multi_install,
             folder_inspect,
+            win_installed_list,
             folder_package,
             capture_guess,
             capture_run,

@@ -634,5 +634,10 @@
   "err.appimage_bad": "Bu AppImage bozuk ya da bilinmeyen türde.",
   "err.appimage_type1": "Eski AppImage (tür 1): desteklenmiyor.",
   "err.appimage_no_program": "Bu pakette başlatılacak program yok: AppImage yapılamaz.",
-  "err.appimage_arch": "Bu işlemci için AppImage yapılamaz (yalnızca x86_64, aarch64, armhf ve i686)."
+  "err.appimage_arch": "Bu işlemci için AppImage yapılamaz (yalnızca x86_64, aarch64, armhf ve i686).",
+  "home.wininstalled": "Kurulu bir programın yükleyicisini yeniden yap",
+  "installed.intro_win": "Bir program seçin: TAMGA, bir yükleyici (setup.exe) ve taşınabilir bir sürüm yapmak için Windows sihirbazını onun klasöründe açar. Yalnızca klasörünün dosyaları alınır (yükleyicisinin kayıt defterine, hizmetlere ya da sürücülere koyduğu şeyler alınmaz).",
+  "installed.no_folder": "klasör bilinmiyor",
+  "installed.no_folder_hint": "Windows bu programın klasörünü belirtmiyor: « Bir programın klasörünü seç » seçeneğini kullanın.",
+  "err.win_only": "Bu işlev yalnızca Windows'ta vardır."
 }

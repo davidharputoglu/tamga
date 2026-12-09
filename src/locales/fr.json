@@ -634,5 +634,10 @@
   "err.appimage_bad": "Cette AppImage est abîmée ou d'un type inconnu.",
   "err.appimage_type1": "Ancienne AppImage (type 1) : non prise en charge.",
   "err.appimage_no_program": "Aucun programme à lancer dans ce paquet : impossible d'en faire une AppImage.",
-  "err.appimage_arch": "Pas d'AppImage possible pour ce processeur (seulement x86_64, aarch64, armhf et i686)."
+  "err.appimage_arch": "Pas d'AppImage possible pour ce processeur (seulement x86_64, aarch64, armhf et i686).",
+  "home.wininstalled": "Refaire l'installateur d'un programme installé",
+  "installed.intro_win": "Choisissez un programme : TAMGA ouvre l'assistant Windows sur son dossier, pour en faire un installateur (setup.exe) et une version portable. Seuls les fichiers de son dossier sont repris (pas ce que son installateur a mis dans le registre, les services ou les pilotes).",
+  "installed.no_folder": "dossier inconnu",
+  "installed.no_folder_hint": "Windows n'indique pas le dossier de ce programme : utilisez « Choisir le dossier d'un programme ».",
+  "err.win_only": "Cette fonction n'existe que sous Windows."
 }

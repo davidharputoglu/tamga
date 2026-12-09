@@ -4177,3 +4177,58 @@ APPIMAGE = {
 }
 for _code, _texts in APPIMAGE.items():
     EXTRA[_code].update(_texts)
+
+# Windows : refaire l'installateur d'un programme installé.
+WININSTALLED = {
+    "fr": {
+        "home.wininstalled": "Refaire l'installateur d'un programme installé",
+        "installed.intro_win": "Choisissez un programme : TAMGA ouvre l'assistant Windows sur son dossier, pour en faire un installateur (setup.exe) et une version portable. Seuls les fichiers de son dossier sont repris (pas ce que son installateur a mis dans le registre, les services ou les pilotes).",
+        "installed.no_folder": "dossier inconnu",
+        "installed.no_folder_hint": "Windows n'indique pas le dossier de ce programme : utilisez « Choisir le dossier d'un programme ».",
+        "err.win_only": "Cette fonction n'existe que sous Windows.",
+    },
+    "en": {
+        "home.wininstalled": "Rebuild the installer of an installed program",
+        "installed.intro_win": "Choose a program: TAMGA opens the Windows wizard on its folder, to make an installer (setup.exe) and a portable version. Only the files of its folder are taken (not what its installer put in the registry, services or drivers).",
+        "installed.no_folder": "unknown folder",
+        "installed.no_folder_hint": "Windows does not give this program's folder: use “Choose a program folder”.",
+        "err.win_only": "This feature only exists on Windows.",
+    },
+    "tr": {
+        "home.wininstalled": "Kurulu bir programın yükleyicisini yeniden yap",
+        "installed.intro_win": "Bir program seçin: TAMGA, bir yükleyici (setup.exe) ve taşınabilir bir sürüm yapmak için Windows sihirbazını onun klasöründe açar. Yalnızca klasörünün dosyaları alınır (yükleyicisinin kayıt defterine, hizmetlere ya da sürücülere koyduğu şeyler alınmaz).",
+        "installed.no_folder": "klasör bilinmiyor",
+        "installed.no_folder_hint": "Windows bu programın klasörünü belirtmiyor: « Bir programın klasörünü seç » seçeneğini kullanın.",
+        "err.win_only": "Bu işlev yalnızca Windows'ta vardır.",
+    },
+    "ar": {
+        "home.wininstalled": "إعادة إنشاء مثبِّت برنامج مثبَّت",
+        "installed.intro_win": "اختر برنامجًا: يفتح TAMGA معالج Windows على مجلده لإنشاء مثبِّت (setup.exe) ونسخة محمولة. تؤخذ ملفات مجلده فقط (لا ما وضعه مثبِّته في السجل أو الخدمات أو التعريفات).",
+        "installed.no_folder": "مجلد غير معروف",
+        "installed.no_folder_hint": "لا يذكر Windows مجلد هذا البرنامج: استخدم « اختيار مجلد برنامج ».",
+        "err.win_only": "هذه الميزة موجودة في Windows فقط.",
+    },
+    "it": {
+        "home.wininstalled": "Ricrea il programma di installazione di un programma installato",
+        "installed.intro_win": "Scegli un programma: TAMGA apre l'assistente Windows sulla sua cartella, per farne un programma di installazione (setup.exe) e una versione portatile. Vengono presi solo i file della sua cartella (non ciò che il suo installatore ha messo nel registro, nei servizi o nei driver).",
+        "installed.no_folder": "cartella sconosciuta",
+        "installed.no_folder_hint": "Windows non indica la cartella di questo programma: usa « Scegli la cartella di un programma ».",
+        "err.win_only": "Questa funzione esiste solo su Windows.",
+    },
+    "pt": {
+        "home.wininstalled": "Refazer o instalador de um programa instalado",
+        "installed.intro_win": "Escolha um programa: o TAMGA abre o assistente do Windows na pasta dele, para fazer um instalador (setup.exe) e uma versão portátil. Só os arquivos da pasta são pegos (não o que o instalador colocou no registro, nos serviços ou nos drivers).",
+        "installed.no_folder": "pasta desconhecida",
+        "installed.no_folder_hint": "O Windows não indica a pasta deste programa: use « Escolher a pasta de um programa ».",
+        "err.win_only": "Esta função só existe no Windows.",
+    },
+    "es": {
+        "home.wininstalled": "Rehacer el instalador de un programa instalado",
+        "installed.intro_win": "Elija un programa: TAMGA abre el asistente de Windows en su carpeta, para hacer un instalador (setup.exe) y una versión portable. Solo se toman los archivos de su carpeta (no lo que su instalador puso en el registro, los servicios o los controladores).",
+        "installed.no_folder": "carpeta desconocida",
+        "installed.no_folder_hint": "Windows no indica la carpeta de este programa: use « Elegir la carpeta de un programa ».",
+        "err.win_only": "Esta función solo existe en Windows.",
+    },
+}
+for _code, _texts in WININSTALLED.items():
+    EXTRA[_code].update(_texts)

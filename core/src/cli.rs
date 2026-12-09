@@ -337,6 +337,18 @@ fn run_inner(args: &[String]) -> Result<()> {
             Ok(())
         }
         "update" => update(&a),
+        "installed" if cfg!(windows) => {
+            // Windows : la liste « Applications » (registre).
+            let l = crate::winapps::list()?;
+            if a.json {
+                println!("{}", serde_json::to_string_pretty(&l)?);
+                return Ok(());
+            }
+            for i in &l {
+                println!("{}  {}  {}  {}", i.name, i.version, i.publisher, if i.location.is_empty() { "—" } else { &i.location });
+            }
+            Ok(())
+        }
         "installed" => {
             let l = crate::installed::list()?;
             if a.json {
