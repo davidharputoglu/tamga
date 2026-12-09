@@ -35,6 +35,7 @@ pub mod lzw;
 pub mod mapping;
 pub mod osfs;
 pub mod model;
+pub mod multi;
 pub mod pacman;
 pub mod polish;
 pub mod installed;

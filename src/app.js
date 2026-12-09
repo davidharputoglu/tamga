@@ -223,7 +223,6 @@ function renderRuneDialog() {
   const typed = parseRuneWords($("runes-input").value);
   $("runes-live").textContent = typed.map(w => w.runes).join(" ");
   $("btn-runes-add").disabled = !typed.length || typed.every(w => words.some(x => x.runes === w.runes));
-  renderRuneChips();
 }
 
 /** Ajoute un mot (ou plusieurs, séparés par des virgules) ; un mot déjà présent n'est pas doublé. */
@@ -231,41 +230,6 @@ function addRuneWords(text) {
   parseRuneWords(text).forEach(p => {
     if (!draftRunes().some(w => w.runes === p.runes)) runeDraft.words.push({ latin: p.latin, ring: true, rain: true });
   });
-}
-
-/** Mots proposés : un clic les ajoute à la liste ou les en retire. */
-function renderRuneChips() {
-  const box = $("runes-chips");
-  const chosen = new Set(draftRunes().map(w => w.runes));
-  if (!box.children.length || box.dataset.lang !== currentLang) {
-    box.innerHTML = "";
-    box.dataset.lang = currentLang;
-    RUNE_SUGGESTED.forEach(sw => {
-      const b = el("button", "rune-chip");
-      b.type = "button";
-      b.dataset.latin = sw.latin;
-      b.dataset.runes = parseRuneWords(sw.latin)[0].runes;
-      const meaning = t("runes.w." + sw.id);
-      b.title = sw.latin + " — " + meaning;
-      b.appendChild(el("span", "r", b.dataset.runes));
-      b.appendChild(el("span", "l", sw.latin));
-      b.appendChild(el("span", "m", meaning));
-      b.addEventListener("click", () => toggleRuneWord(sw.latin));
-      box.appendChild(b);
-    });
-  }
-  box.querySelectorAll(".rune-chip").forEach(b => {
-    const on = chosen.has(b.dataset.runes);
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", on ? "true" : "false");
-  });
-}
-
-function toggleRuneWord(latin) {
-  const runes = parseRuneWords(latin)[0].runes;
-  const i = draftRunes().findIndex(w => w.runes === runes);
-  if (i >= 0) runeDraft.words.splice(i, 1); else addRuneWords(latin);
-  runesChanged();
 }
 
 /** Rubrique « Runes » des Paramètres : les mots enregistrés (ou le brouillon gardé pendant l'aperçu). */
@@ -782,6 +746,110 @@ function tWarn(k) {
   return i > 0 && hasT(k.slice(0, i)) ? t(k.slice(0, i), { n: k.slice(i + 2) }) : t(k);
 }
 
+/* --- Installer plusieurs paquets d'un coup (le dossier DEBS de LibreOffice…) ---------- */
+const multi = { view: null, running: false };
+
+async function openMulti(paths) {
+  $("multi-status").hidden = true;
+  $("multi-log-box").hidden = true;
+  show("screen-multi");
+  if (paths && paths.length) await gatherMulti(paths);
+  else { multi.view = null; renderMulti(); }
+}
+
+async function chooseMultiFolder() {
+  const d = await TAURI.dialog.open({ directory: true, multiple: false, title: t("multi.folder") });
+  if (d) await gatherMulti([d]);
+}
+
+async function chooseMultiFiles() {
+  const f = await TAURI.dialog.open({
+    multiple: true, title: t("multi.files"),
+    filters: [{ name: t("multi.filter"), extensions: ["deb", "rpm", "zst", "xz", "gz", "tgz", "txz", "bz2", "zip", "tar", "sh"] }]
+  });
+  if (f) await gatherMulti(Array.isArray(f) ? f : [f]);
+}
+
+async function gatherMulti(paths) {
+  $("multi-status").hidden = true;
+  $("multi-log-box").hidden = true;
+  const box = $("multi-list");
+  box.innerHTML = "";
+  box.appendChild(el("li", "muted", t("multi.searching")));
+  $("multi-go").disabled = true;
+  try {
+    multi.view = await invoke("multi_gather", { paths });
+  } catch (e) {
+    multi.view = null;
+    box.innerHTML = "";
+    box.appendChild(el("li", "note", errText(e)));
+    return;
+  }
+  renderMulti();
+}
+
+/** Texte d'une erreur : clé de traduction (« err.xxx: détail ») ou message brut. */
+function errText(e) {
+  const raw = String(e && e.message ? e.message : e);
+  const key = raw.split(/[\s:]/)[0];
+  return key.startsWith("err.") && hasT(key) ? t(key) : raw;
+}
+
+function renderMulti() {
+  const box = $("multi-list");
+  box.innerHTML = "";
+  const v = multi.view;
+  const items = v ? v.items : [];
+  $("multi-count").textContent = v ? t("multi.count", { n: items.length }) : "";
+  if (!v) box.appendChild(el("li", "muted", t("multi.empty")));
+  else if (!items.length) box.appendChild(el("li", "note", t("err.multi_none")));
+  const target = v && v.target ? (FORMAT_LABEL[v.target] || v.target) : "";
+  items.forEach(i => {
+    const li = el("li", "installed-item multi-item");
+    const top = el("div", "installed-top");
+    top.appendChild(el("span", "installed-name", i.name));
+    top.appendChild(el("span", "muted small mono", i.version));
+    if (i.convert) top.appendChild(el("span", "chip estimated", t("multi.will_convert", { fmt: target })));
+    top.appendChild(el("span", "installed-size muted small", fmtSize(i.size) + " · " + archShort(i.arch)));
+    li.appendChild(top);
+    li.appendChild(el("div", "small muted installed-sum mono", i.file_name));
+    box.appendChild(li);
+  });
+  const sk = $("multi-skipped");
+  sk.hidden = !(v && v.skipped && v.skipped.length);
+  if (!sk.hidden) sk.textContent = t("multi.skipped", { n: v.skipped.length });
+  if (v && !v.target) { box.appendChild(el("li", "note", t("err.install_not_here"))); }
+  $("multi-go").disabled = !(v && v.target && items.length) || multi.running;
+  $("multi-go").textContent = items.length ? t("multi.go_n", { n: items.length }) : t("multi.go");
+}
+
+async function runMulti() {
+  if (!multi.view || multi.running) return;
+  multi.running = true;
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("busy.installing", t("multi.count", { n: multi.view.items.length }));
+  let ok = false, msg = "";
+  try {
+    const res = await invoke("multi_install");
+    ok = res.code === 0;
+    msg = ok ? t("multi.done", { n: multi.view.items.length }) : t("install.failed");
+  } catch (e) {
+    msg = errText(e);
+  }
+  multi.running = false;
+  stopBusy();
+  $("busy-log").hidden = true;
+  const st = $("multi-status");
+  st.textContent = msg;
+  st.className = "install-status " + (ok ? "ok" : "bad");
+  st.hidden = false;
+  $("multi-log").textContent = $("busy-log").textContent;
+  $("multi-log-box").hidden = !$("multi-log").textContent;
+  renderMulti();
+  show("screen-multi");
+}
+
 /* --- Logiciels déjà installés : TAMGA refait leur fichier d'installation -------------- */
 const installed = { list: null, loading: false };
 
@@ -809,7 +877,7 @@ function renderInstalled() {
   box.innerHTML = "";
   const l = installed.list;
   if (!l) return;
-  if (!l.manager) {
+  if (!l.manager && !l.items.length) {
     box.appendChild(el("li", "note", t("installed.no_manager")));
     $("installed-count").textContent = "";
     $("installed-more").hidden = true;
@@ -1498,6 +1566,8 @@ function renderBatch() {
   $("batch-count").textContent = "(" + batch.files.length + ")";
   $("batch-out").value = batch.outDir;
   $("batch-go").disabled = batch.running || !batch.files.length;
+  // Plusieurs paquets : on peut aussi les installer tous ensemble (si ce système sait installer).
+  $("batch-install").hidden = batch.running || batch.files.length < 2 || !(state.installable || []).length || onWindows();
   $("batch-add").disabled = batch.running;
   const done = batch.files.filter(f => f.status === "done" || f.status === "missing").length;
   const fail = batch.files.filter(f => f.status === "failed").length;
@@ -2006,6 +2076,11 @@ function bind() {
   $("btn-make-folder").addEventListener("click", makeFolder);
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
   $("btn-open-installed").addEventListener("click", openInstalledScreen);
+  $("btn-open-multi").addEventListener("click", () => openMulti());
+  $("multi-folder").addEventListener("click", chooseMultiFolder);
+  $("multi-files").addEventListener("click", chooseMultiFiles);
+  $("multi-go").addEventListener("click", runMulti);
+  $("batch-install").addEventListener("click", () => openMulti(batch.files.map(f => f.path)));
   $("btn-installed-back").addEventListener("click", goHome);
   $("installed-search").addEventListener("input", renderInstalled);
   $("installed-apps").addEventListener("change", renderInstalled);

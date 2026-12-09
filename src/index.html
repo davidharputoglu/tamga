@@ -87,6 +87,8 @@
       <div class="home-links">
         <button class="link-btn linux-ui" id="btn-open-installed" data-i18n="home.installed">Refaire le fichier d'un logiciel installé</button>
         <span class="muted linux-ui">·</span>
+        <button class="link-btn linux-ui" id="btn-open-multi" data-i18n="home.multi">Installer plusieurs paquets d'un coup</button>
+        <span class="muted linux-ui">·</span>
         <button class="link-btn linux-ui" id="btn-open-build-folder" data-i18n="home.open_folder">Ouvrir un dossier de construction</button>
         <span class="muted linux-ui">·</span>
         <button class="link-btn win-ui" id="btn-open-winfolder" data-i18n="home.winfolder">Choisir le dossier d'un programme</button>
@@ -424,6 +426,29 @@
       </div>
     </section>
 
+    <!-- Installer plusieurs paquets d'un coup (le dossier DEBS de LibreOffice…) -->
+    <section class="screen" id="screen-multi" hidden>
+      <div class="card">
+        <h3><span data-i18n="multi.title">Installer plusieurs paquets d'un coup</span> <span class="muted small" id="multi-count"></span></h3>
+        <p class="muted small" data-i18n="multi.intro">Choisissez un dossier (par exemple le dossier DEBS de LibreOffice), plusieurs paquets, ou directement l'archive téléchargée. TAMGA les installe tous ensemble, avec une seule demande de mot de passe.</p>
+        <div class="multi-tools">
+          <button class="btn small" id="multi-folder" data-i18n="multi.folder">Choisir un dossier…</button>
+          <button class="btn small" id="multi-files" data-i18n="multi.files">Choisir des paquets ou une archive…</button>
+        </div>
+        <ul class="installed-list multi-list" id="multi-list"></ul>
+        <p class="small muted" id="multi-skipped" hidden></p>
+        <p class="install-status" id="multi-status" hidden></p>
+        <details class="files-box" id="multi-log-box" hidden>
+          <summary data-i18n="install.log">Journal de l'installation</summary>
+          <pre class="install-log" id="multi-log"></pre>
+        </details>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
+        <button class="btn primary" id="multi-go" data-i18n="multi.go" disabled>Tout installer</button>
+      </div>
+    </section>
+
     <section class="screen" id="screen-batch" hidden>
       <div class="card">
         <h3><span data-i18n="batch.title">Plusieurs paquets</span> <span class="muted small" id="batch-count"></span></h3>
@@ -463,6 +488,7 @@
       <div class="actions">
         <button class="btn ghost" data-action="home" data-i18n="action.home">Revenir au menu principal</button>
         <button class="btn ghost" id="batch-open-out" data-i18n="action.open_folder" hidden>Ouvrir le dossier</button>
+        <button class="btn" id="batch-install" data-i18n="multi.from_batch" hidden>Tout installer d'un coup</button>
         <button class="btn primary" id="batch-go" data-i18n="batch.go">Tout convertir</button>
       </div>
     </section>
@@ -573,8 +599,6 @@
               <span class="runes-live" id="runes-live" dir="rtl" lang="otk" aria-hidden="true"></span>
               <button class="btn small" id="btn-runes-add" type="button" data-i18n="runes.add">Ajouter</button>
             </div>
-            <p class="runes-sub small" data-i18n="runes.suggested">Mots proposés</p>
-            <div class="runes-chips" id="runes-chips"></div>
             <p class="muted small" data-i18n="runes.note"></p>
             <div class="set-runes-actions">
               <button class="btn ghost small" id="btn-runes-reset" type="button" data-i18n="runes.reset">Mots par défaut</button>

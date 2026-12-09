@@ -16,15 +16,6 @@
 const RUNE_DEFAULT_WORDS = ["TÜRK", "ALLAH", "TÜRKİYE", "MOHAMED S.A.V.", "İSLAM"];
 const RUNE_DEFAULT = RUNE_DEFAULT_WORDS.join(", ");
 
-// Mots du vieux turc proposés dans « Vos mots en runes » (sens traduits : runes.w.<id>).
-const RUNE_SUGGESTED = [
-  { id: "tamga", latin: "tamga" }, { id: "turuk", latin: "türük" }, { id: "tengri", latin: "tengri" },
-  { id: "kok", latin: "kök" }, { id: "otuken", latin: "ötüken" }, { id: "bengu", latin: "bengü" },
-  { id: "budun", latin: "budun" }, { id: "kagan", latin: "kağan" }, { id: "bilge", latin: "bilge" },
-  { id: "umay", latin: "Umay" }, { id: "kut", latin: "kut" }, { id: "yol", latin: "yol" },
-  { id: "kun", latin: "kün" }, { id: "ay", latin: "ay" }, { id: "yer", latin: "yer" }, { id: "boru", latin: "börü" }
-];
-
 const RUNE_VOWELS_BACK = "aıou";
 const RUNE_VOWELS_FRONT = "eiöü";
 const RUNE_A = "\u{10C00}", RUNE_I = "\u{10C03}", RUNE_O = "\u{10C06}", RUNE_OE = "\u{10C07}";
@@ -199,4 +190,4 @@ function runeEntries(list) {
   return cleanRuneList(list).map(x => ({ latin: x.latin, runes: wordToRunes(x.latin), ring: x.ring, rain: x.rain }));
 }
 
-if (typeof module !== "undefined") module.exports = { wordToRunes, parseRuneWords, runeCount, runeNormalize, RUNE_SUGGESTED, RUNE_DEFAULT, runeDefaults, cleanRuneList, runeEntries };
+if (typeof module !== "undefined") module.exports = { wordToRunes, parseRuneWords, runeCount, runeNormalize, RUNE_DEFAULT, runeDefaults, cleanRuneList, runeEntries };

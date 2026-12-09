@@ -277,6 +277,23 @@ fn deps_from(h: &Header, names: u32, flags: u32, versions: u32) -> Vec<Dependenc
     out
 }
 
+/// Lecture rapide : nom, version, révision et architecture (sans le contenu).
+pub fn read_nevra(path: &Path) -> Result<(String, String, String, String)> {
+    let f = File::open(path).with_context(|| format!("ouverture de {}", path.display()))?;
+    let mut r = BufReader::new(f);
+    let mut lead = [0u8; 96];
+    r.read_exact(&mut lead).context("fichier rpm trop court")?;
+    if lead[0..4] != LEAD_MAGIC {
+        bail!("ce fichier n'est pas un paquet .rpm");
+    }
+    let (_sig, sig_raw) = read_header(&mut r)?;
+    let pad = (8 - (sig_raw.len() % 8)) % 8;
+    let mut padbuf = vec![0u8; pad];
+    r.read_exact(&mut padbuf)?;
+    let (h, _) = read_header(&mut r)?;
+    Ok((hstr(&h, tag::NAME), hstr(&h, tag::VERSION), hstr(&h, tag::RELEASE), version::canonical_arch(&hstr(&h, tag::ARCH))))
+}
+
 /// Lit un fichier .rpm.
 pub fn read(path: &Path) -> Result<Package> {
     let f = File::open(path).with_context(|| format!("ouverture de {}", path.display()))?;

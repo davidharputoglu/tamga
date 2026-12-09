@@ -62,6 +62,8 @@ pub struct InstalledList {
 }
 
 const PACMAN_DB: &str = "/var/lib/pacman/local";
+/// Programmes installés par un installateur .sh de TAMGA : liste de leurs fichiers.
+const TAMGA_DB: &str = "/var/lib/tamga";
 const DPKG_INFO: &str = "/var/lib/dpkg/info";
 
 /// Le gestionnaire de paquets de cet ordinateur.
@@ -103,16 +105,16 @@ fn desktop_files() -> Vec<String> {
 
 /// Liste des logiciels installés, applications du menu d'abord.
 pub fn list() -> Result<InstalledList> {
-    let Some(m) = manager() else {
-        return Ok(InstalledList { manager: None, items: Vec::new() });
-    };
+    let m = manager();
     let mut items = match m {
-        Manager::Dpkg => list_dpkg()?,
-        Manager::Rpm => list_rpm()?,
-        Manager::Pacman => list_pacman()?,
+        Some(Manager::Dpkg) => list_dpkg()?,
+        Some(Manager::Rpm) => list_rpm()?,
+        Some(Manager::Pacman) => list_pacman()?,
+        None => Vec::new(),
     };
+    items.extend(list_tamga());
     items.sort_by(|a, b| b.app.cmp(&a.app).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
-    Ok(InstalledList { manager: Some(m), items })
+    Ok(InstalledList { manager: m, items })
 }
 
 /// Sortie de `dpkg-query -W` (champs séparés par des tabulations).
@@ -251,6 +253,51 @@ fn list_pacman() -> Result<Vec<Installed>> {
     Ok(v)
 }
 
+/// Fiche « .info » d'un programme installé par un .sh de TAMGA (name=…, version=…, arch=…).
+fn tamga_info(name: &str) -> HashMap<String, String> {
+    std::fs::read_to_string(Path::new(TAMGA_DB).join(format!("{name}.info")))
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| l.split_once('=').map(|(k, v)| (k.trim().to_string(), v.trim().to_string())))
+        .collect()
+}
+
+fn tamga_files(name: &str) -> Vec<String> {
+    std::fs::read_to_string(Path::new(TAMGA_DB).join(format!("{name}.files")))
+        .unwrap_or_default()
+        .lines()
+        .map(|l| l.trim().trim_start_matches("./").trim_matches('/'))
+        .filter(|l| !l.is_empty())
+        .map(|l| format!("/{l}"))
+        .collect()
+}
+
+/// Programmes installés par un installateur .sh de TAMGA.
+fn list_tamga() -> Vec<Installed> {
+    let mut v = Vec::new();
+    let Ok(rd) = std::fs::read_dir(TAMGA_DB) else { return v };
+    let mut names: Vec<String> = rd
+        .flatten()
+        .filter_map(|e| e.file_name().to_str().and_then(|n| n.strip_suffix(".files")).map(str::to_string))
+        .collect();
+    names.sort();
+    for name in names {
+        let info = tamga_info(&name);
+        let files = tamga_files(&name);
+        let size = files.iter().filter_map(|f| std::fs::symlink_metadata(f).ok()).filter(|m| m.is_file()).map(|m| m.len()).sum();
+        v.push(Installed {
+            id: format!("tamga:{name}"),
+            name: info.get("name").cloned().unwrap_or_else(|| name.clone()),
+            version: info.get("version").cloned().unwrap_or_default(),
+            arch: version::canonical_arch(info.get("arch").map(String::as_str).unwrap_or("noarch")),
+            summary: "TAMGA (.sh)".into(),
+            size,
+            app: files.iter().any(|f| f.starts_with("/usr/share/applications/") && f.ends_with(".desktop")),
+        });
+    }
+    v
+}
+
 /* ------------------------------------------------------------------ paquet refait */
 
 /// Noms des utilisateurs et groupes (pour les fichiers qui n'appartiennent pas à root).
@@ -354,6 +401,9 @@ pub fn load(id: &str) -> Result<Package> {
     let id = id.trim();
     if id.is_empty() || id.starts_with('-') {
         bail!("err.installed_unknown");
+    }
+    if let Some(name) = id.strip_prefix("tamga:") {
+        return load_tamga(name);
     }
     match manager() {
         Some(Manager::Dpkg) => load_dpkg(id),
@@ -588,6 +638,34 @@ fn load_pacman(id: &str) -> Result<Package> {
     Ok(pkg)
 }
 
+/// Programme installé par un .sh de TAMGA : ses fichiers, son nom, sa version.
+/// Les dépendances seront retrouvées à partir de ses programmes (comme pour un .sh).
+fn load_tamga(name: &str) -> Result<Package> {
+    if name.contains('/') || name.starts_with('.') {
+        bail!("err.installed_unknown");
+    }
+    let files = tamga_files(name);
+    if files.is_empty() {
+        bail!("err.installed_unknown");
+    }
+    let info = tamga_info(name);
+    let (epoch, ver, rel) = version::split_deb_version(info.get("version").map(String::as_str).unwrap_or("0"));
+    let mut tree = Tree::new()?;
+    let c = copy_files(&files, &mut tree, &BTreeSet::new(), &HashMap::new());
+    let meta = Metadata {
+        name: info.get("name").cloned().unwrap_or_else(|| name.to_string()),
+        version: ver,
+        release: rel,
+        epoch,
+        arch: version::canonical_arch(info.get("arch").map(String::as_str).unwrap_or("noarch")),
+        origin_format: Some(Format::Sh),
+        ..Default::default()
+    };
+    let mut pkg = Package { meta, tree, format: Format::Sh, warnings: Vec::new() };
+    warnings_for(&c, &mut pkg);
+    Ok(pkg)
+}
+
 /// Dossier proposé pour enregistrer le paquet refait : Téléchargements, sinon le dossier personnel.
 pub fn default_dir() -> PathBuf {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
@@ -648,6 +726,18 @@ mod tests {
         assert_eq!(v[0].name, "libc.so.6()(64bit)");
         assert_eq!(v[1].op, Some(Op::Ge));
         assert_eq!(v[1].version.as_deref(), Some("6.4"));
+    }
+
+    #[test]
+    fn tamga_sh_records() {
+        // Fiche et liste écrites par un installateur .sh de TAMGA.
+        let info: HashMap<String, String> = "name=bonjour\nversion=1.0-1\narch=x86_64\n"
+            .lines()
+            .filter_map(|l| l.split_once('=').map(|(k, v)| (k.to_string(), v.to_string())))
+            .collect();
+        assert_eq!(info["version"], "1.0-1");
+        assert_eq!(version::split_deb_version("1.0-1"), (None, "1.0".to_string(), "1".to_string()));
+        assert!(load("tamga:../etc").is_err());
     }
 
     /// Sur une machine Debian / Ubuntu / Mint : le paquet de dpkg lui-même est refait.

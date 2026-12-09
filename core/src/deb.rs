@@ -94,6 +94,20 @@ fn strip_restrictions(a: &str) -> String {
 }
 
 /// Lit un fichier .deb.
+/// Lecture rapide : seulement les champs du fichier control (sans décompresser les fichiers).
+pub fn read_control(path: &Path) -> Result<Vec<(String, String)>> {
+    let mut f = File::open(path).with_context(|| format!("ouverture de {}", path.display()))?;
+    let members = ar::list(&mut f)?;
+    let control_m = members.iter().find(|m| m.name.starts_with("control.tar")).context("control.tar manquant")?;
+    f.seek(SeekFrom::Start(control_m.offset))?;
+    let ctl_reader = BufReader::new((&mut f).take(control_m.size));
+    let mut ctl_dec = compress::decoder(Codec::from_name(&control_m.name), ctl_reader)?;
+    let mut dummy = Tree::new()?;
+    let (ctl_files, _) = tarutil::read_tar_into(&mut ctl_dec, &mut dummy, |_| Sink::Keep)?;
+    let control = ctl_files.iter().find(|(p, _)| p == "control").map(|(_, d)| String::from_utf8_lossy(d).to_string()).context("fichier control manquant")?;
+    Ok(parse_control(&control))
+}
+
 pub fn read(path: &Path) -> Result<Package> {
     let mut f = File::open(path).with_context(|| format!("ouverture de {}", path.display()))?;
     let members = ar::list(&mut f)?;

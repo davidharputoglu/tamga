@@ -24,6 +24,8 @@ struct AppState {
     system: Mutex<Option<SystemInfo>>,
     /// Dernière recherche de nouvelle version.
     update: Mutex<Option<tamga_core::update::Check>>,
+    /// Paquets trouvés pour « installer plusieurs paquets d'un coup » (avec leur dossier temporaire).
+    multi: Mutex<Option<Arc<tamga_core::multi::Gathered>>>,
 }
 
 fn err_string(e: anyhow::Error) -> String {
@@ -102,6 +104,49 @@ async fn analyze_installed(id: String, state: State<'_, AppState>) -> Result<Ana
     .map_err(|e| e.to_string())??;
     *state.session.lock().unwrap() = Some(Arc::new(session));
     Ok(analysis)
+}
+
+/// Plusieurs paquets d'un coup : cherche les paquets dans les fichiers, dossiers ou archives donnés.
+#[tauri::command]
+async fn multi_gather(paths: Vec<String>, state: State<'_, AppState>) -> Result<serde_json::Value, String> {
+    let sys = system(&state);
+    *state.multi.lock().unwrap() = None;
+    tamga_core::vlog!("interface", "plusieurs paquets d'un coup : {}", paths.join(", "));
+    let g = tauri::async_runtime::spawn_blocking(move || {
+        let inputs: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
+        tamga_core::multi::gather(&inputs, &sys).map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let view = serde_json::json!({ "items": g.items, "target": g.target, "skipped": g.skipped });
+    *state.multi.lock().unwrap() = Some(Arc::new(g));
+    Ok(view)
+}
+
+/// Installe d'un coup les paquets trouvés (convertis d'abord si besoin), avec un seul mot de passe.
+#[tauri::command]
+async fn multi_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<InstallResult, String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    let g = state.multi.lock().unwrap().clone().ok_or_else(|| "err.multi_none".to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a1 = app.clone();
+        let files = tamga_core::multi::prepare(&g, &sys, &move |k, d| {
+            let _ = a1.emit("bundle-progress", serde_json::json!({ "key": k, "detail": d }));
+        })
+        .map_err(err_string)?;
+        let target = g.target.ok_or_else(|| "err.install_not_here".to_string())?;
+        let plan = tamga_core::install::plan_many(target, &files, &sys, tamga_core::install::Elevation::Pkexec).map_err(err_string)?;
+        let _ = app.emit("install-log", format!("$ {}", plan.display));
+        let a2 = app.clone();
+        let code = tamga_core::install::run(&plan, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)?;
+        Ok(InstallResult { code, command: plan.display })
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Résout les dépendances pour la cible choisie.
@@ -237,6 +282,8 @@ pub fn run() {
             win_available,
             installed_list,
             analyze_installed,
+            multi_gather,
+            multi_install,
             settings_read,
             settings_write,
             settings_location,

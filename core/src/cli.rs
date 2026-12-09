@@ -43,6 +43,10 @@ Utilisation / Usage:
                (dossier temporaire, sans droits administrateur) / allow running an install4j or IzPack installer
 Plusieurs paquets / several packages : tamga convert a.deb b.deb c.deb --to rpm --out dossier/
 Un dossier de construction se reconvertit / a build folder converts back : tamga convert mon-dossier/ --to deb
+  tamga install <paquets|dossier|archive>... [--yes]
+               installe plusieurs paquets d'un coup, avec une seule commande (ex. le dossier DEBS de
+               LibreOffice, ou son archive .tar.gz) ; convertit d'abord ceux qui ne sont pas au format du système
+               / install several packages at once (converted first if needed)
   tamga installed [texte] [--json]
                logiciels installés sur cet ordinateur (★ : dans le menu) / installed software (★: in the menu)
   tamga repack <logiciel> [--to <format>] [--out <dossier|fichier>] [options de convert]
@@ -64,7 +68,7 @@ Formats écrits / written (--to) : deb rpm arch sh slack tar slp
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -205,6 +209,7 @@ fn cli_progress() -> crate::repos::Progress {
             "bundle.index" => "Liste des paquets / package list",
             "bundle.download" => "Téléchargement / download",
             "bundle.java" => "Java à inclure / bundled Java",
+            "multi.converting" => "Conversion / converting",
             "install4j.running" => "Installateur lancé en mode silencieux / running installer unattended",
             "wizard.building" => "Fabrication / building",
             _ => key,
@@ -341,6 +346,42 @@ fn run_inner(args: &[String]) -> Result<()> {
                     break;
                 }
             }
+            Ok(())
+        }
+        "install" => {
+            // Plusieurs paquets d'un coup : fichiers, dossiers ou archive (LibreOffice…).
+            if a.files.is_empty() {
+                bail!("{USAGE}");
+            }
+            let g = crate::multi::gather(&a.files, &sys)?;
+            let Some(target) = g.target else { bail!("err.install_not_here") };
+            if g.items.is_empty() {
+                bail!("err.multi_none");
+            }
+            eprintln!("{} paquet(s) / package(s) :", g.items.len());
+            for i in &g.items {
+                eprintln!("  {}  {}  {}{}", i.name, i.version, i.arch, if i.convert { format!("  (→ {})", target.label()) } else { String::new() });
+            }
+            for s in &g.skipped {
+                eprintln!("  ignoré / skipped : {s}");
+            }
+            if !a.yes && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+                eprint!("Installer / install ? [O/n] ");
+                let mut l = String::new();
+                std::io::stdin().read_line(&mut l)?;
+                if matches!(l.trim().to_lowercase().as_str(), "n" | "non" | "no") {
+                    bail!("err.install_cancelled");
+                }
+            }
+            let progress = cli_progress();
+            let files = crate::multi::prepare(&g, &sys, &|k, d| progress(k, d))?;
+            let plan = crate::install::plan_many(target, &files, &sys, crate::install::Elevation::Sudo)?;
+            eprintln!("→ {}", plan.display);
+            let code = crate::install::run(&plan, |l| eprintln!("{l}"))?;
+            if code != 0 {
+                bail!("l'installation a échoué (code {code})");
+            }
+            eprintln!("Installation terminée / installed.");
             Ok(())
         }
         "repack" => {
@@ -597,6 +638,8 @@ fn explain(msg: &str) -> String {
         "err.update_no_asset" => "aucun fichier publié pour cette installation / no published file for this installation",
         "err.install_cancelled" => "installation annulée / installation cancelled",
         "err.no_pkexec" => "pkexec est introuvable / pkexec not found",
+        "err.multi_none" => "aucun paquet trouvé / no package found",
+        "err.install_not_here" => "ce système ne sait pas installer ce format / this system cannot install this format",
         "err.installed_unknown" => "ce logiciel n'est pas installé (voir « tamga installed ») / this software is not installed (see “tamga installed”)",
         "err.installed_no_manager" => "aucun gestionnaire de paquets reconnu (dpkg, rpm, pacman) / no known package manager",
         _ => return msg.to_string(),

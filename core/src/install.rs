@@ -37,6 +37,30 @@ fn exists(p: &str) -> bool {
 
 /// Ce système sait-il installer ce format ? Retourne la commande (sans élévation).
 pub fn native_command(format: Format, file: &str, sys: &SystemInfo) -> Option<Vec<String>> {
+    native_command_many(format, &[file.to_string()], sys)
+}
+
+/// Même chose pour plusieurs paquets installés ensemble, en une seule commande
+/// (le gestionnaire s'occupe de l'ordre et des dépendances entre eux).
+pub fn native_command_many(format: Format, files: &[String], sys: &SystemInfo) -> Option<Vec<String>> {
+    let base = native_command_one(format, "\u{0}", sys)?;
+    if files.len() > 1 && format == Format::Sh {
+        // Installateurs .sh : l'un après l'autre.
+        let script = files.iter().map(|f| format!("sh '{}' --yes", f.replace('\'', "'\\''"))).collect::<Vec<_>>().join(" && ");
+        return Some(vec!["sh".into(), "-c".into(), script]);
+    }
+    let mut out = Vec::new();
+    for a in base {
+        if a == "\u{0}" {
+            out.extend(files.iter().cloned());
+        } else {
+            out.push(a);
+        }
+    }
+    Some(out)
+}
+
+fn native_command_one(format: Format, file: &str, sys: &SystemInfo) -> Option<Vec<String>> {
     let s = |v: &[&str]| -> Vec<String> { v.iter().map(|x| x.to_string()).collect() };
     let fam = sys.family;
     match format {
@@ -76,6 +100,28 @@ pub fn plan(format: Format, file: &Path, sys: &SystemInfo, elevation: Elevation)
     let abs = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
     let abs = abs.to_string_lossy().to_string();
     let Some(mut argv) = native_command(format, &abs, sys) else { bail!("err.install_not_here") };
+    if !is_root() {
+        match elevation {
+            Elevation::Pkexec => {
+                if which("pkexec").is_none() {
+                    bail!("err.no_pkexec");
+                }
+                argv.insert(0, "pkexec".into());
+            }
+            Elevation::Sudo => argv.insert(0, "sudo".into()),
+        }
+    }
+    let display = argv.iter().map(|a| if a.contains(' ') { format!("'{a}'") } else { a.clone() }).collect::<Vec<_>>().join(" ");
+    Ok(InstallPlan { argv, display })
+}
+
+/// Prépare une seule commande pour installer plusieurs paquets du même format.
+pub fn plan_many(format: Format, files: &[std::path::PathBuf], sys: &SystemInfo, elevation: Elevation) -> Result<InstallPlan> {
+    let abs: Vec<String> = files
+        .iter()
+        .map(|f| std::fs::canonicalize(f).unwrap_or_else(|_| f.to_path_buf()).to_string_lossy().to_string())
+        .collect();
+    let Some(mut argv) = native_command_many(format, &abs, sys) else { bail!("err.install_not_here") };
     if !is_root() {
         match elevation {
             Elevation::Pkexec => {
