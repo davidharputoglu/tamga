@@ -1,0 +1,123 @@
+# Test des outils de la 0.1.2 sur plusieurs distributions (dans des conteneurs) :
+#  - liste des logiciels installés et paquet refait (dpkg, rpm, pacman) ;
+#  - plusieurs paquets installés d'un coup (dossier et archive) ;
+#  - paquet du dossier d'un programme ;
+#  - installation capturée (script .sh « maison » qui écrit dans le système) ;
+#  - AppImage : création, lancement, puis relecture en paquet.
+#
+# Lancement : onglet « Actions » → « Test des outils » → « Run workflow ».
+
+name: Test des outils
+
+on:
+  workflow_dispatch:
+
+jobs:
+  cli:
+    # glibc 2.35 : le programme marche aussi sur les distributions plus récentes
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Moteur TAMGA (tamga-cli)
+        run: |
+          rustup update stable --no-self-update && rustup default stable
+          cd core && cargo build --release --bin tamga-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamga-cli
+          path: core/target/release/tamga-cli
+
+  distros:
+    needs: cli
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [linuxmintd/mint22.1-amd64, ubuntu:24.04, debian:12, fedora:latest, opensuse/tumbleweed, archlinux:latest]
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ matrix.image }}
+      # Capture d'une installation : montages (overlayfs) dans le conteneur ; dossier de travail
+      # sur le disque de la machine (l'overlay du conteneur ne peut pas servir de dossier d'écriture).
+      options: --privileged -v /tmp/stage:/var/tmp
+    steps:
+      - name: Outils de base
+        run: |
+          if command -v apt-get >/dev/null; then apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q util-linux findutils file
+          elif command -v dnf >/dev/null; then dnf install -y -q util-linux findutils file
+          elif command -v zypper >/dev/null; then zypper --non-interactive install util-linux findutils file
+          elif command -v pacman >/dev/null; then pacman -Sy --noconfirm util-linux findutils file
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: tamga-cli
+      - name: Logiciels installés, puis paquet refait
+        shell: bash
+        run: |
+          set -ex
+          chmod +x tamga-cli && mv tamga-cli /usr/local/bin/tamga
+          tamga installed | head -20
+          tamga installed bash
+          mkdir -p out
+          tamga repack bash --out out/
+          ls -la out
+          f=$(ls out/*)
+          tamga analyze "$f" | head -5
+      - name: Paquet du dossier d'un programme, puis installation
+        shell: bash
+        run: |
+          set -ex
+          mkdir -p ~/Jeux/SuperJeu-2.1/data
+          printf '#!/bin/sh\necho "SuperJeu 2.1 OK"\n' > ~/Jeux/SuperJeu-2.1/SuperJeu
+          chmod 755 ~/Jeux/SuperJeu-2.1/SuperJeu
+          echo 1 > ~/Jeux/SuperJeu-2.1/data/niveau.txt
+          mkdir -p prog && tamga folder ~/Jeux/SuperJeu-2.1 --out prog/
+          ls -la prog
+          tamga install prog/ --yes
+          superjeu | grep "SuperJeu 2.1 OK"
+          test -f /usr/share/applications/superjeu.desktop
+      - name: Plusieurs paquets d'un coup (dossier et archive)
+        shell: bash
+        run: |
+          set -ex
+          mkdir -p lot/Logiciel_1.0/PAQUETS
+          for n in alpha beta gamma; do
+            mkdir -p "src-$n/$n-1.0"
+            printf '#!/bin/sh\necho "%s OK"\n' "$n" > "src-$n/$n-1.0/$n"
+            chmod 755 "src-$n/$n-1.0/$n"
+            tamga folder "src-$n/$n-1.0" --out lot/Logiciel_1.0/PAQUETS/
+          done
+          (cd lot && tar -czf Logiciel_1.0.tar.gz Logiciel_1.0)
+          tamga install lot/Logiciel_1.0.tar.gz --yes
+          alpha && beta && gamma
+      - name: Installation capturée (script .sh qui écrit dans le système)
+        shell: bash
+        run: |
+          set -ex
+          cat > monappli-1.4-installer.sh <<'EOF'
+          #!/bin/sh
+          set -e
+          mkdir -p /opt/monappli /usr/local/bin
+          printf '#!/bin/sh\necho "MonAppli 1.4 OK"\n' > /opt/monappli/monappli
+          chmod 755 /opt/monappli/monappli
+          ln -sf /opt/monappli/monappli /usr/local/bin/monappli
+          echo "# ajout" >> /etc/hosts
+          EOF
+          cp /etc/hosts /tmp/hosts.avant
+          mkdir -p cap && tamga capture monappli-1.4-installer.sh --out cap/
+          # Rien n'a été installé pour de vrai, et /etc/hosts n'a pas changé.
+          test ! -e /opt/monappli
+          cmp /etc/hosts /tmp/hosts.avant
+          ls -la cap
+          tamga install cap/ --yes
+          monappli | grep "MonAppli 1.4 OK"
+      - name: AppImage (création, lancement, relecture)
+        shell: bash
+        run: |
+          set -ex
+          mkdir -p ai && tamga repack bash --to appimage --out ai/
+          f=$(ls ai/*.AppImage)
+          chmod +x "$f"
+          APPIMAGE_EXTRACT_AND_RUN=1 "$f" -c 'echo "AppImage $BASH_VERSION OK"'
+          tamga analyze "$f" | head -4
+          mkdir -p ai2 && tamga convert "$f" --to sh --out ai2/
+          ls -la ai2
