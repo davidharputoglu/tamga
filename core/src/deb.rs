@@ -136,18 +136,6 @@ pub fn read(path: &Path) -> Result<Package> {
         }
     }
 
-    let (epoch, up, rev) = version::split_deb_version(field(&fields, "Version").unwrap_or("0"));
-    let desc = field(&fields, "Description").unwrap_or("");
-    let (summary, long) = match desc.split_once('\n') {
-        Some((s, l)) => (s.trim().to_string(), clean_long_description(l)),
-        None => (desc.trim().to_string(), String::new()),
-    };
-    let mut depends = Vec::new();
-    for k in ["Pre-Depends", "Depends"] {
-        if let Some(v) = field(&fields, k) {
-            depends.extend(parse_dep_list(v));
-        }
-    }
     let scripts = Scripts {
         style: ScriptStyle::Deb,
         pre_install: get("preinst"),
@@ -159,28 +147,46 @@ pub fn read(path: &Path) -> Result<Package> {
     if get("templates").is_some() || get("config").is_some() {
         warnings.push("warn.debconf".into());
     }
-    let meta = Metadata {
-        name: field(&fields, "Package").unwrap_or("package").to_string(),
+    let meta = metadata_from_control(&fields, scripts);
+    Ok(Package { meta, tree, format: Format::Deb, warnings })
+}
+
+/// Métadonnées à partir des champs d'un fichier control (ou de la fiche d'un paquet
+/// installé, dans /var/lib/dpkg/status : mêmes champs).
+pub fn metadata_from_control(fields: &[(String, String)], scripts: Scripts) -> Metadata {
+    let (epoch, up, rev) = version::split_deb_version(field(fields, "Version").unwrap_or("0"));
+    let desc = field(fields, "Description").unwrap_or("");
+    let (summary, long) = match desc.split_once('\n') {
+        Some((s, l)) => (s.trim().to_string(), clean_long_description(l)),
+        None => (desc.trim().to_string(), String::new()),
+    };
+    let mut depends = Vec::new();
+    for k in ["Pre-Depends", "Depends"] {
+        if let Some(v) = field(fields, k) {
+            depends.extend(parse_dep_list(v));
+        }
+    }
+    Metadata {
+        name: field(fields, "Package").unwrap_or("package").to_string(),
         version: up,
         release: rev,
         epoch,
-        arch: version::canonical_arch(field(&fields, "Architecture").unwrap_or("all")),
+        arch: version::canonical_arch(field(fields, "Architecture").unwrap_or("all")),
         summary,
         description: long,
         license: String::new(),
-        url: field(&fields, "Homepage").unwrap_or("").to_string(),
-        maintainer: field(&fields, "Maintainer").unwrap_or("").to_string(),
-        section: field(&fields, "Section").unwrap_or("").to_string(),
+        url: field(fields, "Homepage").unwrap_or("").to_string(),
+        maintainer: field(fields, "Maintainer").unwrap_or("").to_string(),
+        section: field(fields, "Section").unwrap_or("").to_string(),
         depends,
-        provides: field(&fields, "Provides").map(parse_dep_list).unwrap_or_default(),
-        conflicts: field(&fields, "Conflicts").map(parse_dep_list).unwrap_or_default(),
-        replaces: field(&fields, "Replaces").map(parse_dep_list).unwrap_or_default(),
+        provides: field(fields, "Provides").map(parse_dep_list).unwrap_or_default(),
+        conflicts: field(fields, "Conflicts").map(parse_dep_list).unwrap_or_default(),
+        replaces: field(fields, "Replaces").map(parse_dep_list).unwrap_or_default(),
         dep_family: Some(Family::Debian),
         scripts,
         origin_format: Some(Format::Deb),
         java: None,
-    };
-    Ok(Package { meta, tree, format: Format::Deb, warnings })
+    }
 }
 
 fn clean_long_description(l: &str) -> String {

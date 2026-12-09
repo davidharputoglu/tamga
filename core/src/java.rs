@@ -84,6 +84,10 @@ pub struct JarChoices {
     /// Windows : fichier texte de la licence à accepter pendant l'installation.
     #[serde(default)]
     pub license_path: Option<String>,
+    /// Linux, Java inclus : processeur de la machine visée (« aarch64 » pour un Raspberry Pi
+    /// en 64 bits…). Vide : celui de cet ordinateur.
+    #[serde(default)]
+    pub machine: Option<String>,
 }
 
 /// Version de Java d'un fichier .class (octets 6-7 : 52 → Java 8, 65 → Java 21).
@@ -681,10 +685,15 @@ pub fn build_installers(
         progress("wizard.building", t);
         let output = if sub.is_empty() { out.to_path_buf() } else { out.join(sub) };
         std::fs::create_dir_all(&output)?;
+        // Java inclus : le paquet est fait pour la machine choisie (son Java avec lui).
+        let meta = crate::convert::MetaOverride {
+            arch: choices.machine.clone().filter(|m| java_bundle && !m.trim().is_empty() && m != "auto"),
+            ..Default::default()
+        };
         let opts = crate::convert::ConvertOptions {
             format,
             distro,
-            meta: Default::default(),
+            meta,
             deps: None,
             include_scripts: false,
             usrmerge: true,

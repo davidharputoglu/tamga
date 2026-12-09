@@ -43,6 +43,11 @@ Utilisation / Usage:
                (dossier temporaire, sans droits administrateur) / allow running an install4j or IzPack installer
 Plusieurs paquets / several packages : tamga convert a.deb b.deb c.deb --to rpm --out dossier/
 Un dossier de construction se reconvertit / a build folder converts back : tamga convert mon-dossier/ --to deb
+  tamga installed [texte] [--json]
+               logiciels installés sur cet ordinateur (★ : dans le menu) / installed software (★: in the menu)
+  tamga repack <logiciel> [--to <format>] [--out <dossier|fichier>] [options de convert]
+               refait le fichier d'installation d'un logiciel installé (.deb sur Debian, Ubuntu, Mint…,
+               .rpm sur Fedora, openSUSE…, ou un autre format) / rebuild an installed program's package
   tamga system
   tamga update [--check] [--yes] [--json]
                cherche une nouvelle version de TAMGA sur GitHub et l'installe
@@ -59,7 +64,7 @@ Formats écrits / written (--to) : deb rpm arch sh slack tar slp
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -215,13 +220,18 @@ fn convert_one(a: &Args, f: &std::path::Path, to: Format, sys: &SystemInfo) -> R
     if pkg.format == to && !f.is_dir() && pkg.meta.java.is_none() && !pkg.warnings.iter().any(|w| w == "warn.install4j_ran" || w == "warn.izpack_ran") {
         bail!("le paquet est déjà au format {}", to.label());
     }
-    let (_, elf) = convert::analyze(&pkg, f);
+    let out = a.out.clone().unwrap_or_else(|| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")));
+    convert_pkg(a, &pkg, f, to, sys, out)
+}
+
+/// Convertit un paquet déjà chargé (fichier, dossier ou logiciel installé).
+fn convert_pkg(a: &Args, pkg: &crate::model::Package, f: &std::path::Path, to: Format, sys: &SystemInfo, out: PathBuf) -> Result<()> {
+    let (_, elf) = convert::analyze(pkg, f);
     let mut meta = a.meta.clone();
     if a.bump {
         let cur = meta.release.clone().unwrap_or_else(|| pkg.meta.release.clone());
         meta.release = Some(crate::version::bump_release(&cur));
     }
-    let out = a.out.clone().unwrap_or_else(|| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")));
     let out = if out.as_os_str().is_empty() { PathBuf::from(".") } else { out };
     // Plusieurs paquets : --out est toujours un dossier.
     let out = if a.files.len() > 1 && !out.is_dir() {
@@ -246,7 +256,7 @@ fn convert_one(a: &Args, f: &std::path::Path, to: Format, sys: &SystemInfo) -> R
         as_folder: a.folder,
         java_bundle: a.with_java,
     };
-    let r = convert::convert_with_progress(&pkg, &elf, &opts, sys, Some(cli_progress()))?;
+    let r = convert::convert_with_progress(pkg, &elf, &opts, sys, Some(cli_progress()))?;
     println!("{}", r.path);
     for b in &r.bundled {
         eprintln!("Fournie avec le paquet / bundled : {b}");
@@ -308,6 +318,45 @@ fn run_inner(args: &[String]) -> Result<()> {
             Ok(())
         }
         "update" => update(&a),
+        "installed" => {
+            let l = crate::installed::list()?;
+            if a.json {
+                println!("{}", serde_json::to_string_pretty(&l)?);
+                return Ok(());
+            }
+            if l.manager.is_none() {
+                bail!("aucun gestionnaire de paquets reconnu (dpkg, rpm, pacman) / no known package manager");
+            }
+            let filter = a.file.as_ref().map(|f| f.to_string_lossy().to_lowercase());
+            use std::io::Write as _;
+            let mut out = std::io::stdout().lock();
+            for i in &l.items {
+                if let Some(f) = &filter {
+                    if !i.name.to_lowercase().contains(f.as_str()) && !i.summary.to_lowercase().contains(f.as_str()) {
+                        continue;
+                    }
+                }
+                // Sortie coupée (« | head ») : on s'arrête sans erreur.
+                if writeln!(out, "{}{}  {}  {}  {}", if i.app { "★ " } else { "  " }, i.id, i.version, i.arch, i.summary).is_err() {
+                    break;
+                }
+            }
+            Ok(())
+        }
+        "repack" => {
+            let id = a.file.as_ref().context(USAGE)?.to_string_lossy().to_string();
+            let pkg = crate::installed::load(&id)?;
+            let to = a.to.unwrap_or(pkg.format);
+            if !to.writable() {
+                bail!("format non disponible / format not available");
+            }
+            for w in &pkg.warnings {
+                eprintln!("Avertissement / warning : {w}");
+            }
+            let pseudo = crate::installed::default_dir().join(format!("{}.installed", pkg.meta.name));
+            let out = a.out.clone().unwrap_or_else(crate::installed::default_dir);
+            convert_pkg(&a, &pkg, &pseudo, to, &sys, out)
+        }
         "system" => {
             println!("{}", serde_json::to_string_pretty(&sys)?);
             Ok(())
@@ -548,6 +597,8 @@ fn explain(msg: &str) -> String {
         "err.update_no_asset" => "aucun fichier publié pour cette installation / no published file for this installation",
         "err.install_cancelled" => "installation annulée / installation cancelled",
         "err.no_pkexec" => "pkexec est introuvable / pkexec not found",
+        "err.installed_unknown" => "ce logiciel n'est pas installé (voir « tamga installed ») / this software is not installed (see “tamga installed”)",
+        "err.installed_no_manager" => "aucun gestionnaire de paquets reconnu (dpkg, rpm, pacman) / no known package manager",
         _ => return msg.to_string(),
     };
     format!("{text}{rest}")

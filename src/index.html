@@ -85,6 +85,8 @@
         <p class="drop-formats win-ui">.exe · .jar · <span data-i18n="dropzone.folder_win">dossier</span></p>
       </div>
       <div class="home-links">
+        <button class="link-btn linux-ui" id="btn-open-installed" data-i18n="home.installed">Refaire le fichier d'un logiciel installé</button>
+        <span class="muted linux-ui">·</span>
         <button class="link-btn linux-ui" id="btn-open-build-folder" data-i18n="home.open_folder">Ouvrir un dossier de construction</button>
         <span class="muted linux-ui">·</span>
         <button class="link-btn win-ui" id="btn-open-winfolder" data-i18n="home.winfolder">Choisir le dossier d'un programme</button>
@@ -164,6 +166,14 @@
           <span data-i18n="target.compression">Compression</span>
           <select id="compression"></select>
         </label>
+        <!-- Machine visée : décide de l'architecture (fin du nom : _arm64.deb, .aarch64.rpm…) -->
+        <div class="field machine-field">
+          <span data-i18n="machines.field">Machine où le paquet sera installé</span>
+          <div class="machine-row">
+            <span class="machine-current" id="pkg-machine"></span>
+            <button class="btn small" id="btn-machine" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span data-i18n="machines.choose">Choisir la machine…</span></button>
+          </div>
+        </div>
         <details class="options">
           <summary data-i18n="opt.title">Options</summary>
           <label class="check" id="opt-scripts-row">
@@ -360,6 +370,13 @@
           <span><span data-i18n="wizard.java_include"></span><small data-i18n="wizard.java_include_hint"></small></span></label>
         <label class="check"><input type="radio" name="wiz-java" id="wiz-java-system">
           <span><span data-i18n="wizard.java_system"></span><small id="wiz-java-system-hint"></small></span></label>
+        <div class="field machine-field" id="wiz-machine-row">
+          <span data-i18n="machines.field_wizard">Machine visée pour Linux (le Java inclus est celui de cette machine)</span>
+          <div class="machine-row">
+            <span class="machine-current" id="wiz-machine"></span>
+            <button class="btn small" id="btn-wiz-machine" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span data-i18n="machines.choose">Choisir la machine…</span></button>
+          </div>
+        </div>
         <p class="small wiz-win-java" id="wiz-win-java" data-i18n="wizard.win_java_note" hidden></p>
       </div>
       <div class="card wizard-card">
@@ -390,6 +407,23 @@
     </section>
 
     <!-- Plusieurs paquets d'un coup -->
+    <!-- Logiciels déjà installés : TAMGA refait leur fichier d'installation -->
+    <section class="screen" id="screen-installed" hidden>
+      <div class="card">
+        <h3><span data-i18n="installed.title">Logiciels installés sur cet ordinateur</span> <span class="muted small" id="installed-count"></span></h3>
+        <p class="muted small" data-i18n="installed.intro">Choisissez un logiciel : TAMGA refait son fichier d'installation à partir de ses fichiers sur le disque (réglages compris). Rien n'est modifié sur l'ordinateur.</p>
+        <div class="installed-tools">
+          <input type="search" id="installed-search" spellcheck="false" data-i18n-placeholder="installed.search" placeholder="Rechercher un logiciel…">
+          <label class="check inline-check"><input type="checkbox" id="installed-apps" checked><span data-i18n="installed.apps_only">Seulement les applications du menu</span></label>
+        </div>
+        <ul class="installed-list" id="installed-list"></ul>
+        <p class="muted small" id="installed-more" hidden></p>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="btn-installed-back" data-i18n="action.back">Retour</button>
+      </div>
+    </section>
+
     <section class="screen" id="screen-batch" hidden>
       <div class="card">
         <h3><span data-i18n="batch.title">Plusieurs paquets</span> <span class="muted small" id="batch-count"></span></h3>
@@ -632,6 +666,25 @@
   </dialog>
 
   <!-- Accord pour lancer un installateur install4j -->
+  <!-- Galerie des machines : on choisit la machine, TAMGA en déduit l'architecture -->
+  <dialog id="machines" class="settings-page machines-dialog" aria-labelledby="machines-title">
+    <header class="settings-head">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="settings-head-icon"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+      <h2 id="machines-title" data-i18n="machines.title">Sur quelle machine ?</h2>
+      <input id="machines-search" type="search" spellcheck="false" data-i18n-placeholder="machines.search" placeholder="Rechercher une machine…">
+      <button class="icon-btn" id="btn-machines-close" data-i18n-title="about.close" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="machines-top">
+      <p class="small machines-note" id="machines-note"></p>
+      <div class="machines-cats" id="machines-cats"></div>
+    </div>
+    <div class="machines-body">
+      <div class="machines-grid" id="machines-grid"></div>
+      <p class="muted machines-empty" id="machines-empty" data-i18n="machines.empty" hidden>Aucune machine ne correspond à la recherche.</p>
+      <p class="small muted machines-foot" data-i18n="machines.foot">Seules les machines dont TAMGA connaît le processeur sont proposées. Les dessins représentent chaque famille de machines.</p>
+    </div>
+  </dialog>
+
   <dialog id="installer-dialog" class="about runes-dialog">
     <h2 class="runes-heading" data-i18n="install4j.title">Installateur install4j</h2>
     <p class="installer-file mono" id="installer-file"></p>
@@ -656,6 +709,7 @@
   <script src="dropzone.js"></script>
   <script src="runes.js"></script>
   <script src="voyage.js"></script>
+  <script src="machines.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

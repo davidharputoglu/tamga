@@ -776,6 +776,84 @@ async function openFile(path, allowInstaller) {
   } catch (e) { showError(e); }
 }
 
+/** Clé de traduction avec un nombre : « warn.installed_missing: 4 » → texte avec {n}. */
+function tWarn(k) {
+  const i = String(k).indexOf(": ");
+  return i > 0 && hasT(k.slice(0, i)) ? t(k.slice(0, i), { n: k.slice(i + 2) }) : t(k);
+}
+
+/* --- Logiciels déjà installés : TAMGA refait leur fichier d'installation -------------- */
+const installed = { list: null, loading: false };
+
+async function openInstalledScreen() {
+  show("screen-installed");
+  $("installed-search").value = "";
+  if (!installed.list && !installed.loading) {
+    installed.loading = true;
+    $("installed-list").innerHTML = "";
+    $("installed-list").appendChild(el("li", "muted", t("installed.loading")));
+    try {
+      installed.list = await invoke("installed_list");
+    } catch (e) {
+      installed.list = { manager: null, items: [] };
+      console.warn("installed_list", e);
+    }
+    installed.loading = false;
+  }
+  renderInstalled();
+  $("installed-search").focus();
+}
+
+function renderInstalled() {
+  const box = $("installed-list");
+  box.innerHTML = "";
+  const l = installed.list;
+  if (!l) return;
+  if (!l.manager) {
+    box.appendChild(el("li", "note", t("installed.no_manager")));
+    $("installed-count").textContent = "";
+    $("installed-more").hidden = true;
+    return;
+  }
+  const q = $("installed-search").value.trim().toLowerCase();
+  const appsOnly = $("installed-apps").checked && !q;
+  const items = l.items.filter(i => (!appsOnly || i.app) && (!q || i.name.toLowerCase().includes(q) || (i.summary || "").toLowerCase().includes(q)));
+  $("installed-count").textContent = t("installed.count", { n: items.length, total: l.items.length });
+  const MAX = 300;
+  items.slice(0, MAX).forEach(i => {
+    const li = el("li", "installed-item");
+    li.tabIndex = 0;
+    li.setAttribute("role", "button");
+    const top = el("div", "installed-top");
+    top.appendChild(el("span", "installed-name", i.name));
+    top.appendChild(el("span", "muted small mono", i.version));
+    if (i.app) top.appendChild(el("span", "chip installed", t("installed.in_menu")));
+    top.appendChild(el("span", "installed-size muted small", fmtSize(i.size) + " · " + archShort(i.arch)));
+    li.appendChild(top);
+    if (i.summary) li.appendChild(el("div", "small muted installed-sum", i.summary));
+    const go = () => openInstalled(i);
+    li.addEventListener("click", go);
+    li.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+    box.appendChild(li);
+  });
+  if (!items.length) box.appendChild(el("li", "muted", t("installed.none")));
+  $("installed-more").hidden = items.length <= MAX;
+  $("installed-more").textContent = t("installed.more", { n: items.length - MAX });
+}
+
+async function openInstalled(i) {
+  busy("busy.installed", i.name + " " + i.version);
+  try {
+    state.analysis = await invoke("analyze_installed", { id: i.id });
+    state.target = null;
+    state.targetChosen = false;
+    state.extraDeps = [];
+    stopBusy();
+    renderPackage();
+    show("screen-package");
+  } catch (e) { showError(e); }
+}
+
 function renderPackage() {
   const a = state.analysis;
   if (!a) return;
@@ -793,7 +871,7 @@ function renderPackage() {
 
   const w = $("pkg-warnings");
   w.innerHTML = "";
-  (a.warnings || []).forEach(k => w.appendChild(el("div", "note", t(k))));
+  (a.warnings || []).forEach(k => w.appendChild(el("div", "note", tWarn(k))));
   w.hidden = !a.warnings || !a.warnings.length;
 
   const list = $("pkg-file-list");
@@ -809,8 +887,9 @@ function renderPackage() {
     b.type = "button";
     b.dataset.id = tg.id;
     b.appendChild(el("div", "target-ext", tg.ext));
-    b.appendChild(el("div", "target-desc", tg.id === a.format ? t("same_format") : t(tg.desc)));
-    b.disabled = tg.id === a.format;
+    const off = a.targets ? !a.targets.includes(tg.id) : tg.id === a.format;
+    b.appendChild(el("div", "target-desc", off ? t("same_format") : (a.source_kind === "installed" && tg.id === a.format ? t("installed.same") : t(tg.desc))));
+    b.disabled = off;
     b.addEventListener("click", () => selectTarget(tg.id, true));
     box.appendChild(b);
   });
@@ -845,7 +924,9 @@ function renderPackage() {
   state.releaseBeforeBump = null;
   // Dossier de construction, programme Java, installateur : tous les formats sont possibles.
   if (a.source_kind && a.source_kind !== "package") {
-    $("pkg-format").textContent = t({ folder: "folder.label", jar: "source.jar", install4j: "source.install4j", izpack: "source.izpack" }[a.source_kind] || "folder.label");
+    $("pkg-format").textContent = a.source_kind === "installed"
+      ? t("source.installed", { fmt: FORMAT_LABEL[a.format] || a.format })
+      : t({ folder: "folder.label", jar: "source.jar", install4j: "source.install4j", izpack: "source.izpack" }[a.source_kind] || "folder.label");
     document.querySelectorAll("#targets .target").forEach(b => {
       b.disabled = false;
       const tg = TARGETS.find(x => x.id === b.dataset.id);
@@ -864,8 +945,60 @@ function fillArch(current) {
   auto.value = "auto";
   sel.appendChild(auto);
   ARCHES.forEach(a => { const o = el("option", "", t("arch." + a)); o.value = a; sel.appendChild(o); });
-  sel.value = "auto";
+  // Nouveau paquet : on repart de son architecture ; même paquet : on garde la machine choisie.
+  if (state.analysis && state.machineFor !== state.analysis.path) state.machine = null;
+  sel.value = state.machine ? state.machine.opt.arch : "auto";
   archWarn();
+  renderMachineChoice();
+}
+
+/* --- Machine visée (galerie des machines) ---------------------------------------------- */
+/** Ce que montre « Machine où le paquet sera installé » sur l'écran du paquet. */
+function renderMachineChoice() {
+  const span = $("pkg-machine");
+  if (!span || !state.analysis) return;
+  if (state.machine) { span.textContent = machineLabel(state.machine.m, state.machine.opt); return; }
+  const a = $("edit-arch").value;
+  span.textContent = a && a !== "auto"
+    ? t("machines.chosen_arch", { arch: archNames(a) })
+    : t("machines.package_arch", { arch: archNames(canonArch(state.analysis.meta.arch)) });
+}
+
+function chooseMachine() {
+  if (!state.analysis) return;
+  const elf = state.analysis.elf || {};
+  openMachinePicker({
+    programs: elf.machine || null,
+    javaBundle: javaBundle() && !elf.machine,
+    current: state.machine ? { id: state.machine.m.id } : null,
+    onPick: (m, opt) => {
+      state.machine = { m, opt };
+      state.machineFor = state.analysis.path;
+      $("edit-arch").value = opt.arch;
+      archWarn();
+      renderMachineChoice();
+    }
+  });
+}
+
+/** Assistant Java : machine visée pour les paquets Linux (le Java inclus est le sien). */
+function renderWizardMachine() {
+  const row = $("wiz-machine-row");
+  if (!row) return;
+  row.hidden = wizard.mode === "win" || onWindows() || !$("wiz-java-include").checked;
+  const host = canonArch((state.sys && state.sys.arch) || "x86_64");
+  $("wiz-machine").textContent = wizard.machine
+    ? machineLabel(wizard.machine.m, wizard.machine.opt)
+    : t("machines.this_computer", { arch: archNames(host) });
+}
+
+function chooseWizardMachine() {
+  openMachinePicker({
+    programs: null,
+    javaBundle: true,
+    current: wizard.machine ? { id: wizard.machine.m.id } : null,
+    onPick: (m, opt) => { wizard.machine = { m, opt }; renderWizardMachine(); }
+  });
 }
 
 /** Architecture choisie ≠ processeur des programmes du paquet : on prévient tout de suite. */
@@ -1586,6 +1719,7 @@ async function openWizard(path) {
     fillCategories();
     $("wiz-category").value = "Utility";
     $("wiz-java-include").checked = true;
+    wizard.machine = null;
     renderWizard();
     show("screen-wizard");
   } catch (e) { showError(e); }
@@ -1660,6 +1794,7 @@ function renderWizard() {
   // Programme en ligne de commande : pas d'entrée dans le menu, donc pas d'icône (Linux).
   $("wiz-icon-field").hidden = !winOnly && !info.gui;
   $("wiz-java-system-hint").textContent = t("wizard.java_system_hint", { n: info.min_version });
+  renderWizardMachine();
   // Fichiers à créer.
   const box = $("wiz-targets");
   if (!box.children.length || box.dataset.lang !== currentLang || box.dataset.mode !== wizard.mode) {
@@ -1796,7 +1931,8 @@ async function runWizard() {
     icon_path: wizard.iconPath || null,
     icon_auto: wizard.iconAuto,
     win_languages: winLanguages(),
-    license_path: wizard.license || null
+    license_path: wizard.license || null,
+    machine: wizard.machine && $("wiz-java-include").checked ? wizard.machine.opt.arch : null
   };
   wizard.running = true;
   wizard.items = targets.map(target => ({ target, running: true }));
@@ -1869,6 +2005,10 @@ function bind() {
   $("btn-check").addEventListener("click", runCheck);
   $("btn-make-folder").addEventListener("click", makeFolder);
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
+  $("btn-open-installed").addEventListener("click", openInstalledScreen);
+  $("btn-installed-back").addEventListener("click", goHome);
+  $("installed-search").addEventListener("input", renderInstalled);
+  $("installed-apps").addEventListener("change", renderInstalled);
   $("btn-open-wizard").addEventListener("click", openWizardPicker);
   $("btn-open-winprog").addEventListener("click", openWinProgramPicker);
   $("btn-open-winfolder").addEventListener("click", openWinFolderPicker);
@@ -1994,7 +2134,17 @@ function bind() {
     settingsMsg("");
   });
   $("set-custom").addEventListener("input", () => { settings.custom = $("set-custom").value.trim(); });
-  $("edit-arch").addEventListener("change", archWarn);
+  $("edit-arch").addEventListener("change", () => {
+    // Architecture changée à la main : la machine choisie ne correspond plus.
+    if (state.machine && state.machine.opt.arch !== $("edit-arch").value) state.machine = null;
+    archWarn();
+    renderMachineChoice();
+  });
+  $("btn-machine").addEventListener("click", chooseMachine);
+  $("btn-wiz-machine").addEventListener("click", chooseWizardMachine);
+  $("btn-machines-close").addEventListener("click", () => $("machines").close());
+  $("machines-search").addEventListener("input", () => { machinePicker.open = null; renderMachinePicker(); });
+  document.querySelectorAll("input[name='wiz-java']").forEach(r => r.addEventListener("change", renderWizardMachine));
   $("btn-open-terminal").addEventListener("click", () => openTerminal(false));
   // Mots en runes (rubrique Runes des Paramètres) : chaque changement est enregistré aussitôt.
   $("runes-input").addEventListener("input", renderRuneDialog);

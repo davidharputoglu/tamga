@@ -73,6 +73,37 @@ async fn analyze(path: String, allow_installer: Option<bool>, app: tauri::AppHan
     Ok(analysis)
 }
 
+/// Logiciels installés sur cet ordinateur (dpkg, rpm ou pacman).
+#[tauri::command]
+async fn installed_list() -> Result<tamga_core::installed::InstalledList, String> {
+    tauri::async_runtime::spawn_blocking(|| tamga_core::installed::list().map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Ouvre un logiciel installé comme un paquet : ses fichiers sont copiés depuis le disque,
+/// et il peut ensuite être converti vers tous les formats (son format d'origine compris).
+#[tauri::command]
+async fn analyze_installed(id: String, state: State<'_, AppState>) -> Result<Analysis, String> {
+    *state.session.lock().unwrap() = None;
+    tamga_core::vlog!("interface", "logiciel installé à refaire : {id}");
+    let (session, analysis) = tauri::async_runtime::spawn_blocking(move || -> Result<(Session, Analysis), String> {
+        let pkg = tamga_core::installed::load(&id).map_err(err_string)?;
+        // Chemin « fictif » : le dossier proposé pour enregistrer (Téléchargements).
+        let pseudo = tamga_core::installed::default_dir().join(format!("{}.installed", pkg.meta.name));
+        let (mut analysis, elf) = convert::analyze(&pkg, &pseudo);
+        analysis.source_kind = "installed".into();
+        analysis.targets = Format::all().to_vec();
+        analysis.file_name = pkg.meta.name.clone();
+        analysis.file_size = analysis.installed_size;
+        Ok((Session { pkg, elf, source: pseudo }, analysis))
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    *state.session.lock().unwrap() = Some(Arc::new(session));
+    Ok(analysis)
+}
+
 /// Résout les dépendances pour la cible choisie.
 #[tauri::command]
 async fn resolve_deps(
@@ -204,6 +235,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             win_available,
+            installed_list,
+            analyze_installed,
             settings_read,
             settings_write,
             settings_location,

@@ -771,3 +771,75 @@ dialog.settings-page::backdrop { background: rgba(5, 8, 12, 0.7); backdrop-filte
 .rune-place:hover { border-color: var(--turquoise-ligne); color: var(--texte); }
 .rune-place.on { background: var(--turquoise-doux); color: var(--turquoise); border-color: var(--turquoise-ligne); font-weight: 600; }
 @media (max-width: 760px) { #runes-editor .runes-row { grid-template-columns: minmax(0, 1fr) auto; } #runes-editor .runes-row .l { grid-column: 1; } }
+
+/* --- Machine visée et galerie des machines */
+.machine-field { gap: 6px; }
+.machine-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.machine-current {
+  flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 10px;
+  background: var(--fond); border: 1px solid var(--ligne); color: var(--texte); font-size: 0.9rem;
+}
+.machine-row .btn svg, #btn-machine svg, #btn-wiz-machine svg {
+  width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+  vertical-align: -3px; margin-inline-end: 6px;
+}
+dialog.machines-dialog { width: min(1060px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); }
+.machines-dialog .settings-head h2 { flex: none; }
+#machines-search {
+  flex: 1; min-width: 120px; max-width: 360px; margin-inline-start: auto; background: var(--fond); color: var(--texte);
+  border: 1px solid var(--ligne); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 0.9rem; outline: none;
+}
+#machines-search:focus { border-color: var(--turquoise); }
+.machines-top { padding: 12px 18px 4px; border-bottom: 1px solid var(--ligne); background: var(--carte); }
+.machines-note { margin: 0 0 10px; color: var(--texte-doux); }
+.machines-note.warn { color: var(--jaune); }
+.machines-cats { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+.chip-btn {
+  padding: 5px 12px; border-radius: 999px; border: 1px solid var(--ligne); background: transparent;
+  color: var(--texte-doux); font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.chip-btn:hover { color: var(--texte); background: var(--turquoise-doux); }
+.chip-btn.active { background: var(--turquoise); color: var(--sur-turquoise); border-color: var(--turquoise); font-weight: 600; }
+.machines-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px 24px; }
+.machines-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.machine-card {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 10px 12px;
+  background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px; cursor: pointer; text-align: center;
+  transition: border-color .15s, transform .15s, background .15s;
+}
+.machine-card:hover, .machine-card:focus-visible { border-color: var(--turquoise-ligne); background: var(--carte-2); transform: translateY(-2px); outline: none; }
+.machine-card.current { border-color: var(--turquoise); box-shadow: 0 0 0 1px var(--turquoise) inset; }
+.machine-card.off { opacity: 0.55; }
+.machine-card.off:hover { opacity: 0.85; }
+.machine-art svg { width: 160px; height: 110px; display: block; }
+.machine-name { font-weight: 600; font-size: 0.95rem; margin-top: 2px; }
+.machine-models { font-size: 0.78rem; color: var(--texte-doux); }
+.machine-arch { font-size: 0.78rem; color: var(--turquoise); direction: ltr; unicode-bidi: isolate; margin-top: 2px; }
+.machine-fit { font-size: 0.75rem; margin-top: 4px; padding: 2px 8px; border-radius: 999px; }
+.machine-fit.ok { color: var(--vert); background: rgba(61, 220, 151, 0.1); }
+.machine-fit.no { color: var(--jaune); background: rgba(242, 201, 76, 0.1); }
+.machine-bits { display: grid; gap: 6px; width: 100%; margin-top: 8px; }
+.machine-bits .btn { width: 100%; justify-content: center; }
+.machines-empty { text-align: center; padding: 30px 0; }
+.machines-foot { margin-top: 18px; text-align: center; }
+:root[data-theme="light"] .machine-current { background: #fff; }
+
+/* --- Logiciels installés */
+.installed-tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 12px 0; }
+#installed-search {
+  flex: 1; min-width: 220px; background: var(--fond); color: var(--texte); border: 1px solid var(--ligne);
+  border-radius: 10px; padding: 9px 12px; font: inherit; outline: none;
+}
+#installed-search:focus { border-color: var(--turquoise); }
+.inline-check { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.installed-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 56vh; overflow-y: auto; }
+.installed-item {
+  padding: 9px 12px; border: 1px solid var(--ligne); border-radius: 10px; cursor: pointer; background: var(--carte);
+  transition: border-color .15s, background .15s;
+}
+.installed-item:hover, .installed-item:focus-visible { border-color: var(--turquoise-ligne); background: var(--carte-2); outline: none; }
+.installed-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.installed-name { font-weight: 600; }
+.installed-size { margin-inline-start: auto; }
+.installed-sum { margin-top: 2px; }
+.installed-top .mono { direction: ltr; unicode-bidi: isolate; }

@@ -37,6 +37,7 @@ pub mod osfs;
 pub mod model;
 pub mod pacman;
 pub mod polish;
+pub mod installed;
 pub mod prefs;
 pub mod repos;
 pub mod rpm;
