@@ -106,6 +106,74 @@ async fn analyze_installed(id: String, state: State<'_, AppState>) -> Result<Ana
     Ok(analysis)
 }
 
+/// Ouvre un paquet fait par TAMGA (dossier de programme, installation capturée) comme un paquet lu.
+fn open_made(pkg: Package, kind: &str, state: &State<'_, AppState>) -> Analysis {
+    // Chemin « fictif » : le dossier proposé pour enregistrer (Téléchargements).
+    let pseudo = tamga_core::installed::default_dir().join(format!("{}.{kind}", pkg.meta.name));
+    let (mut analysis, elf) = convert::analyze(&pkg, &pseudo);
+    analysis.source_kind = kind.into();
+    analysis.targets = Format::all().to_vec();
+    analysis.file_name = pkg.meta.name.clone();
+    analysis.file_size = analysis.installed_size;
+    *state.session.lock().unwrap() = Some(Arc::new(Session { pkg, elf, source: pseudo }));
+    analysis
+}
+
+/// Dossier d'un programme : ce que TAMGA en comprend.
+#[tauri::command]
+async fn folder_inspect(path: String) -> Result<tamga_core::capture::FolderInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::capture::inspect_folder(Path::new(&path)).map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Dossier d'un programme → paquet, ouvert comme un paquet lu.
+#[tauri::command]
+async fn folder_package(path: String, choice: tamga_core::capture::FolderChoice, state: State<'_, AppState>) -> Result<Analysis, String> {
+    *state.session.lock().unwrap() = None;
+    tamga_core::vlog!("interface", "paquet du dossier d'un programme : {path}");
+    let pkg = tauri::async_runtime::spawn_blocking(move || tamga_core::capture::package_folder(Path::new(&path), &choice).map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(open_made(pkg, "program", &state))
+}
+
+/// Code source ou script .sh : commandes proposées.
+#[tauri::command]
+async fn capture_guess(path: String) -> Result<tamga_core::capture::CaptureGuess, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::capture::guess(Path::new(&path)).map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Installation capturée : préparation (en tant qu'utilisateur), puis installation dans la copie
+/// mise à l'écart (mot de passe demandé), puis paquet des fichiers nouveaux.
+#[tauri::command]
+async fn capture_run(workdir: String, build: String, install: String, name: String, version: String, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Analysis, String> {
+    use tauri::Emitter;
+    *state.session.lock().unwrap() = None;
+    tamga_core::vlog!("interface", "installation capturée dans {workdir} : {build} / {install}");
+    let pkg = tauri::async_runtime::spawn_blocking(move || -> Result<Package, String> {
+        let wd = PathBuf::from(&workdir);
+        let a1 = app.clone();
+        let log = move |l: String| {
+            let _ = a1.emit("install-log", l);
+        };
+        if !build.trim().is_empty() {
+            let _ = app.emit("install-log", format!("$ {build}"));
+            tamga_core::capture::build(&wd, &build, &log).map_err(err_string)?;
+        }
+        let _ = app.emit("install-log", format!("# {install}"));
+        let stage = tamga_core::capture::run_capture(&wd, &install, tamga_core::install::Elevation::Pkexec, &log).map_err(err_string)?;
+        let pkg = tamga_core::capture::collect(&stage, &wd, &name, &version);
+        tamga_core::capture::cleanup(&stage);
+        pkg.map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    Ok(open_made(pkg, "captured", &state))
+}
+
 /// Plusieurs paquets d'un coup : cherche les paquets dans les fichiers, dossiers ou archives donnés.
 #[tauri::command]
 async fn multi_gather(paths: Vec<String>, state: State<'_, AppState>) -> Result<serde_json::Value, String> {
@@ -284,6 +352,10 @@ pub fn run() {
             analyze_installed,
             multi_gather,
             multi_install,
+            folder_inspect,
+            folder_package,
+            capture_guess,
+            capture_run,
             settings_read,
             settings_write,
             settings_location,

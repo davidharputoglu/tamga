@@ -47,6 +47,13 @@ Un dossier de construction se reconvertit / a build folder converts back : tamga
                installe plusieurs paquets d'un coup, avec une seule commande (ex. le dossier DEBS de
                LibreOffice, ou son archive .tar.gz) ; convertit d'abord ceux qui ne sont pas au format du système
                / install several packages at once (converted first if needed)
+  tamga folder <dossier du programme> [--to <format>] [--name N] [--version V] [--exe programme] [--out …]
+               fait un paquet du dossier d'un programme (remis au même endroit, ou dans /opt), avec sa
+               commande et son entrée dans le menu / package a program folder
+  tamga capture <code source|script.sh> [--build \"commande\"] [--run \"commande\"] [--to <format>] [--name N] [--version V]
+               installation capturée, comme checkinstall : TAMGA lance l'installation dans une copie du
+               système mise à l'écart et fait un paquet des fichiers qu'elle aurait installés
+               / captured installation (like checkinstall): nothing is really installed
   tamga installed [texte] [--json]
                logiciels installés sur cet ordinateur (★ : dans le menu) / installed software (★: in the menu)
   tamga repack <logiciel> [--to <format>] [--out <dossier|fichier>] [options de convert]
@@ -68,7 +75,7 @@ Formats écrits / written (--to) : deb rpm arch sh slack tar slp
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -102,6 +109,9 @@ struct Args {
     /// Commande « update » : seulement chercher ; installer sans question.
     check: bool,
     yes: bool,
+    /// Commande « capture » : préparation et installation.
+    build_cmd: Option<String>,
+    run_cmd: Option<String>,
 }
 
 fn parse(args: &[String]) -> Result<Args> {
@@ -132,6 +142,8 @@ fn parse(args: &[String]) -> Result<Args> {
         main_exe: None,
         check: false,
         yes: false,
+        build_cmd: None,
+        run_cmd: None,
     };
     let mut i = 1;
     let val = |i: &mut usize| -> Result<String> {
@@ -170,6 +182,8 @@ fn parse(args: &[String]) -> Result<Args> {
             "--publisher" => a.choices.publisher = Some(val(&mut i)?),
             "--license" => a.choices.license_path = Some(val(&mut i)?),
             "--exe" => a.main_exe = Some(val(&mut i)?),
+            "--build" => a.build_cmd = Some(val(&mut i)?),
+            "--run" => a.run_cmd = Some(val(&mut i)?),
             "--languages" => a.choices.win_languages = val(&mut i)?.split(',').map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect(),
             "--summary" => a.choices.summary = Some(val(&mut i)?),
             "--url" => a.choices.url = Some(val(&mut i)?),
@@ -383,6 +397,58 @@ fn run_inner(args: &[String]) -> Result<()> {
             }
             eprintln!("Installation terminée / installed.");
             Ok(())
+        }
+        "folder" => {
+            // Paquet à partir du dossier d'un programme (/opt/jeu, ~/Logiciels/x…).
+            let dir = a.file.clone().context(USAGE)?;
+            let info = crate::capture::inspect_folder(&dir)?;
+            eprintln!("Programme / program : {} {} → {}", info.title, info.version, info.dest);
+            eprintln!("Lancé par / started with : {}", a.main_exe.clone().or_else(|| info.candidates.first().cloned()).unwrap_or_else(|| "—".into()));
+            let choice = crate::capture::FolderChoice {
+                name: a.meta.name.clone(),
+                version: a.meta.version.clone(),
+                main: a.main_exe.clone(),
+                title: a.choices.title.clone(),
+                menu: true,
+                ..Default::default()
+            };
+            let pkg = crate::capture::package_folder(&dir, &choice)?;
+            let to = a.to.unwrap_or_else(|| crate::multi::system_format(&sys).unwrap_or(Format::Deb));
+            let out = a.out.clone().unwrap_or_else(crate::installed::default_dir);
+            let mut a2 = a;
+            a2.meta.name = None;
+            a2.meta.version = None;
+            convert_pkg(&a2, &pkg, &dir, to, &sys, out)
+        }
+        "capture" => {
+            // Installation capturée (comme checkinstall) : code source ou script .sh.
+            let src = a.file.clone().context(USAGE)?;
+            let g = crate::capture::guess(&src)?;
+            let build = a.build_cmd.clone().unwrap_or(g.build.clone());
+            let run = a.run_cmd.clone().unwrap_or(g.install.clone());
+            let name = a.meta.name.clone().unwrap_or(g.name.clone());
+            let version = a.meta.version.clone().unwrap_or(g.version.clone());
+            eprintln!("{} {} ({})", name, version, g.kind);
+            let wd = PathBuf::from(&g.workdir);
+            let log = |l: String| eprintln!("{l}");
+            if !build.trim().is_empty() {
+                eprintln!("→ préparation / build : {build}");
+                crate::capture::build(&wd, &build, &log)?;
+            }
+            eprintln!("→ installation capturée / captured install : {run}");
+            let stage = crate::capture::run_capture(&wd, &run, crate::install::Elevation::Sudo, &log)?;
+            let pkg = crate::capture::collect(&stage, &wd, &name, &version);
+            crate::capture::cleanup(&stage);
+            let pkg = pkg?;
+            for w in &pkg.warnings {
+                eprintln!("Avertissement / warning : {w}");
+            }
+            let to = a.to.unwrap_or_else(|| crate::multi::system_format(&sys).unwrap_or(Format::Deb));
+            let out = a.out.clone().unwrap_or_else(crate::installed::default_dir);
+            let mut a2 = a;
+            a2.meta.name = None;
+            a2.meta.version = None;
+            convert_pkg(&a2, &pkg, &src, to, &sys, out)
         }
         "repack" => {
             let id = a.file.as_ref().context(USAGE)?.to_string_lossy().to_string();
@@ -638,6 +704,14 @@ fn explain(msg: &str) -> String {
         "err.update_no_asset" => "aucun fichier publié pour cette installation / no published file for this installation",
         "err.install_cancelled" => "installation annulée / installation cancelled",
         "err.no_pkexec" => "pkexec est introuvable / pkexec not found",
+        "err.capture_empty" => "l'installation n'a posé aucun nouveau fichier / the installation added no new file",
+        "err.capture_overlay" => "impossible de préparer la copie du système (overlayfs) / could not prepare the system copy (overlayfs)",
+        "err.capture_failed" => "la commande d'installation a échoué / the install command failed",
+        "err.capture_build" => "la préparation (compilation) a échoué / the build failed",
+        "err.capture_no_command" => "aucune commande d'installation / no install command (--run)",
+        "err.capture_source" => "choisissez un dossier de code source ou un script .sh / choose a source folder or a .sh script",
+        "err.folder_empty" => "ce dossier est vide / this folder is empty",
+        "err.folder_dest" => "emplacement d'installation impossible / invalid install location",
         "err.multi_none" => "aucun paquet trouvé / no package found",
         "err.install_not_here" => "ce système ne sait pas installer ce format / this system cannot install this format",
         "err.installed_unknown" => "ce logiciel n'est pas installé (voir « tamga installed ») / this software is not installed (see “tamga installed”)",

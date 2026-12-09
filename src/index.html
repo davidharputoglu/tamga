@@ -84,18 +84,16 @@
         <p class="drop-sub win-ui" data-i18n="dropzone.click_win">ou cliquez pour le choisir</p>
         <p class="drop-formats win-ui">.exe · .jar · <span data-i18n="dropzone.folder_win">dossier</span></p>
       </div>
-      <div class="home-links">
-        <button class="link-btn linux-ui" id="btn-open-installed" data-i18n="home.installed">Refaire le fichier d'un logiciel installé</button>
-        <span class="muted linux-ui">·</span>
-        <button class="link-btn linux-ui" id="btn-open-multi" data-i18n="home.multi">Installer plusieurs paquets d'un coup</button>
-        <span class="muted linux-ui">·</span>
-        <button class="link-btn linux-ui" id="btn-open-build-folder" data-i18n="home.open_folder">Ouvrir un dossier de construction</button>
-        <span class="muted linux-ui">·</span>
-        <button class="link-btn win-ui" id="btn-open-winfolder" data-i18n="home.winfolder">Choisir le dossier d'un programme</button>
-        <span class="muted win-ui">·</span>
-        <button class="link-btn" id="btn-open-wizard" data-i18n="home.wizard">Créer un installateur pour un programme Java (.jar)</button>
-        <span class="muted">·</span>
-        <button class="link-btn" id="btn-open-winprog" data-i18n="home.winprog" data-i18n-title="home.winprog_hint">Créer un installateur pour un programme Windows (.exe)</button>
+      <!-- Outils : chaque bouton ouvre un écran -->
+      <div class="home-tools">
+        <button class="tool-btn linux-ui" id="btn-open-installed" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span data-i18n="home.installed">Refaire le fichier d'un logiciel installé</span></button>
+        <button class="tool-btn linux-ui" id="btn-open-multi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></svg><span data-i18n="home.multi">Installer plusieurs paquets d'un coup</span></button>
+        <button class="tool-btn linux-ui" id="btn-open-progfolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="home.progfolder">Faire un paquet du dossier d'un programme</span></button>
+        <button class="tool-btn linux-ui" id="btn-open-capture" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span data-i18n="home.capture">Faire un paquet d'un code source ou d'un .sh</span></button>
+        <button class="tool-btn win-ui" id="btn-open-winfolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="home.winfolder">Choisir le dossier d'un programme</span></button>
+        <button class="tool-btn" id="btn-open-wizard" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1a2 2 0 0 1 0 4h-1"/><path d="M9 3c-1 1.2 1 2 0 4M12.5 3c-1 1.2 1 2 0 4"/></svg><span data-i18n="home.wizard">Créer un installateur pour un programme Java (.jar)</span></button>
+        <button class="tool-btn" id="btn-open-winprog" type="button" data-i18n-title="home.winprog_hint"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M12 9v11"/></svg><span data-i18n="home.winprog">Créer un installateur pour un programme Windows (.exe)</span></button>
+        <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
       <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.1</span></p>
     </section>
@@ -446,6 +444,55 @@
       <div class="actions">
         <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
         <button class="btn primary" id="multi-go" data-i18n="multi.go" disabled>Tout installer</button>
+      </div>
+    </section>
+
+    <!-- Paquet à partir du dossier d'un programme -->
+    <section class="screen" id="screen-progfolder" hidden>
+      <div class="card">
+        <h3 data-i18n="progfolder.title">Faire un paquet du dossier d'un programme</h3>
+        <p class="muted small" data-i18n="progfolder.intro">Pour un programme rangé tout entier dans un dossier (un jeu ou un logiciel décompressé, dans /opt ou dans votre dossier personnel). TAMGA en fait un paquet qui le remet en place, avec une commande pour le lancer et son entrée dans le menu.</p>
+        <p class="small"><span class="muted" data-i18n="progfolder.folder">Dossier :</span> <span class="mono" id="pf-path"></span> <span class="muted small" id="pf-stats"></span></p>
+        <div class="grid-form">
+          <label class="field"><span data-i18n="progfolder.app_title">Nom affiché</span><input id="pf-title"></label>
+          <label class="field"><span data-i18n="edit.name">Nom du paquet</span><input id="pf-name" spellcheck="false"></label>
+          <label class="field"><span data-i18n="edit.version">Version</span><input id="pf-version" spellcheck="false"></label>
+          <label class="field"><span data-i18n="progfolder.main">Programme à lancer</span><select id="pf-main"></select></label>
+          <label class="field wide"><span data-i18n="progfolder.dest">Emplacement une fois installé</span><input id="pf-dest" spellcheck="false">
+            <small class="muted" data-i18n="progfolder.dest_hint">Un dossier personnel est remis dans /opt, pour tous les utilisateurs.</small></label>
+        </div>
+        <label class="check"><input type="checkbox" id="pf-menu" checked><span><span data-i18n="progfolder.menu">Entrée dans le menu des applications, avec l'icône</span><small id="pf-icon"></small></span></label>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
+        <button class="btn primary" id="pf-go" data-i18n="progfolder.go">Continuer</button>
+      </div>
+    </section>
+
+    <!-- Installation capturée : code source ou script .sh (comme checkinstall) -->
+    <section class="screen" id="screen-capture" hidden>
+      <div class="card">
+        <h3 data-i18n="capture.title">Faire un paquet d'un code source ou d'un script .sh</h3>
+        <p class="muted small" data-i18n="capture.intro">TAMGA lance l'installation dans une copie du système mise à l'écart : rien n'est installé pour de vrai. Il relève les fichiers que l'installation aurait posés et en fait un vrai paquet, que vous pourrez installer et désinstaller proprement.</p>
+        <div class="multi-tools">
+          <button class="btn small" id="cap-dir" data-i18n="capture.choose_dir">Choisir un dossier de code source…</button>
+          <button class="btn small" id="cap-file" data-i18n="capture.choose_file">Choisir un script .sh…</button>
+        </div>
+        <div id="cap-form" hidden>
+          <p class="small"><span class="muted" data-i18n="capture.source">Source :</span> <span class="mono" id="cap-path"></span> <span class="chip estimated" id="cap-kind"></span></p>
+          <div class="grid-form">
+            <label class="field"><span data-i18n="edit.name">Nom du paquet</span><input id="cap-name" spellcheck="false"></label>
+            <label class="field"><span data-i18n="edit.version">Version</span><input id="cap-version" spellcheck="false"></label>
+            <label class="field wide"><span data-i18n="capture.build">1. Préparation (compilation), lancée en tant que vous</span><input id="cap-build" class="mono" spellcheck="false">
+              <small class="muted" data-i18n="capture.build_hint">Laissez vide s'il n'y a rien à compiler.</small></label>
+            <label class="field wide"><span data-i18n="capture.install">2. Installation, lancée dans la copie mise à l'écart (mot de passe demandé)</span><input id="cap-install" class="mono" spellcheck="false">
+              <small class="muted" data-i18n="capture.install_hint">Par exemple « make install » ou « sh ./install.sh ». Les fichiers déjà présents sur le système ne sont jamais repris.</small></label>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
+        <button class="btn primary" id="cap-go" data-i18n="capture.go" disabled>Capturer l'installation</button>
       </div>
     </section>
 

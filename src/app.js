@@ -746,6 +746,109 @@ function tWarn(k) {
   return i > 0 && hasT(k.slice(0, i)) ? t(k.slice(0, i), { n: k.slice(i + 2) }) : t(k);
 }
 
+/* --- Paquet à partir du dossier d'un programme ----------------------------------------- */
+const progfolder = { info: null };
+
+async function openProgFolder() {
+  const d = await TAURI.dialog.open({ directory: true, multiple: false, title: t("progfolder.title") });
+  if (!d) return;
+  busy("busy.analyzing", baseName(d));
+  try {
+    progfolder.info = await invoke("folder_inspect", { path: d });
+  } catch (e) { showError(e); return; }
+  stopBusy();
+  const i = progfolder.info;
+  $("pf-path").textContent = i.path;
+  $("pf-stats").textContent = t("progfolder.stats", { n: i.file_count, size: fmtSize(i.size) });
+  $("pf-title").value = i.title;
+  $("pf-name").value = i.name;
+  $("pf-version").value = i.version;
+  $("pf-dest").value = i.dest;
+  const sel = $("pf-main");
+  sel.innerHTML = "";
+  i.candidates.forEach(c => { const o = el("option", "", c); o.value = c; sel.appendChild(o); });
+  if (!i.candidates.length) { const o = el("option", "", t("progfolder.no_program")); o.value = ""; sel.appendChild(o); }
+  $("pf-icon").textContent = i.icon ? t("progfolder.icon_found", { file: i.icon }) : t("progfolder.icon_generated");
+  show("screen-progfolder");
+}
+
+async function runProgFolder() {
+  const i = progfolder.info;
+  if (!i) return;
+  const choice = {
+    title: $("pf-title").value.trim() || null,
+    name: $("pf-name").value.trim() || null,
+    version: $("pf-version").value.trim() || null,
+    main: $("pf-main").value || null,
+    dest: $("pf-dest").value.trim() || null,
+    menu: $("pf-menu").checked
+  };
+  busy("busy.analyzing", i.title);
+  try {
+    state.analysis = await invoke("folder_package", { path: i.path, choice });
+    state.target = null; state.targetChosen = false; state.extraDeps = [];
+    stopBusy();
+    renderPackage();
+    show("screen-package");
+  } catch (e) { showError(e); }
+}
+
+/* --- Installation capturée : code source ou script .sh (comme checkinstall) ------------- */
+const capture = { guess: null };
+
+async function openCapture() {
+  capture.guess = null;
+  $("cap-form").hidden = true;
+  $("cap-go").disabled = true;
+  show("screen-capture");
+}
+
+async function chooseCapture(dir) {
+  const p = await TAURI.dialog.open(dir
+    ? { directory: true, multiple: false, title: t("capture.choose_dir") }
+    : { multiple: false, title: t("capture.choose_file"), filters: [{ name: t("capture.scripts"), extensions: ["sh", "run", "bin"] }, { name: "*", extensions: ["*"] }] });
+  if (!p) return;
+  try { capture.guess = await invoke("capture_guess", { path: p }); } catch (e) { showError(e); return; }
+  const g = capture.guess;
+  $("cap-path").textContent = g.path;
+  $("cap-kind").textContent = t("capture.kind_" + g.kind);
+  $("cap-name").value = g.name;
+  $("cap-version").value = g.version;
+  $("cap-build").value = g.build;
+  $("cap-install").value = g.install;
+  $("cap-form").hidden = false;
+  syncCaptureGo();
+}
+
+function syncCaptureGo() {
+  $("cap-go").disabled = !capture.guess || !$("cap-install").value.trim() || !$("cap-name").value.trim();
+}
+
+async function runCapture() {
+  const g = capture.guess;
+  if (!g) return;
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("busy.capturing", $("cap-name").value.trim());
+  try {
+    state.analysis = await invoke("capture_run", {
+      workdir: g.workdir, build: $("cap-build").value.trim(), install: $("cap-install").value.trim(),
+      name: $("cap-name").value.trim(), version: $("cap-version").value.trim()
+    });
+    $("busy-log").hidden = true;
+    state.target = null; state.targetChosen = false; state.extraDeps = [];
+    stopBusy();
+    renderPackage();
+    show("screen-package");
+  } catch (e) {
+    $("busy-log").hidden = true;
+    const log = $("busy-log").textContent.trim().split("\n").slice(-25).join("\n");
+    showError(e);
+    // Ce que l'installation a affiché : pour comprendre ce qui n'a pas marché.
+    if (log) $("error-detail").textContent = ($("error-detail").textContent ? $("error-detail").textContent + "\n\n" : "") + log;
+  }
+}
+
 /* --- Installer plusieurs paquets d'un coup (le dossier DEBS de LibreOffice…) ---------- */
 const multi = { view: null, running: false };
 
@@ -994,6 +1097,8 @@ function renderPackage() {
   if (a.source_kind && a.source_kind !== "package") {
     $("pkg-format").textContent = a.source_kind === "installed"
       ? t("source.installed", { fmt: FORMAT_LABEL[a.format] || a.format })
+      : a.source_kind === "program" ? t("source.program")
+      : a.source_kind === "captured" ? t("source.captured")
       : t({ folder: "folder.label", jar: "source.jar", install4j: "source.install4j", izpack: "source.izpack" }[a.source_kind] || "folder.label");
     document.querySelectorAll("#targets .target").forEach(b => {
       b.disabled = false;
@@ -2077,6 +2182,13 @@ function bind() {
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
   $("btn-open-installed").addEventListener("click", openInstalledScreen);
   $("btn-open-multi").addEventListener("click", () => openMulti());
+  $("btn-open-progfolder").addEventListener("click", openProgFolder);
+  $("pf-go").addEventListener("click", runProgFolder);
+  $("btn-open-capture").addEventListener("click", openCapture);
+  $("cap-dir").addEventListener("click", () => chooseCapture(true));
+  $("cap-file").addEventListener("click", () => chooseCapture(false));
+  $("cap-go").addEventListener("click", runCapture);
+  ["cap-install", "cap-name"].forEach(id => $(id).addEventListener("input", syncCaptureGo));
   $("multi-folder").addEventListener("click", chooseMultiFolder);
   $("multi-files").addEventListener("click", chooseMultiFiles);
   $("multi-go").addEventListener("click", runMulti);

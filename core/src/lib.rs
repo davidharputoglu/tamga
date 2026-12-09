@@ -11,6 +11,7 @@
 
 pub mod ar;
 pub mod builddir;
+pub mod capture;
 pub mod bundle;
 pub mod check;
 pub mod cli;
