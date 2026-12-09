@@ -58,7 +58,7 @@ function initDropzone(onFiles) {
           multiple: true,
           directory: false,
           filters: [
-            { name: t("dialog.packages"), extensions: ["deb", "rpm", "zst", "xz", "gz", "bz2", "lz", "lzma", "lz4", "Z", "tar", "tgz", "txz", "tbz", "tbz2", "tlz", "tzst", "taz", "pacman", "pkg", "slp", "sh", "run"] },
+            { name: t("dialog.packages"), extensions: ["deb", "rpm", "zst", "xz", "gz", "bz2", "lz", "lzma", "lz4", "Z", "tar", "tgz", "txz", "tbz", "tbz2", "tlz", "tzst", "taz", "pacman", "pkg", "slp", "sh", "run", "AppImage", "appimage"] },
             { name: t("dialog.all_files"), extensions: ["*"] }
           ]
         });

@@ -126,7 +126,6 @@
   "err.generic": "Ocorreu um erro durante o processamento:",
   "err.foreign_script": "Este script .sh não foi criado pelo TAMGA: não há como saber para onde vão os seus arquivos.",
   "err.source_rpm": "É um pacote fonte (.src.rpm): contém código para compilar, não um programa pronto para instalar.",
-  "err.appimage": "AppImages não são suportadas: elas já funcionam em todas as distribuições.",
   "err.archive": "Arquivos .zip e .rar não são pacotes Linux: o TAMGA não sabe onde instalar seus arquivos.",
   "err.unknown_format": "Formato não reconhecido. O TAMGA aceita .deb, .rpm, pacotes Arch, pacotes Slackware (.txz, .tgz…), arquivos tar, pacotes Stampede (.slp), pacotes Solaris (.pkg) e arquivos .sh criados pelo TAMGA.",
   "err.empty_name": "O nome do pacote não pode ficar vazio.",
@@ -624,5 +623,16 @@
   "err.capture_tools": "Falta uma ferramenta do sistema para registrar a instalação (unshare, chroot, mount).",
   "err.folder_not_dir": "Isto não é uma pasta.",
   "err.folder_empty": "Esta pasta está vazia.",
-  "err.folder_dest": "Este local de instalação não é possível: escolha uma pasta só dele, por exemplo /opt/nome."
+  "err.folder_dest": "Este local de instalação não é possível: escolha uma pasta só dele, por exemplo /opt/nome.",
+  "target.appimage": "Um só arquivo que roda em todas as distribuições",
+  "warn.appimage_read": "AppImage aberta sem executá-la: depois de instalada, seu conteúdo fica em /opt, com um comando para iniciá-la e sua entrada no menu.",
+  "warn.appimage_made": "AppImage criada: torne-a executável (chmod +x) e inicie-a, sem instalar nada.",
+  "warn.appimage_libs": "{n} biblioteca(s) deste computador adicionada(s) à AppImage para que funcione em outros lugares.",
+  "warn.appimage_missing": "{n} biblioteca(s) não encontrada(s) neste computador: a AppImage pode não iniciar num sistema que não as tenha (veja o registro detalhado).",
+  "warn.appimage_glibc": "Esta AppImage precisa de um sistema pelo menos tão recente quanto a glibc {n} (por exemplo Ubuntu 24.04 para a 2.39).",
+  "warn.appimage_other_arch": "AppImage para outro processador: as bibliotecas deste computador não podem ser adicionadas.",
+  "err.appimage_bad": "Esta AppImage está danificada ou é de um tipo desconhecido.",
+  "err.appimage_type1": "AppImage antiga (tipo 1): não suportada.",
+  "err.appimage_no_program": "Nenhum programa para iniciar neste pacote: não pode virar uma AppImage.",
+  "err.appimage_arch": "Nenhuma AppImage possível para este processador (só x86_64, aarch64, armhf e i686)."
 }

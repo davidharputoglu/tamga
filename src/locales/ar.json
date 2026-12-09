@@ -126,7 +126,6 @@
   "err.generic": "حدث خطأ أثناء المعالجة:",
   "err.foreign_script": "سكربت ‎.sh‎ هذا لم يُنشئه TAMGA: لا سبيل لمعرفة أين تُثبَّت ملفاته.",
   "err.source_rpm": "هذه حزمة مصدرية (‎.src.rpm‎): تحتوي على شيفرة للترجمة، وليست برنامجاً جاهزاً للتثبيت.",
-  "err.appimage": "ملفات AppImage غير مدعومة: فهي تعمل أصلاً على كل التوزيعات.",
   "err.archive": "أرشيفات ‎.zip و‎.rar ليست حزم لينكس: لا يعرف TAMGA أين يثبّت ملفاتها.",
   "err.unknown_format": "تنسيق غير معروف. يقبل TAMGA حزم ‎.deb و‎.rpm وحزم Arch وحزم Slackware ‏(‎.txz و‎.tgz…) وأرشيفات tar وحزم Stampede ‏(‎.slp) وحزم Solaris ‏(‎.pkg) وملفات ‎.sh التي أنشأها TAMGA.",
   "err.empty_name": "لا يمكن أن يكون اسم الحزمة فارغاً.",
@@ -624,5 +623,16 @@
   "err.capture_tools": "أداة نظام لازمة لتسجيل التثبيت مفقودة (unshare أو chroot أو mount).",
   "err.folder_not_dir": "هذا ليس مجلدًا.",
   "err.folder_empty": "هذا المجلد فارغ.",
-  "err.folder_dest": "مكان التثبيت هذا غير ممكن: اختر مجلدًا خاصًا به، مثل ‎/opt/الاسم."
+  "err.folder_dest": "مكان التثبيت هذا غير ممكن: اختر مجلدًا خاصًا به، مثل ‎/opt/الاسم.",
+  "target.appimage": "ملف واحد يعمل على كل التوزيعات",
+  "warn.appimage_read": "فُتحت AppImage دون تشغيلها: بعد التثبيت يكون محتواها في ‎/opt، مع أمر لتشغيلها ومدخل في القائمة.",
+  "warn.appimage_made": "أُنشئت AppImage: اجعلها قابلة للتنفيذ (chmod +x) ثم شغّلها دون تثبيت أي شيء.",
+  "warn.appimage_libs": "أُضيفت {n} مكتبة من هذا الحاسوب إلى AppImage لتعمل في أماكن أخرى.",
+  "warn.appimage_missing": "لم يُعثر على {n} مكتبة في هذا الحاسوب: قد لا تعمل AppImage على نظام لا يملكها (انظر السجل المفصَّل).",
+  "warn.appimage_glibc": "تحتاج هذه AppImage نظامًا حديثًا على الأقل بقدر glibc {n} (مثل Ubuntu 24.04 للإصدار 2.39).",
+  "warn.appimage_other_arch": "AppImage لمعالج آخر: لا يمكن إضافة مكتبات هذا الحاسوب إليها.",
+  "err.appimage_bad": "هذه AppImage تالفة أو من نوع غير معروف.",
+  "err.appimage_type1": "AppImage قديمة (النوع 1): غير مدعومة.",
+  "err.appimage_no_program": "لا يوجد برنامج للتشغيل في هذه الحزمة: لا يمكن تحويلها إلى AppImage.",
+  "err.appimage_arch": "لا يمكن إنشاء AppImage لهذا المعالج (فقط x86_64 وaarch64 وarmhf وi686)."
 }

@@ -9,6 +9,7 @@
 //! n'est nécessaire pour convertir. Les outils du système ne servent qu'à
 //! vérifier les dépendances disponibles sur la machine.
 
+pub mod appimage;
 pub mod ar;
 pub mod builddir;
 pub mod capture;

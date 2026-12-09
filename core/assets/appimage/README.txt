@@ -1,0 +1,6 @@
+Runtimes AppImage officiels (AppImage/type2-runtime, licence MIT), version « continuous » du 2026-12-09.
+sha256 :
+9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900  runtime-aarch64
+acc940e0b091453490861ca7341135c7cbe6182d4aa7336c67fa5f51b0e77fcc  runtime-armhf
+a41afa671f6fcac781bc25f87e55104315ff0f2472d2cb610a1915db0d786b36  runtime-i686
+617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime-x86_64

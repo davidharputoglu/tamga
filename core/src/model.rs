@@ -22,12 +22,15 @@ pub enum Format {
     Slp,
     /// Paquet Solaris SVR4 (.pkg « datastream ») — lecture seule
     Solaris,
+    /// AppImage : un seul fichier qui se lance sur toutes les distributions
+    #[serde(rename = "appimage")]
+    AppImage,
 }
 
 impl Format {
     /// Formats que TAMGA sait écrire (Solaris : lecture seule).
-    pub fn all() -> [Format; 7] {
-        [Format::Deb, Format::Rpm, Format::Arch, Format::Sh, Format::Slack, Format::Tar, Format::Slp]
+    pub fn all() -> [Format; 8] {
+        [Format::Deb, Format::Rpm, Format::Arch, Format::Sh, Format::AppImage, Format::Slack, Format::Tar, Format::Slp]
     }
     pub fn id(self) -> &'static str {
         match self {
@@ -39,6 +42,7 @@ impl Format {
             Format::Tar => "tar",
             Format::Slp => "slp",
             Format::Solaris => "solaris",
+            Format::AppImage => "appimage",
         }
     }
     pub fn parse(s: &str) -> Option<Format> {
@@ -51,6 +55,7 @@ impl Format {
             "tar" | "tar.gz" | "tar.xz" | "tar.bz2" | "tar.zst" => Some(Format::Tar),
             "slp" | "stampede" => Some(Format::Slp),
             "solaris" | "svr4" => Some(Format::Solaris),
+            "appimage" => Some(Format::AppImage),
             _ => None,
         }
     }
@@ -64,6 +69,7 @@ impl Format {
             Format::Tar => ".tar",
             Format::Slp => ".slp",
             Format::Solaris => ".pkg",
+            Format::AppImage => ".AppImage",
         }
     }
     /// Famille de dépendances naturelle du format.
@@ -77,7 +83,7 @@ impl Format {
     }
     /// Formats sans gestion de dépendances par nom de paquet (on vérifie les bibliothèques).
     pub fn is_generic(self) -> bool {
-        matches!(self, Format::Sh | Format::Slack | Format::Tar | Format::Slp | Format::Solaris)
+        matches!(self, Format::Sh | Format::Slack | Format::Tar | Format::Slp | Format::Solaris | Format::AppImage)
     }
     /// TAMGA sait-il écrire ce format ?
     pub fn writable(self) -> bool {

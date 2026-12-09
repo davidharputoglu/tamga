@@ -5,7 +5,7 @@ description = "TAMGA — moteur de conversion de paquets Linux (.deb, .rpm, Arch
 authors = ["David HARPUTOGLU"]
 license = "MIT"
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.90"
 
 [lib]
 name = "tamga_core"
@@ -41,5 +41,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 ab_glyph = "0.2"
 tamga-sfx = { path = "../sfx" }
 editpe = { version = "0.2", default-features = false, features = ["std"] }
+# SquashFS : lire et créer des AppImage / read and write AppImages
+backhand = { version = "0.25", default-features = false, features = ["xz", "gzip", "zstd"] }
 
 [dev-dependencies]

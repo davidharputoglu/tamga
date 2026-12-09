@@ -126,7 +126,6 @@
   "err.generic": "An error occurred during processing:",
   "err.foreign_script": "This .sh script was not created by TAMGA: there is no way to know where its files go.",
   "err.source_rpm": "This is a source package (.src.rpm): it contains code to compile, not a ready-to-install program.",
-  "err.appimage": "AppImages are not supported: they already run on every distribution.",
   "err.archive": ".zip and .rar archives are not Linux packages: TAMGA does not know where to install their files.",
   "err.unknown_format": "Unrecognized format. TAMGA accepts .deb, .rpm, Arch packages, Slackware packages (.txz, .tgz…), tar archives, Stampede packages (.slp), Solaris packages (.pkg) and .sh files created by TAMGA.",
   "err.empty_name": "The package name cannot be empty.",
@@ -624,5 +623,16 @@
   "err.capture_tools": "A system tool needed to capture the installation is missing (unshare, chroot, mount).",
   "err.folder_not_dir": "This is not a folder.",
   "err.folder_empty": "This folder is empty.",
-  "err.folder_dest": "This install location is not possible: choose a folder of its own, for example /opt/name."
+  "err.folder_dest": "This install location is not possible: choose a folder of its own, for example /opt/name.",
+  "target.appimage": "One file that runs on every distribution",
+  "warn.appimage_read": "AppImage opened without running it: once installed, its content is in /opt, with a command to start it and its menu entry.",
+  "warn.appimage_made": "AppImage created: make it executable (chmod +x) then start it, nothing to install.",
+  "warn.appimage_libs": "{n} library(ies) from this computer added to the AppImage so that it works elsewhere.",
+  "warn.appimage_missing": "{n} library(ies) not found on this computer: the AppImage may not start on a system that lacks them (see the detailed log).",
+  "warn.appimage_glibc": "This AppImage needs a system at least as recent as glibc {n} (for example Ubuntu 24.04 for 2.39).",
+  "warn.appimage_other_arch": "AppImage for another processor: this computer's libraries cannot be added to it.",
+  "err.appimage_bad": "This AppImage is damaged or of an unknown type.",
+  "err.appimage_type1": "Old AppImage (type 1): not supported.",
+  "err.appimage_no_program": "No program to start in this package: it cannot become an AppImage.",
+  "err.appimage_arch": "No AppImage possible for this processor (only x86_64, aarch64, armhf and i686)."
 }

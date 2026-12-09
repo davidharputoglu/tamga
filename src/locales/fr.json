@@ -126,7 +126,6 @@
   "err.generic": "Une erreur est survenue pendant le traitement :",
   "err.foreign_script": "Ce script .sh n'a pas été créé par TAMGA : impossible de savoir où vont ses fichiers.",
   "err.source_rpm": "C'est un paquet source (.src.rpm) : il contient du code à compiler, pas un programme prêt à installer.",
-  "err.appimage": "Les AppImage ne sont pas prises en charge : elles fonctionnent déjà sur toutes les distributions.",
   "err.archive": "Les archives .zip et .rar ne sont pas des paquets Linux : TAMGA ne sait pas où installer leurs fichiers.",
   "err.unknown_format": "Format non reconnu. TAMGA accepte les .deb, .rpm, paquets Arch, paquets Slackware (.txz, .tgz…), archives tar, paquets Stampede (.slp), paquets Solaris (.pkg) et les .sh créés par TAMGA.",
   "err.empty_name": "Le nom du paquet ne peut pas être vide.",
@@ -624,5 +623,16 @@
   "err.capture_tools": "Un outil du système manque pour capturer l'installation (unshare, chroot, mount).",
   "err.folder_not_dir": "Ce n'est pas un dossier.",
   "err.folder_empty": "Ce dossier est vide.",
-  "err.folder_dest": "Cet emplacement d'installation n'est pas possible : choisissez un dossier à lui, par exemple /opt/nom."
+  "err.folder_dest": "Cet emplacement d'installation n'est pas possible : choisissez un dossier à lui, par exemple /opt/nom.",
+  "target.appimage": "Un seul fichier qui se lance sur toutes les distributions",
+  "warn.appimage_read": "AppImage ouverte sans la lancer : une fois installé, son contenu est dans /opt, avec une commande pour la lancer et son entrée dans le menu.",
+  "warn.appimage_made": "AppImage créée : rendez-la exécutable (chmod +x) puis lancez-la, sans rien installer.",
+  "warn.appimage_libs": "{n} bibliothèque(s) de cet ordinateur ajoutée(s) dans l'AppImage pour qu'elle marche ailleurs.",
+  "warn.appimage_missing": "{n} bibliothèque(s) introuvable(s) sur cet ordinateur : l'AppImage risque de ne pas démarrer sur un système qui ne les a pas (voir le journal détaillé).",
+  "warn.appimage_glibc": "Cette AppImage demande un système au moins aussi récent que la glibc {n} (par exemple Ubuntu 24.04 pour la 2.39).",
+  "warn.appimage_other_arch": "AppImage pour un autre processeur : les bibliothèques de cet ordinateur ne peuvent pas y être ajoutées.",
+  "err.appimage_bad": "Cette AppImage est abîmée ou d'un type inconnu.",
+  "err.appimage_type1": "Ancienne AppImage (type 1) : non prise en charge.",
+  "err.appimage_no_program": "Aucun programme à lancer dans ce paquet : impossible d'en faire une AppImage.",
+  "err.appimage_arch": "Pas d'AppImage possible pour ce processeur (seulement x86_64, aarch64, armhf et i686)."
 }

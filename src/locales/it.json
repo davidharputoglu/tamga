@@ -126,7 +126,6 @@
   "err.generic": "Si è verificato un errore durante l'elaborazione:",
   "err.foreign_script": "Questo script .sh non è stato creato da TAMGA: non c'è modo di sapere dove vanno i suoi file.",
   "err.source_rpm": "È un pacchetto sorgente (.src.rpm): contiene codice da compilare, non un programma pronto da installare.",
-  "err.appimage": "Le AppImage non sono supportate: funzionano già su tutte le distribuzioni.",
   "err.archive": "Gli archivi .zip e .rar non sono pacchetti Linux: TAMGA non sa dove installare i loro file.",
   "err.unknown_format": "Formato non riconosciuto. TAMGA accetta .deb, .rpm, pacchetti Arch, pacchetti Slackware (.txz, .tgz…), archivi tar, pacchetti Stampede (.slp), pacchetti Solaris (.pkg) e i file .sh creati da TAMGA.",
   "err.empty_name": "Il nome del pacchetto non può essere vuoto.",
@@ -624,5 +623,16 @@
   "err.capture_tools": "Manca uno strumento di sistema per registrare l'installazione (unshare, chroot, mount).",
   "err.folder_not_dir": "Non è una cartella.",
   "err.folder_empty": "Questa cartella è vuota.",
-  "err.folder_dest": "Questa posizione di installazione non è possibile: scegli una cartella tutta sua, per esempio /opt/nome."
+  "err.folder_dest": "Questa posizione di installazione non è possibile: scegli una cartella tutta sua, per esempio /opt/nome.",
+  "target.appimage": "Un solo file che si avvia su tutte le distribuzioni",
+  "warn.appimage_read": "AppImage aperta senza avviarla: una volta installata, il suo contenuto è in /opt, con un comando per avviarla e la sua voce nel menu.",
+  "warn.appimage_made": "AppImage creata: rendila eseguibile (chmod +x) e avviala, senza installare nulla.",
+  "warn.appimage_libs": "{n} libreria/e di questo computer aggiunta/e all'AppImage perché funzioni altrove.",
+  "warn.appimage_missing": "{n} libreria/e non trovata/e su questo computer: l'AppImage potrebbe non avviarsi su un sistema che non le ha (vedi il registro dettagliato).",
+  "warn.appimage_glibc": "Questa AppImage richiede un sistema recente almeno quanto glibc {n} (per esempio Ubuntu 24.04 per la 2.39).",
+  "warn.appimage_other_arch": "AppImage per un altro processore: le librerie di questo computer non possono esservi aggiunte.",
+  "err.appimage_bad": "Questa AppImage è danneggiata o di tipo sconosciuto.",
+  "err.appimage_type1": "Vecchia AppImage (tipo 1): non supportata.",
+  "err.appimage_no_program": "Nessun programma da avviare in questo pacchetto: non può diventare un'AppImage.",
+  "err.appimage_arch": "Nessuna AppImage possibile per questo processore (solo x86_64, aarch64, armhf e i686)."
 }

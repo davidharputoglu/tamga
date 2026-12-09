@@ -126,7 +126,6 @@
   "err.generic": "Se produjo un error durante el proceso:",
   "err.foreign_script": "Este script .sh no fue creado por TAMGA: no hay forma de saber adónde van sus archivos.",
   "err.source_rpm": "Es un paquete fuente (.src.rpm): contiene código para compilar, no un programa listo para instalar.",
-  "err.appimage": "Las AppImage no son compatibles: ya funcionan en todas las distribuciones.",
   "err.archive": "Los archivos .zip y .rar no son paquetes Linux: TAMGA no sabe dónde instalar sus archivos.",
   "err.unknown_format": "Formato no reconocido. TAMGA acepta .deb, .rpm, paquetes Arch, paquetes Slackware (.txz, .tgz…), archivos tar, paquetes Stampede (.slp), paquetes Solaris (.pkg) y los .sh creados por TAMGA.",
   "err.empty_name": "El nombre del paquete no puede estar vacío.",
@@ -624,5 +623,16 @@
   "err.capture_tools": "Falta una herramienta del sistema para capturar la instalación (unshare, chroot, mount).",
   "err.folder_not_dir": "No es una carpeta.",
   "err.folder_empty": "Esta carpeta está vacía.",
-  "err.folder_dest": "Esta ubicación de instalación no es posible: elija una carpeta propia, por ejemplo /opt/nombre."
+  "err.folder_dest": "Esta ubicación de instalación no es posible: elija una carpeta propia, por ejemplo /opt/nombre.",
+  "target.appimage": "Un solo archivo que se ejecuta en todas las distribuciones",
+  "warn.appimage_read": "AppImage abierta sin ejecutarla: una vez instalada, su contenido está en /opt, con un comando para iniciarla y su entrada en el menú.",
+  "warn.appimage_made": "AppImage creada: hágala ejecutable (chmod +x) e iníciela, sin instalar nada.",
+  "warn.appimage_libs": "Se añadieron a la AppImage {n} biblioteca(s) de este ordenador para que funcione en otros sitios.",
+  "warn.appimage_missing": "{n} biblioteca(s) no encontrada(s) en este ordenador: la AppImage podría no iniciarse en un sistema que no las tenga (vea el registro detallado).",
+  "warn.appimage_glibc": "Esta AppImage necesita un sistema al menos tan reciente como glibc {n} (por ejemplo Ubuntu 24.04 para la 2.39).",
+  "warn.appimage_other_arch": "AppImage para otro procesador: no se pueden añadir las bibliotecas de este ordenador.",
+  "err.appimage_bad": "Esta AppImage está dañada o es de un tipo desconocido.",
+  "err.appimage_type1": "AppImage antigua (tipo 1): no compatible.",
+  "err.appimage_no_program": "No hay ningún programa que iniciar en este paquete: no puede convertirse en AppImage.",
+  "err.appimage_arch": "No es posible una AppImage para este procesador (solo x86_64, aarch64, armhf e i686)."
 }

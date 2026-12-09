@@ -126,7 +126,6 @@
   "err.generic": "İşlem sırasında bir hata oluştu:",
   "err.foreign_script": "Bu .sh betiği TAMGA ile oluşturulmamış: dosyalarının nereye gittiğini bilmenin yolu yok.",
   "err.source_rpm": "Bu bir kaynak paket (.src.rpm): kurulmaya hazır bir program değil, derlenecek kod içeriyor.",
-  "err.appimage": "AppImage dosyaları desteklenmiyor: zaten tüm dağıtımlarda çalışırlar.",
   "err.archive": ".zip ve .rar arşivleri Linux paketi değildir: TAMGA dosyalarının nereye kurulacağını bilemez.",
   "err.unknown_format": "Bilinmeyen biçim. TAMGA .deb, .rpm, Arch paketlerini, Slackware paketlerini (.txz, .tgz…), tar arşivlerini, Stampede paketlerini (.slp), Solaris paketlerini (.pkg) ve TAMGA ile oluşturulmuş .sh dosyalarını kabul eder.",
   "err.empty_name": "Paket adı boş olamaz.",
@@ -624,5 +623,16 @@
   "err.capture_tools": "Kurulumu kaydetmek için gereken bir sistem aracı eksik (unshare, chroot, mount).",
   "err.folder_not_dir": "Bu bir klasör değil.",
   "err.folder_empty": "Bu klasör boş.",
-  "err.folder_dest": "Bu kurulum yeri olmaz: ona ait bir klasör seçin, örneğin /opt/ad."
+  "err.folder_dest": "Bu kurulum yeri olmaz: ona ait bir klasör seçin, örneğin /opt/ad.",
+  "target.appimage": "Tüm dağıtımlarda çalışan tek bir dosya",
+  "warn.appimage_read": "AppImage çalıştırılmadan açıldı: kurulunca içeriği /opt'ta olur; başlatmak için bir komut ve menü girişi eklenir.",
+  "warn.appimage_made": "AppImage oluşturuldu: çalıştırılabilir yapın (chmod +x) ve hiçbir şey kurmadan başlatın.",
+  "warn.appimage_libs": "Başka yerlerde de çalışması için bu bilgisayardan {n} kütüphane AppImage'a eklendi.",
+  "warn.appimage_missing": "Bu bilgisayarda {n} kütüphane bulunamadı: AppImage bunlara sahip olmayan bir sistemde açılmayabilir (ayrıntılı günlüğe bakın).",
+  "warn.appimage_glibc": "Bu AppImage en az glibc {n} kadar yeni bir sistem ister (örneğin 2.39 için Ubuntu 24.04).",
+  "warn.appimage_other_arch": "Başka bir işlemci için AppImage: bu bilgisayarın kütüphaneleri eklenemez.",
+  "err.appimage_bad": "Bu AppImage bozuk ya da bilinmeyen türde.",
+  "err.appimage_type1": "Eski AppImage (tür 1): desteklenmiyor.",
+  "err.appimage_no_program": "Bu pakette başlatılacak program yok: AppImage yapılamaz.",
+  "err.appimage_arch": "Bu işlemci için AppImage yapılamaz (yalnızca x86_64, aarch64, armhf ve i686)."
 }

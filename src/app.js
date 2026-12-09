@@ -10,6 +10,7 @@ const TARGETS = [
   { id: "rpm", ext: ".rpm", desc: "target.rpm" },
   { id: "arch", ext: ".pkg.tar.zst", desc: "target.arch" },
   { id: "sh", ext: ".sh", desc: "target.sh" },
+  { id: "appimage", ext: ".AppImage", desc: "target.appimage" },
   { id: "slack", ext: ".txz", desc: "target.slack" },
   { id: "tar", ext: ".tar.*", desc: "target.tar" },
   { id: "slp", ext: ".slp", desc: "target.slp" }
@@ -17,10 +18,10 @@ const TARGETS = [
 // Nom affiché du format d'origine.
 const FORMAT_LABEL = {
   deb: ".deb", rpm: ".rpm", arch: ".pkg.tar.zst", sh: ".sh",
-  slack: "Slackware", tar: ".tar", slp: ".slp", solaris: "Solaris .pkg"
+  slack: "Slackware", tar: ".tar", slp: ".slp", solaris: "Solaris .pkg", appimage: ".AppImage"
 };
 // Formats sans dépendances déclarées : on vérifie seulement les bibliothèques.
-const GENERIC = ["sh", "slack", "tar", "slp"];
+const GENERIC = ["sh", "slack", "tar", "slp", "appimage"];
 // Compressions proposées.
 const COMPRESSIONS = {
   tar: [["gz", ".tar.gz"], ["xz", ".tar.xz"], ["zst", ".tar.zst"], ["bz2", ".tar.bz2"], ["none", ".tar"]],
@@ -868,7 +869,7 @@ async function chooseMultiFolder() {
 async function chooseMultiFiles() {
   const f = await TAURI.dialog.open({
     multiple: true, title: t("multi.files"),
-    filters: [{ name: t("multi.filter"), extensions: ["deb", "rpm", "zst", "xz", "gz", "tgz", "txz", "bz2", "zip", "tar", "sh"] }]
+    filters: [{ name: t("multi.filter"), extensions: ["deb", "rpm", "zst", "xz", "gz", "tgz", "txz", "bz2", "zip", "tar", "sh", "AppImage"] }]
   });
   if (f) await gatherMulti(Array.isArray(f) ? f : [f]);
 }
@@ -1292,7 +1293,7 @@ function renderJavaResult() {
   $("pkg-java-cmd").textContent = "java -jar \"" + r.path + "\"";
   const w = $("pkg-java-warnings");
   w.innerHTML = "";
-  (r.warnings || []).forEach(k => w.appendChild(el("div", "note", t(k))));
+  (r.warnings || []).forEach(k => w.appendChild(el("div", "note", tWarn(k))));
   $("pkg-java-result").hidden = false;
 }
 
@@ -1513,7 +1514,7 @@ function renderResult() {
   $("result-cmd").textContent = r.install_command;
   const w = $("result-warnings");
   w.innerHTML = "";
-  (r.warnings || []).filter(k => k !== "warn.missing_deps").forEach(k => w.appendChild(el("div", "note", t(k))));
+  (r.warnings || []).filter(k => k !== "warn.missing_deps").forEach(k => w.appendChild(el("div", "note", tWarn(k))));
   w.hidden = !w.children.length;
   const ul = $("result-deps");
   ul.innerHTML = "";

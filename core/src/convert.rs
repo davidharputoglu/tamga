@@ -65,7 +65,7 @@ pub fn load_with(path: &Path, lo: &LoadOptions) -> Result<Package> {
             crate::izpack::read(path, progress)
         }
         Detected::SourceRpm => bail!("err.source_rpm"),
-        Detected::AppImage => bail!("err.appimage"),
+        Detected::AppImage | Detected::Package(Format::AppImage) => crate::appimage::read(path),
         Detected::Archive => bail!("err.archive"),
         Detected::Unknown => bail!("err.unknown_format"),
     }
@@ -336,6 +336,7 @@ pub fn default_file_name_with(meta: &Metadata, format: Format, compression: Opti
         }
         Format::Slp => format!("{}-{}.slp", version::deb_name(&meta.name), meta.version.replace(' ', "_")),
         Format::Solaris => format!("{}-{}.pkg", meta.name, meta.version),
+        Format::AppImage => crate::appimage::file_name(meta),
     }
 }
 
@@ -351,6 +352,7 @@ pub fn install_command(format: Format, fam: Family, file: &str) -> String {
         Format::Tar => format!("sudo tar -xpf {f} -C /"),
         Format::Slp => format!("sudo slpi {f}"),
         Format::Solaris => format!("pkgadd -d {f}"),
+        Format::AppImage => format!("chmod +x {f} && {f}"),
     }
 }
 
@@ -583,7 +585,8 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
         crate::vlog!("java", "Java {} inclus dans /{app_dir}/jre", rt.version);
     }
     // Bibliothèques absentes de la cible, rangées dans un dossier privé.
-    let applied = bundle::apply(&mut tree, &meta, &bundled)?;
+    // (AppImage : ses bibliothèques sont ajoutées à l'AppDir par `appimage::write`.)
+    let applied = if opts.format == Format::AppImage { None } else { bundle::apply(&mut tree, &meta, &bundled)? };
     if opts.fixperms {
         let n = fsdirs::fix_permissions(&mut tree, fam);
         crate::vlog!("conversion", "droits corrigés sur {n} fichiers et dossiers");
@@ -760,6 +763,9 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
             }
         }
         Format::Solaris => bail!("err.solaris_write"),
+        Format::AppImage => {
+            warnings.extend(crate::appimage::write(&meta, &tree, elf.glibc.as_deref(), &out, sys)?);
+        }
     }
     let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
     let file_name = out.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
