@@ -78,8 +78,9 @@ jobs:
           # Dossier personnel → /opt/<nom>
           test -x /opt/superjeu/SuperJeu
           # Aide de chaque commande, dans la langue du terminal
-          LANG=fr_FR.UTF-8 tamga help folder | grep "Fait un paquet"
-          LANG=tr_TR.UTF-8 tamga capture --help | grep "kurulum"
+          # (LANGUAGE passe avant LANG, comme pour gettext : Linux Mint le remplit)
+          LANGUAGE= LC_ALL= LANG=fr_FR.UTF-8 tamga help folder | grep "Fait un paquet"
+          LANGUAGE=tr tamga capture --help | grep "kurulum"
           tamga help | grep "tamga help <commande>"
       - name: Plusieurs paquets d'un coup (dossier et archive)
         shell: bash
