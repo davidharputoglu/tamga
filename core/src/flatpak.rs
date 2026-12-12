@@ -222,16 +222,31 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
         }
         std::fs::create_dir_all(export.join("applications"))?;
         std::fs::write(export.join(format!("applications/{id}.desktop")), d)?;
-        let (sub, data) = if di.icon_ext == "svg" {
-            ("scalable".to_string(), di.icon_data.clone())
+        // Une icône PNG du paquet est préférée : flatpak ne sait vérifier une icône SVG que si
+        // l'ordinateur a de quoi lire le SVG (librsvg).
+        let png = if di.icon_ext == "svg" {
+            tree.entries
+                .iter()
+                .filter(|(p, _)| (p.starts_with("usr/share/icons/") || p.starts_with("usr/share/pixmaps/")) && p.ends_with(&format!("/{}.png", di.icon_name)))
+                .max_by_key(|(_, e)| e.size())
+                .and_then(|(_, e)| match &e.kind {
+                    Kind::File(b) => tree.store.read_all(b).ok(),
+                    _ => None,
+                })
+        } else {
+            None
+        };
+        let (sub, ext, data) = if di.icon_ext == "svg" && png.is_none() {
+            ("scalable".to_string(), "svg", di.icon_data.clone())
         } else {
             // Icône carrée de 256 pixels (flatpak vérifie la taille).
-            let img = crate::icons::load(&di.icon_data).unwrap_or_else(|_| crate::icons::generated(&meta.summary));
-            ("256x256".to_string(), crate::icons::png(&img, 256)?)
+            let src = png.as_deref().unwrap_or(&di.icon_data);
+            let img = crate::icons::load(src).unwrap_or_else(|_| crate::icons::generated(&meta.summary));
+            ("256x256".to_string(), "png", crate::icons::png(&img, 256)?)
         };
         let icons = export.join(format!("icons/hicolor/{sub}/apps"));
         std::fs::create_dir_all(&icons)?;
-        std::fs::write(icons.join(format!("{id}.{}", di.icon_ext)), data)?;
+        std::fs::write(icons.join(format!("{id}.{ext}")), data)?;
     }
     // Scellé par flatpak : un dépôt local, puis le fichier .flatpak.
     let repo = work.path().join("repo");
@@ -245,8 +260,16 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
         run(&mut c)
     };
     // Sans bac à sable d'abord (le vérificateur d'icônes en demande un, souvent refusé dans un conteneur).
-    if export(false).is_err() {
-        export(true)?;
+    if let Err(e) = export(false).or_else(|_| export(true)) {
+        // Icône refusée (SVG que cet ordinateur ne sait pas lire…) : le Flatpak est fait sans elle.
+        if format!("{e:#}").contains("not a valid icon") {
+            let _ = std::fs::remove_dir_all(build.join("export/share/icons"));
+            let _ = std::fs::remove_dir_all(&repo);
+            export(false).or_else(|_| export(true))?;
+            warnings.push("warn.flatpak_no_icon".into());
+        } else {
+            return Err(e);
+        }
     }
     if out.exists() {
         std::fs::remove_file(out)?;

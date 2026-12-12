@@ -654,6 +654,7 @@
   "warn.made_on_windows": "Paquete hecho en Windows: instálelo en el ordenador Linux para comprobar que funciona.",
   "warn.appimage_windows": "AppImage hecha en Windows: no se pudieron añadir las bibliotecas del programa; tendrán que estar en el ordenador Linux.",
   "err.folder_windows": "La carpeta de construcción no está disponible en Windows: Windows no conserva los permisos ni los enlaces de los archivos Linux.",
+  "warn.flatpak_no_icon": "flatpak no pudo comprobar el icono en este ordenador: el Flatpak se hace sin icono en el menú.",
   "target.snap": "Para Ubuntu y todas las distribuciones con snapd",
   "target.flatpak": "Para todas las distribuciones con Flatpak (base tomada de Flathub)",
   "warn.snap_made": "Snap creado en modo « classic » (el programa ve todo el sistema, como una AppImage): instálelo con « sudo snap install --dangerous --classic ./archivo.snap » (no está firmado por la Snap Store).",

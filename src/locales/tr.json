@@ -654,6 +654,7 @@
   "warn.made_on_windows": "Paket Windows'ta yapıldı: çalıştığını görmek için Linux bilgisayarına kurun.",
   "warn.appimage_windows": "AppImage Windows'ta yapıldı: programın kütüphaneleri eklenemedi; Linux bilgisayarında bulunmaları gerekecek.",
   "err.folder_windows": "Yapım klasörü Windows'ta kullanılamaz: Windows, Linux dosyalarının izinlerini ve bağlantılarını korumaz.",
+  "warn.flatpak_no_icon": "Simge bu bilgisayarda flatpak tarafından denetlenemedi: Flatpak menü simgesi olmadan yapıldı.",
   "target.snap": "Ubuntu ve snapd bulunan tüm dağıtımlar için",
   "target.flatpak": "Flatpak bulunan tüm dağıtımlar için (taban Flathub'dan alınır)",
   "warn.snap_made": "Snap « classic » kipte oluşturuldu (program, bir AppImage gibi tüm sistemi görür): « sudo snap install --dangerous --classic ./dosya.snap » ile kurun (Snap Store tarafından imzalanmamıştır).",

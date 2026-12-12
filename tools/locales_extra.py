@@ -4354,6 +4354,7 @@ for _code, _texts in WINCONV.items():
 # Snap et Flatpak : création et lecture.
 SANDBOXED = {
     "fr": {
+        "warn.flatpak_no_icon": "L'icône n'a pas pu être vérifiée par flatpak sur cet ordinateur : le Flatpak est fait sans icône dans le menu.",
         "target.snap": "Pour Ubuntu et toutes les distributions avec snapd",
         "target.flatpak": "Pour toutes les distributions avec Flatpak (base prise sur Flathub)",
         "warn.snap_made": "Snap créé, en mode « classique » (le programme voit tout le système, comme une AppImage) : installez-le avec « sudo snap install --dangerous --classic ./fichier.snap » (il n'est pas signé par le Snap Store).",
@@ -4380,6 +4381,7 @@ SANDBOXED = {
         "winconv.l5": "AppImage et Snap : les bibliothèques du programme ne peuvent pas y être ajoutées depuis Windows. Flatpak : seulement sous Linux (il faut le programme flatpak).",
     },
     "en": {
+        "warn.flatpak_no_icon": "The icon could not be checked by flatpak on this computer: the Flatpak is made without a menu icon.",
         "target.snap": "For Ubuntu and every distribution with snapd",
         "target.flatpak": "For every distribution with Flatpak (base taken from Flathub)",
         "warn.snap_made": "Snap created, in “classic” mode (the program sees the whole system, like an AppImage): install it with “sudo snap install --dangerous --classic ./file.snap” (it is not signed by the Snap Store).",
@@ -4406,6 +4408,7 @@ SANDBOXED = {
         "winconv.l5": "AppImage and Snap: the program's libraries cannot be added from Windows. Flatpak: Linux only (the flatpak program is needed).",
     },
     "tr": {
+        "warn.flatpak_no_icon": "Simge bu bilgisayarda flatpak tarafından denetlenemedi: Flatpak menü simgesi olmadan yapıldı.",
         "target.snap": "Ubuntu ve snapd bulunan tüm dağıtımlar için",
         "target.flatpak": "Flatpak bulunan tüm dağıtımlar için (taban Flathub'dan alınır)",
         "warn.snap_made": "Snap « classic » kipte oluşturuldu (program, bir AppImage gibi tüm sistemi görür): « sudo snap install --dangerous --classic ./dosya.snap » ile kurun (Snap Store tarafından imzalanmamıştır).",
@@ -4432,6 +4435,7 @@ SANDBOXED = {
         "winconv.l5": "AppImage ve Snap: programın kütüphaneleri Windows'tan eklenemez. Flatpak: yalnızca Linux'ta (flatpak programı gerekir).",
     },
     "ar": {
+        "warn.flatpak_no_icon": "تعذّر على flatpak فحص الأيقونة على هذا الحاسوب: أُنشئت حزمة Flatpak دون أيقونة في القائمة.",
         "target.snap": "لـ Ubuntu وكل توزيعة فيها snapd",
         "target.flatpak": "لكل توزيعة فيها Flatpak (القاعدة تؤخذ من Flathub)",
         "warn.snap_made": "أُنشئت حزمة Snap بوضع « classic » (يرى البرنامج النظام كله، مثل AppImage): ثبّتها بالأمر « sudo snap install --dangerous --classic ./file.snap » (غير موقّعة من Snap Store).",
@@ -4458,6 +4462,7 @@ SANDBOXED = {
         "winconv.l5": "AppImage وSnap: لا يمكن إضافة مكتبات البرنامج من Windows. Flatpak: في Linux فقط (يلزم برنامج flatpak).",
     },
     "it": {
+        "warn.flatpak_no_icon": "L'icona non ha potuto essere verificata da flatpak su questo computer: il Flatpak è fatto senza icona nel menu.",
         "target.snap": "Per Ubuntu e tutte le distribuzioni con snapd",
         "target.flatpak": "Per tutte le distribuzioni con Flatpak (base presa da Flathub)",
         "warn.snap_made": "Snap creato in modalità « classic » (il programma vede tutto il sistema, come un'AppImage): installalo con « sudo snap install --dangerous --classic ./file.snap » (non è firmato dallo Snap Store).",
@@ -4484,6 +4489,7 @@ SANDBOXED = {
         "winconv.l5": "AppImage e Snap: le librerie del programma non possono esservi aggiunte da Windows. Flatpak: solo su Linux (serve il programma flatpak).",
     },
     "pt": {
+        "warn.flatpak_no_icon": "O ícone não pôde ser verificado pelo flatpak neste computador: o Flatpak foi feito sem ícone no menu.",
         "target.snap": "Para o Ubuntu e todas as distribuições com snapd",
         "target.flatpak": "Para todas as distribuições com Flatpak (base obtida do Flathub)",
         "warn.snap_made": "Snap criado no modo « classic » (o programa vê o sistema todo, como uma AppImage): instale-o com « sudo snap install --dangerous --classic ./arquivo.snap » (não é assinado pela Snap Store).",
@@ -4510,6 +4516,7 @@ SANDBOXED = {
         "winconv.l5": "AppImage e Snap: as bibliotecas do programa não podem ser adicionadas a partir do Windows. Flatpak: só no Linux (é preciso o programa flatpak).",
     },
     "es": {
+        "warn.flatpak_no_icon": "flatpak no pudo comprobar el icono en este ordenador: el Flatpak se hace sin icono en el menú.",
         "target.snap": "Para Ubuntu y todas las distribuciones con snapd",
         "target.flatpak": "Para todas las distribuciones con Flatpak (base tomada de Flathub)",
         "warn.snap_made": "Snap creado en modo « classic » (el programa ve todo el sistema, como una AppImage): instálelo con « sudo snap install --dangerous --classic ./archivo.snap » (no está firmado por la Snap Store).",

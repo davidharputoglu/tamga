@@ -654,6 +654,7 @@
   "warn.made_on_windows": "حزمة أُنشئت في Windows: ثبّتها على حاسوب Linux للتحقق من أنها تعمل.",
   "warn.appimage_windows": "AppImage أُنشئت في Windows: تعذّرت إضافة مكتبات البرنامج إليها؛ يجب أن تكون موجودة على حاسوب Linux.",
   "err.folder_windows": "مجلد البناء غير متاح في Windows: لا يحفظ Windows أذونات ملفات Linux وروابطها.",
+  "warn.flatpak_no_icon": "تعذّر على flatpak فحص الأيقونة على هذا الحاسوب: أُنشئت حزمة Flatpak دون أيقونة في القائمة.",
   "target.snap": "لـ Ubuntu وكل توزيعة فيها snapd",
   "target.flatpak": "لكل توزيعة فيها Flatpak (القاعدة تؤخذ من Flathub)",
   "warn.snap_made": "أُنشئت حزمة Snap بوضع « classic » (يرى البرنامج النظام كله، مثل AppImage): ثبّتها بالأمر « sudo snap install --dangerous --classic ./file.snap » (غير موقّعة من Snap Store).",
