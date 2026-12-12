@@ -127,7 +127,7 @@
   "err.foreign_script": "Ce script .sh n'a pas été créé par TAMGA : impossible de savoir où vont ses fichiers.",
   "err.source_rpm": "C'est un paquet source (.src.rpm) : il contient du code à compiler, pas un programme prêt à installer.",
   "err.archive": "Les archives .zip et .rar ne sont pas des paquets Linux : TAMGA ne sait pas où installer leurs fichiers.",
-  "err.unknown_format": "Format non reconnu. TAMGA accepte les .deb, .rpm, paquets Arch, paquets Slackware (.txz, .tgz…), archives tar, paquets Stampede (.slp), paquets Solaris (.pkg) et les .sh créés par TAMGA.",
+  "err.unknown_format": "Format non reconnu. TAMGA accepte les .deb, .rpm, paquets Arch, paquets Slackware (.txz, .tgz…), AppImage, archives tar, paquets Stampede (.slp), paquets Solaris (.pkg) et les .sh créés par TAMGA.",
   "err.empty_name": "Le nom du paquet ne peut pas être vide.",
   "err.no_package": "Aucun paquet n'est ouvert.",
   "warn.special_files": "Des fichiers spéciaux (périphériques…) ont été ignorés.",

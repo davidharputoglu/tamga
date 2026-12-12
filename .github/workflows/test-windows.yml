@@ -553,5 +553,7 @@ jobs:
         run: |
           set -ex
           docker run --rm -v "$PWD/conv:/conv" fedora:latest sh -c 'dnf install -y /conv/hello-*.rpm && hello | grep "Hello, world"'
-          docker run --rm -v "$PWD/conv:/conv" opensuse/tumbleweed sh -c 'zypper --non-interactive install --allow-unsigned-rpm /conv/htop-*.rpm && htop --version'
+          # htop d'Ubuntu : le paquet s'installe ; le programme lui-même dépend de la version de ncurses
+          # d'Ubuntu (comme pour une conversion faite sous Linux), on vérifie donc ses fichiers.
+          docker run --rm -v "$PWD/conv:/conv" opensuse/tumbleweed sh -c 'zypper --non-interactive install --allow-unsigned-rpm /conv/htop-*.rpm && rpm -q htop && test "$(stat -c %a /usr/bin/htop)" = 755'
           docker run --rm -v "$PWD/conv:/conv" archlinux:latest sh -c 'pacman -Sy --noconfirm >/dev/null && pacman -U --noconfirm /conv/hello-*.pkg.tar.zst && hello | grep "Hello, world"'

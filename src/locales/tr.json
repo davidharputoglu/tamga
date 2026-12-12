@@ -127,7 +127,7 @@
   "err.foreign_script": "Bu .sh betiği TAMGA ile oluşturulmamış: dosyalarının nereye gittiğini bilmenin yolu yok.",
   "err.source_rpm": "Bu bir kaynak paket (.src.rpm): kurulmaya hazır bir program değil, derlenecek kod içeriyor.",
   "err.archive": ".zip ve .rar arşivleri Linux paketi değildir: TAMGA dosyalarının nereye kurulacağını bilemez.",
-  "err.unknown_format": "Bilinmeyen biçim. TAMGA .deb, .rpm, Arch paketlerini, Slackware paketlerini (.txz, .tgz…), tar arşivlerini, Stampede paketlerini (.slp), Solaris paketlerini (.pkg) ve TAMGA ile oluşturulmuş .sh dosyalarını kabul eder.",
+  "err.unknown_format": "Bilinmeyen biçim. TAMGA .deb, .rpm, Arch paketlerini, Slackware paketlerini (.txz, .tgz…), AppImage'ları, tar arşivlerini, Stampede paketlerini (.slp), Solaris paketlerini (.pkg) ve TAMGA ile oluşturulmuş .sh dosyalarını kabul eder.",
   "err.empty_name": "Paket adı boş olamaz.",
   "err.no_package": "Açık bir paket yok.",
   "warn.special_files": "Özel dosyalar (aygıtlar…) atlandı.",

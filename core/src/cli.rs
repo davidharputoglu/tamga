@@ -637,11 +637,12 @@ fn run_inner(args: &[String]) -> Result<()> {
                 match convert_one(&a, f, to, &sys) {
                     Ok(()) => {}
                     Err(e) => {
-                        failed += 1;
-                        eprintln!("TAMGA : {}: {e:#}", f.display());
+                        // Un seul paquet : l'erreur est expliquée une fois, à la fin.
                         if total == 1 {
                             return Err(e);
                         }
+                        failed += 1;
+                        eprintln!("TAMGA : {}: {}", f.display(), explain(&format!("{e:#}")));
                     }
                 }
             }
