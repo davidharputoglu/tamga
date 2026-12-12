@@ -639,5 +639,19 @@
   "installed.intro_win": "Choisissez un programme : TAMGA ouvre l'assistant Windows sur son dossier, pour en faire un installateur (setup.exe) et une version portable. Seuls les fichiers de son dossier sont repris (pas ce que son installateur a mis dans le registre, les services ou les pilotes).",
   "installed.no_folder": "dossier inconnu",
   "installed.no_folder_hint": "Windows n'indique pas le dossier de ce programme : utilisez « Choisir le dossier d'un programme ».",
-  "err.win_only": "Cette fonction n'existe que sous Windows."
+  "err.win_only": "Cette fonction n'existe que sous Windows.",
+  "home.win_convert": "Convertir un paquet Linux (.deb, .rpm, AppImage…)",
+  "dropzone.linux_win": "ou un paquet Linux (.deb, .rpm, Arch, AppImage…) à convertir",
+  "winconv.title": "Conversion depuis Windows",
+  "winconv.intro": "TAMGA convertit les paquets Linux sous Windows comme sous Linux : les fichiers, leurs droits, les liens et les dépendances sont gardés. Choisissez ci-dessous la distribution de l'ordinateur Linux où le paquet sera installé. Certaines choses ne peuvent se faire que sur cet ordinateur Linux :",
+  "winconv.l1": "Installer le paquet : copiez-le sur l'ordinateur Linux et installez-le là-bas (la commande est donnée à la fin).",
+  "winconv.l2": "Savoir si une dépendance y est déjà installée : TAMGA traduit les noms pour la distribution choisie, sans pouvoir regarder l'ordinateur Linux.",
+  "winconv.l3": "La vérification par lintian, rpmlint ou namcap : seule la relecture du paquet par TAMGA est faite.",
+  "winconv.l4": "Le dossier de construction : indisponible, car Windows perdrait les droits et les liens des fichiers Linux.",
+  "winconv.l5": "AppImage : les bibliothèques du programme ne peuvent pas y être ajoutées depuis Windows.",
+  "winconv.l6": "Logiciels installés, plusieurs paquets installés d'un coup et installation capturée : seulement sous Linux.",
+  "result.install_win": "Sur l'ordinateur Linux, pour l'installer :",
+  "warn.made_on_windows": "Paquet fait sous Windows : installez-le sur l'ordinateur Linux pour vérifier qu'il fonctionne.",
+  "warn.appimage_windows": "AppImage faite sous Windows : les bibliothèques du programme n'ont pas pu y être ajoutées ; elles devront être présentes sur l'ordinateur Linux.",
+  "err.folder_windows": "Le dossier de construction n'est pas disponible sous Windows : Windows ne garde pas les droits ni les liens des fichiers Linux."
 }

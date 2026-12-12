@@ -8,7 +8,10 @@ pub fn help(cmd: &str, lang: &str) -> Option<String> {
         "convert" => ["tamga convert
 
 Converts one or more packages (or a build folder) to another format. Dependencies are
-translated for the target distribution.
+translated for the target distribution. Also works on Windows (choose the distribution
+with --distro); there, the package cannot be installed (--install), the build folder
+(--folder) is not available and an AppImage gets no libraries: TAMGA explains this
+before converting.
 
 Usage:
   tamga convert <package> … --to <format> [options]
@@ -69,7 +72,10 @@ Full guide: man tamga
 ", "tamga convert
 
 Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format.
-Les dépendances sont traduites pour la distribution visée.
+Les dépendances sont traduites pour la distribution visée. Marche aussi sous Windows
+(choisissez la distribution avec --distro) ; là, le paquet ne peut pas être installé
+(--install), le dossier de construction (--folder) n'est pas disponible et une AppImage
+n'a pas de bibliothèques : TAMGA l'explique avant de convertir.
 
 Utilisation :
   tamga convert <paquet> … --to <format> [options]
@@ -130,7 +136,9 @@ Guide complet : man tamga
 ", "tamga convert
 
 Bir ya da birden çok paketi (veya bir yapım klasörünü) başka bir biçime dönüştürür.
-Bağımlılıklar hedef dağıtıma göre çevrilir.
+Bağımlılıklar hedef dağıtıma göre çevrilir. Windows'ta da çalışır (dağıtımı --distro ile
+seçin); orada paket kurulamaz (--install), yapım klasörü (--folder) kullanılamaz ve
+AppImage'a kütüphane eklenemez: TAMGA bunu dönüştürmeden önce açıklar.
 
 Kullanım:
   tamga convert <paket> … --to <biçim> [seçenekler]

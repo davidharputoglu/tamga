@@ -639,5 +639,19 @@
   "installed.intro_win": "Bir program seçin: TAMGA, bir yükleyici (setup.exe) ve taşınabilir bir sürüm yapmak için Windows sihirbazını onun klasöründe açar. Yalnızca klasörünün dosyaları alınır (yükleyicisinin kayıt defterine, hizmetlere ya da sürücülere koyduğu şeyler alınmaz).",
   "installed.no_folder": "klasör bilinmiyor",
   "installed.no_folder_hint": "Windows bu programın klasörünü belirtmiyor: « Bir programın klasörünü seç » seçeneğini kullanın.",
-  "err.win_only": "Bu işlev yalnızca Windows'ta vardır."
+  "err.win_only": "Bu işlev yalnızca Windows'ta vardır.",
+  "home.win_convert": "Bir Linux paketini dönüştür (.deb, .rpm, AppImage…)",
+  "dropzone.linux_win": "ya da dönüştürülecek bir Linux paketi (.deb, .rpm, Arch, AppImage…)",
+  "winconv.title": "Windows'tan dönüştürme",
+  "winconv.intro": "TAMGA, Linux paketlerini Windows'ta da Linux'taki gibi dönüştürür: dosyalar, izinleri, bağlantılar ve bağımlılıklar korunur. Paketin kurulacağı Linux bilgisayarının dağıtımını aşağıdan seçin. Bazı şeyler yalnızca o Linux bilgisayarında yapılabilir:",
+  "winconv.l1": "Paketi kurmak: Linux bilgisayarına kopyalayıp orada kurun (komut sonda verilir).",
+  "winconv.l2": "Bir bağımlılığın orada zaten kurulu olup olmadığını bilmek: TAMGA adları seçilen dağıtım için çevirir, ama Linux bilgisayarına bakamaz.",
+  "winconv.l3": "lintian, rpmlint ya da namcap ile denetim: yalnızca paketin TAMGA tarafından yeniden okunması yapılır.",
+  "winconv.l4": "Yapım klasörü: kullanılamaz, çünkü Windows Linux dosyalarının izinlerini ve bağlantılarını kaybeder.",
+  "winconv.l5": "AppImage: programın kütüphaneleri Windows'tan eklenemez.",
+  "winconv.l6": "Kurulu yazılımlar, birden çok paketi tek seferde kurma ve kaydedilmiş kurulum: yalnızca Linux'ta.",
+  "result.install_win": "Linux bilgisayarında kurmak için:",
+  "warn.made_on_windows": "Paket Windows'ta yapıldı: çalıştığını görmek için Linux bilgisayarına kurun.",
+  "warn.appimage_windows": "AppImage Windows'ta yapıldı: programın kütüphaneleri eklenemedi; Linux bilgisayarında bulunmaları gerekecek.",
+  "err.folder_windows": "Yapım klasörü Windows'ta kullanılamaz: Windows, Linux dosyalarının izinlerini ve bağlantılarını korumaz."
 }

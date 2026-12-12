@@ -5,7 +5,7 @@ tamga \- convertir les paquets Linux, faire des installateurs
 .B tamga
 \fIcommande\fR [\fIoptions\fR]
 .SH DESCRIPTION
-Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, avec la commande tamga (installée avec TAMGA). Les messages sont en français et en anglais. tamga help <commande> explique une commande dans votre langue, et man tamga affiche ce guide.
+Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, avec la commande tamga (installée avec TAMGA). Les avertissements et les erreurs s'affichent dans la langue du terminal, les autres messages en français et en anglais. tamga help <commande> explique une commande dans votre langue, et man tamga affiche ce guide.
 .PP
 Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.txz .tgz…), archives tar, Stampede .slp, Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec --allow-installer).
 
@@ -14,7 +14,7 @@ Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.tx
 .SS convert
 \fItamga convert <paquet>… --to <format> [options]\fR
 .PP
-Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée.
+Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée. Marche aussi sous Windows (choisissez la distribution avec --distro) ; là, le paquet ne peut pas être installé (--install), le dossier de construction (--folder) n'est pas disponible et une AppImage n'a pas de bibliothèques : TAMGA l'explique avant de convertir.
 .TP
 .B --to <format>
 format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp

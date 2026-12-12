@@ -1519,7 +1519,7 @@ function renderResult() {
   const r = state.result;
   const folder = (r.warnings || []).includes("warn.folder_written");
   document.querySelector(".result-card h2").textContent = t(folder ? "result.folder_title" : "result.title");
-  document.querySelector(".result-install-label").textContent = t(folder ? "result.folder_next" : "result.install");
+  document.querySelector(".result-install-label").textContent = t(folder ? "result.folder_next" : onWindows() ? "result.install_win" : "result.install");
   document.querySelector(".result-card [data-i18n='result.file']").textContent = t(folder ? "folder.label" : "result.file");
   $("btn-check").hidden = folder;
   renderCheck();
@@ -1626,6 +1626,18 @@ async function makeFolder() {
   } catch (e) { showError(e); }
 }
 
+/** TAMGA pour Windows : choisir un ou plusieurs paquets Linux à convertir. */
+async function chooseLinuxPackages() {
+  try {
+    const picked = await TAURI.dialog.open({
+      multiple: true, directory: false, title: t("home.win_convert"),
+      filters: [{ name: t("dialog.packages"), extensions: LINUX_PKG_EXT }, { name: t("dialog.all_files"), extensions: ["*"] }]
+    });
+    const list = (Array.isArray(picked) ? picked : (picked ? [picked] : [])).map(p => typeof p === "string" ? p : p.path);
+    if (list.length) openPaths(list);
+  } catch (e) { showError(e); }
+}
+
 async function openBuildFolder() {
   try {
     const dir = await TAURI.dialog.open({ directory: true, multiple: false, title: t("home.open_folder") });
@@ -1639,9 +1651,10 @@ const batch = { files: [], running: false, current: null, outDir: "" };
 /** Fichiers choisis ou déposés : un seul → écran du paquet, plusieurs → conversion par lot. */
 function openPaths(paths) {
   if (!paths || !paths.length) return;
-  // TAMGA pour Windows : un programme à la fois ; tout ce qui n'est pas un .jar
-  // est un programme Windows (.exe ou dossier).
-  if (onWindows()) {
+  // TAMGA pour Windows : des paquets Linux vont à la conversion (comme sous Linux, avec
+  // l'avertissement sur ce qui ne se fait que sous Linux) ; sinon un programme à la fois :
+  // un .jar, ou un programme Windows (.exe ou dossier).
+  if (onWindows() && !(batch.files.length || paths.every(isLinuxPackage))) {
     if (/\.jar$/i.test(paths[0])) openWizard(paths[0]); else openWinWizard(paths[0]);
     return;
   }
@@ -2201,6 +2214,7 @@ function bind() {
   $("btn-open-wininstalled").addEventListener("click", openInstalledScreen);
   $("btn-open-multi").addEventListener("click", () => openMulti());
   $("btn-open-progfolder").addEventListener("click", openProgFolder);
+  $("btn-open-winconvert").addEventListener("click", chooseLinuxPackages);
   $("pf-go").addEventListener("click", runProgFolder);
   $("btn-open-capture").addEventListener("click", openCapture);
   $("cap-dir").addEventListener("click", () => chooseCapture(true));

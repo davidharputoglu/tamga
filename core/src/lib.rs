@@ -35,6 +35,7 @@ pub mod java;
 pub mod jarout;
 pub mod journal;
 pub mod lzw;
+pub mod messages;
 pub mod mapping;
 pub mod osfs;
 pub mod model;

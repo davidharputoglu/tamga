@@ -639,5 +639,19 @@
   "installed.intro_win": "Scegli un programma: TAMGA apre l'assistente Windows sulla sua cartella, per farne un programma di installazione (setup.exe) e una versione portatile. Vengono presi solo i file della sua cartella (non ciò che il suo installatore ha messo nel registro, nei servizi o nei driver).",
   "installed.no_folder": "cartella sconosciuta",
   "installed.no_folder_hint": "Windows non indica la cartella di questo programma: usa « Scegli la cartella di un programma ».",
-  "err.win_only": "Questa funzione esiste solo su Windows."
+  "err.win_only": "Questa funzione esiste solo su Windows.",
+  "home.win_convert": "Converti un pacchetto Linux (.deb, .rpm, AppImage…)",
+  "dropzone.linux_win": "o un pacchetto Linux (.deb, .rpm, Arch, AppImage…) da convertire",
+  "winconv.title": "Conversione da Windows",
+  "winconv.intro": "TAMGA converte i pacchetti Linux su Windows come su Linux: i file, i loro permessi, i collegamenti e le dipendenze vengono mantenuti. Scegli qui sotto la distribuzione del computer Linux su cui il pacchetto sarà installato. Alcune cose si possono fare solo su quel computer Linux:",
+  "winconv.l1": "Installare il pacchetto: copialo sul computer Linux e installalo lì (il comando viene dato alla fine).",
+  "winconv.l2": "Sapere se una dipendenza è già installata lì: TAMGA traduce i nomi per la distribuzione scelta, senza poter guardare il computer Linux.",
+  "winconv.l3": "Il controllo con lintian, rpmlint o namcap: viene fatta solo la rilettura del pacchetto da parte di TAMGA.",
+  "winconv.l4": "La cartella di costruzione: non disponibile, perché Windows perderebbe i permessi e i collegamenti dei file Linux.",
+  "winconv.l5": "AppImage: le librerie del programma non possono esservi aggiunte da Windows.",
+  "winconv.l6": "Programmi installati, più pacchetti installati in una volta e installazione catturata: solo su Linux.",
+  "result.install_win": "Sul computer Linux, per installarlo:",
+  "warn.made_on_windows": "Pacchetto fatto su Windows: installalo sul computer Linux per verificare che funzioni.",
+  "warn.appimage_windows": "AppImage fatta su Windows: non è stato possibile aggiungervi le librerie del programma; dovranno essere presenti sul computer Linux.",
+  "err.folder_windows": "La cartella di costruzione non è disponibile su Windows: Windows non conserva i permessi né i collegamenti dei file Linux."
 }

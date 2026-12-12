@@ -15,13 +15,13 @@ T = {
     "title": {"en": "TAMGA command line", "fr": "TAMGA en ligne de commande", "tr": "Komut satırında TAMGA"},
     "intro": {
         "en": "Everything TAMGA does in its window can also be done in a terminal, with the `tamga` command "
-              "(installed with TAMGA). Messages are shown in French and English. `tamga help <command>` explains one "
+              "(installed with TAMGA). Warnings and errors are shown in your terminal's language, the other messages in French and English. `tamga help <command>` explains one "
               "command in your language, and `man tamga` shows this guide.",
         "fr": "Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, avec la commande `tamga` "
-              "(installée avec TAMGA). Les messages sont en français et en anglais. `tamga help <commande>` explique une "
+              "(installée avec TAMGA). Les avertissements et les erreurs s'affichent dans la langue du terminal, les autres messages en français et en anglais. `tamga help <commande>` explique une "
               "commande dans votre langue, et `man tamga` affiche ce guide.",
         "tr": "TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla yapılabilir (TAMGA ile birlikte "
-              "kurulur). İletiler Fransızca ve İngilizcedir. `tamga help <komut>` bir komutu kendi dilinizde açıklar, "
+              "kurulur). Uyarılar ve hatalar terminalin dilinde, diğer iletiler Fransızca ve İngilizce gösterilir. `tamga help <komut>` bir komutu kendi dilinizde açıklar, "
               "`man tamga` bu kılavuzu gösterir.",
     },
     "commands": {"en": "Commands", "fr": "Commandes", "tr": "Komutlar"},
@@ -129,9 +129,9 @@ CMDS = [
     {
         "name": "convert",
         "syntax": {"en": "tamga convert <package>… --to <format> [options]", "fr": "tamga convert <paquet>… --to <format> [options]", "tr": "tamga convert <paket>… --to <biçim> [seçenekler]"},
-        "desc": {"en": "Converts one or more packages (or a build folder) to another format. Dependencies are translated for the target distribution.",
-                 "fr": "Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée.",
-                 "tr": "Bir ya da birden çok paketi (veya bir yapım klasörünü) başka bir biçime dönüştürür. Bağımlılıklar hedef dağıtıma göre çevrilir."},
+        "desc": {"en": "Converts one or more packages (or a build folder) to another format. Dependencies are translated for the target distribution. Also works on Windows (choose the distribution with --distro); there, the package cannot be installed (--install), the build folder (--folder) is not available and an AppImage gets no libraries: TAMGA explains this before converting.",
+                 "fr": "Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée. Marche aussi sous Windows (choisissez la distribution avec --distro) ; là, le paquet ne peut pas être installé (--install), le dossier de construction (--folder) n'est pas disponible et une AppImage n'a pas de bibliothèques : TAMGA l'explique avant de convertir.",
+                 "tr": "Bir ya da birden çok paketi (veya bir yapım klasörünü) başka bir biçime dönüştürür. Bağımlılıklar hedef dağıtıma göre çevrilir. Windows'ta da çalışır (dağıtımı --distro ile seçin); orada paket kurulamaz (--install), yapım klasörü (--folder) kullanılamaz ve AppImage'a kütüphane eklenemez: TAMGA bunu dönüştürmeden önce açıklar."},
         "options": CONVERT_OPTS,
         "examples": [
             ("tamga convert app.rpm --to deb", {"en": "an .rpm for Debian, Ubuntu, Linux Mint", "fr": "un .rpm pour Debian, Ubuntu, Linux Mint", "tr": "Debian, Ubuntu, Linux Mint için bir .rpm"}),

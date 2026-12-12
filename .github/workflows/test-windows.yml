@@ -257,7 +257,23 @@ jobs:
   # TAMGA pour Windows : construit sur Windows, empaqueté par lui-même (setup.exe et
   # portable), installé, lancé, désinstallé ; et TAMGA sous Windows fabrique des installateurs.
   # ---------------------------------------------------------------------------
+  # De vrais paquets Linux (Ubuntu), que TAMGA pour Windows va convertir.
+  paquets-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Paquets hello et htop d'Ubuntu
+        run: |
+          mkdir paquets && cd paquets
+          sudo apt-get update -qq
+          apt-get download hello htop
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquets-linux
+          path: paquets/
+
   tamga:
+    needs: [paquets-linux]
     runs-on: windows-latest
     defaults:
       run:
@@ -319,6 +335,37 @@ jobs:
           $T installer jars/BonjourTamga-2.4.1.jar --for win-setup,win-portable --languages fr,en,tr --out out-java/
           $T windows build-win/TAMGA --exe tamga.exe --for win-portable --out out-prog/
           find out-java out-prog -type f -exec ls -la {} \;
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquets-linux
+          path: paquets
+      - name: Conversion de paquets Linux sous Windows (avec l'avertissement)
+        shell: bash
+        run: |
+          set -ex
+          T=core/target/release/tamga-cli.exe
+          deb=$(ls paquets/hello_*.deb)
+          mkdir -p win-conv/deb
+          LANGUAGE=fr $T convert "$deb" --to rpm --out win-conv/ 2> note.txt
+          cat note.txt
+          grep "Conversion depuis Windows" note.txt
+          grep "ordinateur Linux" note.txt
+          $T convert "$deb" --to arch --out win-conv/
+          $T convert "$deb" --to sh --out win-conv/
+          $T convert "$deb" --to appimage --out win-conv/
+          $T convert paquets/htop_*.deb --to rpm --distro suse --out win-conv/
+          # Aller-retour : le .rpm fait sous Windows redevient un .deb
+          $T convert win-conv/hello-*.rpm --to deb --out win-conv/deb/
+          $T analyze win-conv/deb/*.deb | head -12
+          # Pas d'installation ni de dossier de construction sous Windows
+          if $T convert "$deb" --to rpm --folder --out dossier/ 2> refus.txt; then exit 1; fi
+          cat refus.txt
+          if $T convert "$deb" --to rpm --install --out win-conv2/; then exit 1; fi
+          ls -la win-conv win-conv/deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: converti-sous-windows
+          path: win-conv/
       - name: Programmes installés (liste « Applications ») puis installateur refait
         run: |
           $T = 'core\target\release\tamga-cli.exe'
@@ -480,3 +527,31 @@ jobs:
             [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ }
             "=====FIN====="
           }
+
+  # Les paquets faits sous Windows s'installent et marchent sous Linux.
+  verifier-windows:
+    needs: [tamga]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: converti-sous-windows
+          path: conv
+      - name: .deb (aller-retour par .rpm), .sh et AppImage sur Ubuntu
+        run: |
+          set -ex
+          ls -la conv conv/deb
+          sudo apt-get install -y ./conv/deb/hello_*.deb
+          hello --version | head -1
+          test -x /usr/bin/hello
+          sudo apt-get remove -y hello
+          sudo sh conv/hello-*.sh --yes
+          /usr/bin/hello | grep "Hello, world"
+          f=$(ls conv/*.AppImage); chmod +x "$f"
+          APPIMAGE_EXTRACT_AND_RUN=1 "$f" | grep "Hello, world"
+      - name: .rpm sur Fedora, .rpm openSUSE (htop), paquet Arch
+        run: |
+          set -ex
+          docker run --rm -v "$PWD/conv:/conv" fedora:latest sh -c 'dnf install -y /conv/hello-*.rpm && hello | grep "Hello, world"'
+          docker run --rm -v "$PWD/conv:/conv" opensuse/tumbleweed sh -c 'zypper --non-interactive install --allow-unsigned-rpm /conv/htop-*.rpm && htop --version'
+          docker run --rm -v "$PWD/conv:/conv" archlinux:latest sh -c 'pacman -Sy --noconfirm >/dev/null && pacman -U --noconfirm /conv/hello-*.pkg.tar.zst && hello | grep "Hello, world"'

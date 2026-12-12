@@ -12,6 +12,15 @@ const FORMATS = [
   { family: "solaris",  ext: [".pkg", ".pkg.gz", ".pkg.bz2"] }
 ];
 
+/** Extensions proposées dans la fenêtre de choix des paquets Linux. */
+const LINUX_PKG_EXT = ["deb", "rpm", "zst", "xz", "gz", "bz2", "lz", "lzma", "lz4", "Z", "tar", "tgz", "txz", "tbz", "tbz2", "tlz", "tzst", "taz", "pacman", "pkg", "slp", "sh", "run", "AppImage", "appimage"];
+
+/** Un paquet Linux (à convertir), d'après le nom du fichier ? */
+function isLinuxPackage(path) {
+  const n = baseName(path);
+  return detectFamily(n) !== null || /\.appimage$/i.test(n);
+}
+
 function detectFamily(name) {
   const n = name.toLowerCase();
   const all = FORMATS.flatMap(f => f.ext.map(e => ({ e, family: f.family })))
@@ -45,20 +54,21 @@ function initDropzone(onFiles) {
   const pick = async () => {
     if (window.__TAURI__ && window.__TAURI__.dialog) {
       try {
-        // TAMGA pour Windows : un programme (.exe ou .jar).
+        // TAMGA pour Windows : un programme (.exe ou .jar), ou des paquets Linux à convertir.
         const onWindows = document.body.classList.contains("os-windows");
         const picked = await window.__TAURI__.dialog.open(onWindows ? {
-          multiple: false,
+          multiple: true,
           directory: false,
           filters: [
             { name: t("dialog.programs"), extensions: ["exe", "jar"] },
+            { name: t("dialog.packages"), extensions: LINUX_PKG_EXT },
             { name: t("dialog.all_files"), extensions: ["*"] }
           ]
         } : {
           multiple: true,
           directory: false,
           filters: [
-            { name: t("dialog.packages"), extensions: ["deb", "rpm", "zst", "xz", "gz", "bz2", "lz", "lzma", "lz4", "Z", "tar", "tgz", "txz", "tbz", "tbz2", "tlz", "tzst", "taz", "pacman", "pkg", "slp", "sh", "run", "AppImage", "appimage"] },
+            { name: t("dialog.packages"), extensions: LINUX_PKG_EXT },
             { name: t("dialog.all_files"), extensions: ["*"] }
           ]
         });

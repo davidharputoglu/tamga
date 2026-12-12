@@ -5,7 +5,7 @@ tamga \- convert Linux packages, make installers
 .B tamga
 \fIcommand\fR [\fIoptions\fR]
 .SH DESCRIPTION
-Everything TAMGA does in its window can also be done in a terminal, with the tamga command (installed with TAMGA). Messages are shown in French and English. tamga help <command> explains one command in your language, and man tamga shows this guide.
+Everything TAMGA does in its window can also be done in a terminal, with the tamga command (installed with TAMGA). Warnings and errors are shown in your terminal's language, the other messages in French and English. tamga help <command> explains one command in your language, and man tamga shows this guide.
 .PP
 Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar archives, Stampede .slp, Solaris .pkg, Java programs (.jar), install4j and IzPack installers (with --allow-installer).
 
@@ -14,7 +14,7 @@ Written (--to): deb, rpm, arch, sh, appimage, slack, tar, slp.
 .SS convert
 \fItamga convert <package>… --to <format> [options]\fR
 .PP
-Converts one or more packages (or a build folder) to another format. Dependencies are translated for the target distribution.
+Converts one or more packages (or a build folder) to another format. Dependencies are translated for the target distribution. Also works on Windows (choose the distribution with --distro); there, the package cannot be installed (--install), the build folder (--folder) is not available and an AppImage gets no libraries: TAMGA explains this before converting.
 .TP
 .B --to <format>
 format to create: deb, rpm, arch, sh, appimage, slack, tar, slp

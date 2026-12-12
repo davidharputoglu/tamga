@@ -265,7 +265,7 @@ fn convert_pkg(a: &Args, pkg: &crate::model::Package, f: &std::path::Path, to: F
         eprintln!("Fournie avec le paquet / bundled : {b}");
     }
     for w in &r.warnings {
-        eprintln!("Avertissement / warning : {w}");
+        eprintln!("{} {}", warn_label(), say(w));
     }
     if a.folder {
         eprintln!("Dossier de construction / build folder. Ensuite / then : {}", r.install_command);
@@ -294,6 +294,17 @@ fn convert_pkg(a: &Args, pkg: &crate::model::Package, f: &std::path::Path, to: F
 
 /// Lance le mode texte. Retourne le code de sortie.
 pub fn run(args: &[String]) -> i32 {
+    // « tamga analyze … | head » : quand le programme qui lit s'arrête, TAMGA s'arrête sans
+    // erreur (au lieu d'un plantage « Broken pipe »).
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let p = info.payload();
+        let msg = p.downcast_ref::<String>().map(String::as_str).or_else(|| p.downcast_ref::<&str>().copied()).unwrap_or("");
+        if msg.contains("Broken pipe") || msg.contains("os error 32") || msg.contains("os error 232") {
+            std::process::exit(0);
+        }
+        default_hook(info);
+    }));
     match run_inner(args) {
         Ok(()) => 0,
         Err(e) => {
@@ -453,7 +464,7 @@ fn run_inner(args: &[String]) -> Result<()> {
             crate::capture::cleanup(&stage);
             let pkg = pkg?;
             for w in &pkg.warnings {
-                eprintln!("Avertissement / warning : {w}");
+                eprintln!("{} {}", warn_label(), say(w));
             }
             let to = a.to.unwrap_or_else(|| crate::multi::system_format(&sys).unwrap_or(Format::Deb));
             let out = a.out.clone().unwrap_or_else(crate::installed::default_dir);
@@ -470,7 +481,7 @@ fn run_inner(args: &[String]) -> Result<()> {
                 bail!("format non disponible / format not available");
             }
             for w in &pkg.warnings {
-                eprintln!("Avertissement / warning : {w}");
+                eprintln!("{} {}", warn_label(), say(w));
             }
             let pseudo = crate::installed::default_dir().join(format!("{}.installed", pkg.meta.name));
             let out = a.out.clone().unwrap_or_else(crate::installed::default_dir);
@@ -509,7 +520,7 @@ fn run_inner(args: &[String]) -> Result<()> {
                 println!("Scripts d'installation : oui / yes");
             }
             for w in &an.warnings {
-                println!("Avertissement / warning : {w}");
+                println!("{} {}", warn_label(), say(w));
             }
             Ok(())
         }
@@ -569,7 +580,7 @@ fn run_inner(args: &[String]) -> Result<()> {
             let out = a.out.clone().unwrap_or_else(|| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")));
             let r = crate::jarout::extract(&pkg, &app, &out)?;
             for w in &r.warnings {
-                println!("Avertissement / warning : {w}");
+                println!("{} {}", warn_label(), say(w));
             }
             println!("{} ({} octets) — java -jar {}", r.path, r.size, r.path);
             Ok(())
@@ -608,6 +619,10 @@ fn run_inner(args: &[String]) -> Result<()> {
             let to = a.to.context("--to <deb|rpm|arch|sh|appimage|slack|tar|slp>")?;
             if !to.writable() {
                 bail!("TAMGA sait lire les paquets Solaris mais pas en fabriquer");
+            }
+            if cfg!(windows) {
+                // Conversion depuis Windows : ce qui ne peut se faire que sur l'ordinateur Linux.
+                windows_note();
             }
             if a.files.len() > 1 && (a.meta.name.is_some() || a.meta.version.is_some()) {
                 bail!("--name et --version ne s'appliquent qu'à un seul paquet / only for a single package");
@@ -707,8 +722,65 @@ fn update(a: &Args) -> Result<()> {
     Ok(())
 }
 
+/// Sous Windows, avant une conversion : ce qui ne peut se faire que sur l'ordinateur Linux.
+fn windows_note() {
+    let l = help_lang();
+    let t = |k: &str| crate::messages::text(k, &l).unwrap_or("").to_string();
+    eprintln!("── {} ──", t("winconv.title"));
+    eprintln!("{}", t("winconv.intro"));
+    for k in ["winconv.l1", "winconv.l2", "winconv.l3", "winconv.l4", "winconv.l5", "winconv.l6"] {
+        eprintln!("  • {}", t(k));
+    }
+    eprintln!();
+}
+
+/// « Avertissement : » dans la langue du terminal.
+fn warn_label() -> &'static str {
+    let l = help_lang();
+    if l.starts_with("fr") {
+        "Avertissement :"
+    } else if l.starts_with("tr") {
+        "Uyarı:"
+    } else if l.starts_with("ar") {
+        "تنبيه:"
+    } else if l.starts_with("it") {
+        "Avviso:"
+    } else if l.starts_with("pt") {
+        "Aviso:"
+    } else if l.starts_with("es") {
+        "Aviso:"
+    } else {
+        "Warning:"
+    }
+}
+
+/// Texte d'un avertissement ou d'une erreur arrivés sous forme de clé (« warn.libs: 3 »,
+/// « err.folder_empty »), dans la langue du terminal ; sinon le message tel quel.
+fn say(msg: &str) -> String {
+    let msg = msg.trim();
+    let (key, value) = match msg.find(':') {
+        Some(i) => (msg[..i].trim(), Some(msg[i + 1..].trim())),
+        None => (msg, None),
+    };
+    if !(key.starts_with("warn.") || key.starts_with("err.")) || key.contains(' ') {
+        return msg.to_string();
+    }
+    match crate::messages::text(key, &help_lang()) {
+        Some(t) => match value.filter(|v| !v.is_empty()) {
+            Some(v) if t.contains("{n}") => t.replace("{n}", v),
+            Some(v) => format!("{t} ({v})"),
+            None => t.to_string(),
+        },
+        None => msg.to_string(),
+    }
+}
+
 /// Texte lisible pour les erreurs du mode texte qui arrivent sous forme de clé (« err.… »).
 fn explain(msg: &str) -> String {
+    let said = say(msg);
+    if said != msg.trim() {
+        return said;
+    }
     let (key, rest) = msg.split_once(" : ").map(|(k, r)| (k, format!(" ({r})"))).unwrap_or((msg, String::new()));
     let text = match key.trim() {
         "err.update_network" => "impossible de joindre GitHub / cannot reach GitHub",

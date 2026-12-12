@@ -3,6 +3,27 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [Non publié]
+
+### Ajouté
+- **TAMGA pour Windows convertit aussi les paquets Linux** (.deb, .rpm, Arch, .sh, AppImage, Slackware, tar…),
+  depuis la nouvelle tuile « Convertir un paquet Linux » ou en déposant les paquets, un ou plusieurs à la fois.
+  Un **avertissement** explique ce qui ne peut se faire que sur l'ordinateur Linux : installer le paquet,
+  savoir si une dépendance y est déjà installée, la vérification par lintian, rpmlint ou namcap, le dossier
+  de construction (Windows perdrait les droits et les liens des fichiers) et les bibliothèques d'une AppImage.
+  Le résultat donne la commande à taper « sur l'ordinateur Linux ». En ligne de commande, `tamga convert`
+  affiche la même explication sous Windows.
+- Testé sous Windows dans GitHub : des paquets d'Ubuntu convertis sous Windows s'installent et marchent sur
+  Ubuntu, Fedora, openSUSE et Arch.
+
+### Modifié
+- En ligne de commande, les avertissements et les erreurs s'affichent en texte clair dans la langue du terminal
+  (7 langues) au lieu de leur nom technique (`warn.…`).
+
+### Corrigé
+- `tamga analyze … | head` (ou toute commande dont la sortie est coupée) ne s'arrête plus sur une erreur
+  « Broken pipe ».
+
 ## [0.1.2] - 2026-12-12 — Galerie des machines, logiciels installés, plusieurs paquets, installation capturée, AppImage
 
 ### Corrigé

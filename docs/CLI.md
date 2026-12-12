@@ -4,7 +4,7 @@
 
 ## TAMGA command line
 
-Everything TAMGA does in its window can also be done in a terminal, with the `tamga` command (installed with TAMGA). Messages are shown in French and English. `tamga help <command>` explains one command in your language, and `man tamga` shows this guide.
+Everything TAMGA does in its window can also be done in a terminal, with the `tamga` command (installed with TAMGA). Warnings and errors are shown in your terminal's language, the other messages in French and English. `tamga help <command>` explains one command in your language, and `man tamga` shows this guide.
 
 ### Commands
 
@@ -27,7 +27,7 @@ Everything TAMGA does in its window can also be done in a terminal, with the `ta
 <a id="convert-en"></a>
 #### `tamga convert`
 
-Converts one or more packages (or a build folder) to another format. Dependencies are translated for the target distribution.
+Converts one or more packages (or a build folder) to another format. Dependencies are translated for the target distribution. Also works on Windows (choose the distribution with --distro); there, the package cannot be installed (--install), the build folder (--folder) is not available and an AppImage gets no libraries: TAMGA explains this before converting.
 
 ```
 tamga convert <package>… --to <format> [options]
@@ -292,7 +292,7 @@ Written (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.
 
 ## TAMGA en ligne de commande
 
-Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, avec la commande `tamga` (installée avec TAMGA). Les messages sont en français et en anglais. `tamga help <commande>` explique une commande dans votre langue, et `man tamga` affiche ce guide.
+Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, avec la commande `tamga` (installée avec TAMGA). Les avertissements et les erreurs s'affichent dans la langue du terminal, les autres messages en français et en anglais. `tamga help <commande>` explique une commande dans votre langue, et `man tamga` affiche ce guide.
 
 ### Commandes
 
@@ -315,7 +315,7 @@ Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, av
 <a id="convert-fr"></a>
 #### `tamga convert`
 
-Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée.
+Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée. Marche aussi sous Windows (choisissez la distribution avec --distro) ; là, le paquet ne peut pas être installé (--install), le dossier de construction (--folder) n'est pas disponible et une AppImage n'a pas de bibliothèques : TAMGA l'explique avant de convertir.
 
 ```
 tamga convert <paquet>… --to <format> [options]
@@ -580,7 +580,7 @@ Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.tx
 
 ## Komut satırında TAMGA
 
-TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla yapılabilir (TAMGA ile birlikte kurulur). İletiler Fransızca ve İngilizcedir. `tamga help <komut>` bir komutu kendi dilinizde açıklar, `man tamga` bu kılavuzu gösterir.
+TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla yapılabilir (TAMGA ile birlikte kurulur). Uyarılar ve hatalar terminalin dilinde, diğer iletiler Fransızca ve İngilizce gösterilir. `tamga help <komut>` bir komutu kendi dilinizde açıklar, `man tamga` bu kılavuzu gösterir.
 
 ### Komutlar
 
@@ -603,7 +603,7 @@ TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla 
 <a id="convert-tr"></a>
 #### `tamga convert`
 
-Bir ya da birden çok paketi (veya bir yapım klasörünü) başka bir biçime dönüştürür. Bağımlılıklar hedef dağıtıma göre çevrilir.
+Bir ya da birden çok paketi (veya bir yapım klasörünü) başka bir biçime dönüştürür. Bağımlılıklar hedef dağıtıma göre çevrilir. Windows'ta da çalışır (dağıtımı --distro ile seçin); orada paket kurulamaz (--install), yapım klasörü (--folder) kullanılamaz ve AppImage'a kütüphane eklenemez: TAMGA bunu dönüştürmeden önce açıklar.
 
 ```
 tamga convert <paket>… --to <biçim> [seçenekler]

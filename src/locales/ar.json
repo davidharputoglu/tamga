@@ -639,5 +639,19 @@
   "installed.intro_win": "اختر برنامجًا: يفتح TAMGA معالج Windows على مجلده لإنشاء مثبِّت (setup.exe) ونسخة محمولة. تؤخذ ملفات مجلده فقط (لا ما وضعه مثبِّته في السجل أو الخدمات أو التعريفات).",
   "installed.no_folder": "مجلد غير معروف",
   "installed.no_folder_hint": "لا يذكر Windows مجلد هذا البرنامج: استخدم « اختيار مجلد برنامج ».",
-  "err.win_only": "هذه الميزة موجودة في Windows فقط."
+  "err.win_only": "هذه الميزة موجودة في Windows فقط.",
+  "home.win_convert": "تحويل حزمة Linux (‎.deb، ‎.rpm، AppImage…)",
+  "dropzone.linux_win": "أو حزمة Linux (‎.deb، ‎.rpm، Arch، AppImage…) لتحويلها",
+  "winconv.title": "التحويل من Windows",
+  "winconv.intro": "يحوّل TAMGA حزم Linux في Windows كما في Linux: تُحفظ الملفات وأذوناتها والروابط والتبعيات. اختر أدناه توزيعة حاسوب Linux الذي ستُثبَّت عليه الحزمة. بعض الأمور لا يمكن إجراؤها إلا على حاسوب Linux هذا:",
+  "winconv.l1": "تثبيت الحزمة: انسخها إلى حاسوب Linux وثبّتها هناك (يُعطى الأمر في النهاية).",
+  "winconv.l2": "معرفة ما إذا كانت التبعية مثبّتة هناك: يترجم TAMGA الأسماء للتوزيعة المختارة دون أن يستطيع فحص حاسوب Linux.",
+  "winconv.l3": "الفحص بواسطة lintian أو rpmlint أو namcap: تُجرى فقط إعادة قراءة TAMGA للحزمة.",
+  "winconv.l4": "مجلد البناء: غير متاح، لأن Windows سيفقد أذونات ملفات Linux وروابطها.",
+  "winconv.l5": "AppImage: لا يمكن إضافة مكتبات البرنامج إليها من Windows.",
+  "winconv.l6": "البرامج المثبّتة وتثبيت عدة حزم دفعة واحدة والتثبيت المسجَّل: في Linux فقط.",
+  "result.install_win": "على حاسوب Linux، لتثبيتها:",
+  "warn.made_on_windows": "حزمة أُنشئت في Windows: ثبّتها على حاسوب Linux للتحقق من أنها تعمل.",
+  "warn.appimage_windows": "AppImage أُنشئت في Windows: تعذّرت إضافة مكتبات البرنامج إليها؛ يجب أن تكون موجودة على حاسوب Linux.",
+  "err.folder_windows": "مجلد البناء غير متاح في Windows: لا يحفظ Windows أذونات ملفات Linux وروابطها."
 }

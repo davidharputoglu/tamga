@@ -639,5 +639,19 @@
   "installed.intro_win": "Escolha um programa: o TAMGA abre o assistente do Windows na pasta dele, para fazer um instalador (setup.exe) e uma versão portátil. Só os arquivos da pasta são pegos (não o que o instalador colocou no registro, nos serviços ou nos drivers).",
   "installed.no_folder": "pasta desconhecida",
   "installed.no_folder_hint": "O Windows não indica a pasta deste programa: use « Escolher a pasta de um programa ».",
-  "err.win_only": "Esta função só existe no Windows."
+  "err.win_only": "Esta função só existe no Windows.",
+  "home.win_convert": "Converter um pacote Linux (.deb, .rpm, AppImage…)",
+  "dropzone.linux_win": "ou um pacote Linux (.deb, .rpm, Arch, AppImage…) para converter",
+  "winconv.title": "Conversão a partir do Windows",
+  "winconv.intro": "O TAMGA converte pacotes Linux no Windows como no Linux: os arquivos, as permissões, os links e as dependências são mantidos. Escolha abaixo a distribuição do computador Linux onde o pacote será instalado. Algumas coisas só podem ser feitas nesse computador Linux:",
+  "winconv.l1": "Instalar o pacote: copie-o para o computador Linux e instale-o lá (o comando é dado no final).",
+  "winconv.l2": "Saber se uma dependência já está instalada lá: o TAMGA traduz os nomes para a distribuição escolhida, sem poder olhar o computador Linux.",
+  "winconv.l3": "A verificação com lintian, rpmlint ou namcap: só é feita a releitura do pacote pelo TAMGA.",
+  "winconv.l4": "A pasta de construção: indisponível, porque o Windows perderia as permissões e os links dos arquivos Linux.",
+  "winconv.l5": "AppImage: as bibliotecas do programa não podem ser adicionadas a partir do Windows.",
+  "winconv.l6": "Programas instalados, vários pacotes instalados de uma vez e instalação capturada: só no Linux.",
+  "result.install_win": "No computador Linux, para instalá-lo:",
+  "warn.made_on_windows": "Pacote feito no Windows: instale-o no computador Linux para verificar que funciona.",
+  "warn.appimage_windows": "AppImage feita no Windows: as bibliotecas do programa não puderam ser adicionadas; terão de estar presentes no computador Linux.",
+  "err.folder_windows": "A pasta de construção não está disponível no Windows: o Windows não mantém as permissões nem os links dos arquivos Linux."
 }

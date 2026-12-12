@@ -61,6 +61,10 @@ pub fn native_command_many(format: Format, files: &[String], sys: &SystemInfo) -
 }
 
 fn native_command_one(format: Format, file: &str, sys: &SystemInfo) -> Option<Vec<String>> {
+    // Sous Windows, les paquets Linux s'installent sur l'ordinateur Linux, pas ici.
+    if cfg!(windows) {
+        return None;
+    }
     let s = |v: &[&str]| -> Vec<String> { v.iter().map(|x| x.to_string()).collect() };
     let fam = sys.family;
     match format {

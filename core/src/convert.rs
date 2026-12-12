@@ -501,6 +501,13 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
         opts.bundle
     );
     let mut warnings = Vec::new();
+    if cfg!(windows) {
+        // Windows ne garde ni les droits ni les liens des fichiers Linux écrits sur le disque.
+        if opts.as_folder {
+            bail!("err.folder_windows");
+        }
+        warnings.push("warn.made_on_windows".into());
+    }
 
     // Dépendances (et bibliothèques à fournir avec le paquet)
     let (final_deps, bundled): (Vec<Dependency>, Vec<BundledLib>) = match &opts.deps {

@@ -312,7 +312,12 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
     let elf = crate::elf::scan(&app);
     let mut missing = Vec::new();
     let mut added = 0usize;
-    if host == arch {
+    if cfg!(windows) {
+        // Fabriquée sous Windows : pas de bibliothèques Linux à prendre sur cet ordinateur.
+        if elf.needed.keys().any(|so| !excluded(so) && !elf.provided.contains(so)) {
+            warnings.push("warn.appimage_windows".into());
+        }
+    } else if host == arch {
         let ld = crate::distro::LdCache::load();
         let mut todo: Vec<String> = elf.needed.keys().cloned().collect();
         let mut done: BTreeSet<String> = elf.provided.clone();

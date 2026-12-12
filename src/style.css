@@ -821,3 +821,14 @@ dialog.machines-dialog { width: min(1060px, calc(100vw - 32px)); height: min(820
 .multi-item { cursor: default; }
 .multi-list { max-height: 46vh; }
 #screen-multi .install-status { margin-top: 12px; }
+
+/* TAMGA pour Windows : conversion d'un paquet Linux, ce qui ne se fait que sous Linux */
+.win-convert-warn { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--jaune); border-radius: var(--rayon); background: rgba(242, 201, 76, 0.08); }
+.win-convert-warn summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: var(--jaune); list-style: none; }
+.win-convert-warn summary::-webkit-details-marker { display: none; }
+.win-convert-warn summary::after { content: "▾"; margin-inline-start: auto; color: var(--texte-doux); transition: transform 0.15s; }
+.win-convert-warn:not([open]) summary::after { transform: rotate(-90deg); }
+.win-convert-warn summary svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--jaune); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.win-convert-warn p { margin: 10px 0 6px; font-size: 0.9rem; line-height: 1.5; }
+.win-convert-warn ul { margin: 0; padding-inline-start: 20px; font-size: 0.86rem; line-height: 1.5; color: var(--texte-doux); }
+.win-convert-warn li { margin: 3px 0; }

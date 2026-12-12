@@ -639,5 +639,19 @@
   "installed.intro_win": "Choose a program: TAMGA opens the Windows wizard on its folder, to make an installer (setup.exe) and a portable version. Only the files of its folder are taken (not what its installer put in the registry, services or drivers).",
   "installed.no_folder": "unknown folder",
   "installed.no_folder_hint": "Windows does not give this program's folder: use “Choose a program folder”.",
-  "err.win_only": "This feature only exists on Windows."
+  "err.win_only": "This feature only exists on Windows.",
+  "home.win_convert": "Convert a Linux package (.deb, .rpm, AppImage…)",
+  "dropzone.linux_win": "or a Linux package (.deb, .rpm, Arch, AppImage…) to convert",
+  "winconv.title": "Converting from Windows",
+  "winconv.intro": "TAMGA converts Linux packages on Windows just as on Linux: the files, their permissions, links and dependencies are kept. Choose below the distribution of the Linux computer the package will be installed on. Some things can only be done on that Linux computer:",
+  "winconv.l1": "Installing the package: copy it to the Linux computer and install it there (the command is given at the end).",
+  "winconv.l2": "Knowing whether a dependency is already installed there: TAMGA translates the names for the chosen distribution, without being able to look at the Linux computer.",
+  "winconv.l3": "Checking with lintian, rpmlint or namcap: only TAMGA's own re-reading of the package is done.",
+  "winconv.l4": "The build folder: not available, because Windows would lose the permissions and links of the Linux files.",
+  "winconv.l5": "AppImage: the program's libraries cannot be added to it from Windows.",
+  "winconv.l6": "Installed software, installing several packages at once and captured installation: Linux only.",
+  "result.install_win": "On the Linux computer, to install it:",
+  "warn.made_on_windows": "Package made on Windows: install it on the Linux computer to check that it works.",
+  "warn.appimage_windows": "AppImage made on Windows: the program's libraries could not be added to it; they will have to be present on the Linux computer.",
+  "err.folder_windows": "The build folder is not available on Windows: Windows does not keep the permissions and links of Linux files."
 }

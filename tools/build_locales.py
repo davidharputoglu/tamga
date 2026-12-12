@@ -33,3 +33,31 @@ for code, d in ALL.items():
         json.dump(merged, f, ensure_ascii=False, indent=2)
         f.write("\n")
 print("OK" if ok else "INCOMPLET", len(keys), "clés")
+
+# Textes des avertissements et des erreurs (« warn.… », « err.… ») pour le mode texte :
+# core/src/messages.rs, dans les 7 langues (le mode texte choisit celle du terminal).
+CLI_LANGS = ["en", "fr", "tr", "ar", "it", "pt", "es"]
+msg_keys = sorted(k for k in keys if k.startswith(("warn.", "err.", "winconv.")))
+def _rs(v):
+    return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+rs = ["//! Textes des avertissements et des erreurs pour le mode texte, dans 7 langues.",
+      "//! Fichier créé par tools/build_locales.py à partir des traductions de l'interface :",
+      "//! modifiez les traductions, pas ce fichier.", "",
+      "/// Langues, dans l'ordre des colonnes.",
+      "pub const LANGS: [&str; 7] = [" + ", ".join(_rs(c) for c in CLI_LANGS) + "];", "",
+      "/// (clé, textes), triés par clé.",
+      "pub const TEXTS: &[(&str, [&str; 7])] = &["]
+for k in msg_keys:
+    rs.append("    (" + _rs(k) + ", [" + ", ".join(_rs({**EN, **ALL[c]}.get(k, EN.get(k, ""))) for c in CLI_LANGS) + "]),")
+rs += ["];", "",
+       "/// Texte d'une clé dans une langue (« fr », « tr_TR.UTF-8 »…), sinon en anglais.",
+       "pub fn text(key: &str, lang: &str) -> Option<&'static str> {",
+       "    let i = TEXTS.binary_search_by(|(k, _)| k.cmp(&key)).ok()?;",
+       "    let l = LANGS.iter().position(|c| lang.starts_with(c)).unwrap_or(0);",
+       "    Some(TEXTS[i].1[l])",
+       "}", ""]
+core = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core", "src", "messages.rs")
+with open(core, "w", encoding="utf-8") as f:
+    f.write("\n".join(rs))
+print("core/src/messages.rs :", len(msg_keys), "messages")
+
