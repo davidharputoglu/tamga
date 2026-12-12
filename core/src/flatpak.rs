@@ -178,6 +178,8 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
          [Context]\nshared=network;ipc;\nsockets=x11;wayland;pulseaudio;\ndevices=dri;\nfilesystems=home;\n"
     );
     std::fs::write(build.join("metadata"), metadata)?;
+    // Le dossier « export » (même vide) dit à flatpak que l'application est prête (build-finish).
+    std::fs::create_dir_all(build.join("export"))?;
     // Entrée de menu et icône (seulement pour un programme qui a son entrée de menu).
     let di = desktop_and_icon(tree, meta, &main, desktop_path)?;
     // Fiche AppStream : nom, résumé et version (affichés par les logithèques, relus par TAMGA).
@@ -318,7 +320,8 @@ pub fn read(path: &Path) -> Result<Package> {
     // Un Flatpak fait par TAMGA retrouve ses chemins d'origine (/app/bin → /usr/bin…).
     let place = |rel: &str| -> Option<String> {
         if ours {
-            if rel == LAUNCHER || rel == LIBS || rel.starts_with(&format!("{LIBS}/")) {
+            // Ce que TAMGA a ajouté : lanceur, bibliothèques, fiche AppStream.
+            if rel == LAUNCHER || rel == LIBS || rel.starts_with(&format!("{LIBS}/")) || rel == format!("share/metainfo/{id}.metainfo.xml") {
                 return None;
             }
             let top = rel.split('/').next().unwrap_or("");
@@ -476,7 +479,7 @@ mod tests {
         assert_eq!(back.meta.name, "bonjour");
         assert_eq!((back.meta.version.as_str(), back.meta.release.as_str(), back.meta.summary.as_str()), ("1.0", "2", "Bonjour"));
         assert!(back.tree.get("usr/.ref").is_none());
-        assert!(back.tree.get("usr/share/metainfo/local.tamga.bonjour.metainfo.xml").is_some());
+        assert!(back.tree.get("usr/share/metainfo/local.tamga.bonjour.metainfo.xml").is_none());
         assert!(back.tree.get("usr/bin/bonjour").map(|e| e.mode & 0o111 != 0).unwrap_or(false), "{:?}", back.tree.entries.keys().collect::<Vec<_>>());
         assert!(back.tree.get("usr/share/bonjour/data.txt").is_some());
         assert!(back.tree.get("usr/share/applications/bonjour.desktop").is_some());
