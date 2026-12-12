@@ -13,7 +13,7 @@ TAMGA — convertisseur de paquets Linux et installateurs Windows / Linux packag
 
 Utilisation / Usage : tamga <commande> [options]
 
-  convert    convertit des paquets / convert packages            (deb rpm arch sh appimage slack tar slp)
+  convert    convertit des paquets / convert packages            (deb rpm arch sh appimage snap flatpak…)
   analyze    montre le contenu d'un paquet / show what a package contains
   deps       dépendances du paquet converti / dependencies of the converted package
   install    installe plusieurs paquets d'un coup (dossier, fichiers, archive) / install several packages at once
@@ -134,7 +134,7 @@ fn parse(args: &[String]) -> Result<Args> {
     };
     while i < args.len() {
         match args[i].as_str() {
-            "--to" => a.to = Some(Format::parse(&val(&mut i)?).context("format inconnu (deb, rpm, arch, sh, appimage, slack, tar, slp)")?),
+            "--to" => a.to = Some(Format::parse(&val(&mut i)?).context("format inconnu (deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp)")?),
             "--compress" => a.compress = Some(val(&mut i)?),
             "--install" => a.install = true,
             "--out" | "-o" => a.out = Some(PathBuf::from(val(&mut i)?)),
@@ -526,7 +526,7 @@ fn run_inner(args: &[String]) -> Result<()> {
         }
         "deps" => {
             let f = a.file.context(USAGE)?;
-            let to = a.to.context("--to <deb|rpm|arch|sh|appimage|slack|tar|slp>")?;
+            let to = a.to.context("--to <deb|rpm|arch|sh|appimage|snap|flatpak|slack|tar|slp>")?;
             let lo = convert::LoadOptions { allow_installer: a.allow_installer, progress: Some(cli_progress()), ..Default::default() };
             let pkg = convert::load_with(&f, &lo)?;
             let (_, elf) = convert::analyze(&pkg, &f);
@@ -616,7 +616,7 @@ fn run_inner(args: &[String]) -> Result<()> {
             if a.files.is_empty() {
                 bail!("{USAGE}");
             }
-            let to = a.to.context("--to <deb|rpm|arch|sh|appimage|slack|tar|slp>")?;
+            let to = a.to.context("--to <deb|rpm|arch|sh|appimage|snap|flatpak|slack|tar|slp>")?;
             if !to.writable() {
                 bail!("TAMGA sait lire les paquets Solaris mais pas en fabriquer");
             }

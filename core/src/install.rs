@@ -90,6 +90,10 @@ fn native_command_one(format: Format, file: &str, sys: &SystemInfo) -> Option<Ve
         Format::Slack if exists("/sbin/upgradepkg") => Some(s(&["/sbin/upgradepkg", "--install-new", file])),
         Format::Slack if exists("/sbin/installpkg") => Some(s(&["/sbin/installpkg", file])),
         Format::Sh => Some(s(&["sh", file, "--yes"])),
+        // Snap et Flatpak faits par TAMGA : pas signés, Snap « classique », Flatpak pour tous
+        // les utilisateurs (sa base est prise sur Flathub).
+        Format::Snap if which("snap").is_some() => Some(s(&["snap", "install", "--dangerous", "--classic", file])),
+        Format::Flatpak if which("flatpak").is_some() => Some(s(&["flatpak", "install", "--system", "--noninteractive", "-y", file])),
         _ => None,
     }
 }

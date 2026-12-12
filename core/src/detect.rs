@@ -90,6 +90,14 @@ fn decompressed_head(path: &Path, n: usize) -> Vec<u8> {
 pub fn detect(path: &Path) -> Detected {
     let Ok(head) = read_head(path, 64 * 1024) else { return Detected::Unknown };
     let name = path.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    // Snap : un SquashFS avec meta/snap.yaml.
+    if head.starts_with(b"hsqs") && crate::snap::is_snap(path) {
+        return Detected::Package(Format::Snap);
+    }
+    // Flatpak : fichier « bundle » (reconnu à son nom ; lu par l'outil flatpak).
+    if name.ends_with(".flatpak") {
+        return Detected::Package(Format::Flatpak);
+    }
     if head.starts_with(b"!<arch>\ndebian-binary") {
         return Detected::Package(Format::Deb);
     }

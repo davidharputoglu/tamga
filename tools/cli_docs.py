@@ -31,15 +31,18 @@ T = {
     "global": {"en": "Options for every command", "fr": "Options valables partout", "tr": "Tüm komutlar için seçenekler"},
     "formats": {"en": "Formats", "fr": "Formats", "tr": "Biçimler"},
     "formats_text": {
-        "en": "Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar archives, Stampede .slp, "
+        "en": "Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (with the flatpak program), Slackware (.txz .tgz…), tar archives, Stampede .slp, "
               "Solaris .pkg, Java programs (.jar), install4j and IzPack installers (with `--allow-installer`).\n\n"
-              "Written (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.",
-        "fr": "Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.txz .tgz…), archives tar, Stampede .slp, "
+              "Written (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.\n\n"
+              "Snap: a « classic » snap, installed with `sudo snap install --dangerous --classic`. Flatpak: needs the flatpak program; its base (org.freedesktop.Platform 25.08) comes from Flathub when it is installed (`flatpak install --user`).",
+        "fr": "Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Snap, Flatpak (avec le programme flatpak), Slackware (.txz .tgz…), archives tar, Stampede .slp, "
               "Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec `--allow-installer`).\n\n"
-              "Écrits (`--to`) : `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.",
-        "tr": "Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, "
+              "Écrits (`--to`) : `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.\n\n"
+              "Snap : un snap « classique », installé avec `sudo snap install --dangerous --classic`. Flatpak : il faut le programme flatpak ; sa base (org.freedesktop.Platform 25.08) vient de Flathub à l'installation (`flatpak install --user`).",
+        "tr": "Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (flatpak programıyla), Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, "
               "Solaris .pkg, Java programları (.jar), install4j ve IzPack yükleyicileri (`--allow-installer` ile).\n\n"
-              "Yazılanlar (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.",
+              "Yazılanlar (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.\n\n"
+              "Snap: « classic » bir snap, `sudo snap install --dangerous --classic` ile kurulur. Flatpak: flatpak programı gerekir; tabanı (org.freedesktop.Platform 25.08) kurulurken Flathub'dan gelir (`flatpak install --user`).",
     },
     "files": {"en": "Files", "fr": "Fichiers", "tr": "Dosyalar"},
     "files_text": {
@@ -62,9 +65,9 @@ GLOBAL = [
 
 # Options de conversion (convert, repack, folder, capture).
 CONVERT_OPTS = [
-    ("--to <format>", {"en": "format to create: deb, rpm, arch, sh, appimage, slack, tar, slp",
-                       "fr": "format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp",
-                       "tr": "oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp"}),
+    ("--to <format>", {"en": "format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp",
+                       "fr": "format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp",
+                       "tr": "oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp"}),
     ("--out <folder|file>", {"en": "where to save (several packages: always a folder)",
                              "fr": "où enregistrer (plusieurs paquets : toujours un dossier)",
                              "tr": "nereye kaydedileceği (birden çok paket: her zaman bir klasör)"}),
@@ -138,6 +141,8 @@ CMDS = [
             ("tamga convert app.deb --to rpm --install", {"en": "convert, then install", "fr": "convertit, puis installe", "tr": "dönüştürür, sonra kurar"}),
             ("tamga convert a.deb b.deb c.deb --to arch --out packages/", {"en": "several packages at once", "fr": "plusieurs paquets d'un coup", "tr": "birden çok paket bir arada"}),
             ("tamga convert app.deb --to appimage", {"en": "one file that runs everywhere", "fr": "un seul fichier qui se lance partout", "tr": "her yerde çalışan tek bir dosya"}),
+            ("tamga convert app.deb --to snap", {"en": "a Snap (classic)", "fr": "un Snap (classique)", "tr": "bir Snap (classic)"}),
+            ("tamga convert app.rpm --to flatpak", {"en": "a Flatpak (needs the flatpak program)", "fr": "un Flatpak (il faut le programme flatpak)", "tr": "bir Flatpak (flatpak programı gerekir)"}),
             ("tamga convert script-tools.rpm --to deb --arch aarch64", {"en": "for a Raspberry Pi in 64-bit mode (programs without compiled code)", "fr": "pour un Raspberry Pi en 64 bits (programmes sans code compilé)", "tr": "64 bit kipte bir Raspberry Pi için (derlenmiş kod içermeyen programlar)"}),
             ("tamga convert my-folder/ --to deb", {"en": "a build folder converts back", "fr": "un dossier de construction se reconvertit", "tr": "bir yapım klasörü yeniden dönüştürülür"}),
         ],

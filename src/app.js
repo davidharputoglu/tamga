@@ -11,6 +11,8 @@ const TARGETS = [
   { id: "arch", ext: ".pkg.tar.zst", desc: "target.arch" },
   { id: "sh", ext: ".sh", desc: "target.sh" },
   { id: "appimage", ext: ".AppImage", desc: "target.appimage" },
+  { id: "snap", ext: ".snap", desc: "target.snap" },
+  { id: "flatpak", ext: ".flatpak", desc: "target.flatpak" },
   { id: "slack", ext: ".txz", desc: "target.slack" },
   { id: "tar", ext: ".tar.*", desc: "target.tar" },
   { id: "slp", ext: ".slp", desc: "target.slp" }
@@ -18,10 +20,11 @@ const TARGETS = [
 // Nom affiché du format d'origine.
 const FORMAT_LABEL = {
   deb: ".deb", rpm: ".rpm", arch: ".pkg.tar.zst", sh: ".sh",
-  slack: "Slackware", tar: ".tar", slp: ".slp", solaris: "Solaris .pkg", appimage: ".AppImage"
+  slack: "Slackware", tar: ".tar", slp: ".slp", solaris: "Solaris .pkg", appimage: ".AppImage",
+  snap: ".snap", flatpak: ".flatpak"
 };
 // Formats sans dépendances déclarées : on vérifie seulement les bibliothèques.
-const GENERIC = ["sh", "slack", "tar", "slp", "appimage"];
+const GENERIC = ["sh", "slack", "tar", "slp", "appimage", "snap", "flatpak"];
 // Compressions proposées.
 const COMPRESSIONS = {
   tar: [["gz", ".tar.gz"], ["xz", ".tar.xz"], ["zst", ".tar.zst"], ["bz2", ".tar.bz2"], ["none", ".tar"]],

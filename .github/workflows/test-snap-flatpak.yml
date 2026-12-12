@@ -1,0 +1,85 @@
+# Snap et Flatpak : TAMGA en fabrique à partir de vrais paquets d'Ubuntu (hello, htop), puis on
+# les installe pour de vrai (snapd, flatpak avec la base de Flathub) et on les lance. Enfin TAMGA
+# relit des Snaps et des Flatpaks (les siens et un Snap du Snap Store) et en refait des .deb.
+
+name: Test Snap et Flatpak
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snap-flatpak:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+      - name: TAMGA (outil en ligne de commande)
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - name: Paquets d'Ubuntu (hello, htop)
+        run: |
+          mkdir paquets && cd paquets
+          sudo apt-get update -qq
+          apt-get download hello htop
+          ls -la
+      - name: Snap — création, installation, lancement
+        run: |
+          set -ex
+          T=core/target/release/tamga-cli
+          $T convert paquets/hello_*.deb --to snap --out snaps/
+          $T convert paquets/htop_*.deb --to snap --out snaps/
+          ls -la snaps
+          unsquashfs -cat snaps/hello_*.snap meta/snap.yaml
+          sudo snap install --dangerous --classic snaps/hello_*.snap
+          /snap/bin/hello | grep "Hello, world"
+          sudo snap install --dangerous --classic snaps/htop_*.snap
+          /snap/bin/htop --version
+          snap list
+      - name: Snap relu — le sien et celui du Snap Store (hello-world) → .deb installés
+        run: |
+          set -ex
+          T=core/target/release/tamga-cli
+          $T convert snaps/hello_*.snap --to deb --out relu-snap/
+          dpkg-deb -c relu-snap/hello_*.deb | grep "usr/bin/hello"
+          (cd /tmp && snap download hello-world)
+          $T analyze /tmp/hello-world_*.snap
+          $T convert /tmp/hello-world_*.snap --to deb --out store/
+          sudo apt-get install -y ./store/hello-world_*.deb
+          hello-world | grep "Hello World"
+      - name: Flatpak — création, installation, lancement
+        run: |
+          set -ex
+          sudo apt-get install -y -qq flatpak
+          # bubblewrap (bac à sable de Flatpak) a besoin des espaces de noms utilisateur.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          T=core/target/release/tamga-cli
+          $T convert paquets/hello_*.deb --to flatpak --out flatpaks/
+          $T convert paquets/htop_*.deb --to flatpak --out flatpaks/
+          ls -la flatpaks
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flatpaks/hello-*.flatpak
+          flatpak run local.tamga.hello | grep "Hello, world"
+          flatpak install --user -y --noninteractive flatpaks/htop-*.flatpak
+          flatpak run local.tamga.htop --version
+          flatpak list --user
+      - name: Flatpak relu → .deb installé
+        run: |
+          set -ex
+          T=core/target/release/tamga-cli
+          $T analyze flatpaks/hello-*.flatpak
+          $T convert flatpaks/hello-*.flatpak --to deb --out relu-flatpak/
+          sudo apt-get install -y ./relu-flatpak/hello_*.deb
+          /usr/bin/hello | grep "Hello, world"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snaps-flatpaks
+          path: |
+            snaps/
+            flatpaks/

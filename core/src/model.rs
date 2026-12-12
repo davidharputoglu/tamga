@@ -25,12 +25,16 @@ pub enum Format {
     /// AppImage : un seul fichier qui se lance sur toutes les distributions
     #[serde(rename = "appimage")]
     AppImage,
+    /// Snap (Ubuntu et toutes les distributions avec snapd)
+    Snap,
+    /// Flatpak (toutes les distributions avec flatpak)
+    Flatpak,
 }
 
 impl Format {
     /// Formats que TAMGA sait écrire (Solaris : lecture seule).
-    pub fn all() -> [Format; 8] {
-        [Format::Deb, Format::Rpm, Format::Arch, Format::Sh, Format::AppImage, Format::Slack, Format::Tar, Format::Slp]
+    pub fn all() -> [Format; 10] {
+        [Format::Deb, Format::Rpm, Format::Arch, Format::Sh, Format::AppImage, Format::Snap, Format::Flatpak, Format::Slack, Format::Tar, Format::Slp]
     }
     pub fn id(self) -> &'static str {
         match self {
@@ -43,6 +47,8 @@ impl Format {
             Format::Slp => "slp",
             Format::Solaris => "solaris",
             Format::AppImage => "appimage",
+            Format::Snap => "snap",
+            Format::Flatpak => "flatpak",
         }
     }
     pub fn parse(s: &str) -> Option<Format> {
@@ -56,6 +62,8 @@ impl Format {
             "slp" | "stampede" => Some(Format::Slp),
             "solaris" | "svr4" => Some(Format::Solaris),
             "appimage" => Some(Format::AppImage),
+            "snap" => Some(Format::Snap),
+            "flatpak" => Some(Format::Flatpak),
             _ => None,
         }
     }
@@ -70,6 +78,8 @@ impl Format {
             Format::Slp => ".slp",
             Format::Solaris => ".pkg",
             Format::AppImage => ".AppImage",
+            Format::Snap => ".snap",
+            Format::Flatpak => ".flatpak",
         }
     }
     /// Famille de dépendances naturelle du format.
@@ -83,7 +93,7 @@ impl Format {
     }
     /// Formats sans gestion de dépendances par nom de paquet (on vérifie les bibliothèques).
     pub fn is_generic(self) -> bool {
-        matches!(self, Format::Sh | Format::Slack | Format::Tar | Format::Slp | Format::Solaris | Format::AppImage)
+        matches!(self, Format::Sh | Format::Slack | Format::Tar | Format::Slp | Format::Solaris | Format::AppImage | Format::Snap | Format::Flatpak)
     }
     /// TAMGA sait-il écrire ce format ?
     pub fn writable(self) -> bool {

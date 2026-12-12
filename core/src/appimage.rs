@@ -238,7 +238,7 @@ const EXCLUDE: &[&str] = &[
     "libwayland-cursor.so.0", "libxkbcommon.so.0", "libgobject-2.0.so.0", "libglib-2.0.so.0", "libgio-2.0.so.0",
 ];
 
-fn excluded(soname: &str) -> bool {
+pub(crate) fn excluded(soname: &str) -> bool {
     EXCLUDE.contains(&soname) || soname.starts_with("libnss_") || soname.starts_with("libnvidia") || soname.starts_with("libcuda")
 }
 
@@ -272,7 +272,7 @@ pub fn file_name(meta: &Metadata) -> String {
 }
 
 /// Programme principal : celui du .desktop du paquet, sinon /usr/bin/<nom>, sinon le premier de /usr/bin.
-fn main_program(tree: &Tree, meta: &Metadata) -> Option<(String, Option<String>)> {
+pub(crate) fn main_program(tree: &Tree, meta: &Metadata) -> Option<(String, Option<String>)> {
     let in_tree = |p: &str| tree.get(p.trim_start_matches('/')).map(|e| !e.is_dir()).unwrap_or(false);
     for (p, e) in tree.entries.iter() {
         if !(p.starts_with("usr/share/applications/") && p.ends_with(".desktop")) {
@@ -297,26 +297,25 @@ fn main_program(tree: &Tree, meta: &Metadata) -> Option<(String, Option<String>)
     tree.entries.iter().find(|(p, e)| p.starts_with("usr/bin/") && !e.is_dir()).map(|(p, _)| (p.clone(), None))
 }
 
-/// Écrit l'AppImage. Retourne les avertissements.
-pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys: &crate::distro::SystemInfo) -> Result<Vec<String>> {
-    let arch = crate::version::canonical_arch(&meta.arch);
-    let arch = if arch == "noarch" { crate::version::canonical_arch(&sys.arch) } else { arch };
-    let rt = runtime(&arch)?;
-    let mut warnings = vec!["warn.appimage_made".to_string()];
-    let Some((main, desktop_path)) = main_program(tree, meta) else { bail!("err.appimage_no_program") };
-    let name = meta.name.clone();
-    let mut app = tree.clone_shallow();
-    // Bibliothèques à fournir : celles dont les programmes ont besoin, absentes de l'AppDir et
-    // pas dans la liste d'exclusion, prises sur cet ordinateur (même processeur seulement).
+/// Bibliothèques ajoutées à un paquet « autonome » (AppImage, Snap, Flatpak).
+pub(crate) struct HostLibs {
+    pub added: usize,
+    pub missing: Vec<String>,
+    /// Sous Windows : il en aurait fallu, mais il n'y a pas de bibliothèques Linux ici.
+    pub windows: bool,
+    /// Paquet pour un autre processeur : celles de cet ordinateur ne conviennent pas.
+    pub other_arch: bool,
+}
+
+/// Ajoute dans `dir` (ex. « usr/lib ») les bibliothèques dont les programmes ont besoin, absentes
+/// du paquet et pas dans la liste d'exclusion, prises sur cet ordinateur (même processeur).
+pub(crate) fn add_host_libs(app: &mut Tree, dir: &str, arch: &str, sys: &crate::distro::SystemInfo) -> Result<HostLibs> {
     let host = crate::version::canonical_arch(&sys.arch);
-    let elf = crate::elf::scan(&app);
-    let mut missing = Vec::new();
-    let mut added = 0usize;
+    let elf = crate::elf::scan(app);
+    let mut r = HostLibs { added: 0, missing: Vec::new(), windows: false, other_arch: false };
     if cfg!(windows) {
-        // Fabriquée sous Windows : pas de bibliothèques Linux à prendre sur cet ordinateur.
-        if elf.needed.keys().any(|so| !excluded(so) && !elf.provided.contains(so)) {
-            warnings.push("warn.appimage_windows".into());
-        }
+        // Fabriqué sous Windows : pas de bibliothèques Linux à prendre sur cet ordinateur.
+        r.windows = elf.needed.keys().any(|so| !excluded(so) && !elf.provided.contains(so));
     } else if host == arch {
         let ld = crate::distro::LdCache::load();
         let mut todo: Vec<String> = elf.needed.keys().cloned().collect();
@@ -330,65 +329,73 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
                     let real = std::fs::canonicalize(&p).unwrap_or_else(|_| p.clone().into());
                     let mut f = std::fs::File::open(&real)?;
                     let b = app.store.add_reader(&mut f)?;
-                    app.insert(&format!("usr/lib/{so}"), Entry::file(b, 0o755, 0));
-                    added += 1;
+                    app.insert(&format!("{dir}/{so}"), Entry::file(b, 0o755, 0));
+                    r.added += 1;
                     if let Ok(info) = crate::bundle::scan_lib(&real) {
                         todo.extend(info.needed.keys().cloned());
                     }
                 }
-                None => missing.push(so),
+                None => r.missing.push(so),
             }
         }
+        if !r.missing.is_empty() {
+            crate::vlog!("paquet autonome", "bibliothèques introuvables sur cet ordinateur : {}", r.missing.join(", "));
+        }
     } else if !elf.needed.is_empty() {
-        warnings.push("warn.appimage_other_arch".into());
+        r.other_arch = true;
     }
-    if added > 0 {
-        warnings.push(format!("warn.appimage_libs: {added}"));
-    }
-    if !missing.is_empty() {
-        crate::vlog!("appimage", "bibliothèques introuvables sur cet ordinateur : {}", missing.join(", "));
-        warnings.push(format!("warn.appimage_missing: {}", missing.len()));
-    }
-    if let Some(g) = glibc {
-        warnings.push(format!("warn.appimage_glibc: {g}"));
-    }
-    // AppRun : prépare les chemins puis lance le programme principal.
-    let multi = match arch.as_str() {
+    Ok(r)
+}
+
+/// Dossier des bibliothèques Debian/Ubuntu pour un processeur (« x86_64-linux-gnu »…).
+pub(crate) fn multiarch(arch: &str) -> &'static str {
+    match arch {
         "x86_64" => "x86_64-linux-gnu",
         "aarch64" => "aarch64-linux-gnu",
         "armv7" => "arm-linux-gnueabihf",
+        "riscv64" => "riscv64-linux-gnu",
+        "ppc64le" => "powerpc64le-linux-gnu",
+        "s390x" => "s390x-linux-gnu",
         _ => "i386-linux-gnu",
-    };
-    let apprun = format!(
-        "#!/bin/sh\n# AppRun créé par TAMGA / created by TAMGA\nHERE=\"$(dirname \"$(readlink -f \"$0\")\")\"\nexport APPDIR=\"${{APPDIR:-$HERE}}\"\n\
-         export PATH=\"$HERE/usr/bin:$HERE/usr/sbin:$HERE/bin:$PATH\"\n\
-         export LD_LIBRARY_PATH=\"$HERE/usr/lib:$HERE/usr/lib/{multi}:$HERE/usr/lib64:$HERE/lib:$HERE/lib/{multi}:$HERE/lib64${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}\"\n\
-         export XDG_DATA_DIRS=\"$HERE/usr/share:${{XDG_DATA_DIRS:-/usr/local/share:/usr/share}}\"\n\
-         exec \"$HERE/{main}\" \"$@\"\n"
-    );
-    app.add_file_bytes("AppRun", apprun.as_bytes(), 0o755, 0)?;
-    // .desktop et icône à la racine (demandés par la norme AppImage).
+    }
+}
+
+/// Entrée de menu et icône d'un paquet autonome.
+pub(crate) struct DesktopIcon {
+    /// Le .desktop du paquet ; s'il n'en a pas, un .desktop fait par TAMGA (programme en terminal).
+    pub desktop: String,
+    /// Le paquet avait-il son propre .desktop (programme à fenêtres) ?
+    pub own_desktop: bool,
+    pub icon_name: String,
+    /// « png » ou « svg ».
+    pub icon_ext: String,
+    pub icon_data: Vec<u8>,
+}
+
+/// Le .desktop du programme principal et la plus grande icône du paquet portant son nom
+/// (sinon une icône aux initiales).
+pub(crate) fn desktop_and_icon(tree: &Tree, meta: &Metadata, main: &str, desktop_path: Option<String>) -> Result<DesktopIcon> {
+    let name = &meta.name;
     let mut d = desktop_path
         .and_then(|p| match &tree.get(&p)?.kind {
             Kind::File(b) => tree.store.read_all(b).ok().map(|v| String::from_utf8_lossy(&v).into_owned()),
             _ => None,
         })
         .unwrap_or_default();
+    let own_desktop = !d.is_empty();
     let fields = desktop_fields(&d);
     let icon_name = fields.get("Icon").cloned().filter(|s| !s.is_empty() && !s.contains('/')).unwrap_or_else(|| name.clone());
     if d.is_empty() {
         d = format!(
             "[Desktop Entry]\nType=Application\nName={}\nExec={}\nIcon={icon_name}\nTerminal=true\nCategories=Utility;\nComment={}\n",
-            if meta.summary.is_empty() { &name } else { &meta.summary },
-            main.rsplit('/').next().unwrap_or(&name),
+            if meta.summary.is_empty() { name } else { &meta.summary },
+            main.rsplit('/').next().unwrap_or(name),
             meta.summary
         );
     }
     if !d.contains("Categories=") {
         d.push_str("Categories=Utility;\n");
     }
-    app.add_file_bytes(&format!("{name}.desktop"), d.as_bytes(), 0o644, 0)?;
-    // Icône : la plus grande du paquet portant ce nom, sinon une icône aux initiales.
     let mut best: Option<(u64, String)> = None;
     for (p, e) in tree.entries.iter() {
         let file = p.rsplit('/').next().unwrap_or(p);
@@ -399,18 +406,20 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
             }
         }
     }
-    let (icon_file, icon_data) = match best.and_then(|(_, p)| match &tree.get(&p)?.kind {
+    let (icon_ext, icon_data) = match best.and_then(|(_, p)| match &tree.get(&p)?.kind {
         Kind::File(b) => tree.store.read_all(b).ok().map(|v| (p, v)),
         _ => None,
     }) {
-        Some((p, v)) => (format!("{icon_name}.{}", p.rsplit('.').next().unwrap_or("png")), v),
-        None => (format!("{icon_name}.png"), crate::icons::png(&crate::icons::generated(&meta.summary), 256)?),
+        Some((p, v)) => (p.rsplit('.').next().unwrap_or("png").to_string(), v),
+        None => ("png".to_string(), crate::icons::png(&crate::icons::generated(&meta.summary), 256)?),
     };
-    app.add_file_bytes(&icon_file, &icon_data, 0o644, 0)?;
-    app.insert(".DirIcon", Entry::symlink(&icon_file, 0));
-    // Le système de fichiers SquashFS, derrière le runtime.
+    Ok(DesktopIcon { desktop: d, own_desktop, icon_name, icon_ext, icon_data })
+}
+
+/// Écrit un système de fichiers SquashFS (fichiers à root, comme `mksquashfs -all-root`).
+pub(crate) fn write_squashfs(app: &Tree, out: &Path, compressor: backhand::compression::Compressor) -> Result<()> {
     let mut w = FilesystemWriter::default();
-    w.set_compressor(FilesystemCompressor::new(backhand::compression::Compressor::Gzip, None).map_err(|e| anyhow::anyhow!("{e}"))?);
+    w.set_compressor(FilesystemCompressor::new(compressor, None).map_err(|e| anyhow::anyhow!("{e}"))?);
     w.set_root_mode(0o755);
     w.set_only_root_id();
     for (p, e) in app.entries.iter() {
@@ -422,11 +431,55 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
         };
         r.map_err(|e| anyhow::anyhow!("{p} : {e}"))?;
     }
-    let tmp = out.with_extension("squashfs-part");
-    {
-        let mut f = std::fs::File::create(&tmp)?;
-        w.write(&mut f).map_err(|e| anyhow::anyhow!("squashfs : {e}"))?;
+    let mut f = std::fs::File::create(out)?;
+    w.write(&mut f).map_err(|e| anyhow::anyhow!("squashfs : {e}"))?;
+    Ok(())
+}
+
+/// Écrit l'AppImage. Retourne les avertissements.
+pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys: &crate::distro::SystemInfo) -> Result<Vec<String>> {
+    let arch = crate::version::canonical_arch(&meta.arch);
+    let arch = if arch == "noarch" { crate::version::canonical_arch(&sys.arch) } else { arch };
+    let rt = runtime(&arch)?;
+    let mut warnings = vec!["warn.appimage_made".to_string()];
+    let Some((main, desktop_path)) = main_program(tree, meta) else { bail!("err.appimage_no_program") };
+    let name = meta.name.clone();
+    let mut app = tree.clone_shallow();
+    let libs = add_host_libs(&mut app, "usr/lib", &arch, sys)?;
+    if libs.windows {
+        warnings.push("warn.appimage_windows".into());
     }
+    if libs.other_arch {
+        warnings.push("warn.appimage_other_arch".into());
+    }
+    if libs.added > 0 {
+        warnings.push(format!("warn.appimage_libs: {}", libs.added));
+    }
+    if !libs.missing.is_empty() {
+        warnings.push(format!("warn.appimage_missing: {}", libs.missing.len()));
+    }
+    if let Some(g) = glibc {
+        warnings.push(format!("warn.appimage_glibc: {g}"));
+    }
+    // AppRun : prépare les chemins puis lance le programme principal.
+    let multi = multiarch(&arch);
+    let apprun = format!(
+        "#!/bin/sh\n# AppRun créé par TAMGA / created by TAMGA\nHERE=\"$(dirname \"$(readlink -f \"$0\")\")\"\nexport APPDIR=\"${{APPDIR:-$HERE}}\"\n\
+         export PATH=\"$HERE/usr/bin:$HERE/usr/sbin:$HERE/bin:$PATH\"\n\
+         export LD_LIBRARY_PATH=\"$HERE/usr/lib:$HERE/usr/lib/{multi}:$HERE/usr/lib64:$HERE/lib:$HERE/lib/{multi}:$HERE/lib64${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}\"\n\
+         export XDG_DATA_DIRS=\"$HERE/usr/share:${{XDG_DATA_DIRS:-/usr/local/share:/usr/share}}\"\n\
+         exec \"$HERE/{main}\" \"$@\"\n"
+    );
+    app.add_file_bytes("AppRun", apprun.as_bytes(), 0o755, 0)?;
+    // .desktop et icône à la racine (demandés par la norme AppImage).
+    let di = desktop_and_icon(tree, meta, &main, desktop_path)?;
+    app.add_file_bytes(&format!("{name}.desktop"), di.desktop.as_bytes(), 0o644, 0)?;
+    let icon_file = format!("{}.{}", di.icon_name, di.icon_ext);
+    app.add_file_bytes(&icon_file, &di.icon_data, 0o644, 0)?;
+    app.insert(".DirIcon", Entry::symlink(&icon_file, 0));
+    // Le système de fichiers SquashFS, derrière le runtime.
+    let tmp = out.with_extension("squashfs-part");
+    write_squashfs(&app, &tmp, backhand::compression::Compressor::Gzip)?;
     let mut o = std::fs::File::create(out)?;
     o.write_all(&rt)?;
     std::io::copy(&mut std::fs::File::open(&tmp)?, &mut o)?;

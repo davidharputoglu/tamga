@@ -18,7 +18,7 @@ Usage:
 
 Options:
   --to <format>
-      format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+      format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <folder|file>
       where to save (several packages: always a folder)
   --distro <auto|debian|fedora|suse|arch|any>
@@ -63,6 +63,10 @@ Examples:
       several packages at once
   tamga convert app.deb --to appimage
       one file that runs everywhere
+  tamga convert app.deb --to snap
+      a Snap (classic)
+  tamga convert app.rpm --to flatpak
+      a Flatpak (needs the flatpak program)
   tamga convert script-tools.rpm --to deb --arch aarch64
       for a Raspberry Pi in 64-bit mode (programs without compiled code)
   tamga convert my-folder/ --to deb
@@ -82,7 +86,7 @@ Utilisation :
 
 Options :
   --to <format>
-      format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+      format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <dossier|fichier>
       où enregistrer (plusieurs paquets : toujours un dossier)
   --distro <auto|debian|fedora|suse|arch|any>
@@ -127,6 +131,10 @@ Exemples :
       plusieurs paquets d'un coup
   tamga convert app.deb --to appimage
       un seul fichier qui se lance partout
+  tamga convert app.deb --to snap
+      un Snap (classique)
+  tamga convert app.rpm --to flatpak
+      un Flatpak (il faut le programme flatpak)
   tamga convert script-tools.rpm --to deb --arch aarch64
       pour un Raspberry Pi en 64 bits (programmes sans code compilé)
   tamga convert my-folder/ --to deb
@@ -145,7 +153,7 @@ Kullanım:
 
 Seçenekler:
   --to <biçim>
-      oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+      oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <klasör|dosya>
       nereye kaydedileceği (birden çok paket: her zaman bir klasör)
   --distro <auto|debian|fedora|suse|arch|any>
@@ -190,6 +198,10 @@ Seçenekler:
       birden çok paket bir arada
   tamga convert app.deb --to appimage
       her yerde çalışan tek bir dosya
+  tamga convert app.deb --to snap
+      bir Snap (classic)
+  tamga convert app.rpm --to flatpak
+      bir Flatpak (flatpak programı gerekir)
   tamga convert script-tools.rpm --to deb --arch aarch64
       64 bit kipte bir Raspberry Pi için (derlenmiş kod içermeyen programlar)
   tamga convert my-folder/ --to deb
@@ -247,7 +259,7 @@ Usage:
 
 Options:
   --to <format>
-      format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+      format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --distro <auto|debian|fedora|suse|arch|any>
       target distribution for dependency names (auto: this computer)
   --online
@@ -267,7 +279,7 @@ Utilisation :
 
 Options :
   --to <format>
-      format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+      format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --distro <auto|debian|fedora|suse|arch|any>
       distribution visée pour les noms des dépendances (auto : cet ordinateur)
   --online
@@ -287,7 +299,7 @@ Kullanım:
 
 Seçenekler:
   --to <biçim>
-      oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+      oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --distro <auto|debian|fedora|suse|arch|any>
       bağımlılık adları için hedef dağıtım (auto: bu bilgisayar)
   --online
@@ -427,7 +439,7 @@ Usage:
 
 Options:
   --to <format>
-      format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+      format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <folder|file>
       where to save (several packages: always a folder)
   --arch <arch>
@@ -456,7 +468,7 @@ Utilisation :
 
 Options :
   --to <format>
-      format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+      format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <dossier|fichier>
       où enregistrer (plusieurs paquets : toujours un dossier)
   --arch <architecture>
@@ -485,7 +497,7 @@ Kullanım:
 
 Seçenekler:
   --to <biçim>
-      oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+      oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <klasör|dosya>
       nereye kaydedileceği (birden çok paket: her zaman bir klasör)
   --arch <mimari>
@@ -515,7 +527,7 @@ Usage:
 
 Options:
   --to <format>
-      format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+      format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <folder|file>
       where to save (several packages: always a folder)
   --exe <program>
@@ -543,7 +555,7 @@ Utilisation :
 
 Options :
   --to <format>
-      format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+      format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <dossier|fichier>
       où enregistrer (plusieurs paquets : toujours un dossier)
   --exe <programme>
@@ -571,7 +583,7 @@ Kullanım:
 
 Seçenekler:
   --to <biçim>
-      oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+      oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <klasör|dosya>
       nereye kaydedileceği (birden çok paket: her zaman bir klasör)
   --exe <program>
@@ -603,7 +615,7 @@ Usage:
 
 Options:
   --to <format>
-      format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+      format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <folder|file>
       where to save (several packages: always a folder)
   --build \"…\"
@@ -635,7 +647,7 @@ Utilisation :
 
 Options :
   --to <format>
-      format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+      format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <dossier|fichier>
       où enregistrer (plusieurs paquets : toujours un dossier)
   --build \"…\"
@@ -666,7 +678,7 @@ Kullanım:
 
 Seçenekler:
   --to <biçim>
-      oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+      oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
   --out <klasör|dosya>
       nereye kaydedileceği (birden çok paket: her zaman bir klasör)
   --build \"…\"

@@ -7,9 +7,11 @@ tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH AÇIKLAMA
 TAMGA'nın penceresinde yaptığı her şey bir terminalde de tamga komutuyla yapılabilir (TAMGA ile birlikte kurulur). Uyarılar ve hatalar terminalin dilinde, diğer iletiler Fransızca ve İngilizce gösterilir. tamga help <komut> bir komutu kendi dilinizde açıklar, man tamga bu kılavuzu gösterir.
 .PP
-Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, Solaris .pkg, Java programları (.jar), install4j ve IzPack yükleyicileri (--allow-installer ile).
+Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (flatpak programıyla), Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, Solaris .pkg, Java programları (.jar), install4j ve IzPack yükleyicileri (--allow-installer ile).
 
-Yazılanlar (--to): deb, rpm, arch, sh, appimage, slack, tar, slp.
+Yazılanlar (--to): deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp.
+
+Snap: « classic » bir snap, sudo snap install --dangerous --classic ile kurulur. Flatpak: flatpak programı gerekir; tabanı (org.freedesktop.Platform 25.08) kurulurken Flathub'dan gelir (flatpak install --user).
 .SH KOMUTLAR
 .SS convert
 \fItamga convert <paket>… --to <biçim> [seçenekler]\fR
@@ -17,7 +19,7 @@ Yazılanlar (--to): deb, rpm, arch, sh, appimage, slack, tar, slp.
 Bir ya da birden çok paketi (veya bir yapım klasörünü) başka bir biçime dönüştürür. Bağımlılıklar hedef dağıtıma göre çevrilir. Windows'ta da çalışır (dağıtımı --distro ile seçin); orada paket kurulamaz (--install), yapım klasörü (--folder) kullanılamaz ve AppImage'a kütüphane eklenemez: TAMGA bunu dönüştürmeden önce açıklar.
 .TP
 .B --to <biçim>
-oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <klasör|dosya>
 nereye kaydedileceği (birden çok paket: her zaman bir klasör)
@@ -81,6 +83,12 @@ birden çok paket bir arada
 .B tamga convert app.deb --to appimage
 her yerde çalışan tek bir dosya
 .TP
+.B tamga convert app.deb --to snap
+bir Snap (classic)
+.TP
+.B tamga convert app.rpm --to flatpak
+bir Flatpak (flatpak programı gerekir)
+.TP
 .B tamga convert script-tools.rpm --to deb --arch aarch64
 64 bit kipte bir Raspberry Pi için (derlenmiş kod içermeyen programlar)
 .TP
@@ -101,7 +109,7 @@ AppImage'lar için de, onları çalıştırmadan çalışır
 Dönüştürülen paketin ihtiyaç duyacağı bağımlılıkları ve hangilerinin kurulu, bulunabilir ya da eksik olduğunu listeler.
 .TP
 .B --to <biçim>
-oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --distro <auto|debian|fedora|suse|arch|any>
 bağımlılık adları için hedef dağıtım (auto: bu bilgisayar)
@@ -146,7 +154,7 @@ yalnızca adı ya da özeti « office » içerenler
 Kurulu bir yazılımın kurulum dosyasını diskteki dosyalarından (değiştirilmiş ayarlar dahil), bilgilerinden ve betiklerinden yeniden oluşturur. Varsayılan olarak kendi biçiminde (Debian, Ubuntu, Linux Mint'te .deb; Fedora, openSUSE'de .rpm…) ya da --to ile başka bir biçimde. Bilgisayarda hiçbir şey değiştirilmez. make install ya da başka bir betikle kurulan programları sistem bilmez: tamga capture kullanın.
 .TP
 .B --to <biçim>
-oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <klasör|dosya>
 nereye kaydedileceği (birden çok paket: her zaman bir klasör)
@@ -170,7 +178,7 @@ bir TAMGA .sh'i ile kurulmuş bir program
 Tamamı tek bir klasörde duran bir programdan (açılmış bir oyun ya da yazılım) paket yapar. Kurulunca, zaten /opt ya da /usr/local içindeyse aynı yere döner, yoksa /opt/<ad>'a (ya da --dest'in gösterdiği yere) gider; /usr/bin'de bir komut ve simgesiyle menü girişi eklenir.
 .TP
 .B --to <biçim>
-oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <klasör|dosya>
 nereye kaydedileceği (birden çok paket: her zaman bir klasör)
@@ -194,7 +202,7 @@ superjeu_2.1-1_amd64.deb (sürüm klasör adından okunur)
 checkinstall gibi kaydedilmiş kurulum. Hazırlık komutu (--build, örn. ./configure --prefix=/usr && make) sizin adınıza çalışır. Kurulum komutu (--run, örn. make install ya da sh ./install.sh) sistemin kenara ayrılmış bir kopyasında (overlayfs) yönetici olarak çalışır: gerçekte hiçbir şey kurulmaz. TAMGA koyacağı YENİ dosyaları alır ve temizce kurulup kaldırılabilen gerçek bir paket yapar. Sistemde zaten bulunan dosyalar (örn. /etc/hosts) asla alınmaz. TAMGA configure, CMake, Meson, Makefile, Python ve install.sh için komutları tahmin eder.
 .TP
 .B --to <biçim>
-oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <klasör|dosya>
 nereye kaydedileceği (birden çok paket: her zaman bir klasör)

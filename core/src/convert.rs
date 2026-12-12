@@ -66,6 +66,8 @@ pub fn load_with(path: &Path, lo: &LoadOptions) -> Result<Package> {
         }
         Detected::SourceRpm => bail!("err.source_rpm"),
         Detected::AppImage | Detected::Package(Format::AppImage) => crate::appimage::read(path),
+        Detected::Package(Format::Snap) => crate::snap::read(path),
+        Detected::Package(Format::Flatpak) => crate::flatpak::read(path),
         Detected::Archive => bail!("err.archive"),
         Detected::Unknown => bail!("err.unknown_format"),
     }
@@ -337,6 +339,8 @@ pub fn default_file_name_with(meta: &Metadata, format: Format, compression: Opti
         Format::Slp => format!("{}-{}.slp", version::deb_name(&meta.name), meta.version.replace(' ', "_")),
         Format::Solaris => format!("{}-{}.pkg", meta.name, meta.version),
         Format::AppImage => crate::appimage::file_name(meta),
+        Format::Snap => crate::snap::file_name(meta),
+        Format::Flatpak => crate::flatpak::file_name(meta),
     }
 }
 
@@ -353,6 +357,8 @@ pub fn install_command(format: Format, fam: Family, file: &str) -> String {
         Format::Slp => format!("sudo slpi {f}"),
         Format::Solaris => format!("pkgadd -d {f}"),
         Format::AppImage => format!("chmod +x {f} && {f}"),
+        Format::Snap => format!("sudo snap install --dangerous --classic {f}"),
+        Format::Flatpak => format!("flatpak install --user {f}"),
     }
 }
 
@@ -593,7 +599,7 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
     }
     // Bibliothèques absentes de la cible, rangées dans un dossier privé.
     // (AppImage : ses bibliothèques sont ajoutées à l'AppDir par `appimage::write`.)
-    let applied = if opts.format == Format::AppImage { None } else { bundle::apply(&mut tree, &meta, &bundled)? };
+    let applied = if matches!(opts.format, Format::AppImage | Format::Snap | Format::Flatpak) { None } else { bundle::apply(&mut tree, &meta, &bundled)? };
     if opts.fixperms {
         let n = fsdirs::fix_permissions(&mut tree, fam);
         crate::vlog!("conversion", "droits corrigés sur {n} fichiers et dossiers");
@@ -772,6 +778,12 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
         Format::Solaris => bail!("err.solaris_write"),
         Format::AppImage => {
             warnings.extend(crate::appimage::write(&meta, &tree, elf.glibc.as_deref(), &out, sys)?);
+        }
+        Format::Snap => {
+            warnings.extend(crate::snap::write(&meta, &tree, elf.glibc.as_deref(), &out, sys)?);
+        }
+        Format::Flatpak => {
+            warnings.extend(crate::flatpak::write(&meta, &tree, elf.glibc.as_deref(), &out, sys)?);
         }
     }
     let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);

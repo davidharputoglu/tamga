@@ -35,7 +35,7 @@ tamga convert <package>… --to <format> [options]
 
 | Options | |
 |---|---|
-| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <folder\|file>` | where to save (several packages: always a folder) |
 | `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | target distribution for dependency names (auto: this computer) |
 | `--arch <arch>` | architecture of the created package: x86_64, aarch64 (Raspberry Pi 64-bit), armv7 (32-bit), i686, riscv64, ppc64le, s390x, noarch |
@@ -60,6 +60,8 @@ tamga convert app.rpm --to deb    # an .rpm for Debian, Ubuntu, Linux Mint
 tamga convert app.deb --to rpm --install    # convert, then install
 tamga convert a.deb b.deb c.deb --to arch --out packages/    # several packages at once
 tamga convert app.deb --to appimage    # one file that runs everywhere
+tamga convert app.deb --to snap    # a Snap (classic)
+tamga convert app.rpm --to flatpak    # a Flatpak (needs the flatpak program)
 tamga convert script-tools.rpm --to deb --arch aarch64    # for a Raspberry Pi in 64-bit mode (programs without compiled code)
 tamga convert my-folder/ --to deb    # a build folder converts back
 ```
@@ -90,7 +92,7 @@ tamga deps <package> --to <format> [--distro …] [--online] [--json]
 
 | Options | |
 |---|---|
-| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | target distribution for dependency names (auto: this computer) |
 | `--online` | look up dependencies online and bundle the libraries the target lacks |
 
@@ -147,7 +149,7 @@ tamga repack <software> [--to <format>] [--out …] [convert options]
 
 | Options | |
 |---|---|
-| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <folder\|file>` | where to save (several packages: always a folder) |
 | `--arch <arch>` | architecture of the created package: x86_64, aarch64 (Raspberry Pi 64-bit), armv7 (32-bit), i686, riscv64, ppc64le, s390x, noarch |
 
@@ -170,7 +172,7 @@ tamga folder <program folder> [--to <format>] [--name N] [--version V] [--exe pr
 
 | Options | |
 |---|---|
-| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <folder\|file>` | where to save (several packages: always a folder) |
 | `--exe <program>` | program to start (relative to the folder) |
 | `--title T` | name shown in the menu |
@@ -193,7 +195,7 @@ tamga capture <source folder|script.sh> [--build "command"] [--run "command"] [-
 
 | Options | |
 |---|---|
-| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <folder\|file>` | where to save (several packages: always a folder) |
 | `--build "…"` | build command (run as you) |
 | `--run "…"` | install command (captured) |
@@ -279,9 +281,11 @@ tamga update [--check] [--yes] [--json]
 
 ### Formats
 
-Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar archives, Stampede .slp, Solaris .pkg, Java programs (.jar), install4j and IzPack installers (with `--allow-installer`).
+Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (with the flatpak program), Slackware (.txz .tgz…), tar archives, Stampede .slp, Solaris .pkg, Java programs (.jar), install4j and IzPack installers (with `--allow-installer`).
 
-Written (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.
+Written (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.
+
+Snap: a « classic » snap, installed with `sudo snap install --dangerous --classic`. Flatpak: needs the flatpak program; its base (org.freedesktop.Platform 25.08) comes from Flathub when it is installed (`flatpak install --user`).
 
 ### Files
 
@@ -323,7 +327,7 @@ tamga convert <paquet>… --to <format> [options]
 
 | Options | |
 |---|---|
-| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <dossier\|fichier>` | où enregistrer (plusieurs paquets : toujours un dossier) |
 | `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | distribution visée pour les noms des dépendances (auto : cet ordinateur) |
 | `--arch <architecture>` | architecture du paquet créé : x86_64, aarch64 (Raspberry Pi 64 bits), armv7 (32 bits), i686, riscv64, ppc64le, s390x, noarch |
@@ -348,6 +352,8 @@ tamga convert app.rpm --to deb    # un .rpm pour Debian, Ubuntu, Linux Mint
 tamga convert app.deb --to rpm --install    # convertit, puis installe
 tamga convert a.deb b.deb c.deb --to arch --out packages/    # plusieurs paquets d'un coup
 tamga convert app.deb --to appimage    # un seul fichier qui se lance partout
+tamga convert app.deb --to snap    # un Snap (classique)
+tamga convert app.rpm --to flatpak    # un Flatpak (il faut le programme flatpak)
 tamga convert script-tools.rpm --to deb --arch aarch64    # pour un Raspberry Pi en 64 bits (programmes sans code compilé)
 tamga convert my-folder/ --to deb    # un dossier de construction se reconvertit
 ```
@@ -378,7 +384,7 @@ tamga deps <paquet> --to <format> [--distro …] [--online] [--json]
 
 | Options | |
 |---|---|
-| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | distribution visée pour les noms des dépendances (auto : cet ordinateur) |
 | `--online` | cherche les dépendances en ligne et fournit les bibliothèques absentes de la cible |
 
@@ -435,7 +441,7 @@ tamga repack <logiciel> [--to <format>] [--out …] [options de convert]
 
 | Options | |
 |---|---|
-| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <dossier\|fichier>` | où enregistrer (plusieurs paquets : toujours un dossier) |
 | `--arch <architecture>` | architecture du paquet créé : x86_64, aarch64 (Raspberry Pi 64 bits), armv7 (32 bits), i686, riscv64, ppc64le, s390x, noarch |
 
@@ -458,7 +464,7 @@ tamga folder <dossier du programme> [--to <format>] [--name N] [--version V] [--
 
 | Options | |
 |---|---|
-| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <dossier\|fichier>` | où enregistrer (plusieurs paquets : toujours un dossier) |
 | `--exe <programme>` | programme à lancer (relatif au dossier) |
 | `--title T` | nom affiché dans le menu |
@@ -481,7 +487,7 @@ tamga capture <dossier de code source|script.sh> [--build "commande"] [--run "co
 
 | Options | |
 |---|---|
-| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <format>` | format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <dossier\|fichier>` | où enregistrer (plusieurs paquets : toujours un dossier) |
 | `--build "…"` | commande de préparation (lancée en tant que vous) |
 | `--run "…"` | commande d'installation (capturée) |
@@ -567,9 +573,11 @@ tamga update [--check] [--yes] [--json]
 
 ### Formats
 
-Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.txz .tgz…), archives tar, Stampede .slp, Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec `--allow-installer`).
+Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Snap, Flatpak (avec le programme flatpak), Slackware (.txz .tgz…), archives tar, Stampede .slp, Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec `--allow-installer`).
 
-Écrits (`--to`) : `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.
+Écrits (`--to`) : `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.
+
+Snap : un snap « classique », installé avec `sudo snap install --dangerous --classic`. Flatpak : il faut le programme flatpak ; sa base (org.freedesktop.Platform 25.08) vient de Flathub à l'installation (`flatpak install --user`).
 
 ### Fichiers
 
@@ -611,7 +619,7 @@ tamga convert <paket>… --to <biçim> [seçenekler]
 
 | Seçenekler | |
 |---|---|
-| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <klasör\|dosya>` | nereye kaydedileceği (birden çok paket: her zaman bir klasör) |
 | `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | bağımlılık adları için hedef dağıtım (auto: bu bilgisayar) |
 | `--arch <mimari>` | oluşturulan paketin mimarisi: x86_64, aarch64 (64 bit Raspberry Pi), armv7 (32 bit), i686, riscv64, ppc64le, s390x, noarch |
@@ -636,6 +644,8 @@ tamga convert app.rpm --to deb    # Debian, Ubuntu, Linux Mint için bir .rpm
 tamga convert app.deb --to rpm --install    # dönüştürür, sonra kurar
 tamga convert a.deb b.deb c.deb --to arch --out packages/    # birden çok paket bir arada
 tamga convert app.deb --to appimage    # her yerde çalışan tek bir dosya
+tamga convert app.deb --to snap    # bir Snap (classic)
+tamga convert app.rpm --to flatpak    # bir Flatpak (flatpak programı gerekir)
 tamga convert script-tools.rpm --to deb --arch aarch64    # 64 bit kipte bir Raspberry Pi için (derlenmiş kod içermeyen programlar)
 tamga convert my-folder/ --to deb    # bir yapım klasörü yeniden dönüştürülür
 ```
@@ -666,7 +676,7 @@ tamga deps <paket> --to <biçim> [--distro …] [--online] [--json]
 
 | Seçenekler | |
 |---|---|
-| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | bağımlılık adları için hedef dağıtım (auto: bu bilgisayar) |
 | `--online` | bağımlılıkları çevrim içi arar ve hedefte olmayan kütüphaneleri pakete ekler |
 
@@ -723,7 +733,7 @@ tamga repack <yazılım> [--to <biçim>] [--out …] [convert seçenekleri]
 
 | Seçenekler | |
 |---|---|
-| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <klasör\|dosya>` | nereye kaydedileceği (birden çok paket: her zaman bir klasör) |
 | `--arch <mimari>` | oluşturulan paketin mimarisi: x86_64, aarch64 (64 bit Raspberry Pi), armv7 (32 bit), i686, riscv64, ppc64le, s390x, noarch |
 
@@ -746,7 +756,7 @@ tamga folder <program klasörü> [--to <biçim>] [--name N] [--version V] [--exe
 
 | Seçenekler | |
 |---|---|
-| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <klasör\|dosya>` | nereye kaydedileceği (birden çok paket: her zaman bir klasör) |
 | `--exe <program>` | başlatılacak program (klasöre göre) |
 | `--title T` | menüde görünen ad |
@@ -769,7 +779,7 @@ tamga capture <kaynak kod klasörü|betik.sh> [--build "komut"] [--run "komut"] 
 
 | Seçenekler | |
 |---|---|
-| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp |
+| `--to <biçim>` | oluşturulacak biçim: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp |
 | `--out <klasör\|dosya>` | nereye kaydedileceği (birden çok paket: her zaman bir klasör) |
 | `--build "…"` | hazırlık komutu (sizin adınıza) |
 | `--run "…"` | kurulum komutu (kaydedilir) |
@@ -855,9 +865,11 @@ tamga update [--check] [--yes] [--json]
 
 ### Biçimler
 
-Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, Solaris .pkg, Java programları (.jar), install4j ve IzPack yükleyicileri (`--allow-installer` ile).
+Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (flatpak programıyla), Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, Solaris .pkg, Java programları (.jar), install4j ve IzPack yükleyicileri (`--allow-installer` ile).
 
-Yazılanlar (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.
+Yazılanlar (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.
+
+Snap: « classic » bir snap, `sudo snap install --dangerous --classic` ile kurulur. Flatpak: flatpak programı gerekir; tabanı (org.freedesktop.Platform 25.08) kurulurken Flathub'dan gelir (`flatpak install --user`).
 
 ### Dosyalar
 

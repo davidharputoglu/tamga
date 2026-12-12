@@ -7,9 +7,11 @@ tamga \- convertir les paquets Linux, faire des installateurs
 .SH DESCRIPTION
 Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, avec la commande tamga (installée avec TAMGA). Les avertissements et les erreurs s'affichent dans la langue du terminal, les autres messages en français et en anglais. tamga help <commande> explique une commande dans votre langue, et man tamga affiche ce guide.
 .PP
-Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.txz .tgz…), archives tar, Stampede .slp, Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec --allow-installer).
+Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Snap, Flatpak (avec le programme flatpak), Slackware (.txz .tgz…), archives tar, Stampede .slp, Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec --allow-installer).
 
-Écrits (--to) : deb, rpm, arch, sh, appimage, slack, tar, slp.
+Écrits (--to) : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp.
+
+Snap : un snap « classique », installé avec sudo snap install --dangerous --classic. Flatpak : il faut le programme flatpak ; sa base (org.freedesktop.Platform 25.08) vient de Flathub à l'installation (flatpak install --user).
 .SH COMMANDES
 .SS convert
 \fItamga convert <paquet>… --to <format> [options]\fR
@@ -17,7 +19,7 @@ Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.tx
 Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée. Marche aussi sous Windows (choisissez la distribution avec --distro) ; là, le paquet ne peut pas être installé (--install), le dossier de construction (--folder) n'est pas disponible et une AppImage n'a pas de bibliothèques : TAMGA l'explique avant de convertir.
 .TP
 .B --to <format>
-format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <dossier|fichier>
 où enregistrer (plusieurs paquets : toujours un dossier)
@@ -81,6 +83,12 @@ plusieurs paquets d'un coup
 .B tamga convert app.deb --to appimage
 un seul fichier qui se lance partout
 .TP
+.B tamga convert app.deb --to snap
+un Snap (classique)
+.TP
+.B tamga convert app.rpm --to flatpak
+un Flatpak (il faut le programme flatpak)
+.TP
 .B tamga convert script-tools.rpm --to deb --arch aarch64
 pour un Raspberry Pi en 64 bits (programmes sans code compilé)
 .TP
@@ -101,7 +109,7 @@ marche aussi pour les AppImage, sans les lancer
 Liste les dépendances dont le paquet converti aura besoin, et lesquelles sont installées, disponibles ou introuvables.
 .TP
 .B --to <format>
-format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --distro <auto|debian|fedora|suse|arch|any>
 distribution visée pour les noms des dépendances (auto : cet ordinateur)
@@ -146,7 +154,7 @@ seulement ceux dont le nom ou le résumé contient « office »
 Refait le fichier d'installation d'un logiciel installé à partir de ses fichiers sur le disque (réglages modifiés compris), de ses informations et de ses scripts. Par défaut dans son format (.deb sous Debian, Ubuntu, Linux Mint ; .rpm sous Fedora, openSUSE…), ou un autre avec --to. Rien n'est modifié sur l'ordinateur. Les programmes installés par make install ou un autre script ne sont pas connus du système : utilisez tamga capture.
 .TP
 .B --to <format>
-format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <dossier|fichier>
 où enregistrer (plusieurs paquets : toujours un dossier)
@@ -170,7 +178,7 @@ un programme installé par un .sh de TAMGA
 Fait un paquet d'un programme rangé tout entier dans un dossier (un jeu ou un logiciel décompressé). Une fois installé, il retrouve le même endroit s'il était déjà dans /opt ou /usr/local, sinon il va dans /opt/<nom> (ou là où dit --dest), avec une commande dans /usr/bin et son entrée de menu avec son icône.
 .TP
 .B --to <format>
-format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <dossier|fichier>
 où enregistrer (plusieurs paquets : toujours un dossier)
@@ -194,7 +202,7 @@ superjeu_2.1-1_amd64.deb (version lue dans le nom du dossier)
 Installation capturée, comme checkinstall. La préparation (--build, par ex. ./configure --prefix=/usr && make) est lancée en tant que vous. L'installation (--run, par ex. make install ou sh ./install.sh) est lancée en administrateur dans une copie du système mise à l'écart (overlayfs) : rien n'est installé pour de vrai. TAMGA garde les fichiers NOUVEAUX qu'elle aurait posés et en fait un vrai paquet, qui s'installe et se désinstalle proprement. Les fichiers déjà présents sur le système (ex. /etc/hosts) ne sont jamais repris. TAMGA devine les commandes pour configure, CMake, Meson, Makefile, Python et install.sh.
 .TP
 .B --to <format>
-format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <dossier|fichier>
 où enregistrer (plusieurs paquets : toujours un dossier)

@@ -438,7 +438,7 @@ details summary:hover { filter: brightness(1.15); }
 }
 
 /* --- Cibles */
-.targets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.targets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .target {
   text-align: start; font: inherit; color: var(--texte); cursor: pointer;
   background: rgba(255, 255, 255, 0.03); border: 1px solid var(--ligne); border-radius: 12px; padding: 12px;

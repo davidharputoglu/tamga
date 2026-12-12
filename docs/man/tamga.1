@@ -7,9 +7,11 @@ tamga \- convert Linux packages, make installers
 .SH DESCRIPTION
 Everything TAMGA does in its window can also be done in a terminal, with the tamga command (installed with TAMGA). Warnings and errors are shown in your terminal's language, the other messages in French and English. tamga help <command> explains one command in your language, and man tamga shows this guide.
 .PP
-Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar archives, Stampede .slp, Solaris .pkg, Java programs (.jar), install4j and IzPack installers (with --allow-installer).
+Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (with the flatpak program), Slackware (.txz .tgz…), tar archives, Stampede .slp, Solaris .pkg, Java programs (.jar), install4j and IzPack installers (with --allow-installer).
 
-Written (--to): deb, rpm, arch, sh, appimage, slack, tar, slp.
+Written (--to): deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp.
+
+Snap: a « classic » snap, installed with sudo snap install --dangerous --classic. Flatpak: needs the flatpak program; its base (org.freedesktop.Platform 25.08) comes from Flathub when it is installed (flatpak install --user).
 .SH COMMANDS
 .SS convert
 \fItamga convert <package>… --to <format> [options]\fR
@@ -17,7 +19,7 @@ Written (--to): deb, rpm, arch, sh, appimage, slack, tar, slp.
 Converts one or more packages (or a build folder) to another format. Dependencies are translated for the target distribution. Also works on Windows (choose the distribution with --distro); there, the package cannot be installed (--install), the build folder (--folder) is not available and an AppImage gets no libraries: TAMGA explains this before converting.
 .TP
 .B --to <format>
-format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <folder|file>
 where to save (several packages: always a folder)
@@ -81,6 +83,12 @@ several packages at once
 .B tamga convert app.deb --to appimage
 one file that runs everywhere
 .TP
+.B tamga convert app.deb --to snap
+a Snap (classic)
+.TP
+.B tamga convert app.rpm --to flatpak
+a Flatpak (needs the flatpak program)
+.TP
 .B tamga convert script-tools.rpm --to deb --arch aarch64
 for a Raspberry Pi in 64-bit mode (programs without compiled code)
 .TP
@@ -101,7 +109,7 @@ also works for AppImages, without running them
 Lists the dependencies the converted package will need, and which ones are installed, available or missing.
 .TP
 .B --to <format>
-format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --distro <auto|debian|fedora|suse|arch|any>
 target distribution for dependency names (auto: this computer)
@@ -146,7 +154,7 @@ only those whose name or summary contains « office »
 Rebuilds the installation file of installed software from its files on disk (changed settings included), its information and its scripts. By default in its own format (.deb on Debian, Ubuntu, Linux Mint; .rpm on Fedora, openSUSE…), or another one with --to. Nothing is changed on the computer. Programs installed with make install or another script are not known to the system: use tamga capture.
 .TP
 .B --to <format>
-format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <folder|file>
 where to save (several packages: always a folder)
@@ -170,7 +178,7 @@ a program installed by a TAMGA .sh
 Makes a package from a program that lives entirely in one folder (an unpacked game or program). Installed, it goes back to the same place if it was already in /opt or /usr/local, otherwise to /opt/<name> (or where --dest says), with a command in /usr/bin and its menu entry with its icon.
 .TP
 .B --to <format>
-format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <folder|file>
 where to save (several packages: always a folder)
@@ -194,7 +202,7 @@ superjeu_2.1-1_amd64.deb (version read from the folder name)
 Captured installation, like checkinstall. The build command (--build, e.g. ./configure --prefix=/usr && make) runs as you. The install command (--run, e.g. make install or sh ./install.sh) runs as administrator in a copy of the system set aside (overlayfs): nothing is really installed. TAMGA keeps the NEW files it would have added and makes a real package of them, which can be installed and removed cleanly. Files already on the system (e.g. /etc/hosts) are never taken. TAMGA guesses the commands for configure, CMake, Meson, Makefile, Python and install.sh.
 .TP
 .B --to <format>
-format to create: deb, rpm, arch, sh, appimage, slack, tar, slp
+format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
 .TP
 .B --out <folder|file>
 where to save (several packages: always a folder)

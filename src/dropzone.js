@@ -13,12 +13,12 @@ const FORMATS = [
 ];
 
 /** Extensions proposées dans la fenêtre de choix des paquets Linux. */
-const LINUX_PKG_EXT = ["deb", "rpm", "zst", "xz", "gz", "bz2", "lz", "lzma", "lz4", "Z", "tar", "tgz", "txz", "tbz", "tbz2", "tlz", "tzst", "taz", "pacman", "pkg", "slp", "sh", "run", "AppImage", "appimage"];
+const LINUX_PKG_EXT = ["deb", "rpm", "zst", "xz", "gz", "bz2", "lz", "lzma", "lz4", "Z", "tar", "tgz", "txz", "tbz", "tbz2", "tlz", "tzst", "taz", "pacman", "pkg", "slp", "sh", "run", "AppImage", "appimage", "snap", "flatpak"];
 
 /** Un paquet Linux (à convertir), d'après le nom du fichier ? */
 function isLinuxPackage(path) {
   const n = baseName(path);
-  return detectFamily(n) !== null || /\.appimage$/i.test(n);
+  return detectFamily(n) !== null || /\.(appimage|snap|flatpak)$/i.test(n);
 }
 
 function detectFamily(name) {

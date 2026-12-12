@@ -207,7 +207,7 @@ pub fn resolve(meta: &Metadata, elf: &ElfInfo, ctx: &ResolveCtx) -> Vec<DepItem>
                     });
                 }
             }
-            Format::Sh | Format::Slack | Format::Tar | Format::Slp | Format::Solaris | Format::AppImage => {
+            Format::Sh | Format::Slack | Format::Tar | Format::Slp | Format::Solaris | Format::AppImage | Format::Snap | Format::Flatpak => {
                 // Vérifiée sur la machine cible (par l'installateur .sh) ou par l'utilisateur.
                 item.method = "soname".into();
                 item.target = Some(Dependency::simple(soname));

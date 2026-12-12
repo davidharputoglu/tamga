@@ -6,6 +6,14 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 ## [Non publié]
 
 ### Ajouté
+- **Snap et Flatpak, dans les deux sens.** Tout paquet que TAMGA lit peut devenir un **Snap** (`.snap`,
+  mode « classique » : le programme voit tout le système, comme une AppImage ; installé avec
+  `sudo snap install --dangerous --classic`) ou un **Flatpak** (`.flatpak`, sur la base
+  org.freedesktop.Platform 25.08 prise sur Flathub ; accès aux fenêtres, au son, au réseau et au dossier
+  personnel ; installé avec `flatpak install --user`). Les bibliothèques qui manqueraient ailleurs sont
+  ajoutées, comme pour une AppImage. TAMGA relit aussi les Snaps (même ceux du Snap Store) et les Flatpaks
+  pour en refaire un .deb, un .rpm… Le Snap est écrit par TAMGA lui-même (aussi sous Windows) ; le Flatpak
+  demande le programme `flatpak` sur l'ordinateur (Linux seulement), qui le « scelle ».
 - **TAMGA pour Windows convertit aussi les paquets Linux** (.deb, .rpm, Arch, .sh, AppImage, Slackware, tar…),
   depuis la nouvelle tuile « Convertir un paquet Linux » ou en déposant les paquets, un ou plusieurs à la fois.
   Un **avertissement** explique ce qui ne peut se faire que sur l'ordinateur Linux : installer le paquet,
@@ -82,7 +90,6 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   **menu sur la clé** qui liste les logiciels portables et les lance d'un clic.
   Limite : les logiciels qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC
   ne pourront toujours pas être rendus portables.
-- **Flatpak et Snap** : créer un Flatpak ou un Snap à partir de n'importe quel paquet lu par TAMGA (et les relire).
 
 ## [0.1.1] - 2026-12-08 — Vrais paramètres, runes d'Akbuzat
 

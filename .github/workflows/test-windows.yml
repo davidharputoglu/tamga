@@ -353,6 +353,10 @@ jobs:
           $T convert "$deb" --to arch --out win-conv/
           $T convert "$deb" --to sh --out win-conv/
           $T convert "$deb" --to appimage --out win-conv/
+          $T convert "$deb" --to snap --out win-conv/
+          # Flatpak : seulement sous Linux (il faut le programme flatpak)
+          if $T convert "$deb" --to flatpak --out win-conv2/ 2> flatpak.txt; then exit 1; fi
+          cat flatpak.txt
           $T convert paquets/htop_*.deb --to rpm --distro suse --out win-conv/
           # Aller-retour : le .rpm fait sous Windows redevient un .deb
           $T convert win-conv/hello-*.rpm --to deb --out win-conv/deb/
@@ -549,6 +553,8 @@ jobs:
           /usr/bin/hello | grep "Hello, world"
           f=$(ls conv/*.AppImage); chmod +x "$f"
           APPIMAGE_EXTRACT_AND_RUN=1 "$f" | grep "Hello, world"
+          sudo snap install --dangerous --classic conv/hello_*.snap
+          /snap/bin/hello | grep "Hello, world"
       - name: .rpm sur Fedora, .rpm openSUSE (htop), paquet Arch
         run: |
           set -ex
