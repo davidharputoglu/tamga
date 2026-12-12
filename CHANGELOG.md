@@ -3,7 +3,7 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
-## [Non publié]
+## [0.1.2] - 2026-12-12 — Galerie des machines, logiciels installés, plusieurs paquets, installation capturée, AppImage
 
 ### Corrigé
 - **Nom du fichier créé quand on change l'architecture** : en choisissant par exemple

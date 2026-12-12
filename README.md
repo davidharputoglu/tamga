@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1.1-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.2-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -46,19 +46,25 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 
 ## 🇬🇧 English
 
-Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ Slackware ↔ tar ↔ .slp**
+Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
 
-### What's new in 0.1.1
+### What's new in 0.1.2
 
-- **Real settings**: a full page with sections (General, Appearance, Runes, Conversion, Updates, Advanced),
-  opened by the **⚙ Settings** button or **Ctrl+,**, and saved in a real file that survives updates.
-- **Light theme** (or same as the system), **interface size** (80–150 %), **save folder** of your choice.
-- **Runes written as in the game Akbuzat**, with Akbuzat's default words; **no limit** on the number of words;
-  for each word: **ring**, **rain** or both; your words can be taken from the Akbuzat game.
-- **Every terminal** for verbose mode, **Hyper** included; Windows Terminal and Hyper on Windows.
-- **Updates itself** from this page (setup.exe, portable, AppImage silently; .deb/.rpm/.sh with one click).
-- Fixed: rune words seemed lost after a restart. Full list in [CHANGELOG.md](CHANGELOG.md).
+- **Machine gallery**, like Raspberry Pi Imager: choose the machine on its drawing (PCs, Raspberry Pi 2 to 5,
+  Zero 2 W, 400 and 500, Orange Pi, ROCK, ODROID, Pine64, Jetson, RISC-V boards, ARM, POWER and IBM Z servers…)
+  instead of “aarch64” or “armhf”. The file name follows the machine (`_arm64.deb`, `.aarch64.rpm`…).
+- **Rebuild the installation file of installed software**, like Linux Mint: pick it in the list of installed
+  software (dpkg, rpm, pacman, and programs installed by a TAMGA .sh) and get it back in its own format or another
+  one. On Windows: from the “Apps” list, as a setup.exe or a portable version.
+- **Install several packages at once**: a folder, files or directly a .tar.gz / .zip archive (like LibreOffice's
+  .deb files), with one command of the package manager.
+- **Package from a program folder** (an unpacked game or program): put in /opt, with its command and menu entry.
+- **Captured installation**, like checkinstall: source code or an install script (.sh) runs in a set-aside copy
+  of the system, nothing is really installed, and TAMGA makes a real package of the new files.
+- **AppImage**: read (→ .deb, .rpm, Arch…) and created, libraries included.
+- **Command-line guide** in English, French and Turkish: [docs/CLI.md](docs/CLI.md), `man tamga`, `tamga help <command>`.
+- The list of suggested rune words is gone; the runes keep Akbuzat's style. Full list in [CHANGELOG.md](CHANGELOG.md).
 
 ### Planned for a later version
 
@@ -75,16 +81,17 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 
 ### What TAMGA does
 
-| From ↓ / To → | .deb | .rpm | Arch | .sh | Slackware | tar | .slp |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| **.sh** made by TAMGA | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
-| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
-| **tar archives** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| **Solaris** (.pkg, .pkg.gz) — read only | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| From ↓ / To → | .deb | .rpm | Arch | .sh | AppImage | Slackware | tar | .slp |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.sh** made by TAMGA | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **AppImage** (type 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
+| **tar archives** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| **Solaris** (.pkg, .pkg.gz) — read only | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 - **Install directly**, like AlienGUI: after converting, the **Install** button installs the package
   with the system's package manager (apt, dnf, zypper, pacman, Slackware's upgradepkg), asking for
@@ -105,6 +112,25 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   started with it, the rest of the system is not touched. Tested for real: an Ubuntu 22.04 .deb running
   on Fedora, an Arch package on Fedora, an AlmaLinux 9 .rpm on Ubuntu 24.04.
 - **Several packages at once**: choose or drop several files, they are all converted to the same format.
+- **Machine gallery**: the machine the package is for (Raspberry Pi, ARM boards, RISC-V, servers…) is chosen
+  on its drawing, in 64 or 32 bits; TAMGA shows which machines suit the package's programs, and the file name
+  follows (`_arm64.deb`, `.aarch64.rpm`, `-aarch64.pkg.tar.zst`…).
+- **Installed software** (home screen): the list of the software installed on the computer (dpkg, rpm, pacman,
+  and programs installed by a TAMGA .sh); TAMGA rebuilds the installation file of the one you choose from its
+  files on disk, in its own format or another one, without touching the computer (`tamga repack`). On Windows,
+  the “Apps” list: a setup.exe or portable version is made from the program's folder.
+- **Install several packages**: a folder (sub-folders included), files or a .tar.gz / .zip archive; the
+  packages are converted to the system's format if needed, then installed together by one command of apt,
+  dnf, zypper or pacman, which handles their order (`tamga install`).
+- **Program folder → package**: a program that lives in one folder gets a package that puts it in /opt, with
+  a command in /usr/bin and its menu entry with its icon (found in the folder, or made from its initials)
+  (`tamga folder`).
+- **Captured installation** (like checkinstall), for source code (configure, CMake, Meson, Makefile, Python) or
+  an install script (.sh): TAMGA builds it, then runs the installation as administrator in a copy of the system
+  set aside (overlayfs). Nothing is really installed: TAMGA keeps the new files and makes a real package of
+  them, which installs and uninstalls cleanly (`tamga capture`).
+- **AppImage**: an AppImage is read without being started and becomes a .deb, .rpm, Arch package…; any package
+  can become an AppImage, with the libraries it needs and the official AppImage runtime.
 - **Package check**: TAMGA reopens the created package, then lets the distribution's official checker
   (lintian, rpmlint, namcap) review it, and explains the result in plain words.
 - **Build folder**: instead of a finished package, get a folder (files + an information sheet) to edit
@@ -148,8 +174,7 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   Each task starts with a **jump into hyperspace** (runes burst out of the seal at light speed), then a
   **rain of runes** in which your words pass by in gold, in reading direction. **Settings → Runes**: add as many
   words as you like (written in runes as you type, with the same spelling as in the game **Akbuzat**), choose for
-  each word whether it appears in the **ring**, in the **rain** or in both, pick Old Turkic words with their meaning
-  (tengri, ötüken, bengü, kağan, Umay…), go back to Akbuzat's default words (TÜRK, ALLAH, TÜRKİYE,
+  each word whether it appears in the **ring**, in the **rain** or in both, go back to Akbuzat's default words (TÜRK, ALLAH, TÜRKİYE,
   MOHAMED S.A.V., İSLAM), take your words from the Akbuzat game installed on the computer, and preview the
   journey. It can be turned off, and nothing moves when the system asks for less motion.
 
@@ -161,6 +186,8 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 | <img src="docs/screenshots/result.jpg" alt="Result"> Result | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Installers for a Java program | <img src="docs/screenshots/assistant-windows.jpg" alt="Windows program"> Installers for a Windows program |
 | <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Jump"> Jump into hyperspace | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Rain"> Rain of runes | <img src="docs/screenshots/runes-words.jpg" alt="Your words"> Your words in runes (Settings) |
 | <img src="docs/screenshots/settings.jpg" alt="Settings"> Settings | <img src="docs/screenshots/settings-light.jpg" alt="Light theme"> Light theme | |
+| <img src="docs/screenshots/machines.jpg" alt="Machines"> Choosing the machine | <img src="docs/screenshots/installed.jpg" alt="Installed software"> Installed software → installation file | <img src="docs/screenshots/multi-install.jpg" alt="Several packages"> Several packages at once |
+| <img src="docs/screenshots/program-folder.jpg" alt="Program folder"> Package from a program folder | <img src="docs/screenshots/capture.jpg" alt="Captured installation"> Captured installation | |
 | <img src="docs/screenshots/windows-home.jpg" alt="Windows"> TAMGA for Windows | <img src="docs/screenshots/windows-setup-type.jpg" alt="Setup"> A setup.exe made by TAMGA | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arabic"> …in 7 languages (Arabic, right to left) |
 
 ### Install TAMGA
@@ -178,15 +205,15 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.1-1.x86_64.rpm` |
-| `TAMGA_0.1.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.1_amd64.deb` |
-| `TAMGA_0.1.1_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.1_amd64.AppImage && ./TAMGA_0.1.1_amd64.AppImage` |
-| `tamga-0.1.1-x86_64.sh` | all distributions | `sh tamga-0.1.1-x86_64.sh` |
-| `tamga-0.1.1-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.2-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.2-1.x86_64.rpm` |
+| `TAMGA_0.1.2_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.2_amd64.deb` |
+| `TAMGA_0.1.2_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.2_amd64.AppImage && ./TAMGA_0.1.2_amd64.AppImage` |
+| `tamga-0.1.2-x86_64.sh` | all distributions | `sh tamga-0.1.2-x86_64.sh` |
+| `tamga-0.1.2-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1.1_arm64.deb`, `TAMGA-0.1.1-1.aarch64.rpm`, `TAMGA_0.1.1_aarch64.AppImage`, `tamga-0.1.1-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1.1_armhf.deb`, `TAMGA-0.1.1-1.armhfp.rpm`, `tamga-0.1.1-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.2_arm64.deb`, `TAMGA-0.1.2-1.aarch64.rpm`, `TAMGA_0.1.2_aarch64.AppImage`, `tamga-0.1.2-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.2_armhf.deb`, `TAMGA-0.1.2-1.armhfp.rpm`, `tamga-0.1.2-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -196,8 +223,8 @@ program's folder, and get its `setup.exe` and its portable version.
 
 | File | What it is |
 |---|---|
-| `tamga-0.1.1-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1.1-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.2-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.2-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -248,7 +275,7 @@ Turkish), also shown by `man tamga` once TAMGA is installed.
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1.1 && git push origin v0.1.1`.
+2. or by pushing a version tag: `git tag v0.1.2 && git push origin v0.1.2`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -288,7 +315,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.1-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.2-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -302,13 +329,19 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   src/terminal.rs                           terminals for the verbose mode (Hyper included)
   src/deps.rs, mapping.rs, distro.rs        dependency translation
   src/java.rs, winprog.rs, winpack.rs       Java programs, Windows programs, setup.exe / portable
+  src/appimage.rs                           reading and writing AppImages
+  src/installed.rs, winapps.rs              installed software (Linux, Windows) → installation file
+  src/multi.rs                              several packages installed at once
+  src/capture.rs                            program folder → package, captured installation
+  src/cli.rs, clihelp.rs                    command line, help for each command (tools/cli_docs.py)
 sfx/           format of the Windows installers (shared by the engine and the launcher)
 winstub/       Windows launcher: installation assistant, uninstaller, portable version (Win32)
 src-tauri/     desktop application (bridge between the interface and the engine)
 src/           interface (HTML, CSS, JavaScript) and translations (locales/)
   src/runes.js, voyage.js                   Orkhon runes, rune journey (hyperspace jump, rain of runes)
+  src/machines.js                           machine gallery (drawings made in code)
 install.sh     one-line installation for Linux
-docs/          screenshots
+docs/          screenshots; CLI.md and man/: command-line guide and manual pages (tools/cli_docs.py)
 assets/        original logo
 ```
 
@@ -326,20 +359,29 @@ The runes use the Noto Sans Old Turkic font, under the
 ## 🇫🇷 Français
 
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
-**.deb ↔ .rpm ↔ Arch ↔ .sh ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
+**.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
 
-### Nouveautés de la 0.1.1
+### Nouveautés de la 0.1.2
 
-- **Vrais paramètres** : une page entière à rubriques (Général, Apparence, Runes, Conversion, Mises à jour,
-  Avancé), ouverte par le bouton **⚙ Paramètres** ou **Ctrl+,**, et enregistrée dans un vrai fichier qui reste
-  après une mise à jour.
-- **Thème clair** (ou comme le système), **taille de l'interface** (80 à 150 %), **dossier d'enregistrement** au choix.
-- **Runes écrites comme dans le jeu Akbuzat**, avec les mots par défaut d'Akbuzat ; **aucune limite** au nombre
-  de mots ; pour chaque mot : **anneau**, **pluie** ou les deux ; vos mots peuvent être repris du jeu Akbuzat.
-- **Tous les terminaux** pour le mode verbeux, **Hyper** compris ; Windows Terminal et Hyper sous Windows.
-- **Mise à jour toute seule** depuis cette page (setup.exe, portable, AppImage sans fenêtre ; .deb/.rpm/.sh en un clic).
-- Corrigé : les mots en runes semblaient perdus au redémarrage. Liste complète dans [CHANGELOG.md](CHANGELOG.md).
+- **Galerie des machines**, comme Raspberry Pi Imager : on choisit la machine sur son dessin (PC, Raspberry Pi 2
+  à 5, Zero 2 W, 400 et 500, Orange Pi, ROCK, ODROID, Pine64, Jetson, cartes RISC-V, serveurs ARM, POWER et
+  IBM Z…) au lieu de « aarch64 » ou « armhf ». Le nom du fichier suit la machine (`_arm64.deb`, `.aarch64.rpm`…).
+- **Refaire le fichier d'installation d'un logiciel installé**, comme Linux Mint : choisissez-le dans la liste des
+  logiciels installés (dpkg, rpm, pacman, et ceux installés par un .sh de TAMGA) et récupérez-le dans son format
+  ou un autre. Sous Windows : depuis la liste « Applications », en setup.exe ou en version portable.
+- **Installer plusieurs paquets d'un coup** : un dossier, des fichiers ou directement une archive .tar.gz / .zip
+  (comme les .deb de LibreOffice), avec une seule commande du gestionnaire de paquets.
+- **Paquet à partir du dossier d'un programme** (un jeu ou un logiciel décompressé) : remis dans /opt, avec sa
+  commande et son entrée dans le menu.
+- **Installation capturée**, comme checkinstall : un code source ou un script d'installation (.sh) s'installe dans
+  une copie du système mise à l'écart, rien n'est installé pour de vrai, et TAMGA fait un vrai paquet des
+  fichiers nouveaux.
+- **AppImage** : lecture (→ .deb, .rpm, Arch…) et création, bibliothèques comprises.
+- **Guide de la ligne de commande** en anglais, français et turc : [docs/CLI.md](docs/CLI.md#tamga-en-ligne-de-commande),
+  `man tamga`, `tamga help <commande>`.
+- La liste des mots de runes proposés a été retirée ; les runes gardent le style d'Akbuzat. Liste complète dans
+  [CHANGELOG.md](CHANGELOG.md).
 
 ### Prévu pour plus tard
 
@@ -357,16 +399,17 @@ dépendances pour chaque distribution.
 
 ### Ce que fait TAMGA
 
-| De ↓ / vers → | .deb | .rpm | Arch | .sh | Slackware | tar | .slp |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| **.sh** créé par TAMGA | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
-| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
-| **archives tar** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| **Solaris** (.pkg, .pkg.gz) — lecture seule | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| De ↓ / vers → | .deb | .rpm | Arch | .sh | AppImage | Slackware | tar | .slp |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.sh** créé par TAMGA | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **AppImage** (type 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
+| **archives tar** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| **Solaris** (.pkg, .pkg.gz) — lecture seule | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 - **Installation directe**, comme AlienGUI : après la conversion, le bouton **Installer** installe le
   paquet avec le gestionnaire du système (apt, dnf, zypper, pacman, upgradepkg de Slackware) en
@@ -388,6 +431,26 @@ dépendances pour chaque distribution.
   les programmes du paquet la trouvent, le reste du système n'est pas touché. Testé en vrai : un .deb
   d'Ubuntu 22.04 sur Fedora, un paquet Arch sur Fedora, un .rpm d'AlmaLinux 9 sur Ubuntu 24.04.
 - **Plusieurs paquets d'un coup** : choisissez ou déposez plusieurs fichiers, tous sont convertis vers le même format.
+- **Galerie des machines** : la machine à laquelle le paquet est destiné (Raspberry Pi, cartes ARM, RISC-V,
+  serveurs…) se choisit sur son dessin, en 64 ou 32 bits ; TAMGA montre les machines qui conviennent aux
+  programmes du paquet, et le nom du fichier suit (`_arm64.deb`, `.aarch64.rpm`, `-aarch64.pkg.tar.zst`…).
+- **Logiciels installés** (écran d'accueil) : la liste des logiciels installés sur l'ordinateur (dpkg, rpm,
+  pacman, et ceux installés par un .sh de TAMGA) ; TAMGA refait le fichier d'installation de celui que vous
+  choisissez à partir de ses fichiers sur le disque, dans son format ou un autre, sans rien toucher à
+  l'ordinateur (`tamga repack`). Sous Windows, la liste « Applications » : un setup.exe ou une version portable
+  est fait à partir du dossier du programme.
+- **Installer plusieurs paquets** : un dossier (sous-dossiers compris), des fichiers ou une archive .tar.gz /
+  .zip ; les paquets sont convertis au format du système si besoin, puis installés ensemble par une seule
+  commande d'apt, dnf, zypper ou pacman, qui s'occupe de leur ordre (`tamga install`).
+- **Dossier d'un programme → paquet** : un programme rangé dans un dossier reçoit un paquet qui le met dans
+  /opt, avec une commande dans /usr/bin et son entrée de menu avec son icône (trouvée dans le dossier, ou faite
+  avec ses initiales) (`tamga folder`).
+- **Installation capturée** (comme checkinstall), pour un code source (configure, CMake, Meson, Makefile,
+  Python) ou un script d'installation (.sh) : TAMGA le prépare, puis lance l'installation en administrateur
+  dans une copie du système mise à l'écart (overlayfs). Rien n'est installé pour de vrai : TAMGA garde les
+  fichiers nouveaux et en fait un vrai paquet, qui s'installe et se désinstalle proprement (`tamga capture`).
+- **AppImage** : une AppImage est lue sans être lancée et devient un .deb, un .rpm, un paquet Arch… ; tout
+  paquet peut devenir une AppImage, avec les bibliothèques dont il a besoin et le runtime officiel d'AppImage.
 - **Vérification du paquet** : TAMGA rouvre le paquet créé, puis le fait contrôler par l'outil officiel
   de la distribution (lintian, rpmlint, namcap) et explique le résultat en mots simples.
 - **Dossier de construction** : au lieu d'un paquet fini, un dossier (fichiers + fiche d'informations)
@@ -435,8 +498,7 @@ dépendances pour chaque distribution.
   de la lumière), puis une **pluie de runes** où vos mots passent en or, dans le sens de lecture.
   **Paramètres → Runes** : ajoutez autant de mots que vous voulez (transcrits en runes pendant que vous écrivez,
   avec la même écriture que dans le jeu **Akbuzat**), choisissez pour chaque mot s'il apparaît dans
-  l'**anneau**, dans la **pluie** ou dans les deux, prenez des mots du vieux turc avec leur sens (tengri, ötüken,
-  bengü, kağan, Umay…), revenez aux mots par défaut d'Akbuzat (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V.,
+  l'**anneau**, dans la **pluie** ou dans les deux, revenez aux mots par défaut d'Akbuzat (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V.,
   İSLAM), reprenez vos mots du jeu Akbuzat installé sur l'ordinateur et regardez l'aperçu du voyage.
   Il se désactive, et rien ne bouge si le système demande moins d'animations.
 
@@ -448,6 +510,8 @@ dépendances pour chaque distribution.
 | <img src="docs/screenshots/result.jpg" alt="Résultat"> Résultat | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Installateurs d'un programme Java | <img src="docs/screenshots/assistant-windows.jpg" alt="Programme Windows"> Installateurs d'un programme Windows |
 | <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Saut"> Saut dans l'hyperespace | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Pluie"> Pluie de runes | <img src="docs/screenshots/runes-words.jpg" alt="Vos mots"> Vos mots en runes (Paramètres) |
 | <img src="docs/screenshots/settings.jpg" alt="Paramètres"> Paramètres | <img src="docs/screenshots/settings-light.jpg" alt="Thème clair"> Thème clair | |
+| <img src="docs/screenshots/machines.jpg" alt="Machines"> Choisir la machine | <img src="docs/screenshots/installed.jpg" alt="Logiciels installés"> Logiciel installé → fichier d'installation | <img src="docs/screenshots/multi-install.jpg" alt="Plusieurs paquets"> Plusieurs paquets d'un coup |
+| <img src="docs/screenshots/program-folder.jpg" alt="Dossier d'un programme"> Paquet du dossier d'un programme | <img src="docs/screenshots/capture.jpg" alt="Installation capturée"> Installation capturée | |
 | <img src="docs/screenshots/windows-home.jpg" alt="Windows"> TAMGA pour Windows | <img src="docs/screenshots/windows-setup-type.jpg" alt="Installation"> Un setup.exe fait par TAMGA | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arabe"> …en 7 langues (arabe, de droite à gauche) |
 
 ### Installer TAMGA
@@ -465,15 +529,15 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.1-1.x86_64.rpm` |
-| `TAMGA_0.1.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.1_amd64.deb` |
-| `TAMGA_0.1.1_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.1_amd64.AppImage && ./TAMGA_0.1.1_amd64.AppImage` |
-| `tamga-0.1.1-x86_64.sh` | toutes distributions | `sh tamga-0.1.1-x86_64.sh` |
-| `tamga-0.1.1-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.2-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.2-1.x86_64.rpm` |
+| `TAMGA_0.1.2_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.2_amd64.deb` |
+| `TAMGA_0.1.2_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.2_amd64.AppImage && ./TAMGA_0.1.2_amd64.AppImage` |
+| `tamga-0.1.2-x86_64.sh` | toutes distributions | `sh tamga-0.1.2-x86_64.sh` |
+| `tamga-0.1.2-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.1_arm64.deb`, `TAMGA-0.1.1-1.aarch64.rpm`, `TAMGA_0.1.1_aarch64.AppImage`, `tamga-0.1.1-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1.1_armhf.deb`, `TAMGA-0.1.1-1.armhfp.rpm`, `tamga-0.1.1-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.2_arm64.deb`, `TAMGA-0.1.2-1.aarch64.rpm`, `TAMGA_0.1.2_aarch64.AppImage`, `tamga-0.1.2-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.2_armhf.deb`, `TAMGA-0.1.2-1.armhfp.rpm`, `tamga-0.1.2-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -483,8 +547,8 @@ un .jar ou le dossier d'un programme, et obtenez son `setup.exe` et sa version p
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1.1-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1.1-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.2-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.2-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -539,7 +603,7 @@ Toutes les commandes, options et exemples sont expliqués dans le **[guide de la
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1.1 && git push origin v0.1.1`.
+2. ou en poussant une étiquette de version : `git tag v0.1.2 && git push origin v0.1.2`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -580,7 +644,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.1-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.2-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -594,13 +658,19 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   src/terminal.rs                           terminaux du mode verbeux (Hyper compris)
   src/deps.rs, mapping.rs, distro.rs        traduction des dépendances
   src/java.rs, winprog.rs, winpack.rs       programmes Java, programmes Windows, setup.exe / portable
+  src/appimage.rs                           lecture et création des AppImage
+  src/installed.rs, winapps.rs              logiciels installés (Linux, Windows) → fichier d'installation
+  src/multi.rs                              plusieurs paquets installés d'un coup
+  src/capture.rs                            dossier d'un programme → paquet, installation capturée
+  src/cli.rs, clihelp.rs                    ligne de commande, aide de chaque commande (tools/cli_docs.py)
 sfx/           format des installateurs Windows (commun au moteur et au lanceur)
 winstub/       lanceur Windows : assistant d'installation, désinstallateur, version portable (Win32)
 src-tauri/     application de bureau (pont entre l'interface et le moteur)
 src/           interface (HTML, CSS, JavaScript) et traductions (locales/)
   src/runes.js, voyage.js                   runes de l'Orkhon, voyage en runes (saut, pluie de runes)
+  src/machines.js                           galerie des machines (dessins faits par le code)
 install.sh     installation en une ligne pour Linux
-docs/          captures d'écran
+docs/          captures d'écran ; CLI.md et man/ : guide de la ligne de commande et pages de manuel (tools/cli_docs.py)
 assets/        logo d'origine
 ```
 
@@ -618,19 +688,26 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 ## 🇹🇷 Türkçe
 
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
-**.deb ↔ .rpm ↔ Arch ↔ .sh ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
+**.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
 
-### 0.1.1 sürümündeki yenilikler
+### 0.1.2 sürümündeki yenilikler
 
-- **Gerçek ayarlar**: bölümlere ayrılmış tam bir sayfa (Genel, Görünüm, Runlar, Dönüştürme, Güncellemeler,
-  Gelişmiş); **⚙ Ayarlar** düğmesi ya da **Ctrl+,** ile açılır, güncellemeden sonra da kalan gerçek bir dosyaya kaydedilir.
-- **Açık tema** (ya da sistemle aynı), **arayüz boyutu** (%80–150), istediğiniz **kayıt klasörü**.
-- **Runlar Akbuzat oyunundaki gibi yazılır**, Akbuzat'ın varsayılan sözcükleriyle; sözcük sayısında **sınır yok**;
-  her sözcük için **halka**, **yağmur** ya da ikisi; sözcükleriniz Akbuzat oyunundan alınabilir.
-- Ayrıntılı mod için **tüm terminaller**, **Hyper** dahil; Windows'ta Windows Terminal ve Hyper.
-- Bu sayfadan **kendini günceller** (setup.exe, taşınabilir, AppImage pencere açmadan; .deb/.rpm/.sh tek tıkla).
-- Düzeltildi: run sözcükleri yeniden başlatınca kaybolmuş gibi görünüyordu. Tam liste: [CHANGELOG.md](CHANGELOG.md).
+- **Makine galerisi**, Raspberry Pi Imager gibi: « aarch64 » ya da « armhf » yerine makine çizimi üzerinden
+  seçilir (PC'ler, Raspberry Pi 2–5, Zero 2 W, 400 ve 500, Orange Pi, ROCK, ODROID, Pine64, Jetson, RISC-V
+  kartları, ARM, POWER ve IBM Z sunucuları…). Dosya adı makineye uyar (`_arm64.deb`, `.aarch64.rpm`…).
+- **Kurulu bir yazılımın kurulum dosyasını yeniden oluşturma**, Linux Mint gibi: kurulu yazılımlar listesinden
+  (dpkg, rpm, pacman ve TAMGA .sh'i ile kurulanlar) seçin, kendi biçiminde ya da başka bir biçimde geri alın.
+  Windows'ta: « Uygulamalar » listesinden, setup.exe ya da taşınabilir sürüm olarak.
+- **Birden çok paketi tek seferde kurma**: bir klasör, dosyalar ya da doğrudan bir .tar.gz / .zip arşivi
+  (LibreOffice'in .deb dosyaları gibi), paket yöneticisinin tek bir komutuyla.
+- **Bir program klasöründen paket** (açılmış bir oyun ya da yazılım): komutu ve menü girişiyle /opt'a konur.
+- **Kaydedilmiş kurulum**, checkinstall gibi: kaynak kod ya da bir kurulum betiği (.sh) sistemin kenara ayrılmış
+  bir kopyasında kurulur, gerçekte hiçbir şey kurulmaz ve TAMGA yeni dosyalardan gerçek bir paket yapar.
+- **AppImage**: okuma (→ .deb, .rpm, Arch…) ve oluşturma, kütüphaneler dahil.
+- **Komut satırı kılavuzu** İngilizce, Fransızca ve Türkçe: [docs/CLI.md](docs/CLI.md#komut-satırında-tamga),
+  `man tamga`, `tamga help <komut>`.
+- Önerilen run sözcükleri listesi kaldırıldı; runlar Akbuzat'ın tarzını korur. Tam liste: [CHANGELOG.md](CHANGELOG.md).
 
 ### Sonraki sürümler için planlananlar
 
@@ -647,16 +724,17 @@ bağımlılık çevirisiyle.
 
 ### TAMGA ne yapar?
 
-| Kaynak ↓ / Hedef → | .deb | .rpm | Arch | .sh | Slackware | tar | .slp |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| TAMGA ile oluşturulmuş **.sh** | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
-| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
-| **tar arşivleri** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| **Solaris** (.pkg, .pkg.gz) — yalnızca okuma | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Kaynak ↓ / Hedef → | .deb | .rpm | Arch | .sh | AppImage | Slackware | tar | .slp |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| TAMGA ile oluşturulmuş **.sh** | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **AppImage** (tip 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
+| **tar arşivleri** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| **Solaris** (.pkg, .pkg.gz) — yalnızca okuma | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 - **Doğrudan kurulum**, AlienGUI gibi: dönüştürmeden sonra **Kur** düğmesi paketi sistemin paket
   yöneticisiyle (apt, dnf, zypper, pacman, Slackware'in upgradepkg aracı) yönetici parolasını
@@ -679,6 +757,24 @@ bağımlılık çevirisiyle.
   dokunulmaz. Gerçek ortamda denendi: Fedora'da Ubuntu 22.04 .deb paketi, Fedora'da Arch paketi,
   Ubuntu 24.04'te AlmaLinux 9 .rpm paketi.
 - **Aynı anda birkaç paket**: birkaç dosya seçin ya da bırakın, hepsi aynı biçime dönüştürülür.
+- **Makine galerisi**: paketin hedeflediği makine (Raspberry Pi, ARM kartları, RISC-V, sunucular…) çizimi
+  üzerinden, 64 ya da 32 bit olarak seçilir; TAMGA paketin programlarına uyan makineleri gösterir ve dosya adı
+  buna uyar (`_arm64.deb`, `.aarch64.rpm`, `-aarch64.pkg.tar.zst`…).
+- **Kurulu yazılımlar** (ana ekran): bilgisayarda kurulu yazılımların listesi (dpkg, rpm, pacman ve TAMGA .sh'i
+  ile kurulanlar); TAMGA seçtiğiniz yazılımın kurulum dosyasını diskteki dosyalarından, kendi biçiminde ya da
+  başka bir biçimde, bilgisayara dokunmadan yeniden oluşturur (`tamga repack`). Windows'ta « Uygulamalar »
+  listesi: programın klasöründen bir setup.exe ya da taşınabilir sürüm yapılır.
+- **Birden çok paket kurma**: bir klasör (alt klasörler dahil), dosyalar ya da bir .tar.gz / .zip arşivi;
+  paketler gerekirse sistemin biçimine dönüştürülür, sonra sıralarını da halleden apt, dnf, zypper ya da
+  pacman'ın tek bir komutuyla birlikte kurulur (`tamga install`).
+- **Program klasörü → paket**: tek bir klasörde duran bir program, onu /opt'a koyan bir paket alır; /usr/bin'de
+  bir komut ve simgesiyle (klasörde bulunan ya da baş harflerinden yapılan) menü girişi eklenir (`tamga folder`).
+- **Kaydedilmiş kurulum** (checkinstall gibi), kaynak kod (configure, CMake, Meson, Makefile, Python) ya da bir
+  kurulum betiği (.sh) için: TAMGA onu hazırlar, sonra kurulumu sistemin kenara ayrılmış bir kopyasında
+  (overlayfs) yönetici olarak çalıştırır. Gerçekte hiçbir şey kurulmaz: TAMGA yeni dosyaları alır ve temizce
+  kurulup kaldırılabilen gerçek bir paket yapar (`tamga capture`).
+- **AppImage**: bir AppImage çalıştırılmadan okunur ve .deb, .rpm, Arch paketi… olur; her paket, ihtiyaç
+  duyduğu kütüphaneler ve resmî AppImage çalışma ortamıyla bir AppImage olabilir.
 - **Paket denetimi**: TAMGA oluşturulan paketi yeniden açar, sonra dağıtımın resmî denetim aracına
   (lintian, rpmlint, namcap) kontrol ettirir ve sonucu basit sözcüklerle açıklar.
 - **Yapı klasörü**: bitmiş paket yerine elle düzenlenebilecek bir klasör (dosyalar + bilgi fişi);
@@ -724,8 +820,7 @@ bağımlılık çevirisiyle.
   **hiperuzaya sıçramayla** başlar (runlar ışık hızında mühürden fırlar), ardından sözcüklerinizin altın
   renginde, okuma yönünde geçtiği bir **run yağmuru** gelir. **Ayarlar → Runlar**: istediğiniz kadar sözcük
   ekleyin (yazarken runlara çevrilir, **Akbuzat** oyunundaki yazımla), her sözcüğün **halkada**, **yağmurda** ya da
-  ikisinde de görünmesini seçin, anlamlarıyla Eski Türkçe sözcükler seçin (tengri, ötüken, bengü, kağan, Umay…),
-  Akbuzat'ın varsayılan sözcüklerine dönün (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V., İSLAM), bilgisayarda kurulu
+  ikisinde de görünmesini seçin, Akbuzat'ın varsayılan sözcüklerine dönün (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V., İSLAM), bilgisayarda kurulu
   Akbuzat oyunundaki sözcüklerinizi alın ve yolculuğun önizlemesine bakın. Kapatılabilir; sistem daha az
   animasyon isterse hiçbir şey hareket etmez.
 
@@ -737,6 +832,8 @@ bağımlılık çevirisiyle.
 | <img src="docs/screenshots/result.jpg" alt="Sonuç"> Sonuç | <img src="docs/screenshots/assistant-java.jpg" alt="Java"> Bir Java programının kurulum dosyaları | <img src="docs/screenshots/assistant-windows.jpg" alt="Windows programı"> Bir Windows programının kurulum dosyaları |
 | <img src="docs/screenshots/rune-voyage-jump.jpg" alt="Sıçrama"> Hiperuzaya sıçrama | <img src="docs/screenshots/rune-voyage-rain.jpg" alt="Yağmur"> Run yağmuru | <img src="docs/screenshots/runes-words.jpg" alt="Sözcükleriniz"> Runlarla sözcükleriniz (Ayarlar) |
 | <img src="docs/screenshots/settings.jpg" alt="Ayarlar"> Ayarlar | <img src="docs/screenshots/settings-light.jpg" alt="Açık tema"> Açık tema | |
+| <img src="docs/screenshots/machines.jpg" alt="Makineler"> Makine seçimi | <img src="docs/screenshots/installed.jpg" alt="Kurulu yazılımlar"> Kurulu yazılım → kurulum dosyası | <img src="docs/screenshots/multi-install.jpg" alt="Birden çok paket"> Birden çok paket bir arada |
+| <img src="docs/screenshots/program-folder.jpg" alt="Program klasörü"> Program klasöründen paket | <img src="docs/screenshots/capture.jpg" alt="Kaydedilmiş kurulum"> Kaydedilmiş kurulum | |
 | <img src="docs/screenshots/windows-home.jpg" alt="Windows"> Windows için TAMGA | <img src="docs/screenshots/windows-setup-type.jpg" alt="Kurulum"> TAMGA'nın ürettiği bir setup.exe | <img src="docs/screenshots/windows-setup-license-ar.jpg" alt="Arapça"> …7 dilde (Arapça, sağdan sola) |
 
 ### TAMGA'yı kurun
@@ -754,15 +851,15 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1.1-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.1-1.x86_64.rpm` |
-| `TAMGA_0.1.1_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.1_amd64.deb` |
-| `TAMGA_0.1.1_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.1_amd64.AppImage && ./TAMGA_0.1.1_amd64.AppImage` |
-| `tamga-0.1.1-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.1-x86_64.sh` |
-| `tamga-0.1.1-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.2-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.2-1.x86_64.rpm` |
+| `TAMGA_0.1.2_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.2_amd64.deb` |
+| `TAMGA_0.1.2_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.2_amd64.AppImage && ./TAMGA_0.1.2_amd64.AppImage` |
+| `tamga-0.1.2-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.2-x86_64.sh` |
+| `tamga-0.1.2-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1.1_arm64.deb`, `TAMGA-0.1.1-1.aarch64.rpm`, `TAMGA_0.1.1_aarch64.AppImage`, `tamga-0.1.1-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1.1_armhf.deb`, `TAMGA-0.1.1-1.armhfp.rpm`, `tamga-0.1.1-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.2_arm64.deb`, `TAMGA-0.1.2-1.aarch64.rpm`, `TAMGA_0.1.2_aarch64.AppImage`, `tamga-0.1.2-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.2_armhf.deb`, `TAMGA-0.1.2-1.armhfp.rpm`, `tamga-0.1.2-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -772,8 +869,8 @@ ya da bir programın klasörünü bırakın, `setup.exe` dosyasını ve taşına
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1.1-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1.1-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.2-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.2-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -825,7 +922,7 @@ Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de g�
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1.1 && git push origin v0.1.1`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.2 && git push origin v0.1.2`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -865,7 +962,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.1-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.2-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 
@@ -879,13 +976,19 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   src/terminal.rs                           ayrıntılı mod terminalleri (Hyper dahil)
   src/deps.rs, mapping.rs, distro.rs        bağımlılık çevirisi
   src/java.rs, winprog.rs, winpack.rs       Java programları, Windows programları, setup.exe / taşınabilir
+  src/appimage.rs                           AppImage okuma ve oluşturma
+  src/installed.rs, winapps.rs              kurulu yazılımlar (Linux, Windows) → kurulum dosyası
+  src/multi.rs                              birden çok paketin tek seferde kurulması
+  src/capture.rs                            program klasörü → paket, kaydedilmiş kurulum
+  src/cli.rs, clihelp.rs                    komut satırı, her komutun yardımı (tools/cli_docs.py)
 sfx/           Windows kurulum dosyalarının biçimi (motor ve başlatıcı için ortak)
 winstub/       Windows başlatıcısı: kurulum sihirbazı, kaldırıcı, taşınabilir sürüm (Win32)
 src-tauri/     masaüstü uygulaması (arayüz ile motor arasındaki köprü)
 src/           arayüz (HTML, CSS, JavaScript) ve çeviriler (locales/)
   src/runes.js, voyage.js                   Orhun runları, run yolculuğu (sıçrama, run yağmuru)
+  src/machines.js                           makine galerisi (kodla çizilen resimler)
 install.sh     Linux için tek satırda kurulum
-docs/          ekran görüntüleri
+docs/          ekran görüntüleri; CLI.md ve man/: komut satırı kılavuzu ve kılavuz sayfaları (tools/cli_docs.py)
 assets/        orijinal logo
 ```
 

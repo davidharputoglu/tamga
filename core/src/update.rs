@@ -701,6 +701,9 @@ mod tests {
         // 0.1 (constructions de décembre 2026) → 0.1.1 : toujours plus récente.
         assert!(is_newer("0.1", 17, "0.1.1", 1));
         assert!(!is_newer("0.1.1", 1, "0.1", 99));
+        // 0.1.1 → 0.1.2
+        assert!(is_newer("0.1.1", 1, "0.1.2", 1));
+        assert!(!is_newer("0.1.2", 1, "0.1.1", 9));
     }
 
     #[test]
