@@ -427,8 +427,7 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
     std::io::copy(&mut std::fs::File::open(&tmp)?, &mut o)?;
     drop(o);
     let _ = std::fs::remove_file(&tmp);
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(out, std::fs::Permissions::from_mode(0o755))?;
+    crate::osfs::set_mode(out, 0o755);
     Ok(warnings)
 }
 

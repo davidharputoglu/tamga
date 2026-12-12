@@ -1,0 +1,270 @@
+.TH TAMGA 1 "2026-12-09" "TAMGA 0.1.2" "TAMGA en ligne de commande"
+.SH NOM
+tamga \- convertir les paquets Linux, faire des installateurs
+.SH SYNOPSIS
+.B tamga
+\fIcommande\fR [\fIoptions\fR]
+.SH DESCRIPTION
+Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, avec la commande tamga (installée avec TAMGA). Les messages sont en français et en anglais. tamga help <commande> explique une commande dans votre langue, et man tamga affiche ce guide.
+.PP
+Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.txz .tgz…), archives tar, Stampede .slp, Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec --allow-installer).
+
+Écrits (--to) : deb, rpm, arch, sh, appimage, slack, tar, slp.
+.SH COMMANDES
+.SS convert
+\fItamga convert <paquet>… --to <format> [options]\fR
+.PP
+Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée.
+.TP
+.B --to <format>
+format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --out <dossier|fichier>
+où enregistrer (plusieurs paquets : toujours un dossier)
+.TP
+.B --distro <auto|debian|fedora|suse|arch|any>
+distribution visée pour les noms des dépendances (auto : cet ordinateur)
+.TP
+.B --arch <architecture>
+architecture du paquet créé : x86_64, aarch64 (Raspberry Pi 64 bits), armv7 (32 bits), i686, riscv64, ppc64le, s390x, noarch
+.TP
+.B --name N, --version V, --release R
+change le nom, la version ou la révision du paquet
+.TP
+.B --bump
+révision + 1
+.TP
+.B --compress <gz|xz|bz2|zst|none>
+compression des archives tar et paquets Slackware
+.TP
+.B --scripts
+garde les scripts d'installation du paquet d'origine
+.TP
+.B --online
+cherche les dépendances en ligne et fournit les bibliothèques absentes de la cible
+.TP
+.B --no-bundle
+ne fournit pas les bibliothèques manquantes
+.TP
+.B --no-usrmerge
+garde /bin, /lib… tels quels (pas de passage vers /usr)
+.TP
+.B --fixperms
+remet des droits et propriétaires « propres »
+.TP
+.B --folder
+écrit un dossier de construction modifiable au lieu du paquet
+.TP
+.B --test
+vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap)
+.TP
+.B --with-java
+programme Java : inclut Java (Eclipse Temurin) dans le paquet
+.TP
+.B --allow-installer
+autorise TAMGA à lancer un installateur install4j ou IzPack en mode silencieux (dossier temporaire, sans droits administrateur)
+.TP
+.B --install
+installe aussitôt le paquet créé (sudo)
+.PP
+Exemples :
+.TP
+.B tamga convert app.rpm --to deb
+un .rpm pour Debian, Ubuntu, Linux Mint
+.TP
+.B tamga convert app.deb --to rpm --install
+convertit, puis installe
+.TP
+.B tamga convert a.deb b.deb c.deb --to arch --out packages/
+plusieurs paquets d'un coup
+.TP
+.B tamga convert app.deb --to appimage
+un seul fichier qui se lance partout
+.TP
+.B tamga convert script-tools.rpm --to deb --arch aarch64
+pour un Raspberry Pi en 64 bits (programmes sans code compilé)
+.TP
+.B tamga convert my-folder/ --to deb
+un dossier de construction se reconvertit
+.SS analyze
+\fItamga analyze <paquet> [--json]\fR
+.PP
+Montre ce que contient un paquet : nom, version, architecture, fichiers, programmes, bibliothèques utilisées, glibc minimale, dépendances déclarées.
+.PP
+Exemples :
+.TP
+.B tamga analyze app.AppImage
+marche aussi pour les AppImage, sans les lancer
+.SS deps
+\fItamga deps <paquet> --to <format> [--distro …] [--online] [--json]\fR
+.PP
+Liste les dépendances dont le paquet converti aura besoin, et lesquelles sont installées, disponibles ou introuvables.
+.TP
+.B --to <format>
+format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --distro <auto|debian|fedora|suse|arch|any>
+distribution visée pour les noms des dépendances (auto : cet ordinateur)
+.TP
+.B --online
+cherche les dépendances en ligne et fournit les bibliothèques absentes de la cible
+.PP
+Exemples :
+.TP
+.B tamga deps app.rpm --to deb --online
+\&
+.SS install
+\fItamga install <paquets|dossier|archive>… [--yes]\fR
+.PP
+Installe plusieurs paquets d'un coup, avec une seule commande du gestionnaire de paquets (apt, dnf, zypper, pacman), qui s'occupe de leur ordre et des dépendances entre eux. Donnez un dossier (sous-dossiers compris), des fichiers, ou directement une archive .tar.gz / .zip qui contient des paquets. Les paquets qui ne sont pas au format du système sont d'abord convertis.
+.TP
+.B --yes, -y
+ne demande pas avant d'installer
+.PP
+Exemples :
+.TP
+.B tamga install LibreOffice_25.8_Linux_x86-64_deb/DEBS/
+tous les .deb d'un dossier
+.TP
+.B tamga install LibreOffice_25.8_Linux_x86-64_deb.tar.gz
+directement depuis l'archive téléchargée
+.TP
+.B tamga install *.rpm
+sous Linux Mint : convertis en .deb, puis installés ensemble
+.SS installed
+\fItamga installed [texte] [--json]\fR
+.PP
+Liste les logiciels installés sur cet ordinateur : ceux du gestionnaire de paquets (dpkg, rpm, pacman) et ceux des installateurs .sh de TAMGA (★ : dans le menu des applications). Sous Windows : la liste « Applications », avec le dossier de chaque programme.
+.PP
+Exemples :
+.TP
+.B tamga installed office
+seulement ceux dont le nom ou le résumé contient « office »
+.SS repack
+\fItamga repack <logiciel> [--to <format>] [--out …] [options de convert]\fR
+.PP
+Refait le fichier d'installation d'un logiciel installé à partir de ses fichiers sur le disque (réglages modifiés compris), de ses informations et de ses scripts. Par défaut dans son format (.deb sous Debian, Ubuntu, Linux Mint ; .rpm sous Fedora, openSUSE…), ou un autre avec --to. Rien n'est modifié sur l'ordinateur. Les programmes installés par make install ou un autre script ne sont pas connus du système : utilisez tamga capture.
+.TP
+.B --to <format>
+format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --out <dossier|fichier>
+où enregistrer (plusieurs paquets : toujours un dossier)
+.TP
+.B --arch <architecture>
+architecture du paquet créé : x86_64, aarch64 (Raspberry Pi 64 bits), armv7 (32 bits), i686, riscv64, ppc64le, s390x, noarch
+.PP
+Exemples :
+.TP
+.B tamga repack gimp
+gimp_….deb dans le dossier Téléchargements
+.TP
+.B tamga repack gimp --to appimage
+le même programme en AppImage
+.TP
+.B tamga repack tamga:monappli --to deb
+un programme installé par un .sh de TAMGA
+.SS folder
+\fItamga folder <dossier du programme> [--to <format>] [--name N] [--version V] [--exe programme] [--title T] [--dest /chemin] [--out …]\fR
+.PP
+Fait un paquet d'un programme rangé tout entier dans un dossier (un jeu ou un logiciel décompressé). Une fois installé, il retrouve le même endroit s'il était déjà dans /opt ou /usr/local, sinon il va dans /opt/<nom> (ou là où dit --dest), avec une commande dans /usr/bin et son entrée de menu avec son icône.
+.TP
+.B --to <format>
+format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --out <dossier|fichier>
+où enregistrer (plusieurs paquets : toujours un dossier)
+.TP
+.B --exe <programme>
+programme à lancer (relatif au dossier)
+.TP
+.B --title T
+nom affiché dans le menu
+.TP
+.B --dest <dossier>
+où va le programme une fois installé (par défaut : même endroit, ou /opt/<nom>)
+.PP
+Exemples :
+.TP
+.B tamga folder ~/Jeux/SuperJeu-2.1
+superjeu_2.1-1_amd64.deb (version lue dans le nom du dossier)
+.SS capture
+\fItamga capture <dossier de code source|script.sh> [--build "commande"] [--run "commande"] [--to <format>] [--name N] [--version V] [--out …]\fR
+.PP
+Installation capturée, comme checkinstall. La préparation (--build, par ex. ./configure --prefix=/usr && make) est lancée en tant que vous. L'installation (--run, par ex. make install ou sh ./install.sh) est lancée en administrateur dans une copie du système mise à l'écart (overlayfs) : rien n'est installé pour de vrai. TAMGA garde les fichiers NOUVEAUX qu'elle aurait posés et en fait un vrai paquet, qui s'installe et se désinstalle proprement. Les fichiers déjà présents sur le système (ex. /etc/hosts) ne sont jamais repris. TAMGA devine les commandes pour configure, CMake, Meson, Makefile, Python et install.sh.
+.TP
+.B --to <format>
+format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --out <dossier|fichier>
+où enregistrer (plusieurs paquets : toujours un dossier)
+.TP
+.B --build "…"
+commande de préparation (lancée en tant que vous)
+.TP
+.B --run "…"
+commande d'installation (capturée)
+.PP
+Exemples :
+.TP
+.B tamga capture ~/src/hello-2.12.1
+configure, make, puis make install capturé → hello_2.12.1-1_amd64.deb
+.TP
+.B tamga capture monappli-1.4-installer.sh --to rpm
+un script d'installation « maison »
+.SS installer
+\fItamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out dossier] [--title T] [--name N] [--version V] [--icon image.png] [--category C] [--license fichier] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]\fR
+.PP
+Crée d'un coup tous les installateurs d'un programme Java : paquets Linux, setup.exe et version portable pour Windows. Avec --with-java, Java est inclus ; --arch choisit la machine pour Linux (aarch64 : Raspberry Pi 64 bits, avec le Java ARM).
+.PP
+Exemples :
+.TP
+.B tamga installer Jeu.jar --for deb,rpm,win-setup --with-java
+\&
+.TP
+.B tamga installer Jeu.jar --for deb --with-java --arch aarch64
+pour un Raspberry Pi 4 ou 5 en 64 bits
+.SS windows
+\fItamga windows <programme.exe|dossier> [--exe principal.exe] [--for win-setup,win-portable] [--out dossier] [--title T] [--version V] [--publisher P] [--icon image.png] [--license fichier] [--languages fr,en]\fR
+.PP
+Fait un installateur Windows (setup.exe : 7 langues, licence, raccourcis, désinstallation dans « Applications ») et une version portable à partir d'un programme Windows (.exe ou son dossier). Marche depuis Linux et depuis Windows. Pour Windows 10 et 11 en 64 bits.
+.PP
+Exemples :
+.TP
+.B tamga windows "C:\eProgram Files\e7-Zip" --for win-portable
+à partir du dossier d'un programme installé (voir tamga installed sous Windows)
+.SS jar
+\fItamga jar <paquet|installateur> [--out dossier|fichier.jar] [--allow-installer]\fR
+.PP
+Récupère le programme Java d'un paquet ou d'un installateur en un seul .jar qui se lance (java -jar).
+.SS system
+\fItamga system\fR
+.PP
+Ce que TAMGA sait de cet ordinateur (distribution, famille, processeur, glibc, outils), en JSON.
+.SS update
+\fItamga update [--check] [--yes] [--json]\fR
+.PP
+Cherche une nouvelle version de TAMGA sur GitHub (fichier vérifié par SHA-256) et l'installe de la même façon que TAMGA a été installé.
+.TP
+.B --check
+seulement chercher
+.TP
+.B --yes, -y
+installer sans demander
+.SH OPTIONS
+.TP
+.B --verbose, -v
+affiche tout ce que fait TAMGA (aussi écrit dans ~/.cache/tamga/journal.log)
+.TP
+.B --json
+sortie lisible par un programme (analyze, deps, installed, system, update)
+.TP
+.B --version
+version de TAMGA
+.TP
+.B help [commande]
+aide générale, ou aide d'une commande
+.SH FICHIERS
+~/.config/tamga/settings.json : réglages, communs avec la fenêtre. ~/.cache/tamga/journal.log : journal détaillé (--verbose).
+.SH VOIR AUSSI
+https://github.com/davidharputoglu/tamga/blob/main/docs/CLI.md

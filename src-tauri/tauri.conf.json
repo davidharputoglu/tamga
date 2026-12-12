@@ -45,10 +45,20 @@
     ],
     "linux": {
       "deb": {
-        "section": "admin"
+        "section": "admin",
+        "files": {
+          "/usr/share/man/man1/tamga.1": "../docs/man/tamga.1",
+          "/usr/share/man/fr/man1/tamga.1": "../docs/man/tamga.fr.1",
+          "/usr/share/man/tr/man1/tamga.1": "../docs/man/tamga.tr.1"
+        }
       },
       "rpm": {
-        "release": "1"
+        "release": "1",
+        "files": {
+          "/usr/share/man/man1/tamga.1": "../docs/man/tamga.1",
+          "/usr/share/man/fr/man1/tamga.1": "../docs/man/tamga.fr.1",
+          "/usr/share/man/tr/man1/tamga.1": "../docs/man/tamga.tr.1"
+        }
       }
     }
   }

@@ -16,6 +16,7 @@ pub mod capture;
 pub mod bundle;
 pub mod check;
 pub mod cli;
+pub mod clihelp;
 pub mod compress;
 pub mod convert;
 pub mod cpio;

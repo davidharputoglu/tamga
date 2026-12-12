@@ -70,6 +70,8 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   - a **menu on the stick** that lists your portable programs and starts them with one click.
 - Today, the portable version runs without being installed, but the program's settings stay on the PC it runs on.
 - Programs that need a driver, a Windows service or an activation tied to the PC still won't be portable.
+- **Flatpak and Snap**: make a Flatpak or a Snap from any package TAMGA reads, to install it on any distribution
+  from its own sandbox (and read them back, like the other formats).
 
 ### What TAMGA does
 
@@ -138,7 +140,7 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   content can only be obtained by running them. TAMGA does so **only with your consent** (Settings: ask every time — the default —,
   always allow, or never), without a window, in a temporary folder, without administrator rights and, when
   **bubblewrap** is installed, locked in (read-only system, no Internet, no access to your files).
-- **Command-line mode**: `tamga convert package.deb --to rpm [--install]` (see `tamga --help`).
+- **Command-line mode**: `tamga convert package.deb --to rpm [--install]` (see `tamga help` and the [command-line guide](docs/CLI.md)).
 - **Updates itself**: TAMGA looks for a new version on its GitHub Releases page and installs it
   (Settings → **Updates**; in a terminal, `tamga update`).
 - **Your language**: Settings → language (English, Français, Türkçe, Español, Italiano, Português, العربية).
@@ -230,8 +232,16 @@ or check now, in Settings → **Updates**. Versions installed before this featur
 | `tamga installer program.jar --for deb,rpm,win-setup` | all the installers of a Java program |
 | `tamga windows program.exe` | `setup.exe` and portable version of a Windows program |
 | `tamga jar package.deb` | get the Java program of a package as one .jar |
+| `tamga install folder/` | install several packages at once (a folder, files or a .tar.gz / .zip archive) |
+| `tamga installed` | list the software installed on this computer |
+| `tamga repack gimp` | rebuild the installation file of installed software |
+| `tamga folder ~/Games/MyGame` | make a package from a program folder |
+| `tamga capture ~/src/program-1.0` | captured installation (source code or .sh script), like checkinstall |
 | `tamga update` | check for a new version of TAMGA and install it (`--check`: only check) |
-| `tamga --help` | all the options |
+| `tamga help capture` | explain one command, with its options and examples |
+
+Every command, option and example is explained in the **[command-line guide](docs/CLI.md)** (English, French,
+Turkish), also shown by `man tamga` once TAMGA is installed.
 
 ### How the installation files are built
 
@@ -342,6 +352,8 @@ dépendances pour chaque distribution.
 - Aujourd'hui, la version portable se lance sans installation, mais les réglages du programme restent sur le PC utilisé.
 - Les logiciels qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC ne pourront
   toujours pas être rendus portables.
+- **Flatpak et Snap** : faire un Flatpak ou un Snap à partir de n'importe quel paquet que TAMGA lit, pour l'installer
+  sur toutes les distributions dans son propre « bac à sable » (et les relire, comme les autres formats).
 
 ### Ce que fait TAMGA
 
@@ -414,7 +426,7 @@ dépendances pour chaque distribution.
   défaut —, toujours autoriser, ou jamais), sans fenêtre, dans un dossier temporaire, sans droits
   administrateur et, si **bubblewrap** est installé, enfermé (système en lecture seule, sans Internet, sans
   accès à vos fichiers).
-- **Mode texte** : `tamga convert paquet.deb --to rpm [--install]` (voir `tamga --help`).
+- **Mode texte** : `tamga convert paquet.deb --to rpm [--install]` (voir `tamga help` et le [guide de la ligne de commande](docs/CLI.md#tamga-en-ligne-de-commande)).
 - **Mise à jour toute seule** : TAMGA cherche une nouvelle version sur sa page Releases de GitHub et
   l'installe (Paramètres → **Mises à jour** ; dans un terminal, `tamga update`).
 - **Votre langue** : Paramètres → langue (Français, English, Türkçe, Español, Italiano, Português, العربية).
@@ -511,8 +523,16 @@ mettent à jour une fois à la main.
 | `tamga installer programme.jar --for deb,rpm,win-setup` | tous les installateurs d'un programme Java |
 | `tamga windows programme.exe` | `setup.exe` et version portable d'un programme Windows |
 | `tamga jar paquet.deb` | récupère le programme Java d'un paquet en un seul .jar |
+| `tamga install dossier/` | installe plusieurs paquets d'un coup (un dossier, des fichiers ou une archive .tar.gz / .zip) |
+| `tamga installed` | liste les logiciels installés sur cet ordinateur |
+| `tamga repack gimp` | refait le fichier d'installation d'un logiciel installé |
+| `tamga folder ~/Jeux/MonJeu` | fait un paquet du dossier d'un programme |
+| `tamga capture ~/src/programme-1.0` | installation capturée (code source ou script .sh), comme checkinstall |
 | `tamga update` | cherche une nouvelle version de TAMGA et l'installe (`--check` : seulement chercher) |
-| `tamga --help` | toutes les options |
+| `tamga help capture` | explique une commande, avec ses options et des exemples |
+
+Toutes les commandes, options et exemples sont expliqués dans le **[guide de la ligne de commande](docs/CLI.md#tamga-en-ligne-de-commande)**
+(anglais, français, turc), affiché aussi par `man tamga` une fois TAMGA installée.
 
 ### Comment ces fichiers sont construits
 
@@ -622,6 +642,8 @@ bağımlılık çevirisiyle.
   - taşınabilir programlarınızı listeleyen ve tek tıkla açan, **USB bellekte bir menü**.
 - Bugün taşınabilir sürüm kurulum gerektirmeden çalışır, ama programın ayarları kullanılan bilgisayarda kalır.
 - Sürücü, Windows hizmeti ya da bilgisayara bağlı etkinleştirme gerektiren programlar yine taşınabilir yapılamayacak.
+- **Flatpak ve Snap**: TAMGA'nın okuduğu her paketten bir Flatpak ya da Snap yapmak; böylece kendi « kum havuzunda »
+  her dağıtıma kurulabilir (ve diğer biçimler gibi geri okunabilir).
 
 ### TAMGA ne yapar?
 
@@ -694,7 +716,7 @@ bağımlılık çevirisiyle.
   — varsayılan —, her zaman izin ver ya da asla), pencere açmadan, geçici bir klasörde, yönetici hakları
   olmadan ve **bubblewrap** kuruluysa kapatılmış olarak (salt okunur sistem, İnternet yok, dosyalarınıza
   erişim yok).
-- **Komut satırı modu**: `tamga convert paket.deb --to rpm [--install]` (bkz. `tamga --help`).
+- **Komut satırı modu**: `tamga convert paket.deb --to rpm [--install]` (bkz. `tamga help` ve [komut satırı kılavuzu](docs/CLI.md#komut-satırında-tamga)).
 - **Kendini günceller**: TAMGA, GitHub Releases sayfasında yeni sürüm arar ve kurar
   (Ayarlar → **Güncellemeler**; terminalde `tamga update`).
 - **Diliniz**: Ayarlar → dil (Türkçe, Français, English, Español, Italiano, Português, العربية).
@@ -787,8 +809,16 @@ elle güncellenmelidir.
 | `tamga installer program.jar --for deb,rpm,win-setup` | bir Java programının tüm kurulum dosyaları |
 | `tamga windows program.exe` | bir Windows programının `setup.exe` dosyası ve taşınabilir sürümü |
 | `tamga jar paket.deb` | bir paketin Java programını tek bir .jar olarak alır |
+| `tamga install klasör/` | birden çok paketi tek seferde kurar (bir klasör, dosyalar ya da bir .tar.gz / .zip arşivi) |
+| `tamga installed` | bu bilgisayarda kurulu yazılımları listeler |
+| `tamga repack gimp` | kurulu bir yazılımın kurulum dosyasını yeniden oluşturur |
+| `tamga folder ~/Oyunlar/Oyunum` | bir programın klasöründen paket yapar |
+| `tamga capture ~/src/program-1.0` | kaydedilmiş kurulum (kaynak kod ya da .sh betiği), checkinstall gibi |
 | `tamga update` | TAMGA'nın yeni sürümünü arar ve kurar (`--check`: yalnızca ara) |
-| `tamga --help` | tüm seçenekler |
+| `tamga help capture` | bir komutu seçenekleri ve örnekleriyle açıklar |
+
+Tüm komutlar, seçenekler ve örnekler **[komut satırı kılavuzunda](docs/CLI.md#komut-satırında-tamga)** (İngilizce,
+Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de görüntülenir.
 
 ### Kurulum dosyaları nasıl oluşturulur?
 

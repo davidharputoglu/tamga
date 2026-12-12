@@ -20,6 +20,36 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 - Les architectures sont présentées avec leurs deux noms (x86_64 / amd64, aarch64 / arm64,
   armv7 / armhf, i686 / i386…).
 - « Convertir et installer » n'est plus proposé quand l'architecture choisie n'est pas celle de l'ordinateur.
+- **Galerie des machines** (comme Raspberry Pi Imager ou la page de téléchargement de DietPi) : au lieu de
+  choisir « aarch64 » ou « armhf » dans une liste, on choisit la machine sur son dessin (PC, portables,
+  mini-PC, consoles portables, anciens PC, Raspberry Pi 2 à 5, Zero 2 W, 400 et 500, Compute Modules,
+  Orange Pi, Radxa ROCK, ODROID, Pine64, Jetson, PinePhone, cartes RISC-V, serveurs ARM, POWER et IBM Z…),
+  en 64 ou 32 bits. TAMGA indique les machines
+  qui conviennent aux programmes du paquet. Aussi pour Java inclus dans le constructeur d'installateurs.
+- **Refaire le fichier d'installation d'un logiciel installé** (comme Linux Mint) : la liste des logiciels
+  installés (dpkg, rpm, pacman, et ceux installés par un .sh de TAMGA), puis le paquet refait à partir des
+  fichiers du disque, réglages modifiés compris, dans son format ou un autre. Sous Windows : la liste
+  « Applications », pour en refaire un setup.exe ou une version portable. En ligne de commande :
+  `tamga installed`, `tamga repack`.
+- **Installer plusieurs paquets d'un coup** (comme les .deb de LibreOffice) : un dossier, des fichiers ou
+  directement l'archive .tar.gz / .zip, installés par une seule commande d'apt, dnf, zypper ou pacman ;
+  les paquets d'un autre format sont d'abord convertis. En ligne de commande : `tamga install`.
+- **Paquet à partir du dossier d'un programme** (un jeu ou un logiciel décompressé) : remis dans /opt,
+  avec une commande pour le lancer et son entrée dans le menu avec son icône. `tamga folder`.
+- **Installation capturée**, comme checkinstall : pour un programme en code source (configure, CMake, Meson,
+  Makefile, Python) ou un script d'installation .sh. L'installation se fait dans une copie du système mise
+  à l'écart : rien n'est installé pour de vrai, et TAMGA fait un vrai paquet des fichiers nouveaux.
+  `tamga capture`.
+- **AppImage** : lecture sans les lancer (→ .deb, .rpm, Arch…) et création (bibliothèques incluses,
+  runtime officiel d'AppImage), dans la fenêtre et en ligne de commande (`--to appimage`).
+- **Guide de la ligne de commande** en anglais, français et turc : [docs/CLI.md](docs/CLI.md), la page de
+  manuel `man tamga`, et `tamga help <commande>` (ou `tamga <commande> --help`) dans la langue du terminal.
+- `tamga installer … --arch aarch64` : la machine visée quand Java est inclus.
+
+### Modifié
+- Écran d'accueil : les outils sont présentés en tuiles.
+- Runes turciques : la liste des mots proposés en bas a été retirée ; le style reste celui d'Akbuzat.
+- `tamga --help` est plus court : la liste des commandes, puis `tamga help <commande>` pour le détail.
 
 ## [Prévu pour plus tard]
 
@@ -31,6 +61,7 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   **menu sur la clé** qui liste les logiciels portables et les lance d'un clic.
   Limite : les logiciels qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC
   ne pourront toujours pas être rendus portables.
+- **Flatpak et Snap** : créer un Flatpak ou un Snap à partir de n'importe quel paquet lu par TAMGA (et les relire).
 
 ## [0.1.1] - 2026-12-08 — Vrais paramètres, runes d'Akbuzat
 

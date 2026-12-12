@@ -1,0 +1,270 @@
+.TH TAMGA 1 "2026-12-09" "TAMGA 0.1.2" "Komut satırında TAMGA"
+.SH AD
+tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
+.SH KULLANIM
+.B tamga
+\fIkomut\fR [\fIseçenekler\fR]
+.SH AÇIKLAMA
+TAMGA'nın penceresinde yaptığı her şey bir terminalde de tamga komutuyla yapılabilir (TAMGA ile birlikte kurulur). İletiler Fransızca ve İngilizcedir. tamga help <komut> bir komutu kendi dilinizde açıklar, man tamga bu kılavuzu gösterir.
+.PP
+Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, Solaris .pkg, Java programları (.jar), install4j ve IzPack yükleyicileri (--allow-installer ile).
+
+Yazılanlar (--to): deb, rpm, arch, sh, appimage, slack, tar, slp.
+.SH KOMUTLAR
+.SS convert
+\fItamga convert <paket>… --to <biçim> [seçenekler]\fR
+.PP
+Bir ya da birden çok paketi (veya bir yapım klasörünü) başka bir biçime dönüştürür. Bağımlılıklar hedef dağıtıma göre çevrilir.
+.TP
+.B --to <biçim>
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --out <klasör|dosya>
+nereye kaydedileceği (birden çok paket: her zaman bir klasör)
+.TP
+.B --distro <auto|debian|fedora|suse|arch|any>
+bağımlılık adları için hedef dağıtım (auto: bu bilgisayar)
+.TP
+.B --arch <mimari>
+oluşturulan paketin mimarisi: x86_64, aarch64 (64 bit Raspberry Pi), armv7 (32 bit), i686, riscv64, ppc64le, s390x, noarch
+.TP
+.B --name N, --version V, --release R
+paketin adını, sürümünü ya da düzeltme numarasını değiştirir
+.TP
+.B --bump
+düzeltme numarası + 1
+.TP
+.B --compress <gz|xz|bz2|zst|none>
+tar ve Slackware paketlerinin sıkıştırması
+.TP
+.B --scripts
+özgün paketin kurulum betiklerini korur
+.TP
+.B --online
+bağımlılıkları çevrim içi arar ve hedefte olmayan kütüphaneleri pakete ekler
+.TP
+.B --no-bundle
+eksik kütüphaneleri eklemez
+.TP
+.B --no-usrmerge
+/bin, /lib… olduğu gibi kalır (/usr'a taşınmaz)
+.TP
+.B --fixperms
+dosya izinlerini ve sahiplerini düzeltir
+.TP
+.B --folder
+paket yerine düzenlenebilir bir yapım klasörü yazar
+.TP
+.B --test
+oluşturulan paketi denetler (TAMGA, sonra lintian, rpmlint ya da namcap)
+.TP
+.B --with-java
+Java programı: Java'yı (Eclipse Temurin) pakete ekler
+.TP
+.B --allow-installer
+TAMGA'nın install4j ya da IzPack yükleyicisini sessizce çalıştırmasına izin verir (geçici klasör, yönetici hakkı olmadan)
+.TP
+.B --install
+oluşturulan paketi hemen kurar (sudo)
+.PP
+Örnekler:
+.TP
+.B tamga convert app.rpm --to deb
+Debian, Ubuntu, Linux Mint için bir .rpm
+.TP
+.B tamga convert app.deb --to rpm --install
+dönüştürür, sonra kurar
+.TP
+.B tamga convert a.deb b.deb c.deb --to arch --out packages/
+birden çok paket bir arada
+.TP
+.B tamga convert app.deb --to appimage
+her yerde çalışan tek bir dosya
+.TP
+.B tamga convert script-tools.rpm --to deb --arch aarch64
+64 bit kipte bir Raspberry Pi için (derlenmiş kod içermeyen programlar)
+.TP
+.B tamga convert my-folder/ --to deb
+bir yapım klasörü yeniden dönüştürülür
+.SS analyze
+\fItamga analyze <paket> [--json]\fR
+.PP
+Bir paketin içeriğini gösterir: ad, sürüm, mimari, dosyalar, programlar, kullanılan kütüphaneler, en düşük glibc, belirtilen bağımlılıklar.
+.PP
+Örnekler:
+.TP
+.B tamga analyze app.AppImage
+AppImage'lar için de, onları çalıştırmadan çalışır
+.SS deps
+\fItamga deps <paket> --to <biçim> [--distro …] [--online] [--json]\fR
+.PP
+Dönüştürülen paketin ihtiyaç duyacağı bağımlılıkları ve hangilerinin kurulu, bulunabilir ya da eksik olduğunu listeler.
+.TP
+.B --to <biçim>
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --distro <auto|debian|fedora|suse|arch|any>
+bağımlılık adları için hedef dağıtım (auto: bu bilgisayar)
+.TP
+.B --online
+bağımlılıkları çevrim içi arar ve hedefte olmayan kütüphaneleri pakete ekler
+.PP
+Örnekler:
+.TP
+.B tamga deps app.rpm --to deb --online
+\&
+.SS install
+\fItamga install <paketler|klasör|arşiv>… [--yes]\fR
+.PP
+Birden çok paketi tek seferde, paket yöneticisinin (apt, dnf, zypper, pacman) tek bir komutuyla kurar; sıralarını ve aralarındaki bağımlılıkları o halleder. Bir klasör (alt klasörler dahil), dosyalar ya da doğrudan paket içeren bir .tar.gz / .zip arşivi verin. Sistemin biçiminde olmayan paketler önce dönüştürülür.
+.TP
+.B --yes, -y
+kurmadan önce sormaz
+.PP
+Örnekler:
+.TP
+.B tamga install LibreOffice_25.8_Linux_x86-64_deb/DEBS/
+bir klasördeki tüm .deb'ler
+.TP
+.B tamga install LibreOffice_25.8_Linux_x86-64_deb.tar.gz
+doğrudan indirilen arşivden
+.TP
+.B tamga install *.rpm
+Linux Mint'te: .deb'e dönüştürülür, sonra birlikte kurulur
+.SS installed
+\fItamga installed [metin] [--json]\fR
+.PP
+Bu bilgisayarda kurulu yazılımları listeler: paket yöneticisinden (dpkg, rpm, pacman) ve TAMGA .sh yükleyicilerinden gelenler (★: uygulama menüsünde). Windows'ta: her programın klasörüyle « Uygulamalar » listesi.
+.PP
+Örnekler:
+.TP
+.B tamga installed office
+yalnızca adı ya da özeti « office » içerenler
+.SS repack
+\fItamga repack <yazılım> [--to <biçim>] [--out …] [convert seçenekleri]\fR
+.PP
+Kurulu bir yazılımın kurulum dosyasını diskteki dosyalarından (değiştirilmiş ayarlar dahil), bilgilerinden ve betiklerinden yeniden oluşturur. Varsayılan olarak kendi biçiminde (Debian, Ubuntu, Linux Mint'te .deb; Fedora, openSUSE'de .rpm…) ya da --to ile başka bir biçimde. Bilgisayarda hiçbir şey değiştirilmez. make install ya da başka bir betikle kurulan programları sistem bilmez: tamga capture kullanın.
+.TP
+.B --to <biçim>
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --out <klasör|dosya>
+nereye kaydedileceği (birden çok paket: her zaman bir klasör)
+.TP
+.B --arch <mimari>
+oluşturulan paketin mimarisi: x86_64, aarch64 (64 bit Raspberry Pi), armv7 (32 bit), i686, riscv64, ppc64le, s390x, noarch
+.PP
+Örnekler:
+.TP
+.B tamga repack gimp
+İndirilenler klasöründe gimp_….deb
+.TP
+.B tamga repack gimp --to appimage
+aynı program AppImage olarak
+.TP
+.B tamga repack tamga:monappli --to deb
+bir TAMGA .sh'i ile kurulmuş bir program
+.SS folder
+\fItamga folder <program klasörü> [--to <biçim>] [--name N] [--version V] [--exe program] [--title T] [--dest /yol] [--out …]\fR
+.PP
+Tamamı tek bir klasörde duran bir programdan (açılmış bir oyun ya da yazılım) paket yapar. Kurulunca, zaten /opt ya da /usr/local içindeyse aynı yere döner, yoksa /opt/<ad>'a (ya da --dest'in gösterdiği yere) gider; /usr/bin'de bir komut ve simgesiyle menü girişi eklenir.
+.TP
+.B --to <biçim>
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --out <klasör|dosya>
+nereye kaydedileceği (birden çok paket: her zaman bir klasör)
+.TP
+.B --exe <program>
+başlatılacak program (klasöre göre)
+.TP
+.B --title T
+menüde görünen ad
+.TP
+.B --dest <klasör>
+kurulduktan sonra programın gideceği yer (varsayılan: aynı yer ya da /opt/<ad>)
+.PP
+Örnekler:
+.TP
+.B tamga folder ~/Jeux/SuperJeu-2.1
+superjeu_2.1-1_amd64.deb (sürüm klasör adından okunur)
+.SS capture
+\fItamga capture <kaynak kod klasörü|betik.sh> [--build "komut"] [--run "komut"] [--to <biçim>] [--name N] [--version V] [--out …]\fR
+.PP
+checkinstall gibi kaydedilmiş kurulum. Hazırlık komutu (--build, örn. ./configure --prefix=/usr && make) sizin adınıza çalışır. Kurulum komutu (--run, örn. make install ya da sh ./install.sh) sistemin kenara ayrılmış bir kopyasında (overlayfs) yönetici olarak çalışır: gerçekte hiçbir şey kurulmaz. TAMGA koyacağı YENİ dosyaları alır ve temizce kurulup kaldırılabilen gerçek bir paket yapar. Sistemde zaten bulunan dosyalar (örn. /etc/hosts) asla alınmaz. TAMGA configure, CMake, Meson, Makefile, Python ve install.sh için komutları tahmin eder.
+.TP
+.B --to <biçim>
+oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp
+.TP
+.B --out <klasör|dosya>
+nereye kaydedileceği (birden çok paket: her zaman bir klasör)
+.TP
+.B --build "…"
+hazırlık komutu (sizin adınıza)
+.TP
+.B --run "…"
+kurulum komutu (kaydedilir)
+.PP
+Örnekler:
+.TP
+.B tamga capture ~/src/hello-2.12.1
+configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
+.TP
+.B tamga capture monappli-1.4-installer.sh --to rpm
+« ev yapımı » bir kurulum betiği
+.SS installer
+\fItamga installer <program.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out klasör] [--title T] [--name N] [--version V] [--icon resim.png] [--category C] [--license dosya] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]\fR
+.PP
+Bir Java programının tüm yükleyicilerini tek seferde yapar: Linux paketleri, Windows setup.exe'si ve taşınabilir sürüm. --with-java ile Java eklenir; --arch Linux için makineyi seçer (aarch64: ARM Java'sıyla 64 bit Raspberry Pi).
+.PP
+Örnekler:
+.TP
+.B tamga installer Jeu.jar --for deb,rpm,win-setup --with-java
+\&
+.TP
+.B tamga installer Jeu.jar --for deb --with-java --arch aarch64
+64 bit kipte bir Raspberry Pi 4 ya da 5 için
+.SS windows
+\fItamga windows <program.exe|klasör> [--exe ana.exe] [--for win-setup,win-portable] [--out klasör] [--title T] [--version V] [--publisher P] [--icon resim.png] [--license dosya] [--languages fr,en]\fR
+.PP
+Bir Windows programından (.exe ya da klasörü) bir Windows yükleyicisi (setup.exe: 7 dil, lisans, kısayollar, « Uygulamalar »da kaldırıcı) ve taşınabilir bir sürüm yapar. Linux'tan da Windows'tan da çalışır. 64 bit Windows 10 ve 11 için.
+.PP
+Örnekler:
+.TP
+.B tamga windows "C:\eProgram Files\e7-Zip" --for win-portable
+kurulu bir programın klasöründen (Windows'ta tamga installed'a bakın)
+.SS jar
+\fItamga jar <paket|yükleyici> [--out klasör|dosya.jar] [--allow-installer]\fR
+.PP
+Bir paketin ya da yükleyicinin Java programını çalıştırılabilir tek bir .jar olarak çıkarır (java -jar).
+.SS system
+\fItamga system\fR
+.PP
+TAMGA'nın bu bilgisayar hakkında bildikleri (dağıtım, aile, işlemci, glibc, araçlar), JSON olarak.
+.SS update
+\fItamga update [--check] [--yes] [--json]\fR
+.PP
+GitHub'da TAMGA'nın yeni bir sürümünü arar (dosya SHA-256 ile doğrulanır) ve TAMGA nasıl kurulduysa öyle kurar.
+.TP
+.B --check
+yalnızca bak
+.TP
+.B --yes, -y
+sormadan kur
+.SH SEÇENEKLER
+.TP
+.B --verbose, -v
+TAMGA'nın yaptığı her şeyi gösterir (~/.cache/tamga/journal.log'a da yazılır)
+.TP
+.B --json
+programların okuyabileceği çıktı (analyze, deps, installed, system, update)
+.TP
+.B --version
+TAMGA'nın sürümü
+.TP
+.B help [komut]
+genel yardım ya da bir komutun yardımı
+.SH DOSYALAR
+~/.config/tamga/settings.json: pencereyle ortak ayarlar. ~/.cache/tamga/journal.log: ayrıntılı günlük (--verbose).
+.SH AYRICA BAKINIZ
+https://github.com/davidharputoglu/tamga/blob/main/docs/CLI.md

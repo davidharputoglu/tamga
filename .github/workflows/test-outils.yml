@@ -75,6 +75,12 @@ jobs:
           tamga install prog/ --yes
           superjeu | grep "SuperJeu 2.1 OK"
           test -f /usr/share/applications/superjeu.desktop
+          # Dossier personnel → /opt/<nom>
+          test -x /opt/superjeu/SuperJeu
+          # Aide de chaque commande, dans la langue du terminal
+          LANG=fr_FR.UTF-8 tamga help folder | grep "Fait un paquet"
+          LANG=tr_TR.UTF-8 tamga capture --help | grep "kurulum"
+          tamga help | grep "tamga help <commande>"
       - name: Plusieurs paquets d'un coup (dossier et archive)
         shell: bash
         run: |
@@ -106,7 +112,7 @@ jobs:
           mkdir -p cap && tamga capture monappli-1.4-installer.sh --out cap/
           # Rien n'a été installé pour de vrai, et /etc/hosts n'a pas changé.
           test ! -e /opt/monappli
-          cmp /etc/hosts /tmp/hosts.avant
+          test "$(sha256sum < /etc/hosts)" = "$(sha256sum < /tmp/hosts.avant)"
           ls -la cap
           tamga install cap/ --yes
           monappli | grep "MonAppli 1.4 OK"

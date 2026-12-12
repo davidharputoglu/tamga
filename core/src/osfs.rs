@@ -18,6 +18,43 @@ pub fn mtime_mode(md: &std::fs::Metadata) -> (u64, u32) {
     (mtime, if md.is_dir() { 0o755 } else { 0o644 })
 }
 
+/// Comme `mtime_mode`, mais sous Windows un programme Linux (ELF ou script « #! ») reçoit 755,
+/// pour qu'il reste lançable une fois installé.
+pub fn file_mtime_mode(path: &Path, md: &std::fs::Metadata) -> (u64, u32) {
+    let (t, m) = mtime_mode(md);
+    #[cfg(not(unix))]
+    {
+        if md.is_file() && looks_executable(path) {
+            return (t, 0o755);
+        }
+    }
+    #[cfg(unix)]
+    let _ = path;
+    (t, m)
+}
+
+/// Le fichier commence-t-il comme un programme Linux (ELF) ou un script (« #! ») ?
+pub fn looks_executable(path: &Path) -> bool {
+    use std::io::Read;
+    let mut b = [0u8; 4];
+    let n = std::fs::File::open(path).and_then(|mut f| f.read(&mut b)).unwrap_or(0);
+    (n >= 4 && &b == b"\x7fELF") || (n >= 2 && &b[..2] == b"#!")
+}
+
+/// Propriétaire (uid, gid) d'un fichier ; rien sous Windows.
+pub fn owner(md: &std::fs::Metadata) -> Option<(u32, u32)> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Some((md.uid(), md.gid()))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = md;
+        None
+    }
+}
+
 /// Fixe les droits (sans effet sous Windows).
 pub fn set_mode(p: &Path, mode: u32) {
     #[cfg(unix)]

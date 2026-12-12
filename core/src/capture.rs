@@ -15,7 +15,6 @@ use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Read};
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -144,7 +143,7 @@ pub fn inspect_folder(dir: &Path) -> Result<FolderInfo> {
     let lname = name.to_lowercase();
     let mut cands: Vec<(i32, String)> = Vec::new();
     for (r, md) in &files {
-        if !md.is_file() || md.permissions().mode() & 0o111 == 0 || r.matches('/').count() > 2 {
+        if !md.is_file() || crate::osfs::file_mtime_mode(&dir.join(r), md).1 & 0o111 == 0 || r.matches('/').count() > 2 {
             continue;
         }
         let file = r.rsplit('/').next().unwrap_or(r).to_lowercase();
@@ -213,8 +212,10 @@ pub fn inspect_folder(dir: &Path) -> Result<FolderInfo> {
         None => false,
     };
     let s = dir.to_string_lossy().into_owned();
-    let personal = ["/home/", "/tmp/", "/media/", "/mnt/", "/run/", "/root/", "/var/tmp/"].iter().any(|p| s.starts_with(p));
-    let dest = if personal { format!("/opt/{name}") } else { s.clone() };
+    // Déjà à une place de programme (/opt/jeu, /usr/local/jeu…) : il y retourne. Sinon (dossier
+    // personnel, clé USB, dossier de Windows…) : /opt/<nom>.
+    let in_place = s.starts_with('/') && ["/opt/", "/usr/local/", "/usr/games/", "/usr/lib/", "/usr/share/", "/srv/"].iter().any(|p| s.starts_with(p) && s.len() > p.len());
+    let dest = if in_place { s.clone() } else { format!("/opt/{name}") };
     Ok(FolderInfo {
         path: s,
         name,
@@ -253,8 +254,7 @@ pub fn package_folder(dir: &Path, choice: &FolderChoice) -> Result<Package> {
     let mut unreadable = 0;
     for (r, md) in &files {
         let target = format!("{dest}/{r}");
-        let mtime = md.mtime().max(0) as u64;
-        let mode = md.permissions().mode() & 0o7777;
+        let (mtime, mode) = crate::osfs::file_mtime_mode(&dir.join(r), md);
         if md.file_type().is_symlink() {
             if let Ok(t) = std::fs::read_link(dir.join(r)) {
                 tree.insert(&target, Entry::symlink(&t.to_string_lossy(), mtime));
@@ -676,9 +676,9 @@ mod tests {
         let app = d.path().join("SuperJeu-2.1");
         std::fs::create_dir_all(app.join("data")).unwrap();
         std::fs::write(app.join("SuperJeu"), "#!/bin/sh\necho jeu\n").unwrap();
-        std::fs::set_permissions(app.join("SuperJeu"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::osfs::set_mode(&app.join("SuperJeu"), 0o755);
         std::fs::write(app.join("readme.sh"), "#!/bin/sh\n").unwrap();
-        std::fs::set_permissions(app.join("readme.sh"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::osfs::set_mode(&app.join("readme.sh"), 0o755);
         std::fs::write(app.join("data/niveau.txt"), "1").unwrap();
         let info = inspect_folder(&app).unwrap();
         assert_eq!(info.name, "superjeu");

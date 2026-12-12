@@ -11,65 +11,43 @@ use std::path::PathBuf;
 pub const USAGE: &str = "\
 TAMGA — convertisseur de paquets Linux et installateurs Windows / Linux package converter and Windows installer maker
 
-Utilisation / Usage:
-  tamga analyze <paquet> [--json]
-  tamga deps    <paquet> --to <format> [--distro <auto|debian|fedora|suse|arch|any>] [--online] [--json]
-  tamga convert <paquet> --to <format> [--out <dossier|fichier>] [--distro …] [--compress <gz|xz|bz2|zst|none>]
-                [--scripts] [--online] [--no-bundle] [--no-usrmerge] [--name N] [--version V] [--release R] [--install]
-  tamga windows <programme.exe|dossier> [--exe principal.exe] [--for win-setup,win-portable] [--out <dossier>]
-                [--title T] [--version V] [--publisher P] [--icon image.png] [--license licence.txt] [--languages fr,en]
-               installateur Windows (setup.exe) et version portable d'un programme Windows
-               / Windows installer and portable version of a Windows program
-  tamga jar <paquet> [--out <dossier|fichier.jar>] [--allow-installer]
-               récupère le programme Java d'un paquet ou d'un installateur en un seul .jar
-               / extract the Java program of a package or installer as one runnable .jar
-  tamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh,win-setup,win-portable] [--with-java]
-                [--out <dossier>] [--title T] [--name N] [--version V] [--icon image.png] [--category Office]
-                [--license licence.txt] [--languages fr,en,tr]  (Windows : setup.exe et version portable)
-               crée d'un coup les installateurs d'un programme Java / build all installers of a Java program
+Utilisation / Usage : tamga <commande> [options]
 
-  --online     cherche les dépendances en ligne et télécharge depuis les dépôts officiels les
-               bibliothèques absentes de la cible, pour les fournir avec le paquet
-               / look up dependencies online and bundle libraries the target lacks
-  --no-bundle  ne pas fournir les bibliothèques manquantes / do not bundle missing libraries
-  --verbose    affiche tout ce que fait TAMGA / show everything TAMGA does (aussi -v)
-  --arch A     architecture du paquet créé / target architecture (x86_64, aarch64, i686, armv7, noarch…)
-  --bump       révision + 1 / increase the release number by one
-  --fixperms   droits des fichiers « propres » / sanitize file permissions and owners
-  --folder     écrit un dossier de construction modifiable au lieu du paquet / write an editable build folder
-  --test       vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap) / check the created package
-  --with-java  programme Java (.jar) : inclut Java (Eclipse Temurin) dans le paquet / bundle a Java runtime
-  --allow-installer  autorise TAMGA à lancer un installateur install4j ou IzPack en mode silencieux
-               (dossier temporaire, sans droits administrateur) / allow running an install4j or IzPack installer
-Plusieurs paquets / several packages : tamga convert a.deb b.deb c.deb --to rpm --out dossier/
-Un dossier de construction se reconvertit / a build folder converts back : tamga convert mon-dossier/ --to deb
-  tamga install <paquets|dossier|archive>... [--yes]
-               installe plusieurs paquets d'un coup, avec une seule commande (ex. le dossier DEBS de
-               LibreOffice, ou son archive .tar.gz) ; convertit d'abord ceux qui ne sont pas au format du système
-               / install several packages at once (converted first if needed)
-  tamga folder <dossier du programme> [--to <format>] [--name N] [--version V] [--exe programme] [--out …]
-               fait un paquet du dossier d'un programme (remis au même endroit, ou dans /opt), avec sa
-               commande et son entrée dans le menu / package a program folder
-  tamga capture <code source|script.sh> [--build \"commande\"] [--run \"commande\"] [--to <format>] [--name N] [--version V]
-               installation capturée, comme checkinstall : TAMGA lance l'installation dans une copie du
-               système mise à l'écart et fait un paquet des fichiers qu'elle aurait installés
-               / captured installation (like checkinstall): nothing is really installed
-  tamga installed [texte] [--json]
-               logiciels installés sur cet ordinateur (★ : dans le menu) / installed software (★: in the menu)
-  tamga repack <logiciel> [--to <format>] [--out <dossier|fichier>] [options de convert]
-               refait le fichier d'installation d'un logiciel installé (.deb sur Debian, Ubuntu, Mint…,
-               .rpm sur Fedora, openSUSE…, ou un autre format) / rebuild an installed program's package
-  tamga system
-  tamga update [--check] [--yes] [--json]
-               cherche une nouvelle version de TAMGA sur GitHub et l'installe
-               / check GitHub for a new version of TAMGA and install it
+  convert    convertit des paquets / convert packages            (deb rpm arch sh appimage slack tar slp)
+  analyze    montre le contenu d'un paquet / show what a package contains
+  deps       dépendances du paquet converti / dependencies of the converted package
+  install    installe plusieurs paquets d'un coup (dossier, fichiers, archive) / install several packages at once
+  installed  logiciels installés sur cet ordinateur / installed software
+  repack     refait le fichier d'installation d'un logiciel installé / rebuild an installed program's package
+  folder     fait un paquet du dossier d'un programme / package a program folder
+  capture    installation capturée (code source, script .sh), comme checkinstall / captured installation
+  installer  tous les installateurs d'un programme Java / all installers of a Java program
+  windows    installateur Windows (setup.exe) et version portable / Windows installer and portable version
+  jar        récupère le programme Java d'un paquet / extract the Java program of a package
+  system     ce que TAMGA sait de cet ordinateur / what TAMGA knows about this computer
+  update     met TAMGA à jour / update TAMGA
 
-Formats lus / read : .deb .rpm Arch (.pkg.tar.*) .sh (TAMGA) Slackware (.txz .tgz .tbz .tlz)
-  archives tar (.tar .tar.gz .tar.xz .tar.bz2 .tar.zst .tar.lz .tar.lzma .tar.Z .tar.lz4…)
-  Stampede (.slp) Solaris (.pkg, .pkg.gz)
-Formats écrits / written (--to) : deb rpm arch sh slack tar slp
-  tamga --version
+  --verbose, -v   affiche tout ce que fait TAMGA / show everything TAMGA does
+  --version       version de TAMGA / TAMGA's version
+
+Aide d'une commande / help for one command : tamga help <commande>   (ex. tamga help capture)
+Guide complet / full guide : man tamga
+  https://github.com/davidharputoglu/tamga/blob/main/docs/CLI.md
 ";
+
+/// Langue de l'aide : celle du terminal (LANGUAGE, LC_ALL, LC_MESSAGES, LANG), sinon celle choisie
+/// dans la fenêtre de TAMGA, sinon l'anglais.
+fn help_lang() -> String {
+    for v in ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"] {
+        if let Ok(l) = std::env::var(v) {
+            let l = l.split(':').next().unwrap_or("").to_lowercase();
+            if !l.is_empty() && l != "c" && !l.starts_with("c.") && l != "posix" {
+                return l;
+            }
+        }
+    }
+    crate::prefs::read().get("tamga-lang").and_then(|v| v.as_str()).unwrap_or("en").to_lowercase()
+}
 
 /// Commandes reconnues (pour savoir si le programme doit rester en mode texte).
 pub fn is_cli_command(arg: &str) -> bool {
@@ -90,6 +68,8 @@ struct Args {
     usrmerge: bool,
     meta: MetaOverride,
     json: bool,
+    help: bool,
+    dest: Option<String>,
     compress: Option<String>,
     install: bool,
     bundle: bool,
@@ -126,6 +106,8 @@ fn parse(args: &[String]) -> Result<Args> {
         usrmerge: true,
         meta: MetaOverride::default(),
         json: false,
+        help: false,
+        dest: None,
         compress: None,
         install: false,
         bundle: true,
@@ -152,7 +134,7 @@ fn parse(args: &[String]) -> Result<Args> {
     };
     while i < args.len() {
         match args[i].as_str() {
-            "--to" => a.to = Some(Format::parse(&val(&mut i)?).context("format inconnu (deb, rpm, arch, sh, slack, tar, slp)")?),
+            "--to" => a.to = Some(Format::parse(&val(&mut i)?).context("format inconnu (deb, rpm, arch, sh, appimage, slack, tar, slp)")?),
             "--compress" => a.compress = Some(val(&mut i)?),
             "--install" => a.install = true,
             "--out" | "-o" => a.out = Some(PathBuf::from(val(&mut i)?)),
@@ -170,6 +152,7 @@ fn parse(args: &[String]) -> Result<Args> {
             "--allow-installer" => a.allow_installer = true,
             "--no-usrmerge" => a.usrmerge = false,
             "--json" => a.json = true,
+            "--help" | "-h" => a.help = true,
             "--check" => a.check = true,
             "--yes" | "-y" => a.yes = true,
             "--name" => a.meta.name = Some(val(&mut i)?),
@@ -182,6 +165,7 @@ fn parse(args: &[String]) -> Result<Args> {
             "--publisher" => a.choices.publisher = Some(val(&mut i)?),
             "--license" => a.choices.license_path = Some(val(&mut i)?),
             "--exe" => a.main_exe = Some(val(&mut i)?),
+            "--dest" => a.dest = Some(val(&mut i)?),
             "--build" => a.build_cmd = Some(val(&mut i)?),
             "--run" => a.run_cmd = Some(val(&mut i)?),
             "--languages" => a.choices.win_languages = val(&mut i)?.split(',').map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect(),
@@ -333,7 +317,22 @@ fn run_inner(args: &[String]) -> Result<()> {
             Ok(())
         }
         "--help-cli" | "--help" | "-h" | "help" => {
-            print!("{USAGE}");
+            // « tamga help capture » : l'aide de cette commande, dans la langue du système.
+            match a.file.as_ref().map(|f| f.to_string_lossy().to_string()) {
+                Some(c) => match crate::clihelp::help(&c, &help_lang()) {
+                    Some(t) => print!("{t}"),
+                    None => bail!("commande inconnue / unknown command : {c}\n\n{USAGE}"),
+                },
+                None => print!("{USAGE}"),
+            }
+            Ok(())
+        }
+        c if a.help => {
+            // « tamga capture --help »
+            match crate::clihelp::help(c, &help_lang()) {
+                Some(t) => print!("{t}"),
+                None => print!("{USAGE}"),
+            }
             Ok(())
         }
         "update" => update(&a),
@@ -421,6 +420,7 @@ fn run_inner(args: &[String]) -> Result<()> {
                 version: a.meta.version.clone(),
                 main: a.main_exe.clone(),
                 title: a.choices.title.clone(),
+                dest: a.dest.clone(),
                 menu: true,
                 ..Default::default()
             };
@@ -515,7 +515,7 @@ fn run_inner(args: &[String]) -> Result<()> {
         }
         "deps" => {
             let f = a.file.context(USAGE)?;
-            let to = a.to.context("--to <deb|rpm|arch|sh|slack|tar|slp>")?;
+            let to = a.to.context("--to <deb|rpm|arch|sh|appimage|slack|tar|slp>")?;
             let lo = convert::LoadOptions { allow_installer: a.allow_installer, progress: Some(cli_progress()), ..Default::default() };
             let pkg = convert::load_with(&f, &lo)?;
             let (_, elf) = convert::analyze(&pkg, &f);
@@ -579,6 +579,8 @@ fn run_inner(args: &[String]) -> Result<()> {
             let mut choices = a.choices.clone();
             choices.id = a.meta.name.clone();
             choices.version = a.meta.version.clone();
+            // --arch : machine visée quand Java est inclus (ex. aarch64 pour un Raspberry Pi 64 bits).
+            choices.machine = a.meta.arch.clone();
             let targets = if a.targets.is_empty() { vec!["deb".into(), "rpm".into(), "arch".into(), "sh".into()] } else { a.targets.clone() };
             for t in &targets {
                 if crate::java::wizard_target(t).is_none() && crate::java::wizard_windows(t).is_none() {
@@ -603,7 +605,7 @@ fn run_inner(args: &[String]) -> Result<()> {
             if a.files.is_empty() {
                 bail!("{USAGE}");
             }
-            let to = a.to.context("--to <deb|rpm|arch|sh|slack|tar|slp>")?;
+            let to = a.to.context("--to <deb|rpm|arch|sh|appimage|slack|tar|slp>")?;
             if !to.writable() {
                 bail!("TAMGA sait lire les paquets Solaris mais pas en fabriquer");
             }

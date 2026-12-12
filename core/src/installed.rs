@@ -15,7 +15,6 @@ use crate::version;
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -327,6 +326,19 @@ fn copy_files(paths: &[String], tree: &mut Tree, config: &BTreeSet<String>, sums
     let users = id_names("/etc/passwd");
     let groups = id_names("/etc/group");
     let mut c = Copy::default();
+    // Dossiers qui contiennent d'autres fichiers du paquet. Sur un système « usr fusionné »
+    // (Debian 12, Fedora…), /bin, /sbin et /lib sont des liens vers usr/… : pour le paquet,
+    // ce sont des dossiers (sinon « bin » serait un lien et « bin/bash » un fichier dedans).
+    let mut parents = BTreeSet::new();
+    for p in paths {
+        let mut q = p.trim().trim_end_matches('/');
+        while let Some(i) = q.rfind('/') {
+            q = &q[..i];
+            if q.is_empty() || !parents.insert(q.to_string()) {
+                break;
+            }
+        }
+    }
     for p in paths {
         let p = p.trim();
         if p.is_empty() || p == "/." || p == "/" {
@@ -337,9 +349,11 @@ fn copy_files(paths: &[String], tree: &mut Tree, config: &BTreeSet<String>, sums
             c.missing += 1;
             continue;
         };
-        let mtime = md.mtime().max(0) as u64;
-        let mode = md.permissions().mode() & 0o7777;
-        let mut entry = if md.file_type().is_symlink() {
+        let (mtime, mode) = crate::osfs::file_mtime_mode(path, &md);
+        let linked_dir = md.file_type().is_symlink() && parents.contains(p.trim_end_matches('/')) && path.is_dir();
+        let mut entry = if linked_dir {
+            Entry::dir(0o755, mtime)
+        } else if md.file_type().is_symlink() {
             match std::fs::read_link(path) {
                 Ok(t) => Entry::symlink(&t.to_string_lossy(), mtime),
                 Err(_) => continue,
@@ -365,13 +379,14 @@ fn copy_files(paths: &[String], tree: &mut Tree, config: &BTreeSet<String>, sums
         } else {
             continue; // tube, périphérique…
         };
-        if md.uid() != 0 {
-            entry.uid = md.uid();
-            entry.user = users.get(&md.uid()).cloned().unwrap_or_else(|| md.uid().to_string());
+        let (uid, gid) = crate::osfs::owner(&md).unwrap_or((0, 0));
+        if uid != 0 {
+            entry.uid = uid;
+            entry.user = users.get(&uid).cloned().unwrap_or_else(|| uid.to_string());
         }
-        if md.gid() != 0 {
-            entry.gid = md.gid();
-            entry.group = groups.get(&md.gid()).cloned().unwrap_or_else(|| md.gid().to_string());
+        if gid != 0 {
+            entry.gid = gid;
+            entry.group = groups.get(&gid).cloned().unwrap_or_else(|| gid.to_string());
         }
         entry.config = config.contains(p);
         tree.insert(p, entry);
@@ -709,6 +724,27 @@ mod tests {
         assert_eq!(v[1].id, "libc6:i386");
         assert_eq!(v[2].id, "fonts-dejavu");
         assert_eq!(v[2].arch, "noarch");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn linked_system_folder_is_a_folder() {
+        // Comme /bin → usr/bin sur Debian 12 : « bin » doit rester un dossier dans le paquet.
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path().to_string_lossy().to_string();
+        std::fs::create_dir_all(d.path().join("usr/bin")).unwrap();
+        std::fs::write(d.path().join("usr/bin/outil"), b"#!/bin/sh\n").unwrap();
+        std::os::unix::fs::symlink("usr/bin", d.path().join("bin")).unwrap();
+        std::os::unix::fs::symlink("outil", d.path().join("usr/bin/lien")).unwrap();
+        let mut tree = Tree::new().unwrap();
+        let paths = vec![format!("{root}/bin"), format!("{root}/bin/outil"), format!("{root}/usr/bin/lien")];
+        let c = copy_files(&paths, &mut tree, &BTreeSet::new(), &HashMap::new());
+        assert_eq!(c.missing, 0);
+        let rel = root.trim_start_matches('/');
+        assert!(matches!(tree.get(&format!("{rel}/bin")).unwrap().kind, crate::tree::Kind::Dir));
+        assert!(matches!(tree.get(&format!("{rel}/bin/outil")).unwrap().kind, crate::tree::Kind::File(_)));
+        // Un lien ordinaire reste un lien.
+        assert!(matches!(tree.get(&format!("{rel}/usr/bin/lien")).unwrap().kind, crate::tree::Kind::Symlink(_)));
     }
 
     #[test]

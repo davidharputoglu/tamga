@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Guide de la ligne de commande de TAMGA — une seule source pour :
+  - docs/CLI.md (anglais, français, turc, dans cet ordre, comme le README) ;
+  - les pages de manuel docs/man/tamga.1 (anglais), tamga.fr.1, tamga.tr.1 ;
+  - core/src/clihelp.rs (« tamga help <commande> », dans la langue du système).
+
+Utilisation : cd tools && python3 cli_docs.py
+"""
+import os
+import textwrap
+
+LANGS = ["en", "fr", "tr"]
+
+T = {
+    "title": {"en": "TAMGA command line", "fr": "TAMGA en ligne de commande", "tr": "Komut satırında TAMGA"},
+    "intro": {
+        "en": "Everything TAMGA does in its window can also be done in a terminal, with the `tamga` command "
+              "(installed with TAMGA). Messages are shown in French and English. `tamga help <command>` explains one "
+              "command in your language, and `man tamga` shows this guide.",
+        "fr": "Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, avec la commande `tamga` "
+              "(installée avec TAMGA). Les messages sont en français et en anglais. `tamga help <commande>` explique une "
+              "commande dans votre langue, et `man tamga` affiche ce guide.",
+        "tr": "TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla yapılabilir (TAMGA ile birlikte "
+              "kurulur). İletiler Fransızca ve İngilizcedir. `tamga help <komut>` bir komutu kendi dilinizde açıklar, "
+              "`man tamga` bu kılavuzu gösterir.",
+    },
+    "commands": {"en": "Commands", "fr": "Commandes", "tr": "Komutlar"},
+    "syntax": {"en": "Usage", "fr": "Utilisation", "tr": "Kullanım"},
+    "options": {"en": "Options", "fr": "Options", "tr": "Seçenekler"},
+    "examples": {"en": "Examples", "fr": "Exemples", "tr": "Örnekler"},
+    "global": {"en": "Options for every command", "fr": "Options valables partout", "tr": "Tüm komutlar için seçenekler"},
+    "formats": {"en": "Formats", "fr": "Formats", "tr": "Biçimler"},
+    "formats_text": {
+        "en": "Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar archives, Stampede .slp, "
+              "Solaris .pkg, Java programs (.jar), install4j and IzPack installers (with `--allow-installer`).\n\n"
+              "Written (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.",
+        "fr": "Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Slackware (.txz .tgz…), archives tar, Stampede .slp, "
+              "Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec `--allow-installer`).\n\n"
+              "Écrits (`--to`) : `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.",
+        "tr": "Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, "
+              "Solaris .pkg, Java programları (.jar), install4j ve IzPack yükleyicileri (`--allow-installer` ile).\n\n"
+              "Yazılanlar (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `slack`, `tar`, `slp`.",
+    },
+    "files": {"en": "Files", "fr": "Fichiers", "tr": "Dosyalar"},
+    "files_text": {
+        "en": "`~/.config/tamga/settings.json`: settings shared with the window. `~/.cache/tamga/journal.log`: detailed log (`--verbose`).",
+        "fr": "`~/.config/tamga/settings.json` : réglages, communs avec la fenêtre. `~/.cache/tamga/journal.log` : journal détaillé (`--verbose`).",
+        "tr": "`~/.config/tamga/settings.json`: pencereyle ortak ayarlar. `~/.cache/tamga/journal.log`: ayrıntılı günlük (`--verbose`).",
+    },
+}
+
+GLOBAL = [
+    ("--verbose, -v", {"en": "show everything TAMGA does (also written to ~/.cache/tamga/journal.log)",
+                       "fr": "affiche tout ce que fait TAMGA (aussi écrit dans ~/.cache/tamga/journal.log)",
+                       "tr": "TAMGA'nın yaptığı her şeyi gösterir (~/.cache/tamga/journal.log'a da yazılır)"}),
+    ("--json", {"en": "machine-readable output (analyze, deps, installed, system, update)",
+                "fr": "sortie lisible par un programme (analyze, deps, installed, system, update)",
+                "tr": "programların okuyabileceği çıktı (analyze, deps, installed, system, update)"}),
+    ("--version", {"en": "TAMGA's version", "fr": "version de TAMGA", "tr": "TAMGA'nın sürümü"}),
+    ("help [command]", {"en": "general help, or help for one command", "fr": "aide générale, ou aide d'une commande", "tr": "genel yardım ya da bir komutun yardımı"}),
+]
+
+# Options de conversion (convert, repack, folder, capture).
+CONVERT_OPTS = [
+    ("--to <format>", {"en": "format to create: deb, rpm, arch, sh, appimage, slack, tar, slp",
+                       "fr": "format à créer : deb, rpm, arch, sh, appimage, slack, tar, slp",
+                       "tr": "oluşturulacak biçim: deb, rpm, arch, sh, appimage, slack, tar, slp"}),
+    ("--out <folder|file>", {"en": "where to save (several packages: always a folder)",
+                             "fr": "où enregistrer (plusieurs paquets : toujours un dossier)",
+                             "tr": "nereye kaydedileceği (birden çok paket: her zaman bir klasör)"}),
+    ("--distro <auto|debian|fedora|suse|arch|any>", {"en": "target distribution for dependency names (auto: this computer)",
+                                                     "fr": "distribution visée pour les noms des dépendances (auto : cet ordinateur)",
+                                                     "tr": "bağımlılık adları için hedef dağıtım (auto: bu bilgisayar)"}),
+    ("--arch <arch>", {"en": "architecture of the created package: x86_64, aarch64 (Raspberry Pi 64-bit), armv7 (32-bit), i686, riscv64, ppc64le, s390x, noarch",
+                       "fr": "architecture du paquet créé : x86_64, aarch64 (Raspberry Pi 64 bits), armv7 (32 bits), i686, riscv64, ppc64le, s390x, noarch",
+                       "tr": "oluşturulan paketin mimarisi: x86_64, aarch64 (64 bit Raspberry Pi), armv7 (32 bit), i686, riscv64, ppc64le, s390x, noarch"}),
+    ("--name N, --version V, --release R", {"en": "change the package name, version or release",
+                                           "fr": "change le nom, la version ou la révision du paquet",
+                                           "tr": "paketin adını, sürümünü ya da düzeltme numarasını değiştirir"}),
+    ("--bump", {"en": "release + 1", "fr": "révision + 1", "tr": "düzeltme numarası + 1"}),
+    ("--compress <gz|xz|bz2|zst|none>", {"en": "compression of tar and Slackware packages", "fr": "compression des archives tar et paquets Slackware", "tr": "tar ve Slackware paketlerinin sıkıştırması"}),
+    ("--scripts", {"en": "keep the installation scripts of the original package", "fr": "garde les scripts d'installation du paquet d'origine", "tr": "özgün paketin kurulum betiklerini korur"}),
+    ("--online", {"en": "look up dependencies online and bundle the libraries the target lacks",
+                  "fr": "cherche les dépendances en ligne et fournit les bibliothèques absentes de la cible",
+                  "tr": "bağımlılıkları çevrim içi arar ve hedefte olmayan kütüphaneleri pakete ekler"}),
+    ("--no-bundle", {"en": "do not bundle missing libraries", "fr": "ne fournit pas les bibliothèques manquantes", "tr": "eksik kütüphaneleri eklemez"}),
+    ("--no-usrmerge", {"en": "keep /bin, /lib… as they are (no move to /usr)", "fr": "garde /bin, /lib… tels quels (pas de passage vers /usr)", "tr": "/bin, /lib… olduğu gibi kalır (/usr'a taşınmaz)"}),
+    ("--fixperms", {"en": "clean file permissions and owners", "fr": "remet des droits et propriétaires « propres »", "tr": "dosya izinlerini ve sahiplerini düzeltir"}),
+    ("--folder", {"en": "write an editable build folder instead of the package", "fr": "écrit un dossier de construction modifiable au lieu du paquet", "tr": "paket yerine düzenlenebilir bir yapım klasörü yazar"}),
+    ("--test", {"en": "check the created package (TAMGA, then lintian, rpmlint or namcap)", "fr": "vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap)", "tr": "oluşturulan paketi denetler (TAMGA, sonra lintian, rpmlint ya da namcap)"}),
+    ("--with-java", {"en": "Java program: include Java (Eclipse Temurin) in the package", "fr": "programme Java : inclut Java (Eclipse Temurin) dans le paquet", "tr": "Java programı: Java'yı (Eclipse Temurin) pakete ekler"}),
+    ("--allow-installer", {"en": "allow TAMGA to run an install4j or IzPack installer unattended (temporary folder, no admin rights)",
+                           "fr": "autorise TAMGA à lancer un installateur install4j ou IzPack en mode silencieux (dossier temporaire, sans droits administrateur)",
+                           "tr": "TAMGA'nın install4j ya da IzPack yükleyicisini sessizce çalıştırmasına izin verir (geçici klasör, yönetici hakkı olmadan)"}),
+    ("--install", {"en": "install the created package right away (sudo)", "fr": "installe aussitôt le paquet créé (sudo)", "tr": "oluşturulan paketi hemen kurar (sudo)"}),
+]
+
+# Mots des options, traduits (les noms des options eux-mêmes restent les mêmes partout).
+PLACEHOLDERS = {
+    "<folder|file>": {"fr": "<dossier|fichier>", "tr": "<klasör|dosya>"},
+    "<folder>": {"fr": "<dossier>", "tr": "<klasör>"},
+    "<format>": {"fr": "<format>", "tr": "<biçim>"},
+    "<arch>": {"fr": "<architecture>", "tr": "<mimari>"},
+    "<program>": {"fr": "<programme>", "tr": "<program>"},
+    "[command]": {"fr": "[commande]", "tr": "[komut]"},
+}
+
+
+def key(k, lang):
+    for en, tr in PLACEHOLDERS.items():
+        if lang in tr:
+            k = k.replace(en, tr[lang])
+    return k
+
+
+def cell(text):
+    # Une barre verticale coupe les tableaux de GitHub, même entre accents graves.
+    return text.replace("|", "\\|")
+
+
+def colon(word, lang):
+    return f"{word} :" if lang == "fr" else f"{word}:"
+
+
+def opt(names):
+    return [o for o in CONVERT_OPTS if o[0].split()[0] in names]
+
+CMDS = [
+    {
+        "name": "convert",
+        "syntax": {"en": "tamga convert <package>… --to <format> [options]", "fr": "tamga convert <paquet>… --to <format> [options]", "tr": "tamga convert <paket>… --to <biçim> [seçenekler]"},
+        "desc": {"en": "Converts one or more packages (or a build folder) to another format. Dependencies are translated for the target distribution.",
+                 "fr": "Convertit un ou plusieurs paquets (ou un dossier de construction) vers un autre format. Les dépendances sont traduites pour la distribution visée.",
+                 "tr": "Bir ya da birden çok paketi (veya bir yapım klasörünü) başka bir biçime dönüştürür. Bağımlılıklar hedef dağıtıma göre çevrilir."},
+        "options": CONVERT_OPTS,
+        "examples": [
+            ("tamga convert app.rpm --to deb", {"en": "an .rpm for Debian, Ubuntu, Linux Mint", "fr": "un .rpm pour Debian, Ubuntu, Linux Mint", "tr": "Debian, Ubuntu, Linux Mint için bir .rpm"}),
+            ("tamga convert app.deb --to rpm --install", {"en": "convert, then install", "fr": "convertit, puis installe", "tr": "dönüştürür, sonra kurar"}),
+            ("tamga convert a.deb b.deb c.deb --to arch --out packages/", {"en": "several packages at once", "fr": "plusieurs paquets d'un coup", "tr": "birden çok paket bir arada"}),
+            ("tamga convert app.deb --to appimage", {"en": "one file that runs everywhere", "fr": "un seul fichier qui se lance partout", "tr": "her yerde çalışan tek bir dosya"}),
+            ("tamga convert script-tools.rpm --to deb --arch aarch64", {"en": "for a Raspberry Pi in 64-bit mode (programs without compiled code)", "fr": "pour un Raspberry Pi en 64 bits (programmes sans code compilé)", "tr": "64 bit kipte bir Raspberry Pi için (derlenmiş kod içermeyen programlar)"}),
+            ("tamga convert my-folder/ --to deb", {"en": "a build folder converts back", "fr": "un dossier de construction se reconvertit", "tr": "bir yapım klasörü yeniden dönüştürülür"}),
+        ],
+    },
+    {
+        "name": "analyze",
+        "syntax": {"en": "tamga analyze <package> [--json]", "fr": "tamga analyze <paquet> [--json]", "tr": "tamga analyze <paket> [--json]"},
+        "desc": {"en": "Shows what a package contains: name, version, architecture, files, programs, libraries used, minimum glibc, declared dependencies.",
+                 "fr": "Montre ce que contient un paquet : nom, version, architecture, fichiers, programmes, bibliothèques utilisées, glibc minimale, dépendances déclarées.",
+                 "tr": "Bir paketin içeriğini gösterir: ad, sürüm, mimari, dosyalar, programlar, kullanılan kütüphaneler, en düşük glibc, belirtilen bağımlılıklar."},
+        "options": [], "examples": [("tamga analyze app.AppImage", {"en": "also works for AppImages, without running them", "fr": "marche aussi pour les AppImage, sans les lancer", "tr": "AppImage'lar için de, onları çalıştırmadan çalışır"})],
+    },
+    {
+        "name": "deps",
+        "syntax": {"en": "tamga deps <package> --to <format> [--distro …] [--online] [--json]", "fr": "tamga deps <paquet> --to <format> [--distro …] [--online] [--json]", "tr": "tamga deps <paket> --to <biçim> [--distro …] [--online] [--json]"},
+        "desc": {"en": "Lists the dependencies the converted package will need, and which ones are installed, available or missing.",
+                 "fr": "Liste les dépendances dont le paquet converti aura besoin, et lesquelles sont installées, disponibles ou introuvables.",
+                 "tr": "Dönüştürülen paketin ihtiyaç duyacağı bağımlılıkları ve hangilerinin kurulu, bulunabilir ya da eksik olduğunu listeler."},
+        "options": opt(["--to", "--distro", "--online"]), "examples": [("tamga deps app.rpm --to deb --online", {"en": "", "fr": "", "tr": ""})],
+    },
+    {
+        "name": "install",
+        "syntax": {"en": "tamga install <packages|folder|archive>… [--yes]", "fr": "tamga install <paquets|dossier|archive>… [--yes]", "tr": "tamga install <paketler|klasör|arşiv>… [--yes]"},
+        "desc": {"en": "Installs several packages at once, with a single command of the package manager (apt, dnf, zypper, pacman), which takes care of their order and of the dependencies between them. Give a folder (sub-folders included), files, or directly a .tar.gz / .zip archive that contains packages. Packages that are not in this system's format are converted first.",
+                 "fr": "Installe plusieurs paquets d'un coup, avec une seule commande du gestionnaire de paquets (apt, dnf, zypper, pacman), qui s'occupe de leur ordre et des dépendances entre eux. Donnez un dossier (sous-dossiers compris), des fichiers, ou directement une archive .tar.gz / .zip qui contient des paquets. Les paquets qui ne sont pas au format du système sont d'abord convertis.",
+                 "tr": "Birden çok paketi tek seferde, paket yöneticisinin (apt, dnf, zypper, pacman) tek bir komutuyla kurar; sıralarını ve aralarındaki bağımlılıkları o halleder. Bir klasör (alt klasörler dahil), dosyalar ya da doğrudan paket içeren bir .tar.gz / .zip arşivi verin. Sistemin biçiminde olmayan paketler önce dönüştürülür."},
+        "options": [("--yes, -y", {"en": "do not ask before installing", "fr": "ne demande pas avant d'installer", "tr": "kurmadan önce sormaz"})],
+        "examples": [
+            ("tamga install LibreOffice_25.8_Linux_x86-64_deb/DEBS/", {"en": "every .deb of a folder", "fr": "tous les .deb d'un dossier", "tr": "bir klasördeki tüm .deb'ler"}),
+            ("tamga install LibreOffice_25.8_Linux_x86-64_deb.tar.gz", {"en": "directly from the downloaded archive", "fr": "directement depuis l'archive téléchargée", "tr": "doğrudan indirilen arşivden"}),
+            ("tamga install *.rpm", {"en": "on Linux Mint: converted to .deb, then installed together", "fr": "sous Linux Mint : convertis en .deb, puis installés ensemble", "tr": "Linux Mint'te: .deb'e dönüştürülür, sonra birlikte kurulur"}),
+        ],
+    },
+    {
+        "name": "installed",
+        "syntax": {"en": "tamga installed [text] [--json]", "fr": "tamga installed [texte] [--json]", "tr": "tamga installed [metin] [--json]"},
+        "desc": {"en": "Lists the software installed on this computer: from the package manager (dpkg, rpm, pacman) and from TAMGA .sh installers (★: in the applications menu). On Windows: the \"Apps\" list, with each program's folder.",
+                 "fr": "Liste les logiciels installés sur cet ordinateur : ceux du gestionnaire de paquets (dpkg, rpm, pacman) et ceux des installateurs .sh de TAMGA (★ : dans le menu des applications). Sous Windows : la liste « Applications », avec le dossier de chaque programme.",
+                 "tr": "Bu bilgisayarda kurulu yazılımları listeler: paket yöneticisinden (dpkg, rpm, pacman) ve TAMGA .sh yükleyicilerinden gelenler (★: uygulama menüsünde). Windows'ta: her programın klasörüyle « Uygulamalar » listesi."},
+        "options": [], "examples": [("tamga installed office", {"en": "only those whose name or summary contains « office »", "fr": "seulement ceux dont le nom ou le résumé contient « office »", "tr": "yalnızca adı ya da özeti « office » içerenler"})],
+    },
+    {
+        "name": "repack",
+        "syntax": {"en": "tamga repack <software> [--to <format>] [--out …] [convert options]", "fr": "tamga repack <logiciel> [--to <format>] [--out …] [options de convert]", "tr": "tamga repack <yazılım> [--to <biçim>] [--out …] [convert seçenekleri]"},
+        "desc": {"en": "Rebuilds the installation file of installed software from its files on disk (changed settings included), its information and its scripts. By default in its own format (.deb on Debian, Ubuntu, Linux Mint; .rpm on Fedora, openSUSE…), or another one with --to. Nothing is changed on the computer. Programs installed with `make install` or another script are not known to the system: use `tamga capture`.",
+                 "fr": "Refait le fichier d'installation d'un logiciel installé à partir de ses fichiers sur le disque (réglages modifiés compris), de ses informations et de ses scripts. Par défaut dans son format (.deb sous Debian, Ubuntu, Linux Mint ; .rpm sous Fedora, openSUSE…), ou un autre avec --to. Rien n'est modifié sur l'ordinateur. Les programmes installés par `make install` ou un autre script ne sont pas connus du système : utilisez `tamga capture`.",
+                 "tr": "Kurulu bir yazılımın kurulum dosyasını diskteki dosyalarından (değiştirilmiş ayarlar dahil), bilgilerinden ve betiklerinden yeniden oluşturur. Varsayılan olarak kendi biçiminde (Debian, Ubuntu, Linux Mint'te .deb; Fedora, openSUSE'de .rpm…) ya da --to ile başka bir biçimde. Bilgisayarda hiçbir şey değiştirilmez. `make install` ya da başka bir betikle kurulan programları sistem bilmez: `tamga capture` kullanın."},
+        "options": opt(["--to", "--out", "--arch"]),
+        "examples": [
+            ("tamga repack gimp", {"en": "gimp_….deb in the Downloads folder", "fr": "gimp_….deb dans le dossier Téléchargements", "tr": "İndirilenler klasöründe gimp_….deb"}),
+            ("tamga repack gimp --to appimage", {"en": "the same program as an AppImage", "fr": "le même programme en AppImage", "tr": "aynı program AppImage olarak"}),
+            ("tamga repack tamga:monappli --to deb", {"en": "a program installed by a TAMGA .sh", "fr": "un programme installé par un .sh de TAMGA", "tr": "bir TAMGA .sh'i ile kurulmuş bir program"}),
+        ],
+    },
+    {
+        "name": "folder",
+        "syntax": {"en": "tamga folder <program folder> [--to <format>] [--name N] [--version V] [--exe program] [--title T] [--dest /path] [--out …]",
+                   "fr": "tamga folder <dossier du programme> [--to <format>] [--name N] [--version V] [--exe programme] [--title T] [--dest /chemin] [--out …]",
+                   "tr": "tamga folder <program klasörü> [--to <biçim>] [--name N] [--version V] [--exe program] [--title T] [--dest /yol] [--out …]"},
+        "desc": {"en": "Makes a package from a program that lives entirely in one folder (an unpacked game or program). Installed, it goes back to the same place if it was already in /opt or /usr/local, otherwise to /opt/<name> (or where --dest says), with a command in /usr/bin and its menu entry with its icon.",
+                 "fr": "Fait un paquet d'un programme rangé tout entier dans un dossier (un jeu ou un logiciel décompressé). Une fois installé, il retrouve le même endroit s'il était déjà dans /opt ou /usr/local, sinon il va dans /opt/<nom> (ou là où dit --dest), avec une commande dans /usr/bin et son entrée de menu avec son icône.",
+                 "tr": "Tamamı tek bir klasörde duran bir programdan (açılmış bir oyun ya da yazılım) paket yapar. Kurulunca, zaten /opt ya da /usr/local içindeyse aynı yere döner, yoksa /opt/<ad>'a (ya da --dest'in gösterdiği yere) gider; /usr/bin'de bir komut ve simgesiyle menü girişi eklenir."},
+        "options": opt(["--to", "--out"]) + [
+            ("--exe <program>", {"en": "program to start (relative to the folder)", "fr": "programme à lancer (relatif au dossier)", "tr": "başlatılacak program (klasöre göre)"}),
+            ("--title T", {"en": "name shown in the menu", "fr": "nom affiché dans le menu", "tr": "menüde görünen ad"}),
+            ("--dest <folder>", {"en": "where the program goes once installed (default: same place, or /opt/<name>)", "fr": "où va le programme une fois installé (par défaut : même endroit, ou /opt/<nom>)", "tr": "kurulduktan sonra programın gideceği yer (varsayılan: aynı yer ya da /opt/<ad>)"}),
+        ],
+        "examples": [("tamga folder ~/Jeux/SuperJeu-2.1", {"en": "superjeu_2.1-1_amd64.deb (version read from the folder name)", "fr": "superjeu_2.1-1_amd64.deb (version lue dans le nom du dossier)", "tr": "superjeu_2.1-1_amd64.deb (sürüm klasör adından okunur)"})],
+    },
+    {
+        "name": "capture",
+        "syntax": {"en": "tamga capture <source folder|script.sh> [--build \"command\"] [--run \"command\"] [--to <format>] [--name N] [--version V] [--out …]",
+                   "fr": "tamga capture <dossier de code source|script.sh> [--build \"commande\"] [--run \"commande\"] [--to <format>] [--name N] [--version V] [--out …]",
+                   "tr": "tamga capture <kaynak kod klasörü|betik.sh> [--build \"komut\"] [--run \"komut\"] [--to <biçim>] [--name N] [--version V] [--out …]"},
+        "desc": {"en": "Captured installation, like checkinstall. The build command (--build, e.g. `./configure --prefix=/usr && make`) runs as you. The install command (--run, e.g. `make install` or `sh ./install.sh`) runs as administrator in a copy of the system set aside (overlayfs): nothing is really installed. TAMGA keeps the NEW files it would have added and makes a real package of them, which can be installed and removed cleanly. Files already on the system (e.g. /etc/hosts) are never taken. TAMGA guesses the commands for configure, CMake, Meson, Makefile, Python and install.sh.",
+                 "fr": "Installation capturée, comme checkinstall. La préparation (--build, par ex. `./configure --prefix=/usr && make`) est lancée en tant que vous. L'installation (--run, par ex. `make install` ou `sh ./install.sh`) est lancée en administrateur dans une copie du système mise à l'écart (overlayfs) : rien n'est installé pour de vrai. TAMGA garde les fichiers NOUVEAUX qu'elle aurait posés et en fait un vrai paquet, qui s'installe et se désinstalle proprement. Les fichiers déjà présents sur le système (ex. /etc/hosts) ne sont jamais repris. TAMGA devine les commandes pour configure, CMake, Meson, Makefile, Python et install.sh.",
+                 "tr": "checkinstall gibi kaydedilmiş kurulum. Hazırlık komutu (--build, örn. `./configure --prefix=/usr && make`) sizin adınıza çalışır. Kurulum komutu (--run, örn. `make install` ya da `sh ./install.sh`) sistemin kenara ayrılmış bir kopyasında (overlayfs) yönetici olarak çalışır: gerçekte hiçbir şey kurulmaz. TAMGA koyacağı YENİ dosyaları alır ve temizce kurulup kaldırılabilen gerçek bir paket yapar. Sistemde zaten bulunan dosyalar (örn. /etc/hosts) asla alınmaz. TAMGA configure, CMake, Meson, Makefile, Python ve install.sh için komutları tahmin eder."},
+        "options": opt(["--to", "--out"]) + [
+            ("--build \"…\"", {"en": "build command (run as you)", "fr": "commande de préparation (lancée en tant que vous)", "tr": "hazırlık komutu (sizin adınıza)"}),
+            ("--run \"…\"", {"en": "install command (captured)", "fr": "commande d'installation (capturée)", "tr": "kurulum komutu (kaydedilir)"}),
+        ],
+        "examples": [
+            ("tamga capture ~/src/hello-2.12.1", {"en": "configure, make, then make install captured → hello_2.12.1-1_amd64.deb", "fr": "configure, make, puis make install capturé → hello_2.12.1-1_amd64.deb", "tr": "configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb"}),
+            ("tamga capture monappli-1.4-installer.sh --to rpm", {"en": "a home-made installer script", "fr": "un script d'installation « maison »", "tr": "« ev yapımı » bir kurulum betiği"}),
+        ],
+    },
+    {
+        "name": "installer",
+        "syntax": {"en": "tamga installer <program.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out folder] [--title T] [--name N] [--version V] [--icon image.png] [--category C] [--license file] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]",
+                   "fr": "tamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out dossier] [--title T] [--name N] [--version V] [--icon image.png] [--category C] [--license fichier] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]",
+                   "tr": "tamga installer <program.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out klasör] [--title T] [--name N] [--version V] [--icon resim.png] [--category C] [--license dosya] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]"},
+        "desc": {"en": "Builds all the installers of a Java program at once: Linux packages, Windows setup.exe and portable version. With --with-java, Java is included; --arch chooses the machine for Linux (aarch64: Raspberry Pi 64-bit, with the ARM Java).",
+                 "fr": "Crée d'un coup tous les installateurs d'un programme Java : paquets Linux, setup.exe et version portable pour Windows. Avec --with-java, Java est inclus ; --arch choisit la machine pour Linux (aarch64 : Raspberry Pi 64 bits, avec le Java ARM).",
+                 "tr": "Bir Java programının tüm yükleyicilerini tek seferde yapar: Linux paketleri, Windows setup.exe'si ve taşınabilir sürüm. --with-java ile Java eklenir; --arch Linux için makineyi seçer (aarch64: ARM Java'sıyla 64 bit Raspberry Pi)."},
+        "options": [],
+        "examples": [
+            ("tamga installer Jeu.jar --for deb,rpm,win-setup --with-java", {"en": "", "fr": "", "tr": ""}),
+            ("tamga installer Jeu.jar --for deb --with-java --arch aarch64", {"en": "for a Raspberry Pi 4 or 5 in 64-bit mode", "fr": "pour un Raspberry Pi 4 ou 5 en 64 bits", "tr": "64 bit kipte bir Raspberry Pi 4 ya da 5 için"}),
+        ],
+    },
+    {
+        "name": "windows",
+        "syntax": {"en": "tamga windows <program.exe|folder> [--exe main.exe] [--for win-setup,win-portable] [--out folder] [--title T] [--version V] [--publisher P] [--icon image.png] [--license file] [--languages fr,en]",
+                   "fr": "tamga windows <programme.exe|dossier> [--exe principal.exe] [--for win-setup,win-portable] [--out dossier] [--title T] [--version V] [--publisher P] [--icon image.png] [--license fichier] [--languages fr,en]",
+                   "tr": "tamga windows <program.exe|klasör> [--exe ana.exe] [--for win-setup,win-portable] [--out klasör] [--title T] [--version V] [--publisher P] [--icon resim.png] [--license dosya] [--languages fr,en]"},
+        "desc": {"en": "Makes a Windows installer (setup.exe: 7 languages, license, shortcuts, uninstaller in Windows \"Apps\") and a portable version from a Windows program (.exe or its folder). Works from Linux and from Windows. For 64-bit Windows 10 and 11.",
+                 "fr": "Fait un installateur Windows (setup.exe : 7 langues, licence, raccourcis, désinstallation dans « Applications ») et une version portable à partir d'un programme Windows (.exe ou son dossier). Marche depuis Linux et depuis Windows. Pour Windows 10 et 11 en 64 bits.",
+                 "tr": "Bir Windows programından (.exe ya da klasörü) bir Windows yükleyicisi (setup.exe: 7 dil, lisans, kısayollar, « Uygulamalar »da kaldırıcı) ve taşınabilir bir sürüm yapar. Linux'tan da Windows'tan da çalışır. 64 bit Windows 10 ve 11 için."},
+        "options": [],
+        "examples": [("tamga windows \"C:\\Program Files\\7-Zip\" --for win-portable", {"en": "from the folder of an installed program (see `tamga installed` on Windows)", "fr": "à partir du dossier d'un programme installé (voir `tamga installed` sous Windows)", "tr": "kurulu bir programın klasöründen (Windows'ta `tamga installed`'a bakın)"})],
+    },
+    {
+        "name": "jar",
+        "syntax": {"en": "tamga jar <package|installer> [--out folder|file.jar] [--allow-installer]", "fr": "tamga jar <paquet|installateur> [--out dossier|fichier.jar] [--allow-installer]", "tr": "tamga jar <paket|yükleyici> [--out klasör|dosya.jar] [--allow-installer]"},
+        "desc": {"en": "Extracts the Java program of a package or an installer as one runnable .jar (java -jar).", "fr": "Récupère le programme Java d'un paquet ou d'un installateur en un seul .jar qui se lance (java -jar).", "tr": "Bir paketin ya da yükleyicinin Java programını çalıştırılabilir tek bir .jar olarak çıkarır (java -jar)."},
+        "options": [], "examples": [],
+    },
+    {
+        "name": "system",
+        "syntax": {"en": "tamga system", "fr": "tamga system", "tr": "tamga system"},
+        "desc": {"en": "What TAMGA knows about this computer (distribution, family, processor, glibc, tools), in JSON.", "fr": "Ce que TAMGA sait de cet ordinateur (distribution, famille, processeur, glibc, outils), en JSON.", "tr": "TAMGA'nın bu bilgisayar hakkında bildikleri (dağıtım, aile, işlemci, glibc, araçlar), JSON olarak."},
+        "options": [], "examples": [],
+    },
+    {
+        "name": "update",
+        "syntax": {"en": "tamga update [--check] [--yes] [--json]", "fr": "tamga update [--check] [--yes] [--json]", "tr": "tamga update [--check] [--yes] [--json]"},
+        "desc": {"en": "Looks for a new version of TAMGA on GitHub (file checked with SHA-256) and installs it the same way TAMGA was installed.", "fr": "Cherche une nouvelle version de TAMGA sur GitHub (fichier vérifié par SHA-256) et l'installe de la même façon que TAMGA a été installé.", "tr": "GitHub'da TAMGA'nın yeni bir sürümünü arar (dosya SHA-256 ile doğrulanır) ve TAMGA nasıl kurulduysa öyle kurar."},
+        "options": [("--check", {"en": "only look", "fr": "seulement chercher", "tr": "yalnızca bak"}), ("--yes, -y", {"en": "install without asking", "fr": "installer sans demander", "tr": "sormadan kur"})],
+        "examples": [],
+    },
+]
+
+
+def md(lang):
+    out = [f"## {T['title'][lang]}", "", T["intro"][lang], ""]
+    out += [f"### {T['commands'][lang]}", "", "| | |", "|---|---|"]
+    for c in CMDS:
+        out.append(f"| [`tamga {c['name']}`](#{c['name']}-{lang}) | {c['desc'][lang].split('. ')[0].rstrip('.')}. |")
+    out.append("")
+    for c in CMDS:
+        out.append(f'<a id="{c["name"]}-{lang}"></a>')
+        out.append(f"#### `tamga {c['name']}`")
+        out.append("")
+        out.append(c["desc"][lang])
+        out.append("")
+        out.append("```")
+        out.append(c["syntax"][lang])
+        out.append("```")
+        if c["options"]:
+            out.append("")
+            out.append(f"| {T['options'][lang]} | |")
+            out.append("|---|---|")
+            for k, v in c["options"]:
+                out.append(f"| `{cell(key(k, lang))}` | {cell(v[lang])} |")
+        if c["examples"]:
+            out.append("")
+            out.append(colon(T['examples'][lang], lang))
+            out.append("")
+            out.append("```sh")
+            for cmd, note in c["examples"]:
+                out.append(cmd + (f"    # {note[lang]}" if note[lang] else ""))
+            out.append("```")
+        out.append("")
+    out += [f"### {T['global'][lang]}", "", "| | |", "|---|---|"]
+    out += [f"| `{cell(key(k, lang))}` | {cell(v[lang])} |" for k, v in GLOBAL]
+    out += ["", f"### {T['formats'][lang]}", "", T["formats_text"][lang], "", f"### {T['files'][lang]}", "", T["files_text"][lang], ""]
+    return "\n".join(out)
+
+
+def roff(s):
+    s = s.replace("\\", "\\e").replace("`", "")
+    return "\n".join(("\\&" + l if l.startswith((".", "'")) else l) for l in s.split("\n"))
+
+
+def man(lang):
+    names = {"en": "convert Linux packages, make installers", "fr": "convertir les paquets Linux, faire des installateurs", "tr": "Linux paketlerini dönüştürür, yükleyiciler yapar"}
+    h = {"en": ("NAME", "SYNOPSIS", "DESCRIPTION", "COMMANDS", "OPTIONS", "FILES", "SEE ALSO"),
+         "fr": ("NOM", "SYNOPSIS", "DESCRIPTION", "COMMANDES", "OPTIONS", "FICHIERS", "VOIR AUSSI"),
+         "tr": ("AD", "KULLANIM", "AÇIKLAMA", "KOMUTLAR", "SEÇENEKLER", "DOSYALAR", "AYRICA BAKINIZ")}[lang]
+    o = [f'.TH TAMGA 1 "2026-12-09" "TAMGA 0.1.2" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
+         ".B tamga", "\\fIcommand\\fR [\\fIoptions\\fR]" if lang == "en" else ("\\fIcommande\\fR [\\fIoptions\\fR]" if lang == "fr" else "\\fIkomut\\fR [\\fIseçenekler\\fR]"),
+         f".SH {h[2]}", roff(T["intro"][lang]), ".PP", roff(T["formats_text"][lang]), f".SH {h[3]}"]
+    for c in CMDS:
+        o += [f".SS {c['name']}", "\\fI" + roff(c["syntax"][lang]) + "\\fR", ".PP", roff(c["desc"][lang])]
+        for k, v in c["options"]:
+            o += [".TP", f".B {roff(key(k, lang))}", roff(v[lang])]
+        if c["examples"]:
+            o += [".PP", colon(T["examples"][lang], lang)]
+            for cmd, note in c["examples"]:
+                o += [".TP", f".B {roff(cmd)}", roff(note[lang]) if note[lang] else "\\&"]
+    o += [f".SH {h[4]}"]
+    for k, v in GLOBAL:
+        o += [".TP", f".B {roff(key(k, lang))}", roff(v[lang])]
+    o += [f".SH {h[5]}", roff(T["files_text"][lang]), f".SH {h[6]}", "https://github.com/davidharputoglu/tamga/blob/main/docs/CLI.md"]
+    return "\n".join(l for l in o if l is not None) + "\n"
+
+
+def wsyn(syntax, width=88):
+    # Coupe la ligne d'utilisation entre les options, jamais au milieu d'un « [--exe programme] ».
+    import re
+    lines, cur = [], "  "
+    for tok in re.findall(r'<[^>]*>|\[[^\]]*\]|"[^"]*"|\S+', syntax):
+        if len(cur) + 1 + len(tok) > width and cur.strip():
+            lines.append(cur)
+            cur = "      " + tok
+        else:
+            cur = cur + ("" if cur.endswith("  ") and not cur.strip() else " ") + tok
+    lines.append(cur)
+    return "\n".join(lines) + "\n"
+
+
+def rust():
+    def q(s):
+        return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    o = ["//! Aide de chaque commande (« tamga help <commande> »), dans la langue du système.",
+         "//! Fichier créé par tools/cli_docs.py : modifiez ce script, pas ce fichier.", "",
+         "/// Texte d'aide d'une commande, en anglais, français ou turc (selon LANG / LC_ALL).",
+         "pub fn help(cmd: &str, lang: &str) -> Option<String> {",
+         '    let l = if lang.starts_with("fr") { 1 } else if lang.starts_with("tr") { 2 } else { 0 };',
+         "    let t: [&str; 3] = match cmd {"]
+    for c in CMDS:
+        texts = []
+        for lang in LANGS:
+            def w(text, indent):
+                return textwrap.fill(text.replace("`", ""), width=88, initial_indent=indent, subsequent_indent=indent) + "\n"
+            s = f"tamga {c['name']}\n\n" + w(c["desc"][lang], "")
+            s += "\n" + colon(T["syntax"][lang], lang) + "\n" + wsyn(c["syntax"][lang])
+            if c["options"]:
+                s += "\n" + colon(T["options"][lang], lang) + "\n" + "".join(f"  {key(k, lang)}\n" + w(v[lang], "      ") for k, v in c["options"])
+            if c["examples"]:
+                s += "\n" + colon(T["examples"][lang], lang) + "\n" + "".join(f"  {cmd}\n" + (w(n[lang], "      ") if n[lang] else "") for cmd, n in c["examples"])
+            s += "\n" + {"en": "Full guide: man tamga", "fr": "Guide complet : man tamga", "tr": "Tam kılavuz: man tamga"}[lang] + "\n"
+            texts.append(s)
+        o.append(f"        {q(c['name'])} => [{', '.join(q(x) for x in texts)}],")
+    o += ["        _ => return None,", "    };", "    Some(t[l].to_string())", "}", "",
+          "/// Commandes qui ont une aide.", "pub const COMMANDS: &[&str] = &[" + ", ".join(q(c["name"]) for c in CMDS) + "];", ""]
+    return "\n".join(o)
+
+
+if __name__ == "__main__":
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    os.makedirs(os.path.join(root, "docs", "man"), exist_ok=True)
+    flags = {"en": "🇬🇧 English", "fr": "🇫🇷 Français", "tr": "🇹🇷 Türkçe"}
+    head = "# TAMGA — CLI\n\n" + " · ".join(f"[{flags[l]}](#{T['title'][l].lower().replace(' ', '-')})" for l in LANGS) + "\n\n"
+    with open(os.path.join(root, "docs", "CLI.md"), "w", encoding="utf-8") as f:
+        f.write(head + "\n\n---\n\n".join(md(l) for l in LANGS))
+    for l in LANGS:
+        name = "tamga.1" if l == "en" else f"tamga.{l}.1"
+        with open(os.path.join(root, "docs", "man", name), "w", encoding="utf-8") as f:
+            f.write(man(l))
+    with open(os.path.join(root, "core", "src", "clihelp.rs"), "w", encoding="utf-8") as f:
+        f.write(rust())
+    print("docs/CLI.md, docs/man/tamga{,.fr,.tr}.1, core/src/clihelp.rs")
