@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1.2-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.3-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -46,25 +46,18 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 
 ## 🇬🇧 English
 
-Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Slackware ↔ tar ↔ .slp**
+Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
 
-### What's new in 0.1.2
+### What's new in 0.1.3
 
-- **Machine gallery**, like Raspberry Pi Imager: choose the machine on its drawing (PCs, Raspberry Pi 2 to 5,
-  Zero 2 W, 400 and 500, Orange Pi, ROCK, ODROID, Pine64, Jetson, RISC-V boards, ARM, POWER and IBM Z servers…)
-  instead of “aarch64” or “armhf”. The file name follows the machine (`_arm64.deb`, `.aarch64.rpm`…).
-- **Rebuild the installation file of installed software**, like Linux Mint: pick it in the list of installed
-  software (dpkg, rpm, pacman, and programs installed by a TAMGA .sh) and get it back in its own format or another
-  one. On Windows: from the “Apps” list, as a setup.exe or a portable version.
-- **Install several packages at once**: a folder, files or directly a .tar.gz / .zip archive (like LibreOffice's
-  .deb files), with one command of the package manager.
-- **Package from a program folder** (an unpacked game or program): put in /opt, with its command and menu entry.
-- **Captured installation**, like checkinstall: source code or an install script (.sh) runs in a set-aside copy
-  of the system, nothing is really installed, and TAMGA makes a real package of the new files.
-- **AppImage**: read (→ .deb, .rpm, Arch…) and created, libraries included.
-- **Command-line guide** in English, French and Turkish: [docs/CLI.md](docs/CLI.md), `man tamga`, `tamga help <command>`.
-- The list of suggested rune words is gone; the runes keep Akbuzat's style. Full list in [CHANGELOG.md](CHANGELOG.md).
+- **Snap and Flatpak**: any package TAMGA reads can become a **Snap** (a “classic” snap, installed with
+  `sudo snap install --dangerous --classic`) or a **Flatpak** (installed with `flatpak install --user`, its base
+  coming from Flathub). TAMGA also reads Snaps (even from the Snap Store) and Flatpaks, to turn them into a .deb,
+  an .rpm…
+- **TAMGA for Windows converts Linux packages too** (.deb, .rpm, Arch, AppImage, Snap…), with a clear warning
+  about what can only be done on the Linux computer (installing the package, the build folder, Flatpak…).
+- Command line: warnings and errors in plain words, in your terminal's language. Full list in [CHANGELOG.md](CHANGELOG.md).
 
 ### Planned for a later version
 
@@ -76,22 +69,22 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   - a **menu on the stick** that lists your portable programs and starts them with one click.
 - Today, the portable version runs without being installed, but the program's settings stay on the PC it runs on.
 - Programs that need a driver, a Windows service or an activation tied to the PC still won't be portable.
-- **Flatpak and Snap**: make a Flatpak or a Snap from any package TAMGA reads, to install it on any distribution
-  from its own sandbox (and read them back, like the other formats).
 
 ### What TAMGA does
 
-| From ↓ / To → | .deb | .rpm | Arch | .sh | AppImage | Slackware | tar | .slp |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **.sh** made by TAMGA | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| **AppImage** (type 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
-| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
-| **tar archives** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| **Solaris** (.pkg, .pkg.gz) — read only | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| From ↓ / To → | .deb | .rpm | Arch | .sh | AppImage | Snap | Flatpak | Slackware | tar | .slp |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.sh** made by TAMGA | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **AppImage** (type 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Snap** (.snap) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **Flatpak** (.flatpak) — with the flatpak program | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
+| **tar archives** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| **Solaris** (.pkg, .pkg.gz) — read only | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 - **Install directly**, like AlienGUI: after converting, the **Install** button installs the package
   with the system's package manager (apt, dnf, zypper, pacman, Slackware's upgradepkg), asking for
@@ -131,6 +124,11 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   them, which installs and uninstalls cleanly (`tamga capture`).
 - **AppImage**: an AppImage is read without being started and becomes a .deb, .rpm, Arch package…; any package
   can become an AppImage, with the libraries it needs and the official AppImage runtime.
+- **Snap and Flatpak**: any package can become a **Snap** (written by TAMGA itself, “classic” mode: the program
+  sees the whole system, like an AppImage; `sudo snap install --dangerous --classic ./file.snap`) or a **Flatpak**
+  (on the org.freedesktop.Platform 25.08 base from Flathub, with access to windows, sound, the network and the
+  home folder; `flatpak install --user ./file.flatpak`; needs the flatpak program). The libraries that could be
+  missing elsewhere are added. Snaps (even from the Snap Store) and Flatpaks are read back too.
 - **Package check**: TAMGA reopens the created package, then lets the distribution's official checker
   (lintian, rpmlint, namcap) review it, and explains the result in plain words.
 - **Build folder**: instead of a finished package, get a folder (files + an information sheet) to edit
@@ -205,26 +203,28 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1.2-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.2-1.x86_64.rpm` |
-| `TAMGA_0.1.2_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.2_amd64.deb` |
-| `TAMGA_0.1.2_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.2_amd64.AppImage && ./TAMGA_0.1.2_amd64.AppImage` |
-| `tamga-0.1.2-x86_64.sh` | all distributions | `sh tamga-0.1.2-x86_64.sh` |
-| `tamga-0.1.2-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.3-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.3-1.x86_64.rpm` |
+| `TAMGA_0.1.3_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.3_amd64.deb` |
+| `TAMGA_0.1.3_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.3_amd64.AppImage && ./TAMGA_0.1.3_amd64.AppImage` |
+| `tamga-0.1.3-x86_64.sh` | all distributions | `sh tamga-0.1.3-x86_64.sh` |
+| `tamga-0.1.3-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1.2_arm64.deb`, `TAMGA-0.1.2-1.aarch64.rpm`, `TAMGA_0.1.2_aarch64.AppImage`, `tamga-0.1.2-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1.2_armhf.deb`, `TAMGA-0.1.2-1.armhfp.rpm`, `tamga-0.1.2-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.3_arm64.deb`, `TAMGA-0.1.3-1.aarch64.rpm`, `TAMGA_0.1.3_aarch64.AppImage`, `tamga-0.1.3-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.3_armhf.deb`, `TAMGA-0.1.3-1.armhfp.rpm`, `tamga-0.1.3-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
 
-**TAMGA for Windows** (Windows 10 and 11, 64-bit) makes only Windows installers: drop an .exe, a .jar or a
-program's folder, and get its `setup.exe` and its portable version.
+**TAMGA for Windows** (Windows 10 and 11, 64-bit) makes Windows installers: drop an .exe, a .jar or a
+program's folder, and get its `setup.exe` and its portable version. It also converts Linux packages (.deb, .rpm,
+Arch, AppImage, Snap…) to install them on a Linux computer: a warning explains what can only be done there
+(installing the package, the build folder, Flatpak…).
 
 | File | What it is |
 |---|---|
-| `tamga-0.1.2-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1.2-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.3-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.3-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -275,7 +275,7 @@ Turkish), also shown by `man tamga` once TAMGA is installed.
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1.2 && git push origin v0.1.2`.
+2. or by pushing a version tag: `git tag v0.1.3 && git push origin v0.1.3`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -315,7 +315,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.2-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.3-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -330,6 +330,7 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   src/deps.rs, mapping.rs, distro.rs        dependency translation
   src/java.rs, winprog.rs, winpack.rs       Java programs, Windows programs, setup.exe / portable
   src/appimage.rs                           reading and writing AppImages
+  src/snap.rs, flatpak.rs                   reading and writing Snaps and Flatpaks
   src/installed.rs, winapps.rs              installed software (Linux, Windows) → installation file
   src/multi.rs                              several packages installed at once
   src/capture.rs                            program folder → package, captured installation
@@ -359,28 +360,19 @@ The runes use the Noto Sans Old Turkic font, under the
 ## 🇫🇷 Français
 
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
-**.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
+**.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
 
-### Nouveautés de la 0.1.2
+### Nouveautés de la 0.1.3
 
-- **Galerie des machines**, comme Raspberry Pi Imager : on choisit la machine sur son dessin (PC, Raspberry Pi 2
-  à 5, Zero 2 W, 400 et 500, Orange Pi, ROCK, ODROID, Pine64, Jetson, cartes RISC-V, serveurs ARM, POWER et
-  IBM Z…) au lieu de « aarch64 » ou « armhf ». Le nom du fichier suit la machine (`_arm64.deb`, `.aarch64.rpm`…).
-- **Refaire le fichier d'installation d'un logiciel installé**, comme Linux Mint : choisissez-le dans la liste des
-  logiciels installés (dpkg, rpm, pacman, et ceux installés par un .sh de TAMGA) et récupérez-le dans son format
-  ou un autre. Sous Windows : depuis la liste « Applications », en setup.exe ou en version portable.
-- **Installer plusieurs paquets d'un coup** : un dossier, des fichiers ou directement une archive .tar.gz / .zip
-  (comme les .deb de LibreOffice), avec une seule commande du gestionnaire de paquets.
-- **Paquet à partir du dossier d'un programme** (un jeu ou un logiciel décompressé) : remis dans /opt, avec sa
-  commande et son entrée dans le menu.
-- **Installation capturée**, comme checkinstall : un code source ou un script d'installation (.sh) s'installe dans
-  une copie du système mise à l'écart, rien n'est installé pour de vrai, et TAMGA fait un vrai paquet des
-  fichiers nouveaux.
-- **AppImage** : lecture (→ .deb, .rpm, Arch…) et création, bibliothèques comprises.
-- **Guide de la ligne de commande** en anglais, français et turc : [docs/CLI.md](docs/CLI.md#tamga-en-ligne-de-commande),
-  `man tamga`, `tamga help <commande>`.
-- La liste des mots de runes proposés a été retirée ; les runes gardent le style d'Akbuzat. Liste complète dans
+- **Snap et Flatpak** : tout paquet que TAMGA lit peut devenir un **Snap** (un snap « classique », installé avec
+  `sudo snap install --dangerous --classic`) ou un **Flatpak** (installé avec `flatpak install --user`, sa base
+  venant de Flathub). TAMGA relit aussi les Snaps (même ceux du Snap Store) et les Flatpaks, pour en faire un
+  .deb, un .rpm…
+- **TAMGA pour Windows convertit aussi les paquets Linux** (.deb, .rpm, Arch, AppImage, Snap…), avec un
+  avertissement clair sur ce qui ne se fait que sur l'ordinateur Linux (installer le paquet, le dossier de
+  construction, Flatpak…).
+- Mode texte : avertissements et erreurs en clair, dans la langue du terminal. Liste complète dans
   [CHANGELOG.md](CHANGELOG.md).
 
 ### Prévu pour plus tard
@@ -394,22 +386,22 @@ dépendances pour chaque distribution.
 - Aujourd'hui, la version portable se lance sans installation, mais les réglages du programme restent sur le PC utilisé.
 - Les logiciels qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC ne pourront
   toujours pas être rendus portables.
-- **Flatpak et Snap** : faire un Flatpak ou un Snap à partir de n'importe quel paquet que TAMGA lit, pour l'installer
-  sur toutes les distributions dans son propre « bac à sable » (et les relire, comme les autres formats).
 
 ### Ce que fait TAMGA
 
-| De ↓ / vers → | .deb | .rpm | Arch | .sh | AppImage | Slackware | tar | .slp |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **.sh** créé par TAMGA | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| **AppImage** (type 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
-| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
-| **archives tar** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| **Solaris** (.pkg, .pkg.gz) — lecture seule | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| De ↓ / vers → | .deb | .rpm | Arch | .sh | AppImage | Snap | Flatpak | Slackware | tar | .slp |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.sh** créé par TAMGA | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **AppImage** (type 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Snap** (.snap) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **Flatpak** (.flatpak) — avec le programme flatpak | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
+| **archives tar** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| **Solaris** (.pkg, .pkg.gz) — lecture seule | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 - **Installation directe**, comme AlienGUI : après la conversion, le bouton **Installer** installe le
   paquet avec le gestionnaire du système (apt, dnf, zypper, pacman, upgradepkg de Slackware) en
@@ -451,6 +443,12 @@ dépendances pour chaque distribution.
   fichiers nouveaux et en fait un vrai paquet, qui s'installe et se désinstalle proprement (`tamga capture`).
 - **AppImage** : une AppImage est lue sans être lancée et devient un .deb, un .rpm, un paquet Arch… ; tout
   paquet peut devenir une AppImage, avec les bibliothèques dont il a besoin et le runtime officiel d'AppImage.
+- **Snap et Flatpak** : tout paquet peut devenir un **Snap** (écrit par TAMGA lui-même, en mode « classique » : le
+  programme voit tout le système, comme une AppImage ; `sudo snap install --dangerous --classic ./fichier.snap`) ou
+  un **Flatpak** (sur la base org.freedesktop.Platform 25.08 de Flathub, avec accès aux fenêtres, au son, au réseau
+  et au dossier personnel ; `flatpak install --user ./fichier.flatpak` ; il faut le programme flatpak). Les
+  bibliothèques qui pourraient manquer ailleurs sont ajoutées. Les Snaps (même ceux du Snap Store) et les
+  Flatpaks sont aussi relus.
 - **Vérification du paquet** : TAMGA rouvre le paquet créé, puis le fait contrôler par l'outil officiel
   de la distribution (lintian, rpmlint, namcap) et explique le résultat en mots simples.
 - **Dossier de construction** : au lieu d'un paquet fini, un dossier (fichiers + fiche d'informations)
@@ -529,26 +527,28 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1.2-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.2-1.x86_64.rpm` |
-| `TAMGA_0.1.2_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.2_amd64.deb` |
-| `TAMGA_0.1.2_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.2_amd64.AppImage && ./TAMGA_0.1.2_amd64.AppImage` |
-| `tamga-0.1.2-x86_64.sh` | toutes distributions | `sh tamga-0.1.2-x86_64.sh` |
-| `tamga-0.1.2-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.3-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.3-1.x86_64.rpm` |
+| `TAMGA_0.1.3_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.3_amd64.deb` |
+| `TAMGA_0.1.3_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.3_amd64.AppImage && ./TAMGA_0.1.3_amd64.AppImage` |
+| `tamga-0.1.3-x86_64.sh` | toutes distributions | `sh tamga-0.1.3-x86_64.sh` |
+| `tamga-0.1.3-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.2_arm64.deb`, `TAMGA-0.1.2-1.aarch64.rpm`, `TAMGA_0.1.2_aarch64.AppImage`, `tamga-0.1.2-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1.2_armhf.deb`, `TAMGA-0.1.2-1.armhfp.rpm`, `tamga-0.1.2-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.3_arm64.deb`, `TAMGA-0.1.3-1.aarch64.rpm`, `TAMGA_0.1.3_aarch64.AppImage`, `tamga-0.1.3-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.3_armhf.deb`, `TAMGA-0.1.3-1.armhfp.rpm`, `tamga-0.1.3-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
 
-**TAMGA pour Windows** (Windows 10 et 11, 64 bits) ne fabrique que des installateurs Windows : déposez un .exe,
-un .jar ou le dossier d'un programme, et obtenez son `setup.exe` et sa version portable.
+**TAMGA pour Windows** (Windows 10 et 11, 64 bits) fabrique des installateurs Windows : déposez un .exe,
+un .jar ou le dossier d'un programme, et obtenez son `setup.exe` et sa version portable. Il convertit aussi les
+paquets Linux (.deb, .rpm, Arch, AppImage, Snap…) pour les installer sur un ordinateur Linux : un avertissement
+explique ce qui ne peut se faire que là-bas (installer le paquet, le dossier de construction, Flatpak…).
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1.2-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1.2-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.3-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.3-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -603,7 +603,7 @@ Toutes les commandes, options et exemples sont expliqués dans le **[guide de la
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1.2 && git push origin v0.1.2`.
+2. ou en poussant une étiquette de version : `git tag v0.1.3 && git push origin v0.1.3`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -644,7 +644,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.2-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.3-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -659,6 +659,7 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   src/deps.rs, mapping.rs, distro.rs        traduction des dépendances
   src/java.rs, winprog.rs, winpack.rs       programmes Java, programmes Windows, setup.exe / portable
   src/appimage.rs                           lecture et création des AppImage
+  src/snap.rs, flatpak.rs                   lecture et création des Snaps et des Flatpaks
   src/installed.rs, winapps.rs              logiciels installés (Linux, Windows) → fichier d'installation
   src/multi.rs                              plusieurs paquets installés d'un coup
   src/capture.rs                            dossier d'un programme → paquet, installation capturée
@@ -688,26 +689,17 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 ## 🇹🇷 Türkçe
 
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
-**.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
+**.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
 
-### 0.1.2 sürümündeki yenilikler
+### 0.1.3 sürümündeki yenilikler
 
-- **Makine galerisi**, Raspberry Pi Imager gibi: « aarch64 » ya da « armhf » yerine makine çizimi üzerinden
-  seçilir (PC'ler, Raspberry Pi 2–5, Zero 2 W, 400 ve 500, Orange Pi, ROCK, ODROID, Pine64, Jetson, RISC-V
-  kartları, ARM, POWER ve IBM Z sunucuları…). Dosya adı makineye uyar (`_arm64.deb`, `.aarch64.rpm`…).
-- **Kurulu bir yazılımın kurulum dosyasını yeniden oluşturma**, Linux Mint gibi: kurulu yazılımlar listesinden
-  (dpkg, rpm, pacman ve TAMGA .sh'i ile kurulanlar) seçin, kendi biçiminde ya da başka bir biçimde geri alın.
-  Windows'ta: « Uygulamalar » listesinden, setup.exe ya da taşınabilir sürüm olarak.
-- **Birden çok paketi tek seferde kurma**: bir klasör, dosyalar ya da doğrudan bir .tar.gz / .zip arşivi
-  (LibreOffice'in .deb dosyaları gibi), paket yöneticisinin tek bir komutuyla.
-- **Bir program klasöründen paket** (açılmış bir oyun ya da yazılım): komutu ve menü girişiyle /opt'a konur.
-- **Kaydedilmiş kurulum**, checkinstall gibi: kaynak kod ya da bir kurulum betiği (.sh) sistemin kenara ayrılmış
-  bir kopyasında kurulur, gerçekte hiçbir şey kurulmaz ve TAMGA yeni dosyalardan gerçek bir paket yapar.
-- **AppImage**: okuma (→ .deb, .rpm, Arch…) ve oluşturma, kütüphaneler dahil.
-- **Komut satırı kılavuzu** İngilizce, Fransızca ve Türkçe: [docs/CLI.md](docs/CLI.md#komut-satırında-tamga),
-  `man tamga`, `tamga help <komut>`.
-- Önerilen run sözcükleri listesi kaldırıldı; runlar Akbuzat'ın tarzını korur. Tam liste: [CHANGELOG.md](CHANGELOG.md).
+- **Snap ve Flatpak**: TAMGA'nın okuduğu her paket bir **Snap** (`sudo snap install --dangerous --classic` ile
+  kurulan « classic » bir snap) ya da bir **Flatpak** (`flatpak install --user` ile kurulur, tabanı Flathub'dan
+  gelir) olabilir. TAMGA Snap'leri (Snap Store'dakiler dahil) ve Flatpak'ları da okur; onlardan .deb, .rpm… yapar.
+- **Windows için TAMGA, Linux paketlerini de dönüştürür** (.deb, .rpm, Arch, AppImage, Snap…); yalnızca Linux
+  bilgisayarında yapılabilenler (paketi kurmak, yapım klasörü, Flatpak…) için açık bir uyarıyla.
+- Komut satırı: uyarılar ve hatalar terminalin dilinde, anlaşılır biçimde. Tam liste: [CHANGELOG.md](CHANGELOG.md).
 
 ### Sonraki sürümler için planlananlar
 
@@ -719,22 +711,22 @@ bağımlılık çevirisiyle.
   - taşınabilir programlarınızı listeleyen ve tek tıkla açan, **USB bellekte bir menü**.
 - Bugün taşınabilir sürüm kurulum gerektirmeden çalışır, ama programın ayarları kullanılan bilgisayarda kalır.
 - Sürücü, Windows hizmeti ya da bilgisayara bağlı etkinleştirme gerektiren programlar yine taşınabilir yapılamayacak.
-- **Flatpak ve Snap**: TAMGA'nın okuduğu her paketten bir Flatpak ya da Snap yapmak; böylece kendi « kum havuzunda »
-  her dağıtıma kurulabilir (ve diğer biçimler gibi geri okunabilir).
 
 ### TAMGA ne yapar?
 
-| Kaynak ↓ / Hedef → | .deb | .rpm | Arch | .sh | AppImage | Slackware | tar | .slp |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
-| TAMGA ile oluşturulmuş **.sh** | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
-| **AppImage** (tip 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
-| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
-| **tar arşivleri** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| **Solaris** (.pkg, .pkg.gz) — yalnızca okuma | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Kaynak ↓ / Hedef → | .deb | .rpm | Arch | .sh | AppImage | Snap | Flatpak | Slackware | tar | .slp |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **.deb** (Debian, Ubuntu, Mint…) | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **.rpm** (Fedora, RHEL, openSUSE…) | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Arch** (.pkg.tar.zst, .pacman) | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| TAMGA ile oluşturulmuş **.sh** | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **AppImage** (tip 2) | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Snap** (.snap) | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
+| **Flatpak** (.flatpak) — flatpak programıyla | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| **Slackware** (.txz, .tgz, .tbz, .tlz) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ |
+| **tar arşivleri** (.tar, .tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar.lz, .tar.lzma, .tar.Z, .tar.lz4) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| **Stampede** (.slp) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| **Solaris** (.pkg, .pkg.gz) — yalnızca okuma | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 - **Doğrudan kurulum**, AlienGUI gibi: dönüştürmeden sonra **Kur** düğmesi paketi sistemin paket
   yöneticisiyle (apt, dnf, zypper, pacman, Slackware'in upgradepkg aracı) yönetici parolasını
@@ -775,6 +767,11 @@ bağımlılık çevirisiyle.
   kurulup kaldırılabilen gerçek bir paket yapar (`tamga capture`).
 - **AppImage**: bir AppImage çalıştırılmadan okunur ve .deb, .rpm, Arch paketi… olur; her paket, ihtiyaç
   duyduğu kütüphaneler ve resmî AppImage çalışma ortamıyla bir AppImage olabilir.
+- **Snap ve Flatpak**: her paket bir **Snap** (TAMGA'nın kendisi yazar, « classic » kipte: program bir AppImage gibi
+  tüm sistemi görür; `sudo snap install --dangerous --classic ./dosya.snap`) ya da bir **Flatpak** (Flathub'daki
+  org.freedesktop.Platform 25.08 tabanı üzerinde; pencerelere, sese, ağa ve ev klasörüne erişimle;
+  `flatpak install --user ./dosya.flatpak`; flatpak programı gerekir) olabilir. Başka yerlerde eksik olabilecek
+  kütüphaneler eklenir. Snap'ler (Snap Store'dakiler dahil) ve Flatpak'lar da geri okunur.
 - **Paket denetimi**: TAMGA oluşturulan paketi yeniden açar, sonra dağıtımın resmî denetim aracına
   (lintian, rpmlint, namcap) kontrol ettirir ve sonucu basit sözcüklerle açıklar.
 - **Yapı klasörü**: bitmiş paket yerine elle düzenlenebilecek bir klasör (dosyalar + bilgi fişi);
@@ -851,26 +848,28 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1.2-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.2-1.x86_64.rpm` |
-| `TAMGA_0.1.2_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.2_amd64.deb` |
-| `TAMGA_0.1.2_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.2_amd64.AppImage && ./TAMGA_0.1.2_amd64.AppImage` |
-| `tamga-0.1.2-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.2-x86_64.sh` |
-| `tamga-0.1.2-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.3-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.3-1.x86_64.rpm` |
+| `TAMGA_0.1.3_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.3_amd64.deb` |
+| `TAMGA_0.1.3_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.3_amd64.AppImage && ./TAMGA_0.1.3_amd64.AppImage` |
+| `tamga-0.1.3-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.3-x86_64.sh` |
+| `tamga-0.1.3-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1.2_arm64.deb`, `TAMGA-0.1.2-1.aarch64.rpm`, `TAMGA_0.1.2_aarch64.AppImage`, `tamga-0.1.2-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1.2_armhf.deb`, `TAMGA-0.1.2-1.armhfp.rpm`, `tamga-0.1.2-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.3_arm64.deb`, `TAMGA-0.1.3-1.aarch64.rpm`, `TAMGA_0.1.3_aarch64.AppImage`, `tamga-0.1.3-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.3_armhf.deb`, `TAMGA-0.1.3-1.armhfp.rpm`, `tamga-0.1.3-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
 
-**Windows için TAMGA** (Windows 10 ve 11, 64 bit) yalnızca Windows kurulum dosyaları üretir: bir .exe, bir .jar
-ya da bir programın klasörünü bırakın, `setup.exe` dosyasını ve taşınabilir sürümünü alın.
+**Windows için TAMGA** (Windows 10 ve 11, 64 bit) Windows kurulum dosyaları üretir: bir .exe, bir .jar ya da
+bir programın klasörünü bırakın, `setup.exe` dosyasını ve taşınabilir sürümünü alın. Linux paketlerini de (.deb,
+.rpm, Arch, AppImage, Snap…) bir Linux bilgisayarına kurmak için dönüştürür: bir uyarı yalnızca orada
+yapılabilenleri (paketi kurmak, yapım klasörü, Flatpak…) açıklar.
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1.2-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1.2-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.3-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.3-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -922,7 +921,7 @@ Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de g�
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1.2 && git push origin v0.1.2`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.3 && git push origin v0.1.3`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -962,7 +961,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.2-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.3-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 
@@ -977,6 +976,7 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   src/deps.rs, mapping.rs, distro.rs        bağımlılık çevirisi
   src/java.rs, winprog.rs, winpack.rs       Java programları, Windows programları, setup.exe / taşınabilir
   src/appimage.rs                           AppImage okuma ve oluşturma
+  src/snap.rs, flatpak.rs                   Snap ve Flatpak okuma ve oluşturma
   src/installed.rs, winapps.rs              kurulu yazılımlar (Linux, Windows) → kurulum dosyası
   src/multi.rs                              birden çok paketin tek seferde kurulması
   src/capture.rs                            program klasörü → paket, kaydedilmiş kurulum

@@ -3,7 +3,7 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
-## [Non publié]
+## [0.1.3] - 2026-12-13 — Snap et Flatpak, conversions sous Windows
 
 ### Ajouté
 - **Snap et Flatpak, dans les deux sens.** Tout paquet que TAMGA lit peut devenir un **Snap** (`.snap`,
