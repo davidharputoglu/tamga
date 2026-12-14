@@ -40,74 +40,9 @@ pub fn write(values: &Map<String, Value>) -> Result<()> {
     Ok(())
 }
 
-/// Fichier des paramètres du jeu Akbuzat (Godot, dossier utilisateur « Akbuzat ») :
-/// `~/.local/share/Akbuzat/settings.cfg` sous Linux, `%APPDATA%\Akbuzat\settings.cfg` sous Windows.
-pub fn akbuzat_settings_path() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("TAMGA_AKBUZAT_SETTINGS").filter(|p| !p.is_empty()) {
-        return Some(PathBuf::from(p));
-    }
-    dirs::data_dir().map(|d| d.join("Akbuzat").join("settings.cfg"))
-}
-
-/// Mots en runes choisis dans le jeu Akbuzat (clé `rune_words` de la section `[display]`).
-pub fn akbuzat_rune_words() -> Vec<String> {
-    akbuzat_settings_path().and_then(|p| std::fs::read_to_string(p).ok()).map(|t| parse_akbuzat_words(&t)).unwrap_or_default()
-}
-
-/// Lit `rune_words=["TÜRK", "ALLAH", …]` dans un fichier de paramètres Godot (ConfigFile).
-pub fn parse_akbuzat_words(text: &str) -> Vec<String> {
-    let mut section = String::new();
-    for line in text.lines() {
-        let l = line.trim();
-        if l.starts_with('[') && l.ends_with(']') {
-            section = l[1..l.len() - 1].trim().to_string();
-            continue;
-        }
-        if section != "display" {
-            continue;
-        }
-        let Some(value) = l.strip_prefix("rune_words").map(str::trim_start).and_then(|r| r.strip_prefix('=')) else { continue };
-        // Toutes les chaînes entre guillemets, avec les échappements de Godot (\" \\ \n \t).
-        let mut words = Vec::new();
-        let mut chars = value.chars();
-        while let Some(c) = chars.next() {
-            if c != '"' {
-                continue;
-            }
-            let mut w = String::new();
-            while let Some(c) = chars.next() {
-                match c {
-                    '"' => break,
-                    '\\' => match chars.next() {
-                        Some('n') => w.push(' '),
-                        Some('t') => w.push(' '),
-                        Some(o) => w.push(o),
-                        None => {}
-                    },
-                    o => w.push(o),
-                }
-            }
-            let w = w.trim().to_string();
-            if !w.is_empty() {
-                words.push(w);
-            }
-        }
-        return words;
-    }
-    Vec::new()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn words_from_the_akbuzat_game() {
-        let cfg = "[meta]\n\nsettings_version=3\n\n[display]\n\nmode=\"windowed\"\nrune_words=[\"TÜRK\", \"ALLAH\", \"TÜRKİYE\", \"MOHAMED S.A.V.\", \"İSLAM\", \"Kül \\\"Tigin\\\"\"]\nintro=true\n\n[audio]\n\nrune_words=[\"pas ici\"]\n";
-        assert_eq!(parse_akbuzat_words(cfg), vec!["TÜRK", "ALLAH", "TÜRKİYE", "MOHAMED S.A.V.", "İSLAM", "Kül \"Tigin\""]);
-        assert!(parse_akbuzat_words("[display]\nmode=\"windowed\"\n").is_empty());
-        assert!(parse_akbuzat_words("").is_empty());
-    }
 
     #[test]
     fn write_then_read_back() {

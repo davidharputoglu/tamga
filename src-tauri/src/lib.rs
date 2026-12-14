@@ -368,7 +368,6 @@ pub fn run() {
             settings_read,
             settings_write,
             settings_location,
-            akbuzat_rune_words,
             update_info,
             update_check,
             update_install,
@@ -707,8 +706,3 @@ fn settings_location() -> String {
     tamga_core::prefs::path().to_string_lossy().to_string()
 }
 
-/// Mots en runes choisis dans le jeu Akbuzat sur cet ordinateur (vide si le jeu n'en a pas gardé).
-#[tauri::command]
-fn akbuzat_rune_words() -> Vec<String> {
-    tamga_core::prefs::akbuzat_rune_words()
-}

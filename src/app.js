@@ -242,24 +242,6 @@ function fillRunes(keepDraft) {
   $("runes-input").value = "";
   $("runes-saved").textContent = "";
   renderRuneDialog();
-  checkAkbuzat();
-}
-
-/** Mots choisis dans le jeu Akbuzat sur cet ordinateur (fichier des paramètres du jeu). */
-async function importAkbuzatWords() {
-  let words = null;
-  try { words = await invoke("akbuzat_rune_words"); } catch (e) { words = null; }
-  if (!words || !words.length) { $("runes-saved").textContent = t("runes.akbuzat_none"); return; }
-  runeDraft.words = words.map(latin => ({ latin, ring: true, rain: true }));
-  runesChanged();
-  $("runes-saved").textContent = "✓ " + t("runes.akbuzat_done", { n: words.length });
-}
-
-/** Le bouton n'apparaît que si le jeu Akbuzat a gardé des mots sur cet ordinateur. */
-async function checkAkbuzat() {
-  let words = null;
-  try { words = TAURI ? await invoke("akbuzat_rune_words") : null; } catch (e) { words = null; }
-  $("btn-runes-akbuzat").hidden = !(words && words.length);
 }
 
 /** Un mot ajouté, retiré ou les mots par défaut : enregistré tout de suite (si la liste est valable). */
@@ -2384,7 +2366,6 @@ function bind() {
   });
   $("btn-runes-add").addEventListener("click", addTyped);
   $("btn-runes-reset").addEventListener("click", () => { runeDraft.words = runeDefaults(); runesChanged(); });
-  $("btn-runes-akbuzat").addEventListener("click", importAkbuzatWords);
   $("btn-runes-preview").addEventListener("click", previewRunes);
   $("set-rune-anim").addEventListener("change", () => { settings.runeAnimation = $("set-rune-anim").checked; });
   $("set-update-check").addEventListener("change", () => { settings.updateCheck = $("set-update-check").checked; scheduleUpdateChecks(); });

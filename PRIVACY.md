@@ -44,8 +44,5 @@
   (Windows : `%LOCALAPPDATA%\tamga\update\`) le temps de l'installation.
 - Paramètres de TAMGA : gardés sur votre ordinateur, dans `~/.config/tamga/settings.json` (Windows :
   `%APPDATA%\tamga\settings.json`). Rien n'est envoyé. Paramètres → Avancé → « Réinitialiser » les efface.
-- Bouton « Reprendre mes mots du jeu Akbuzat » : TAMGA lit seulement, sur votre ordinateur, le fichier des
-  réglages du jeu (`~/.local/share/Akbuzat/settings.cfg`, Windows : `%APPDATA%\Akbuzat\settings.cfg`)
-  pour y trouver vos mots en runes. Rien n'est modifié ni envoyé.
 - TAMGA fonctionne entièrement hors-ligne pour les conversions simples et pour les installateurs Windows
   des programmes Windows.

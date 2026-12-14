@@ -3,6 +3,12 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [Non publié]
+
+### Modifié
+- **Paramètres → Runes** : les textes ne parlent plus du jeu, et le bouton qui reprenait les mots du jeu est
+  retiré (TAMGA ne lit plus son fichier de réglages). L'écriture des runes et les mots par défaut ne changent pas.
+
 ## [0.1.3] - 2026-12-13 — Snap et Flatpak, conversions sous Windows
 
 ### Ajouté

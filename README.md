@@ -171,10 +171,9 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 - **Old Turkic runes**: while TAMGA works, a ring of runes in the Orkhon script turns around the seal.
   Each task starts with a **jump into hyperspace** (runes burst out of the seal at light speed), then a
   **rain of runes** in which your words pass by in gold, in reading direction. **Settings → Runes**: add as many
-  words as you like (written in runes as you type, with the same spelling as in the game **Akbuzat**), choose for
-  each word whether it appears in the **ring**, in the **rain** or in both, go back to Akbuzat's default words (TÜRK, ALLAH, TÜRKİYE,
-  MOHAMED S.A.V., İSLAM), take your words from the Akbuzat game installed on the computer, and preview the
-  journey. It can be turned off, and nothing moves when the system asks for less motion.
+  words as you like (written in runes as you type: every vowel is written, read from right to left), choose for
+  each word whether it appears in the **ring**, in the **rain** or in both, go back to the default words (TÜRK,
+  ALLAH, TÜRKİYE, MOHAMED S.A.V., İSLAM) and preview the journey. It can be turned off, and nothing moves when the system asks for less motion.
 
 ### Screenshots
 
@@ -325,7 +324,7 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   slack.rs, slp.rs, svr4.rs                 reading/writing each format
   src/install.rs                            direct installation
   src/update.rs                             TAMGA updating itself (GitHub Releases, latest.json)
-  src/prefs.rs                              settings file (settings.json), Akbuzat's rune words
+  src/prefs.rs                              settings file (settings.json)
   src/terminal.rs                           terminals for the verbose mode (Hyper included)
   src/deps.rs, mapping.rs, distro.rs        dependency translation
   src/java.rs, winprog.rs, winpack.rs       Java programs, Windows programs, setup.exe / portable
@@ -495,9 +494,9 @@ dépendances pour chaque distribution.
   Chaque travail commence par un **saut dans l'hyperespace** (les runes jaillissent du sceau à la vitesse
   de la lumière), puis une **pluie de runes** où vos mots passent en or, dans le sens de lecture.
   **Paramètres → Runes** : ajoutez autant de mots que vous voulez (transcrits en runes pendant que vous écrivez,
-  avec la même écriture que dans le jeu **Akbuzat**), choisissez pour chaque mot s'il apparaît dans
-  l'**anneau**, dans la **pluie** ou dans les deux, revenez aux mots par défaut d'Akbuzat (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V.,
-  İSLAM), reprenez vos mots du jeu Akbuzat installé sur l'ordinateur et regardez l'aperçu du voyage.
+  chaque voyelle est écrite, lecture de droite à gauche), choisissez pour chaque mot s'il apparaît dans
+  l'**anneau**, dans la **pluie** ou dans les deux, revenez aux mots par défaut (TÜRK, ALLAH, TÜRKİYE,
+  MOHAMED S.A.V., İSLAM) et regardez l'aperçu du voyage.
   Il se désactive, et rien ne bouge si le système demande moins d'animations.
 
 ### Captures d'écran
@@ -654,7 +653,7 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   slack.rs, slp.rs, svr4.rs                 lecture/écriture de chaque format
   src/install.rs                            installation directe
   src/update.rs                             mise à jour de TAMGA (GitHub Releases, latest.json)
-  src/prefs.rs                              fichier des paramètres (settings.json), mots en runes d'Akbuzat
+  src/prefs.rs                              fichier des paramètres (settings.json)
   src/terminal.rs                           terminaux du mode verbeux (Hyper compris)
   src/deps.rs, mapping.rs, distro.rs        traduction des dépendances
   src/java.rs, winprog.rs, winpack.rs       programmes Java, programmes Windows, setup.exe / portable
@@ -816,9 +815,9 @@ bağımlılık çevirisiyle.
 - **Köktürk runları**: TAMGA çalışırken mührün çevresinde Orhun runlarından bir halka döner. Her iş
   **hiperuzaya sıçramayla** başlar (runlar ışık hızında mühürden fırlar), ardından sözcüklerinizin altın
   renginde, okuma yönünde geçtiği bir **run yağmuru** gelir. **Ayarlar → Runlar**: istediğiniz kadar sözcük
-  ekleyin (yazarken runlara çevrilir, **Akbuzat** oyunundaki yazımla), her sözcüğün **halkada**, **yağmurda** ya da
-  ikisinde de görünmesini seçin, Akbuzat'ın varsayılan sözcüklerine dönün (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V., İSLAM), bilgisayarda kurulu
-  Akbuzat oyunundaki sözcüklerinizi alın ve yolculuğun önizlemesine bakın. Kapatılabilir; sistem daha az
+  ekleyin (yazarken runlara çevrilir: her ünlü yazılır, sağdan sola okunur), her sözcüğün **halkada**, **yağmurda**
+  ya da ikisinde de görünmesini seçin, varsayılan sözcüklere dönün (TÜRK, ALLAH, TÜRKİYE, MOHAMED S.A.V., İSLAM)
+  ve yolculuğun önizlemesine bakın. Kapatılabilir; sistem daha az
   animasyon isterse hiçbir şey hareket etmez.
 
 ### Ekran görüntüleri
@@ -971,7 +970,7 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   slack.rs, slp.rs, svr4.rs                 her biçimin okunması/yazılması
   src/install.rs                            doğrudan kurulum
   src/update.rs                             TAMGA'nın kendini güncellemesi (GitHub Releases, latest.json)
-  src/prefs.rs                              ayarlar dosyası (settings.json), Akbuzat'ın run sözcükleri
+  src/prefs.rs                              ayarlar dosyası (settings.json)
   src/terminal.rs                           ayrıntılı mod terminalleri (Hyper dahil)
   src/deps.rs, mapping.rs, distro.rs        bağımlılık çevirisi
   src/java.rs, winprog.rs, winpack.rs       Java programları, Windows programları, setup.exe / taşınabilir
