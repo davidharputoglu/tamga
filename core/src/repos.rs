@@ -173,6 +173,16 @@ fn rpm_soname_provide(p: &str) -> Option<(String, bool)> {
 
 /// Métadonnées rpm-md « primary.xml » (lecture en continu : le fichier est gros).
 pub fn parse_rpm_primary<R: BufRead>(r: R, base: &str, arches: &[String]) -> Result<RepoIndex> {
+    parse_rpm_primary_with(r, base, arches, &|_, has_sonames| has_sonames)
+}
+
+/// Les versions d'un paquet précis dans primary.xml (qu'il fournisse des bibliothèques ou non).
+pub fn parse_rpm_primary_named<R: BufRead>(r: R, base: &str, arches: &[String], package: &str) -> Result<RepoIndex> {
+    parse_rpm_primary_with(r, base, arches, &|name, _| name == package)
+}
+
+/// `keep(nom, fournit_des_bibliothèques)` : paquets à garder dans l'index.
+fn parse_rpm_primary_with<R: BufRead>(r: R, base: &str, arches: &[String], keep: &dyn Fn(&str, bool) -> bool) -> Result<RepoIndex> {
     use quick_xml::events::Event;
     let mut reader = quick_xml::Reader::from_reader(r);
     let mut buf = Vec::new();
@@ -255,7 +265,7 @@ pub fn parse_rpm_primary<R: BufRead>(r: R, base: &str, arches: &[String]) -> Res
                     b"package" => {
                         if let Some(c) = cur.take() {
                             let arch_ok = arches.iter().any(|a| *a == c.arch) || c.arch == "noarch";
-                            if arch_ok && !c.sonames.is_empty() && !c.href.is_empty() {
+                            if arch_ok && keep(&c.name, !c.sonames.is_empty()) && !c.href.is_empty() {
                                 let mut sonames = c.sonames.clone();
                                 sonames.dedup();
                                 idx.push(

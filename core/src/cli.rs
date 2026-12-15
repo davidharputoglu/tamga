@@ -53,7 +53,7 @@ fn help_lang() -> String {
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "suivre" | "follow" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -850,7 +850,7 @@ fn ask_yes(question: &str, yes: bool) -> Result<bool> {
 }
 
 /// Télécharge, vérifie, convertit si besoin et installe la dernière version d'un logiciel suivi.
-fn follow_install(net: &crate::follow::Net, f: &mut crate::follow::Followed, sys: &SystemInfo) -> Result<()> {
+fn follow_install(net: &crate::follow::Net, f: &mut crate::follow::Followed, sys: &SystemInfo, elevation: crate::install::Elevation) -> Result<()> {
     let r = match &f.latest {
         Some(r) => r.clone(),
         None => crate::follow::latest(net, f, sys)?,
@@ -877,7 +877,7 @@ fn follow_install(net: &crate::follow::Net, f: &mut crate::follow::Followed, sys
     }
     let progress = cli_progress();
     let files = crate::multi::prepare(&g, sys, &|k, d| progress(k, d))?;
-    let plan = crate::install::plan_many(target, &files, sys, crate::install::Elevation::Sudo)?;
+    let plan = crate::install::plan_many(target, &files, sys, elevation)?;
     eprintln!("→ {}", plan.display);
     let code = crate::install::run(&plan, |l| eprintln!("{l}"))?;
     if code != 0 {
@@ -896,7 +896,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
     let sys = SystemInfo::detect();
     let mut pos: Vec<String> = Vec::new();
     let (mut package, mut key, mut name) = (None, None, None);
-    let (mut yes, mut json, mut install_updates) = (false, false, false);
+    let (mut yes, mut json, mut install_updates, mut notify) = (false, false, false, false);
     let mut i = 0;
     while i < args.len() {
         let x = args[i].as_str();
@@ -911,6 +911,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             "--oui" | "--yes" | "-y" => yes = true,
             "--json" => json = true,
             "--installer" | "--install" => install_updates = true,
+            "--notifier" | "--notify" => notify = true,
             "--verbose" | "-v" => {
                 let _ = crate::journal::enable(true, true);
             }
@@ -921,6 +922,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
     }
     let net = follow::Net::new();
     let mut st = follow::load();
+    let mut elevation = crate::install::Elevation::Sudo;
     let action = pos.first().map(String::as_str).unwrap_or("liste");
     match action {
         "ajouter" | "add" => {
@@ -952,9 +954,14 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             st.items.push(f);
             follow::save(&st)?;
             eprintln!("Suivi / followed : {id}");
+            if !follow::scheduled() {
+                if let Ok(how) = follow::schedule(true) {
+                    eprintln!("Vérification en arrière-plan / background check : {how}");
+                }
+            }
             if ask_yes("Installer maintenant / install now ?", yes)? {
                 let mut f = st.items.pop().unwrap();
-                let res = follow_install(&net, &mut f, &sys);
+                let res = follow_install(&net, &mut f, &sys, elevation);
                 st.items.push(f);
                 follow::save(&st)?;
                 res?;
@@ -993,10 +1000,32 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             if json {
                 println!("{}", serde_json::to_string(&updates)?);
             }
+            // En arrière-plan (minuteur) : notification, et installation si l'utilisateur l'a choisie.
+            if notify && !updates.is_empty() {
+                let lines: Vec<String> = st
+                    .items
+                    .iter()
+                    .filter(|f| updates.contains(&f.id))
+                    .map(|f| format!("{} {} → {}", f.id, f.installed.clone().unwrap_or_else(|| "—".into()), f.latest.as_ref().map(|r| r.version.clone()).unwrap_or_default()))
+                    .collect();
+                let fr = help_lang().starts_with("fr");
+                let title = if fr { "TAMGA : nouvelles versions" } else { "TAMGA: new versions" };
+                let tail = match (st.auto_install, fr) {
+                    (true, true) => "Installation en cours (mot de passe administrateur demandé).",
+                    (true, false) => "Installing (administrator password requested).",
+                    (false, true) => "Ouvrez TAMGA → Logiciels suivis pour les installer.",
+                    (false, false) => "Open TAMGA → Followed software to install them.",
+                };
+                follow::notify(title, &format!("{}\n{tail}", lines.join("\n")));
+                if st.auto_install {
+                    install_updates = true;
+                    elevation = crate::install::Elevation::Pkexec;
+                }
+            }
             if install_updates {
                 for id in updates {
                     if let Some(f) = st.items.iter_mut().find(|f| f.id == id) {
-                        if let Err(e) = follow_install(&net, f, &sys) {
+                        if let Err(e) = follow_install(&net, f, &sys, elevation) {
                             eprintln!("{} : {}", id, explain(&format!("{e:#}")));
                         }
                     }
@@ -1016,7 +1045,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
                 eprintln!("{} : à jour / up to date ({})", f.id, f.installed.clone().unwrap_or_default());
                 return Ok(());
             }
-            let res = follow_install(&net, f, &sys);
+            let res = follow_install(&net, f, &sys, elevation);
             follow::save(&st)?;
             res
         }
@@ -1029,6 +1058,9 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             }
             let _ = std::fs::remove_file(follow::dir().join("cles").join(format!("{id}.key")));
             follow::save(&st)?;
+            if st.items.is_empty() {
+                let _ = follow::schedule(false);
+            }
             eprintln!("Plus suivi / no longer followed : {id} (le logiciel reste installé / the software stays installed)");
             Ok(())
         }

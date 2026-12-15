@@ -126,6 +126,10 @@ impl Followed {
 pub struct Follows {
     #[serde(default)]
     pub items: Vec<Followed>,
+    /// Installer les mises à jour dès qu'elles paraissent (le mot de passe administrateur est demandé).
+    /// Par défaut : non, TAMGA prévient et l'utilisateur choisit.
+    #[serde(default)]
+    pub auto_install: bool,
 }
 
 /// Dossier de TAMGA pour le suivi : ~/.config/tamga/suivi (Linux).
@@ -813,7 +817,7 @@ fn rpm_latest(net: &Net, base: &str, package: &str, ring: Option<&Keyring>, arch
     }
     let arches: Vec<String> = vec![arch.to_string(), "noarch".into()];
     let reader = std::io::BufReader::new(crate::compress::auto_decoder(&data[..])?);
-    let idx = crate::repos::parse_rpm_primary(reader, base, &arches)?;
+    let idx = crate::repos::parse_rpm_primary_named(reader, base, &arches, package)?;
     let best = idx.packages.iter().filter(|p| p.name == package).max_by(|a, b| version_cmp(&a.version, &b.version)).context("err.follow_no_package")?;
     let guarantee = match (fp, &best.sha256) {
         (Some(fingerprint), Some(_)) => Guarantee::Signed { fingerprint },
@@ -889,6 +893,76 @@ pub fn fetch(net: &Net, id: &str, r: &Release, progress: &dyn Fn(u64, Option<u64
     }
     crate::vlog!("suivi", "{} : {} octets, SHA-256 {sha256}", dest.display(), size);
     Ok(dest)
+}
+
+/* ------------------------------------------------------------------ vérification en arrière-plan */
+
+/// Notification du bureau (notify-send, ou directement par D-Bus). Sans effet si rien ne marche.
+pub fn notify(title: &str, body: &str) {
+    let run = |cmd: &str, args: &[&str]| std::process::Command::new(cmd).args(args).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
+    if run("notify-send", &["--app-name=TAMGA", "--icon=tamga", title, body]) {
+        return;
+    }
+    let _ = run(
+        "gdbus",
+        &["call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.Notify", "TAMGA", "0", "tamga", title, body, "[]", "{}", "-1"],
+    );
+}
+
+/// Programme à lancer pour la vérification en arrière-plan : l'AppImage si TAMGA en est une,
+/// sinon ce programme-ci.
+fn self_program() -> Option<PathBuf> {
+    if let Some(a) = std::env::var_os("APPIMAGE") {
+        return Some(PathBuf::from(a));
+    }
+    std::env::current_exe().ok()
+}
+
+const UNIT: &str = "tamga-suivi";
+
+/// Vérification régulière en arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le
+/// démarrage puis toutes les 12 heures ; sinon, à l'ouverture de la session). `on` : l'activer ou la
+/// retirer. Retourne le moyen utilisé (« systemd », « autostart » ou « aucun »).
+pub fn schedule(on: bool) -> Result<String> {
+    let Some(cfg) = dirs::config_dir() else { bail!("pas de dossier de configuration / no config folder") };
+    let units = cfg.join("systemd").join("user");
+    let autostart = cfg.join("autostart").join(format!("{UNIT}.desktop"));
+    let systemctl = |args: &[&str]| std::process::Command::new("systemctl").arg("--user").args(args).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
+    if !on {
+        let _ = systemctl(&["disable", "--now", &format!("{UNIT}.timer")]);
+        let _ = std::fs::remove_file(units.join(format!("{UNIT}.timer")));
+        let _ = std::fs::remove_file(units.join(format!("{UNIT}.service")));
+        let _ = std::fs::remove_file(&autostart);
+        let _ = systemctl(&["daemon-reload"]);
+        return Ok("aucun".into());
+    }
+    let exe = self_program().context("programme introuvable / program not found")?;
+    let q = |p: &Path| format!("\"{}\"", p.display().to_string().replace('\\', "\\\\").replace('"', "\\\""));
+    std::fs::create_dir_all(&units)?;
+    std::fs::write(
+        units.join(format!("{UNIT}.service")),
+        format!("[Unit]\nDescription=TAMGA : nouvelles versions des logiciels suivis\nAfter=network-online.target\n\n[Service]\nType=oneshot\nExecStart={} suivre verifier --notifier\n", q(&exe)),
+    )?;
+    std::fs::write(
+        units.join(format!("{UNIT}.timer")),
+        "[Unit]\nDescription=TAMGA : vérification des logiciels suivis\n\n[Timer]\nOnBootSec=10min\nOnUnitActiveSec=12h\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n",
+    )?;
+    if systemctl(&["daemon-reload"]) && systemctl(&["enable", "--now", &format!("{UNIT}.timer")]) {
+        let _ = std::fs::remove_file(&autostart);
+        return Ok("systemd".into());
+    }
+    // Pas de systemd pour l'utilisateur : vérification à l'ouverture de la session.
+    std::fs::create_dir_all(autostart.parent().unwrap())?;
+    std::fs::write(
+        &autostart,
+        format!("[Desktop Entry]\nType=Application\nName=TAMGA (logiciels suivis)\nExec={} suivre verifier --notifier\nNoDisplay=true\nX-GNOME-Autostart-Delay=600\n", q(&exe)),
+    )?;
+    Ok("autostart".into())
+}
+
+/// La vérification en arrière-plan est-elle en place ?
+pub fn scheduled() -> bool {
+    dirs::config_dir().is_some_and(|c| c.join("systemd/user").join(format!("{UNIT}.timer")).exists() || c.join("autostart").join(format!("{UNIT}.desktop")).exists())
 }
 
 #[cfg(test)]
