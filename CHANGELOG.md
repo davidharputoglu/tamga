@@ -9,7 +9,8 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 - **Snap « fermé »** (option `--snap-strict`, ou « Type de Snap » dans la fenêtre) : le programme tourne dans
   le bac à sable de Snap, sur la base core24 (Ubuntu 24.04), pareil sur toutes les distributions. Ses
   bibliothèques sont celles d'Ubuntu 24.04 (prises sur l'ordinateur si c'est un Ubuntu 24.04, sinon dans ses
-  dépôts, empreintes vérifiées) ; un programme GTK utilise la plateforme GNOME de Snap (gnome-46-2404). Le Snap
+  dépôts, empreintes vérifiées) ; un programme GTK utilise la plateforme GNOME de Snap (gnome-46-2404) et sa plateforme graphique
+  (mesa-2404, qui fournit aussi les bibliothèques X11). Le Snap
   « classique » reste le choix par défaut.
 - **Flatpak : la base suit le programme** : GNOME 50 pour un programme GTK, KDE 6.10 pour Qt 6, KDE 5.15 pour
   Qt 5, Freedesktop 25.08 sinon. Les bibliothèques déjà dans la base ne sont plus ajoutées.

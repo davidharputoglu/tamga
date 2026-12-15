@@ -24,6 +24,8 @@ use std::path::Path;
 const LAUNCHER: &str = "tamga-launch";
 /// Bibliothèques ajoutées par TAMGA.
 const LIBS: &str = "usr/lib/tamga";
+/// Points de montage des plateformes (Snap fermé GTK) : vides dans le Snap, sans rien à relire.
+const PLATFORM_DIRS: [&str; 2] = ["gnome-platform", "gpu-2404"];
 
 /* ------------------------------------------------------------------ noms */
 
@@ -287,7 +289,10 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
                 warnings.push("warn.snap_strict_qt".into());
             }
             if gnome {
-                app.insert("gnome-platform", Entry::dir(0o755, 0));
+                // Points de montage des plateformes de Snap : GNOME (GTK…) et gpu-2404 (Mesa, X11).
+                for d in PLATFORM_DIRS {
+                    app.insert(d, Entry::dir(0o755, 0));
+                }
             }
         }
     }
@@ -324,7 +329,10 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
          export PATH=\"$S/usr/bin:$S/usr/sbin:$S/bin:$PATH\"\n\
          export LD_LIBRARY_PATH=\"$S/{LIBS}:$S/usr/lib:$S/usr/lib/{multi}:$S/usr/lib64:$S/lib/{multi}${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}\"\n\
          export XDG_DATA_DIRS=\"$S/usr/share:${{XDG_DATA_DIRS:-/usr/local/share:/usr/share}}\"\n\
-         {gnome_env}{electron}exec \"$S/${{TAMGA_MAIN:-{main}}}\" \"$@\"\n",
+         {gnome_env}{electron}\
+         # Plateforme graphique gpu-2404 (Mesa, bibliothèques X11) : son lanceur prépare ses chemins.\n\
+         W=\"$S/gpu-2404/bin/gpu-2404-provider-wrapper\"; [ -x \"$W\" ] || W=\n\
+         exec $W \"$S/${{TAMGA_MAIN:-{main}}}\" \"$@\"\n",
         electron = crate::electron::launcher_flag(&format!("$S/${{TAMGA_MAIN:-{main}}}"))
     );
     app.add_file_bytes(LAUNCHER, launcher.as_bytes(), 0o755, 0)?;
@@ -362,13 +370,25 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
     }
     if mode == SnapMode::Strict {
         if gnome {
-            yaml.push_str("plugs:\n  gnome-46-2404:\n    interface: content\n    target: $SNAP/gnome-platform\n    default-provider: gnome-46-2404\n");
+            // Comme l'extension GNOME de snapcraft : plateforme GNOME et plateforme graphique (Mesa,
+            // bibliothèques X11, qui ne sont plus dans la plateforme GNOME depuis core24).
+            yaml.push_str(
+                "plugs:\n  gnome-46-2404:\n    interface: content\n    target: $SNAP/gnome-platform\n    default-provider: gnome-46-2404\n\
+                 \x20 gpu-2404:\n    interface: content\n    target: $SNAP/gpu-2404\n    default-provider: mesa-2404\n",
+            );
         }
         let lay = layouts(tree, &arch);
-        if !lay.is_empty() {
+        if !lay.is_empty() || gnome {
             yaml.push_str("layout:\n");
             for l in &lay {
                 yaml.push_str(&format!("  {l}:\n    bind: $SNAP{l}\n"));
+            }
+            if gnome {
+                yaml.push_str(
+                    "  /usr/share/libdrm:\n    bind: $SNAP/gpu-2404/libdrm\n\
+                     \x20 /usr/share/drirc.d:\n    symlink: $SNAP/gpu-2404/drirc.d\n\
+                     \x20 /usr/share/X11/XErrorDB:\n    symlink: $SNAP/gpu-2404/X11/XErrorDB\n",
+                );
             }
         }
     }
@@ -599,7 +619,7 @@ pub fn read(path: &Path) -> Result<Package> {
     // Un Snap fait par TAMGA retrouve ses chemins d'origine ; un autre va dans /opt/<nom>.
     let place = |rel: &str| -> Option<String> {
         if ours {
-            if rel == LAUNCHER || rel == "meta" || rel.starts_with("meta/") || rel == LIBS || rel.starts_with(&format!("{LIBS}/")) {
+            if rel == LAUNCHER || rel == "meta" || rel.starts_with("meta/") || rel == LIBS || rel.starts_with(&format!("{LIBS}/")) || PLATFORM_DIRS.contains(&rel) {
                 return None;
             }
             Some(rel.to_string())

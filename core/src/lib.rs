@@ -50,6 +50,7 @@ pub mod repos;
 pub mod rpm;
 pub mod scripts;
 pub mod shell;
+pub mod signature;
 pub mod slack;
 pub mod snap;
 pub mod slp;
