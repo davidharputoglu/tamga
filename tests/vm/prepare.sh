@@ -2,8 +2,10 @@
 # Dans la machine virtuelle : installe ce dont un test a besoin, avec les outils de la distribution.
 # Inside the virtual machine: installs what a test needs, with the distribution's own tools.
 #
-#   prepare.sh [x] [snap] [flatpak]
+#   prepare.sh [x] [bureau] [snap] [flatpak]
 #     x        écran virtuel (Xvfb), xwininfo (liste des fenêtres), xwd (capture d'écran)
+#     bureau   bibliothèques qu'a tout bureau (GTK 3 et ce qu'il apporte : polices, Wayland… ; son,
+#              OpenGL) : un Snap classique ou une AppImage les prend sur le système, comme sur un bureau
 #     snap     snapd (fabriqué depuis l'AUR sur Arch), et /snap pour les Snaps « classiques »
 #     flatpak  flatpak
 
@@ -18,18 +20,27 @@ PK=()
 case "$ID" in
   fedora)
     has x && PK+=(xorg-x11-server-Xvfb xwininfo xwd)
+    has bureau && PK+=(gtk3 alsa-lib mesa-libGL mesa-libEGL mesa-libgbm libdrm fontconfig dejavu-sans-fonts)
     has snap && PK+=(snapd)
     has flatpak && PK+=(flatpak)
     [ ${#PK[@]} = 0 ] || retry sudo dnf -y --setopt=install_weak_deps=False install "${PK[@]}" ;;
   debian | ubuntu | kali)
     has x && PK+=(xvfb x11-utils x11-apps)
+    # libasound2t64 depuis Debian 13 et Ubuntu 24.04, libasound2 avant.
+    has bureau && PK+=(libgl1 libegl1 libgbm1 libdrm2 fontconfig fonts-dejavu-core)
     # dbus-user-session : bus de session de l'utilisateur (présent sur un bureau, pas dans l'image « cloud »).
     has snap && PK+=(snapd dbus-user-session)
     has flatpak && PK+=(flatpak)
     retry sudo apt-get update -qq
-    [ ${#PK[@]} = 0 ] || retry sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${PK[@]}" ;;
+    [ ${#PK[@]} = 0 ] || retry sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${PK[@]}"
+    if has bureau; then
+      for p in libasound2 libgtk-3-0; do
+        retry sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${p}t64" || retry sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$p"
+      done
+    fi ;;
   arch)
     has x && PK+=(xorg-server-xvfb xorg-xwininfo xorg-xwd)
+    has bureau && PK+=(gtk3 alsa-lib mesa libdrm fontconfig ttf-dejavu)
     has flatpak && PK+=(flatpak)
     has snap && PK+=(base-devel git go squashfs-tools)
     # Modules chargés avant la mise à jour : si elle change le noyau, ceux du noyau en cours disparaissent.
@@ -45,6 +56,7 @@ case "$ID" in
   opensuse-tumbleweed | opensuse-leap | opensuse*)
     z() { retry sudo zypper --non-interactive --gpg-auto-import-keys "$@"; }
     has x && PK+=(xorg-x11-server-Xvfb xwininfo xwd)
+    has bureau && PK+=(libgtk-3-0 libasound2 libgbm1 Mesa-libGL1 Mesa-libEGL1 libdrm2 fontconfig dejavu-fonts)
     has flatpak && PK+=(flatpak)
     if has snap; then
       z addrepo --refresh "https://download.opensuse.org/repositories/system:/snappy/openSUSE_Tumbleweed" snappy

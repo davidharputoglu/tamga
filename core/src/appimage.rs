@@ -238,6 +238,14 @@ const EXCLUDE: &[&str] = &[
     "libwayland-cursor.so.0", "libxkbcommon.so.0", "libgobject-2.0.so.0", "libglib-2.0.so.0", "libgio-2.0.so.0",
 ];
 
+/// Modules qu'une bibliothèque charge elle-même pendant que le programme tourne (dlopen) : ils ne sont
+/// pas dans ses dépendances, mais sans eux elle ne marche pas. NSS (navigateurs, programmes Electron)
+/// charge sa partie cryptographique à côté de libnss3.so ; les fichiers .chk servent au mode FIPS.
+const COMPANIONS: &[(&str, &[&str])] = &[(
+    "libnss3.so",
+    &["libsoftokn3.so", "libfreeblpriv3.so", "libfreebl3.so", "libnssdbm3.so", "libsoftokn3.chk", "libfreeblpriv3.chk", "libfreebl3.chk", "libnssdbm3.chk"],
+)];
+
 /// Bibliothèques de la glibc elle-même (toujours celles du système ou de la base).
 pub(crate) fn is_glibc(soname: &str) -> bool {
     EXCLUDE[..18].contains(&soname) || soname.starts_with("libnss_") || soname.starts_with("ld-linux") || soname.starts_with("libc_malloc_debug")
@@ -344,6 +352,28 @@ pub(crate) fn add_host_libs_except(app: &mut Tree, dir: &str, arch: &str, sys: &
                     r.added += 1;
                     if let Ok(info) = crate::bundle::scan_lib(&real) {
                         todo.extend(info.needed.keys().cloned());
+                    }
+                    // Ses modules chargés en cours de route, pris dans le même dossier.
+                    let host_dir = std::path::Path::new(&p).parent().map(|d| d.to_path_buf());
+                    for (lib, mods) in COMPANIONS.iter().filter(|(l, _)| *l == so) {
+                        let Some(hd) = &host_dir else { continue };
+                        for m in mods.iter().filter(|m| !elf.provided.contains(**m)) {
+                            let mp = hd.join(m);
+                            let Ok(mreal) = std::fs::canonicalize(&mp) else { continue };
+                            if app.get(&format!("{dir}/{m}")).is_some() || !done.insert(m.to_string()) {
+                                continue;
+                            }
+                            let mut mf = std::fs::File::open(&mreal)?;
+                            let mb = app.store.add_reader(&mut mf)?;
+                            app.insert(&format!("{dir}/{m}"), Entry::file(mb, if m.ends_with(".so") { 0o755 } else { 0o644 }, 0));
+                            r.added += 1;
+                            crate::vlog!("paquet autonome", "{m} : module chargé par {lib}, ajouté aussi");
+                            if m.ends_with(".so") {
+                                if let Ok(info) = crate::bundle::scan_lib(&mreal) {
+                                    todo.extend(info.needed.keys().cloned());
+                                }
+                            }
+                        }
                     }
                 }
                 None => r.missing.push(so),
@@ -519,6 +549,27 @@ mod tests {
         assert!(excluded("libc.so.6") && excluded("libnss_files.so.2") && !excluded("libcurl.so.4"));
         assert!(runtime("x86_64").unwrap().starts_with(b"\x7fELF"));
         assert!(runtime("riscv64").is_err());
+    }
+
+    /// Un programme qui utilise NSS (comme les programmes Electron) : libnss3.so est ajoutée avec les
+    /// modules qu'elle charge elle-même (libsoftokn3.so…), sinon NSS ne démarre pas ailleurs.
+    #[test]
+    fn nss_modules() {
+        let sys = crate::distro::SystemInfo::detect();
+        let ld = crate::distro::LdCache::load();
+        let (Some(nss), Some(smime)) = (ld.find("libnss3.so", true), ld.find("libsmime3.so", true)) else { return };
+        if !std::path::Path::new(&nss).with_file_name("libsoftokn3.so").exists() || crate::version::canonical_arch(&sys.arch) != "x86_64" {
+            return;
+        }
+        let mut app = Tree::new().unwrap();
+        // libsmime3.so (dans l'arbre) a besoin de libnss3.so (prise sur cet ordinateur).
+        let mut f = std::fs::File::open(std::fs::canonicalize(&smime).unwrap()).unwrap();
+        let b = app.store.add_reader(&mut f).unwrap();
+        app.insert("opt/prog/libsmime3.so", Entry::file(b, 0o755, 0));
+        let r = add_host_libs(&mut app, "usr/lib", "x86_64", &sys).unwrap();
+        assert!(r.added > 0);
+        assert!(app.get("usr/lib/libnss3.so").is_some());
+        assert!(app.get("usr/lib/libsoftokn3.so").is_some(), "module de NSS absent");
     }
 
     /// Paquet → AppImage → paquet : on retrouve les fichiers, la commande et le menu.

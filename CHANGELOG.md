@@ -3,6 +3,25 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.8] - 2026-12-15 — Electron en Snap et en Flatpak
+
+### Ajouté
+- Snap fermé d'un programme Electron ou Chromium (`chrome-sandbox` à côté de lui) : accès
+  `browser-support` (mémoire partagée de Chromium), comme les Snaps Electron de snapcraft.
+- Essais réels de programmes Electron : le test « Test d'un logiciel » sait maintenant fabriquer un Snap
+  classique, un Snap fermé ou un Flatpak (choix `format`), et tourner aussi dans une machine Ubuntu 24.04 ;
+  il installe le Snap ou le Flatpak et lance le programme depuis son entrée de menu. VS Code et Freebuff :
+  Flatpak, Snap fermé et Snap classique, sur Ubuntu 24.04 et Fedora — fenêtre ouverte partout.
+
+### Corrigé
+- AppImage et Snap classique d'un programme qui utilise NSS (programmes Electron, navigateurs) : les
+  modules que NSS charge lui-même (`libsoftokn3.so`, `libfreeblpriv3.so`…) sont ajoutés avec
+  `libnss3.so`. Sans eux, VS Code en Snap classique s'arrêtait sur Fedora (« Error initializing NSS »).
+
+### Modifié
+- Tests : les machines virtuelles peuvent recevoir les bibliothèques qu'a tout bureau (GTK 3, son,
+  OpenGL), dont un Snap classique ou une AppImage a besoin sur le système, comme sur un vrai bureau.
+
 ## [0.1.7] - 2026-12-15 — Signature des paquets .rpm
 
 ### Ajouté

@@ -364,7 +364,7 @@ def man(lang):
     h = {"en": ("NAME", "SYNOPSIS", "DESCRIPTION", "COMMANDS", "OPTIONS", "FILES", "SEE ALSO"),
          "fr": ("NOM", "SYNOPSIS", "DESCRIPTION", "COMMANDES", "OPTIONS", "FICHIERS", "VOIR AUSSI"),
          "tr": ("AD", "KULLANIM", "AÇIKLAMA", "KOMUTLAR", "SEÇENEKLER", "DOSYALAR", "AYRICA BAKINIZ")}[lang]
-    o = [f'.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.7" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
+    o = [f'.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.8" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
          ".B tamga", "\\fIcommand\\fR [\\fIoptions\\fR]" if lang == "en" else ("\\fIcommande\\fR [\\fIoptions\\fR]" if lang == "fr" else "\\fIkomut\\fR [\\fIseçenekler\\fR]"),
          f".SH {h[2]}", roff(T["intro"][lang]), ".PP", roff(T["formats_text"][lang]), f".SH {h[3]}"]
     for c in CMDS:

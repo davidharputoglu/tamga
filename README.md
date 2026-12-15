@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1.7-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.8-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -48,6 +48,15 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 
 Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
+
+### What's new in 0.1.8
+
+- **Electron programs in Snap and Flatpak, tested for real**: VS Code and Freebuff, converted by TAMGA to a
+  Flatpak, a sandboxed (“strict”) Snap and a classic Snap, then installed on Ubuntu 24.04 and Fedora: their
+  window opens. A sandboxed Snap of an Electron program now gets the “browser-support” access Chromium needs.
+  A classic Snap, like an AppImage, takes the sound, OpenGL and GTK libraries from the desktop.
+- **Fix**: an AppImage or a classic Snap of a program that uses NSS (Electron programs, browsers) now
+  includes the modules NSS loads by itself; VS Code no longer stops on Fedora.
 
 ### What's new in 0.1.7
 
@@ -236,15 +245,15 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1.7-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.7-1.x86_64.rpm` |
-| `TAMGA_0.1.7_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.7_amd64.deb` |
-| `TAMGA_0.1.7_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.7_amd64.AppImage && ./TAMGA_0.1.7_amd64.AppImage` |
-| `tamga-0.1.7-x86_64.sh` | all distributions | `sh tamga-0.1.7-x86_64.sh` |
-| `tamga-0.1.7-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.8-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.8-1.x86_64.rpm` |
+| `TAMGA_0.1.8_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.8_amd64.deb` |
+| `TAMGA_0.1.8_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.8_amd64.AppImage && ./TAMGA_0.1.8_amd64.AppImage` |
+| `tamga-0.1.8-x86_64.sh` | all distributions | `sh tamga-0.1.8-x86_64.sh` |
+| `tamga-0.1.8-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1.7_arm64.deb`, `TAMGA-0.1.7-1.aarch64.rpm`, `TAMGA_0.1.7_aarch64.AppImage`, `tamga-0.1.7-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1.7_armhf.deb`, `TAMGA-0.1.7-1.armhfp.rpm`, `tamga-0.1.7-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.8_arm64.deb`, `TAMGA-0.1.8-1.aarch64.rpm`, `TAMGA_0.1.8_aarch64.AppImage`, `tamga-0.1.8-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.8_armhf.deb`, `TAMGA-0.1.8-1.armhfp.rpm`, `tamga-0.1.8-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -256,8 +265,8 @@ Arch, AppImage, Snap…) to install them on a Linux computer: a warning explains
 
 | File | What it is |
 |---|---|
-| `tamga-0.1.7-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1.7-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.8-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.8-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -308,7 +317,7 @@ Turkish), also shown by `man tamga` once TAMGA is installed.
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1.7 && git push origin v0.1.7`.
+2. or by pushing a version tag: `git tag v0.1.8 && git push origin v0.1.8`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -348,7 +357,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.7-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.8-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -395,6 +404,16 @@ The runes use the Noto Sans Old Turkic font, under the
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
+
+### Nouveautés de la 0.1.8
+
+- **Programmes Electron en Snap et en Flatpak, essayés pour de vrai** : VS Code et Freebuff, convertis par
+  TAMGA en Flatpak, en Snap fermé et en Snap classique, puis installés sur Ubuntu 24.04 et Fedora : leur
+  fenêtre s'ouvre. Le Snap fermé d'un programme Electron reçoit maintenant l'accès « browser-support » dont
+  Chromium a besoin. Un Snap classique, comme une AppImage, prend sur le bureau les bibliothèques du son,
+  d'OpenGL et de GTK.
+- **Correction** : une AppImage ou un Snap classique d'un programme qui utilise NSS (programmes Electron,
+  navigateurs) contient maintenant les modules que NSS charge lui-même ; VS Code ne s'arrête plus sur Fedora.
 
 ### Nouveautés de la 0.1.7
 
@@ -594,15 +613,15 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1.7-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.7-1.x86_64.rpm` |
-| `TAMGA_0.1.7_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.7_amd64.deb` |
-| `TAMGA_0.1.7_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.7_amd64.AppImage && ./TAMGA_0.1.7_amd64.AppImage` |
-| `tamga-0.1.7-x86_64.sh` | toutes distributions | `sh tamga-0.1.7-x86_64.sh` |
-| `tamga-0.1.7-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.8-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.8-1.x86_64.rpm` |
+| `TAMGA_0.1.8_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.8_amd64.deb` |
+| `TAMGA_0.1.8_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.8_amd64.AppImage && ./TAMGA_0.1.8_amd64.AppImage` |
+| `tamga-0.1.8-x86_64.sh` | toutes distributions | `sh tamga-0.1.8-x86_64.sh` |
+| `tamga-0.1.8-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.7_arm64.deb`, `TAMGA-0.1.7-1.aarch64.rpm`, `TAMGA_0.1.7_aarch64.AppImage`, `tamga-0.1.7-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1.7_armhf.deb`, `TAMGA-0.1.7-1.armhfp.rpm`, `tamga-0.1.7-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.8_arm64.deb`, `TAMGA-0.1.8-1.aarch64.rpm`, `TAMGA_0.1.8_aarch64.AppImage`, `tamga-0.1.8-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.8_armhf.deb`, `TAMGA-0.1.8-1.armhfp.rpm`, `tamga-0.1.8-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -614,8 +633,8 @@ explique ce qui ne peut se faire que là-bas (installer le paquet, le dossier de
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1.7-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1.7-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.8-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.8-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -670,7 +689,7 @@ Toutes les commandes, options et exemples sont expliqués dans le **[guide de la
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1.7 && git push origin v0.1.7`.
+2. ou en poussant une étiquette de version : `git tag v0.1.8 && git push origin v0.1.8`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -711,7 +730,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.7-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.8-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -758,6 +777,15 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
+
+### 0.1.8 sürümündeki yenilikler
+
+- **Snap ve Flatpak'te Electron programları, gerçekten denendi**: TAMGA'nın Flatpak'e, kapalı Snap'e ve klasik
+  Snap'e dönüştürdüğü VS Code ve Freebuff, Ubuntu 24.04 ve Fedora'ya kuruldu: pencereleri açılıyor. Bir
+  Electron programının kapalı Snap'i artık Chromium'un ihtiyaç duyduğu « browser-support » erişimini alır.
+  Klasik bir Snap, bir AppImage gibi, ses, OpenGL ve GTK kütüphanelerini masaüstünden alır.
+- **Düzeltme**: NSS kullanan bir programın (Electron programları, tarayıcılar) AppImage'ı ya da klasik Snap'i
+  artık NSS'nin kendi yüklediği modülleri içerir; VS Code artık Fedora'da durmuyor.
 
 ### 0.1.7 sürümündeki yenilikler
 
@@ -951,15 +979,15 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1.7-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.7-1.x86_64.rpm` |
-| `TAMGA_0.1.7_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.7_amd64.deb` |
-| `TAMGA_0.1.7_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.7_amd64.AppImage && ./TAMGA_0.1.7_amd64.AppImage` |
-| `tamga-0.1.7-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.7-x86_64.sh` |
-| `tamga-0.1.7-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.8-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.8-1.x86_64.rpm` |
+| `TAMGA_0.1.8_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.8_amd64.deb` |
+| `TAMGA_0.1.8_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.8_amd64.AppImage && ./TAMGA_0.1.8_amd64.AppImage` |
+| `tamga-0.1.8-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.8-x86_64.sh` |
+| `tamga-0.1.8-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1.7_arm64.deb`, `TAMGA-0.1.7-1.aarch64.rpm`, `TAMGA_0.1.7_aarch64.AppImage`, `tamga-0.1.7-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1.7_armhf.deb`, `TAMGA-0.1.7-1.armhfp.rpm`, `tamga-0.1.7-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.8_arm64.deb`, `TAMGA-0.1.8-1.aarch64.rpm`, `TAMGA_0.1.8_aarch64.AppImage`, `tamga-0.1.8-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.8_armhf.deb`, `TAMGA-0.1.8-1.armhfp.rpm`, `tamga-0.1.8-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -971,8 +999,8 @@ yapılabilenleri (paketi kurmak, yapım klasörü, Flatpak…) açıklar.
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1.7-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1.7-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.8-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.8-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -1024,7 +1052,7 @@ Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de g�
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1.7 && git push origin v0.1.7`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.8 && git push origin v0.1.8`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -1064,7 +1092,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.7-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.8-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 

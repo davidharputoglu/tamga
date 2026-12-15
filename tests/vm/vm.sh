@@ -6,7 +6,7 @@
 # Boots a real distribution in a virtual machine (QEMU/KVM, official cloud image), copies a test
 # folder into it and runs a command there as an ordinary user (“tester”, with sudo).
 #
-#   vm.sh <fedora|debian12|debian13|arch|opensuse> <dossier> <commande>
+#   vm.sh <fedora|debian12|debian13|arch|opensuse|ubuntu> <dossier> <commande>
 #
 # Dans la machine : le dossier est dans ~/t (avec prepare.sh et app.sh de tests/vm), la commande
 # y est lancée. Ce qu'elle range dans ~/t/sortie revient dans ./sortie-<distribution> ; le fichier
@@ -36,6 +36,7 @@ case $DISTRO in
   debian13) url=https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2 ;;
   arch) url=https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2 ;;
   opensuse) url=https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2 ;;
+  ubuntu) url=https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img ;;
   *) echo "distribution inconnue : $DISTRO"; exit 2 ;;
 esac
 

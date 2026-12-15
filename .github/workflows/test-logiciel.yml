@@ -18,8 +18,11 @@ on:
         description: "Titre (ou début du titre) de la fenêtre attendue"
         required: true
       distributions:
-        description: "Distributions où l'essayer (fedora, opensuse, arch, debian12, debian13)"
+        description: "Distributions où l'essayer (fedora, opensuse, arch, debian12, debian13, ubuntu)"
         default: '["fedora", "opensuse", "arch", "debian13"]'
+      format:
+        description: "Format à essayer : natif (celui de la distribution), snap, snap-ferme ou flatpak"
+        default: natif
 
 permissions:
   contents: read
@@ -45,10 +48,11 @@ jobs:
         env:
           SOURCE: ${{ inputs.source }}
         run: bash tests/vm/fetch.sh "$SOURCE" original
-      - name: Conversion par TAMGA pour ${{ matrix.distro }}
+      - name: Conversion par TAMGA pour ${{ matrix.distro }} (${{ inputs.format }})
         env:
           DISTRO: ${{ matrix.distro }}
           FENETRE: ${{ inputs.fenetre }}
+          FORMAT: ${{ inputs.format }}
         run: |
           set -ex
           T=$PWD/core/target/release/tamga-cli
@@ -57,7 +61,7 @@ jobs:
             fedora) to=rpm; d=fedora ;;
             opensuse) to=rpm; d=suse ;;
             arch) to=arch; d=arch ;;
-            debian*) to=deb; d=debian ;;
+            debian* | ubuntu) to=deb; d=debian ;;
           esac
           case "$f" in
             *.deb) from=deb ;;
@@ -66,11 +70,21 @@ jobs:
             *) from=autre ;;
           esac
           mkdir essai
-          if [ "$from" = "$to" ]; then
-            cp "$f" essai/
-          else
-            $T convert "$f" --to "$to" --distro "$d" --out essai/
-          fi
+          # Outil flatpak pour sceller un Flatpak ; squashfs-tools pour regarder un Snap.
+          case "$FORMAT" in
+            flatpak | snap*) sudo apt-get update -qq && sudo apt-get install -y -qq flatpak squashfs-tools ;;
+          esac
+          case "$FORMAT" in
+            snap) $T convert "$f" --to snap --out essai/ ;;
+            snap-ferme) $T convert "$f" --to snap --snap-strict --out essai/ ;;
+            flatpak) $T convert "$f" --to flatpak --out essai/ ;;
+            *)
+              if [ "$from" = "$to" ]; then
+                cp "$f" essai/
+              else
+                $T convert "$f" --to "$to" --distro "$d" --out essai/
+              fi ;;
+          esac
           $T analyze essai/* | head -n 40
           printf '%s\n' "$FENETRE" > essai/fenetre.txt
       - name: QEMU/KVM
@@ -81,9 +95,18 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils imagemagick
       - name: ${{ matrix.distro }} — installation et lancement
+        env:
+          FORMAT: ${{ inputs.format }}
         run: |
+          # Un Snap classique prend sur le système ce qu'a tout bureau (son, OpenGL…), comme une AppImage.
+          case "$FORMAT" in
+            snap-ferme) prep="x snap" ;;
+            snap) prep="x bureau snap" ;;
+            flatpak) prep="x flatpak" ;;
+            *) prep=x ;;
+          esac
           bash tests/vm/vm.sh ${{ matrix.distro }} essai \
-            'bash prepare.sh x && bash app.sh "$(ls ~/t/*.rpm ~/t/*.deb ~/t/*.pkg.tar.* 2> /dev/null | head -n1)" "$(cat ~/t/fenetre.txt)"'
+            "bash prepare.sh $prep && bash app.sh \"\$(ls ~/t/*.rpm ~/t/*.deb ~/t/*.pkg.tar.* ~/t/*.snap ~/t/*.flatpak 2> /dev/null | head -n1)\" \"\$(cat ~/t/fenetre.txt)\""
       - name: Capture d'écran
         if: always()
         run: |

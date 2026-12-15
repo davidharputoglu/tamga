@@ -357,6 +357,11 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
     if gnome {
         plugs.push("gsettings");
     }
+    // Programme Electron / Chromium : sa mémoire partagée (/dev/shm) et ses processus d'aide passent par
+    // « browser-support » (branché d'office), comme pour les Snaps Electron de snapcraft.
+    if crate::electron::is_chromium(tree, &main) {
+        plugs.push("browser-support");
+    }
     // Une commande par programme du paquet : le principal (« nom ») et les autres (« nom.prog »).
     yaml.push_str("apps:\n");
     for (app_name, prog) in snap_apps(tree, &name, &main) {
@@ -867,8 +872,27 @@ mod tests {
         assert_eq!(lay.get("/usr/share/bonjour").unwrap().get("bind").and_then(Yaml::str), Some("$SNAP/usr/share/bonjour"));
         assert!(lay.get("/usr/share/applications").is_none());
         assert!(y.get("plugs").is_none(), "pas de GTK : pas de contenu GNOME");
+        assert!(!plugs.contains(&"browser-support".to_string()));
         // Le Snap classique, lui, garde --classic à l'installation.
         assert_eq!(confinement(&d.path().join("absent.snap")), None);
+
+        // Programme Electron (chrome-sandbox à côté de lui) : accès « browser-support », et --no-sandbox.
+        let mut pkg = sample();
+        pkg.tree.add_file_bytes("usr/bin/chrome-sandbox", b"\x7fELF", 0o4755, 0).unwrap();
+        let out = d.path().join("bonjour-electron.snap");
+        write(&pkg.meta, &pkg.tree, None, &out, &sys, SnapMode::Strict).unwrap();
+        let fs = FilesystemReader::from_reader(BufReader::new(std::fs::File::open(&out).unwrap())).unwrap();
+        let text = |path: &str| {
+            let node = fs.files().find(|n| n.fullpath.to_string_lossy() == path).unwrap();
+            let InnerNode::File(f) = &node.inner else { panic!() };
+            let mut v = Vec::new();
+            fs.file(f).reader().read_to_end(&mut v).unwrap();
+            String::from_utf8(v).unwrap()
+        };
+        let y = parse_yaml(&text("/meta/snap.yaml"));
+        let plugs = y.get("apps").unwrap().get("bonjour").unwrap().get("plugs").unwrap().strings();
+        assert!(plugs.contains(&"browser-support".to_string()), "{plugs:?}");
+        assert!(text("/tamga-launch").contains("--no-sandbox"));
     }
 
     /// Un Snap d'ailleurs : contenu dans /opt/<nom>, une commande par application, le menu.
