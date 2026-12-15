@@ -1,6 +1,6 @@
 [package]
 name = "tamga-winstub"
-version = "0.1.3"
+version = "0.1.4"
 description = "TAMGA — programme d'installation, de désinstallation et de lancement portable pour Windows"
 authors = ["David HARPUTOGLU"]
 license = "MIT"

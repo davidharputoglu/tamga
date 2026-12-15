@@ -3,7 +3,7 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
-## [Non publié]
+## [0.1.4] - 2026-12-15 — Suivre un logiciel, Snap fermé, sons
 
 ### Ajouté
 - **Suivre un logiciel** (accueil → « Suivre un logiciel », ou `tamga suivre`) : pour un logiciel que son
