@@ -710,61 +710,63 @@ Seçenekler:
 
 Tam kılavuz: man tamga
 "],
-        "suivre" => ["tamga suivre
+        "suivre" | "follow" => ["tamga follow
 
-Follows software its publisher only releases for some distributions (\"follow\" also
-works). The source can be an APT line (\"deb [signed-by=…] https://… stable main\"), a
-.repo file (content or address; its \"gpgkey=\" key is imported), a GitHub project, an
-Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's
-key and checks the signature of the repository (InRelease, repomd.xml.asc), then the
-checksum of every package; without a key it checks the published checksum, otherwise
-only HTTPS protects the download, and TAMGA says so. The package is converted for this
-computer if needed, then installed. A background check (systemd user timer: 10 minutes
-after start-up, then every 12 hours) sends a desktop notification when a new version is
-out; with the \"install automatically\" setting it also starts the installation
-(administrator password requested). The software stays a normal package of the system.
+Follows software its publisher only releases for some distributions (the French words
+also work: \"tamga suivre ajouter\", \"--paquet\"…). The source can be an APT line (\"deb
+[signed-by=…] https://… stable main\"), a .repo file (content or address; its \"gpgkey=\"
+key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a
+plain link. TAMGA imports the publisher's key and checks the signature of the repository
+(InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks
+the published checksum, otherwise only HTTPS protects the download, and TAMGA says so.
+The package is converted for this computer if needed, then installed. A background check
+(systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop
+notification when a new version is out; with the \"install automatically\" setting it also
+starts the installation (administrator password requested). The software stays a normal
+package of the system.
 
 Usage:
   tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] |
       list [--json] | check [--install] [--notify] | install <name> | remove <name>
 
 Options:
-  --paquet NOM
+  --package NAME
       package to follow in an APT or RPM repository
-  --cle FICHIER|ADRESSE
+  --key FILE|URL
       publisher key (.asc, .gpg), file or https:// address
-  --nom NOM
+  --name NAME
       short name of the followed software
-  --oui
+  --yes
       install right away without asking
-  --installer
-      with verifier: also install the new versions
-  --notifier
-      with verifier: desktop notification (used by the background check)
+  --install
+      with check: also install the new versions
+  --notify
+      with check: desktop notification (used by the background check)
 
 Examples:
-  tamga suivre ajouter \"deb [arch=amd64] https://packages.microsoft.com/repos/code stable main\" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc
+  tamga follow add \"deb [arch=amd64] https://packages.microsoft.com/repos/code stable main\" --package code --key https://packages.microsoft.com/keys/microsoft.asc
       VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora
-  tamga suivre ajouter https://github.com/sharkdp/bat
+  tamga follow add https://github.com/sharkdp/bat
       latest release of a GitHub project
-  tamga suivre verifier
+  tamga follow check
       look for new versions now
 
 Full guide: man tamga
 ", "tamga suivre
 
-Suit un logiciel que son éditeur ne publie que pour certaines distributions (« follow »
-marche aussi). La source peut être une ligne d'APT (« deb [signed-by=…] https://… stable
-main »), un fichier .repo (contenu ou adresse ; sa clé « gpgkey= » est importée), un
-projet GitHub, le fichier de mises à jour d'un programme Electron (latest-linux.yml) ou
-un simple lien. TAMGA importe la clé de l'éditeur et vérifie la signature du dépôt
-(InRelease, repomd.xml.asc), puis l'empreinte de chaque paquet ; sans clé, il vérifie
-l'empreinte publiée, sinon seul le HTTPS protège le téléchargement, et TAMGA le dit. Le
-paquet est converti pour cet ordinateur s'il le faut, puis installé. Une vérification en
-arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le démarrage, puis
-toutes les 12 heures) envoie une notification quand une nouvelle version paraît ; avec
-le réglage « Installer automatiquement », elle lance aussi l'installation (mot de passe
-administrateur demandé). Le logiciel reste un paquet normal du système.
+Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots
+anglais marchent aussi : « tamga follow add », « --package »…). La source peut être une
+ligne d'APT (« deb [signed-by=…] https://… stable main »), un fichier .repo (contenu ou
+adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de mises à jour
+d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de
+l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte
+de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège
+le téléchargement, et TAMGA le dit. Le paquet est converti pour cet ordinateur s'il le
+faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur
+: 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification
+quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle
+lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un
+paquet normal du système.
 
 Utilisation :
   tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM]
@@ -795,45 +797,45 @@ Exemples :
       chercher les nouvelles versions maintenant
 
 Guide complet : man tamga
-", "tamga suivre
+", "tamga follow
 
-Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (« follow » da
-çalışır). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo
-dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi,
-bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı
-olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease,
-repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti
-doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Paket
-gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim
-(kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir)
-yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır
-(yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır.
+Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca
+sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). Kaynak bir APT satırı («
+deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; «
+gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının
+güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA
+yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra
+her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa
+indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Paket gerekirse bu bilgisayar için
+dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd
+zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm
+çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici
+parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır.
 
 Kullanım:
-  tamga suivre ajouter <kaynak> [--paquet AD] [--cle DOSYA|ADRES] [--nom AD] [--oui] |
-      liste [--json] | verifier [--installer] [--notifier] | installer <ad> | retirer
-      <ad>
+  tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] |
+      list [--json] | check [--install] [--notify] | install <ad> | remove <ad>
 
 Seçenekler:
-  --paquet NOM
+  --package AD
       bir APT ya da RPM deposunda izlenecek paket
-  --cle FICHIER|ADRESSE
+  --key DOSYA|ADRES
       yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi
-  --nom NOM
+  --name AD
       izlenen yazılımın kısa adı
-  --oui
+  --yes
       sormadan hemen kur
-  --installer
-      verifier ile: yeni sürümleri de kur
-  --notifier
-      verifier ile: masaüstü bildirimi (arka plan denetiminin kullandığı)
+  --install
+      check ile: yeni sürümleri de kur
+  --notify
+      check ile: masaüstü bildirimi (arka plan denetiminin kullandığı)
 
 Örnekler:
-  tamga suivre ajouter \"deb [arch=amd64] https://packages.microsoft.com/repos/code stable main\" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc
+  tamga follow add \"deb [arch=amd64] https://packages.microsoft.com/repos/code stable main\" --package code --key https://packages.microsoft.com/keys/microsoft.asc
       Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür
-  tamga suivre ajouter https://github.com/sharkdp/bat
+  tamga follow add https://github.com/sharkdp/bat
       bir GitHub projesinin son sürümü
-  tamga suivre verifier
+  tamga follow check
       yeni sürümleri şimdi ara
 
 Tam kılavuz: man tamga

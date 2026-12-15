@@ -113,10 +113,22 @@ PLACEHOLDERS = {
 
 
 def key(k, lang):
+    # Une option peut avoir un nom par langue : {"en": "--package NAME", "fr": "--paquet NOM"}.
+    if isinstance(k, dict):
+        return k.get(lang, k["en"])
     for en, tr in PLACEHOLDERS.items():
         if lang in tr:
             k = k.replace(en, tr[lang])
     return k
+
+
+def cname(c, lang):
+    # Nom de la commande dans cette langue (« follow » en anglais, « suivre » en français).
+    return c.get("names", {}).get(lang, c["name"])
+
+
+def ex(cmd, lang):
+    return cmd.get(lang, cmd["en"]) if isinstance(cmd, dict) else cmd
 
 
 def cell(text):
@@ -235,24 +247,28 @@ CMDS = [
     },
     {
         "name": "suivre",
+        "aliases": ["follow"],
+        "names": {"en": "follow", "fr": "suivre", "tr": "follow"},
         "syntax": {"en": "tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] | list [--json] | check [--install] [--notify] | install <name> | remove <name>",
                    "fr": "tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | retirer <nom>",
-                   "tr": "tamga suivre ajouter <kaynak> [--paquet AD] [--cle DOSYA|ADRES] [--nom AD] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <ad> | retirer <ad>"},
-        "desc": {"en": "Follows software its publisher only releases for some distributions (\"follow\" also works). The source can be an APT line (\"deb [signed-by=…] https://… stable main\"), a .repo file (content or address; its \"gpgkey=\" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the \"install automatically\" setting it also starts the installation (administrator password requested). The software stays a normal package of the system.",
-                 "fr": "Suit un logiciel que son éditeur ne publie que pour certaines distributions (« follow » marche aussi). La source peut être une ligne d'APT (« deb [signed-by=…] https://… stable main »), un fichier .repo (contenu ou adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de mises à jour d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège le téléchargement, et TAMGA le dit. Le paquet est converti pour cet ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un paquet normal du système.",
-                 "tr": "Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (« follow » da çalışır). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Paket gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır."},
+                   "tr": "tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | remove <ad>"},
+        "desc": {"en": "Follows software its publisher only releases for some distributions (the French words also work: \"tamga suivre ajouter\", \"--paquet\"…). The source can be an APT line (\"deb [signed-by=…] https://… stable main\"), a .repo file (content or address; its \"gpgkey=\" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the \"install automatically\" setting it also starts the installation (administrator password requested). The software stays a normal package of the system.",
+                 "fr": "Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). La source peut être une ligne d'APT (« deb [signed-by=…] https://… stable main »), un fichier .repo (contenu ou adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de mises à jour d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège le téléchargement, et TAMGA le dit. Le paquet est converti pour cet ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un paquet normal du système.",
+                 "tr": "Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Paket gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır."},
         "options": [
-            ("--paquet NOM", {"en": "package to follow in an APT or RPM repository", "fr": "paquet à suivre dans un dépôt APT ou RPM", "tr": "bir APT ya da RPM deposunda izlenecek paket"}),
-            ("--cle FICHIER|ADRESSE", {"en": "publisher key (.asc, .gpg), file or https:// address", "fr": "clé de l'éditeur (.asc, .gpg), fichier ou adresse https://", "tr": "yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi"}),
-            ("--nom NOM", {"en": "short name of the followed software", "fr": "nom court du logiciel suivi", "tr": "izlenen yazılımın kısa adı"}),
-            ("--oui", {"en": "install right away without asking", "fr": "installer tout de suite sans demander", "tr": "sormadan hemen kur"}),
-            ("--installer", {"en": "with verifier: also install the new versions", "fr": "avec verifier : installer aussi les nouvelles versions", "tr": "verifier ile: yeni sürümleri de kur"}),
-            ("--notifier", {"en": "with verifier: desktop notification (used by the background check)", "fr": "avec verifier : notification du bureau (utilisé par la vérification en arrière-plan)", "tr": "verifier ile: masaüstü bildirimi (arka plan denetiminin kullandığı)"}),
+            ({"en": "--package NAME", "fr": "--paquet NOM", "tr": "--package AD"}, {"en": "package to follow in an APT or RPM repository", "fr": "paquet à suivre dans un dépôt APT ou RPM", "tr": "bir APT ya da RPM deposunda izlenecek paket"}),
+            ({"en": "--key FILE|URL", "fr": "--cle FICHIER|ADRESSE", "tr": "--key DOSYA|ADRES"}, {"en": "publisher key (.asc, .gpg), file or https:// address", "fr": "clé de l'éditeur (.asc, .gpg), fichier ou adresse https://", "tr": "yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi"}),
+            ({"en": "--name NAME", "fr": "--nom NOM", "tr": "--name AD"}, {"en": "short name of the followed software", "fr": "nom court du logiciel suivi", "tr": "izlenen yazılımın kısa adı"}),
+            ({"en": "--yes", "fr": "--oui", "tr": "--yes"}, {"en": "install right away without asking", "fr": "installer tout de suite sans demander", "tr": "sormadan hemen kur"}),
+            ({"en": "--install", "fr": "--installer", "tr": "--install"}, {"en": "with check: also install the new versions", "fr": "avec verifier : installer aussi les nouvelles versions", "tr": "check ile: yeni sürümleri de kur"}),
+            ({"en": "--notify", "fr": "--notifier", "tr": "--notify"}, {"en": "with check: desktop notification (used by the background check)", "fr": "avec verifier : notification du bureau (utilisé par la vérification en arrière-plan)", "tr": "check ile: masaüstü bildirimi (arka plan denetiminin kullandığı)"}),
         ],
         "examples": [
-            ("tamga suivre ajouter \"deb [arch=amd64] https://packages.microsoft.com/repos/code stable main\" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc", {"en": "VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora", "fr": "VS Code depuis le dépôt APT signé de Microsoft, converti en .rpm sur Fedora", "tr": "Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür"}),
-            ("tamga suivre ajouter https://github.com/sharkdp/bat", {"en": "latest release of a GitHub project", "fr": "dernière version publiée d'un projet GitHub", "tr": "bir GitHub projesinin son sürümü"}),
-            ("tamga suivre verifier", {"en": "look for new versions now", "fr": "chercher les nouvelles versions maintenant", "tr": "yeni sürümleri şimdi ara"}),
+            ({"en": "tamga follow add \"deb [arch=amd64] https://packages.microsoft.com/repos/code stable main\" --package code --key https://packages.microsoft.com/keys/microsoft.asc",
+              "fr": "tamga suivre ajouter \"deb [arch=amd64] https://packages.microsoft.com/repos/code stable main\" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc"},
+             {"en": "VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora", "fr": "VS Code depuis le dépôt APT signé de Microsoft, converti en .rpm sur Fedora", "tr": "Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür"}),
+            ({"en": "tamga follow add https://github.com/sharkdp/bat", "fr": "tamga suivre ajouter https://github.com/sharkdp/bat"}, {"en": "latest release of a GitHub project", "fr": "dernière version publiée d'un projet GitHub", "tr": "bir GitHub projesinin son sürümü"}),
+            ({"en": "tamga follow check", "fr": "tamga suivre verifier"}, {"en": "look for new versions now", "fr": "chercher les nouvelles versions maintenant", "tr": "yeni sürümleri şimdi ara"}),
         ],
     },
     {
@@ -306,11 +322,11 @@ def md(lang):
     out = [f"## {T['title'][lang]}", "", T["intro"][lang], ""]
     out += [f"### {T['commands'][lang]}", "", "| | |", "|---|---|"]
     for c in CMDS:
-        out.append(f"| [`tamga {c['name']}`](#{c['name']}-{lang}) | {c['desc'][lang].split('. ')[0].rstrip('.')}. |")
+        out.append(f"| [`tamga {cname(c, lang)}`](#{c['name']}-{lang}) | {c['desc'][lang].split('. ')[0].rstrip('.')}. |")
     out.append("")
     for c in CMDS:
         out.append(f'<a id="{c["name"]}-{lang}"></a>')
-        out.append(f"#### `tamga {c['name']}`")
+        out.append(f"#### `tamga {cname(c, lang)}`")
         out.append("")
         out.append(c["desc"][lang])
         out.append("")
@@ -329,7 +345,7 @@ def md(lang):
             out.append("")
             out.append("```sh")
             for cmd, note in c["examples"]:
-                out.append(cmd + (f"    # {note[lang]}" if note[lang] else ""))
+                out.append(ex(cmd, lang) + (f"    # {note[lang]}" if note[lang] else ""))
             out.append("```")
         out.append("")
     out += [f"### {T['global'][lang]}", "", "| | |", "|---|---|"]
@@ -348,17 +364,17 @@ def man(lang):
     h = {"en": ("NAME", "SYNOPSIS", "DESCRIPTION", "COMMANDS", "OPTIONS", "FILES", "SEE ALSO"),
          "fr": ("NOM", "SYNOPSIS", "DESCRIPTION", "COMMANDES", "OPTIONS", "FICHIERS", "VOIR AUSSI"),
          "tr": ("AD", "KULLANIM", "AÇIKLAMA", "KOMUTLAR", "SEÇENEKLER", "DOSYALAR", "AYRICA BAKINIZ")}[lang]
-    o = [f'.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.4" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
+    o = [f'.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.5" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
          ".B tamga", "\\fIcommand\\fR [\\fIoptions\\fR]" if lang == "en" else ("\\fIcommande\\fR [\\fIoptions\\fR]" if lang == "fr" else "\\fIkomut\\fR [\\fIseçenekler\\fR]"),
          f".SH {h[2]}", roff(T["intro"][lang]), ".PP", roff(T["formats_text"][lang]), f".SH {h[3]}"]
     for c in CMDS:
-        o += [f".SS {c['name']}", "\\fI" + roff(c["syntax"][lang]) + "\\fR", ".PP", roff(c["desc"][lang])]
+        o += [f".SS {cname(c, lang)}", "\\fI" + roff(c["syntax"][lang]) + "\\fR", ".PP", roff(c["desc"][lang])]
         for k, v in c["options"]:
             o += [".TP", f".B {roff(key(k, lang))}", roff(v[lang])]
         if c["examples"]:
             o += [".PP", colon(T["examples"][lang], lang)]
             for cmd, note in c["examples"]:
-                o += [".TP", f".B {roff(cmd)}", roff(note[lang]) if note[lang] else "\\&"]
+                o += [".TP", f".B {roff(ex(cmd, lang))}", roff(note[lang]) if note[lang] else "\\&"]
     o += [f".SH {h[4]}"]
     for k, v in GLOBAL:
         o += [".TP", f".B {roff(key(k, lang))}", roff(v[lang])]
@@ -394,15 +410,15 @@ def rust():
         for lang in LANGS:
             def w(text, indent):
                 return textwrap.fill(text.replace("`", ""), width=88, initial_indent=indent, subsequent_indent=indent) + "\n"
-            s = f"tamga {c['name']}\n\n" + w(c["desc"][lang], "")
+            s = f"tamga {cname(c, lang)}\n\n" + w(c["desc"][lang], "")
             s += "\n" + colon(T["syntax"][lang], lang) + "\n" + wsyn(c["syntax"][lang])
             if c["options"]:
                 s += "\n" + colon(T["options"][lang], lang) + "\n" + "".join(f"  {key(k, lang)}\n" + w(v[lang], "      ") for k, v in c["options"])
             if c["examples"]:
-                s += "\n" + colon(T["examples"][lang], lang) + "\n" + "".join(f"  {cmd}\n" + (w(n[lang], "      ") if n[lang] else "") for cmd, n in c["examples"])
+                s += "\n" + colon(T["examples"][lang], lang) + "\n" + "".join(f"  {ex(cmd, lang)}\n" + (w(n[lang], "      ") if n[lang] else "") for cmd, n in c["examples"])
             s += "\n" + {"en": "Full guide: man tamga", "fr": "Guide complet : man tamga", "tr": "Tam kılavuz: man tamga"}[lang] + "\n"
             texts.append(s)
-        o.append(f"        {q(c['name'])} => [{', '.join(q(x) for x in texts)}],")
+        o.append(f"        {' | '.join(q(n) for n in [c['name']] + c.get('aliases', []))} => [{', '.join(q(x) for x in texts)}],")
     o += ["        _ => return None,", "    };", "    Some(t[l].to_string())", "}", "",
           "/// Commandes qui ont une aide.", "pub const COMMANDS: &[&str] = &[" + ", ".join(q(c["name"]) for c in CMDS) + "];", ""]
     return "\n".join(o)

@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.4" "TAMGA command line"
+.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.5" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -226,38 +226,38 @@ configure, make, then make install captured → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 a home-made installer script
-.SS suivre
+.SS follow
 \fItamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] | list [--json] | check [--install] [--notify] | install <name> | remove <name>\fR
 .PP
-Follows software its publisher only releases for some distributions ("follow" also works). The source can be an APT line ("deb [signed-by=…] https://… stable main"), a .repo file (content or address; its "gpgkey=" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the "install automatically" setting it also starts the installation (administrator password requested). The software stays a normal package of the system.
+Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). The source can be an APT line ("deb [signed-by=…] https://… stable main"), a .repo file (content or address; its "gpgkey=" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the "install automatically" setting it also starts the installation (administrator password requested). The software stays a normal package of the system.
 .TP
-.B --paquet NOM
+.B --package NAME
 package to follow in an APT or RPM repository
 .TP
-.B --cle FICHIER|ADRESSE
+.B --key FILE|URL
 publisher key (.asc, .gpg), file or https:// address
 .TP
-.B --nom NOM
+.B --name NAME
 short name of the followed software
 .TP
-.B --oui
+.B --yes
 install right away without asking
 .TP
-.B --installer
-with verifier: also install the new versions
+.B --install
+with check: also install the new versions
 .TP
-.B --notifier
-with verifier: desktop notification (used by the background check)
+.B --notify
+with check: desktop notification (used by the background check)
 .PP
 Examples:
 .TP
-.B tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc
+.B tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --package code --key https://packages.microsoft.com/keys/microsoft.asc
 VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora
 .TP
-.B tamga suivre ajouter https://github.com/sharkdp/bat
+.B tamga follow add https://github.com/sharkdp/bat
 latest release of a GitHub project
 .TP
-.B tamga suivre verifier
+.B tamga follow check
 look for new versions now
 .SS installer
 \fItamga installer <program.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out folder] [--title T] [--name N] [--version V] [--icon image.png] [--category C] [--license file] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]\fR

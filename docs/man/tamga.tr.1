@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.4" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.5" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -226,38 +226,38 @@ configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 « ev yapımı » bir kurulum betiği
-.SS suivre
-\fItamga suivre ajouter <kaynak> [--paquet AD] [--cle DOSYA|ADRES] [--nom AD] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <ad> | retirer <ad>\fR
+.SS follow
+\fItamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | remove <ad>\fR
 .PP
-Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (« follow » da çalışır). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Paket gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır.
+Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Paket gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır.
 .TP
-.B --paquet NOM
+.B --package AD
 bir APT ya da RPM deposunda izlenecek paket
 .TP
-.B --cle FICHIER|ADRESSE
+.B --key DOSYA|ADRES
 yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi
 .TP
-.B --nom NOM
+.B --name AD
 izlenen yazılımın kısa adı
 .TP
-.B --oui
+.B --yes
 sormadan hemen kur
 .TP
-.B --installer
-verifier ile: yeni sürümleri de kur
+.B --install
+check ile: yeni sürümleri de kur
 .TP
-.B --notifier
-verifier ile: masaüstü bildirimi (arka plan denetiminin kullandığı)
+.B --notify
+check ile: masaüstü bildirimi (arka plan denetiminin kullandığı)
 .PP
 Örnekler:
 .TP
-.B tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc
+.B tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --package code --key https://packages.microsoft.com/keys/microsoft.asc
 Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür
 .TP
-.B tamga suivre ajouter https://github.com/sharkdp/bat
+.B tamga follow add https://github.com/sharkdp/bat
 bir GitHub projesinin son sürümü
 .TP
-.B tamga suivre verifier
+.B tamga follow check
 yeni sürümleri şimdi ara
 .SS installer
 \fItamga installer <program.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out klasör] [--title T] [--name N] [--version V] [--icon resim.png] [--category C] [--license dosya] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]\fR

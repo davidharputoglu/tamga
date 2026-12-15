@@ -21,6 +21,7 @@ Utilisation / Usage : tamga <commande> [options]
   repack     refait le fichier d'installation d'un logiciel installé / rebuild an installed program's package
   folder     fait un paquet du dossier d'un programme / package a program folder
   capture    installation capturée (code source, script .sh), comme checkinstall / captured installation
+  suivre     suit un logiciel et installe ses mises à jour (follow) / follow software and its updates
   installer  tous les installateurs d'un programme Java / all installers of a Java program
   windows    installateur Windows (setup.exe) et version portable / Windows installer and portable version
   jar        récupère le programme Java d'un paquet / extract the Java program of a package
@@ -319,8 +320,13 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 fn run_inner(args: &[String]) -> Result<()> {
-    // « tamga suivre … » : ses propres options (voir follow_cmd).
-    if matches!(args.first().map(String::as_str), Some("suivre" | "follow")) && !args.iter().any(|x| x == "--help" || x == "-h") {
+    // « tamga suivre … » / « tamga follow … » : ses propres options (voir follow_cmd).
+    if let Some(c @ ("suivre" | "follow")) = args.first().map(String::as_str) {
+        if args.iter().any(|x| x == "--help" || x == "-h") {
+            // Sans passer par parse() : « --paquet », « --cle »… n'y sont pas connues.
+            print!("{}", crate::clihelp::help(c, &help_lang()).unwrap_or_else(|| USAGE.to_string()));
+            return Ok(());
+        }
         return follow_cmd(&args[1..]);
     }
     let a = parse(args)?;

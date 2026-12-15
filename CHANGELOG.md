@@ -3,6 +3,18 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.5] - 2026-12-15 — Aide de « tamga follow »
+
+### Corrigé
+- `tamga follow --help` et `tamga help follow` affichaient l'aide générale (ou « commande inconnue ») au lieu
+  de l'aide du suivi ; `tamga suivre ajouter … --paquet X --help` s'arrêtait sur « option inconnue ».
+- `tamga --help` ne citait pas la commande `suivre`.
+
+### Modifié
+- L'aide, le guide [docs/CLI.md](docs/CLI.md) et les pages man de la commande de suivi montrent les mots
+  anglais (`follow add`, `--package`, `--key`…) en anglais et en turc, et les mots français (`suivre ajouter`,
+  `--paquet`, `--cle`…) en français. Les deux marchent toujours.
+
 ## [0.1.4] - 2026-12-15 — Suivre un logiciel, Snap fermé, sons
 
 ### Ajouté
