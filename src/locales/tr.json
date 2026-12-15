@@ -760,5 +760,11 @@
   "settings.follow_mode": "Yeni sürümler",
   "settings.follow_mode_hint": "Varsayılan olarak TAMGA size haber verir ve siz seçersiniz. Otomatik kipte, bir sürüm çıkar çıkmaz kurulumu başlatır ve yönetici parolasını sorar.",
   "settings.follow_notify": "Bana haber ver",
-  "settings.follow_auto": "Otomatik kur"
+  "settings.follow_auto": "Otomatik kur",
+  "repair.desc": "Onar: eksik bağımlılıkları ekler",
+  "repair.note": "Onarım: paket biçimini ve betiklerini korur; TAMGA, istemeden kullandığı kütüphaneleri ekler ve zaten kurulu olanın yerini alması için revizyonunu artırır.",
+  "result.added": "Eklenen bağımlılıklar: {list}",
+  "method.declared": "zaten geliyor",
+  "err.repair_nothing": "Onarılacak bir şey yok: programın kullandığı tüm kütüphaneler zaten bağımlılıklarıyla geliyor.",
+  "err.repair_format": "Yalnızca .deb, .rpm ve Arch paketleri bağımlılık bildirir: TAMGA'nın onarabildiği bunlardır."
 }

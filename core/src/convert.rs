@@ -177,7 +177,12 @@ pub fn analyze(pkg: &Package, path: &Path) -> (Analysis, ElfInfo) {
             .collect(),
         warnings,
         files_preview: pkg.tree.entries.iter().filter(|(_, e)| !e.is_dir()).take(200).map(|(p, _)| format!("/{p}")).collect(),
-        targets: if source_kind != "package" { Format::all().to_vec() } else { Format::all().into_iter().filter(|f| *f != pkg.format).collect() },
+        // Le format d'origine : seulement pour réparer un .deb, un .rpm ou un paquet d'Arch.
+        targets: if source_kind != "package" {
+            Format::all().to_vec()
+        } else {
+            Format::all().into_iter().filter(|f| *f != pkg.format || matches!(f, Format::Deb | Format::Rpm | Format::Arch)).collect()
+        },
         is_folder: path.is_dir(),
         source_kind: source_kind.to_string(),
         suggested: if path.is_dir() { pkg.meta.origin_format } else { None },
@@ -241,6 +246,10 @@ pub struct ConvertOptions {
     /// Snap « fermé » (bac à sable, base core24) au lieu du Snap classique.
     #[serde(default)]
     pub snap_strict: bool,
+    /// Réparer : même format que le paquet d'origine ; ses dépendances oubliées sont ajoutées, ses
+    /// scripts gardés et sa révision augmentée (pour remplacer le paquet abîmé déjà installé).
+    #[serde(default)]
+    pub repair: bool,
 }
 
 fn yes() -> bool {
@@ -258,6 +267,9 @@ pub struct ConvertResult {
     /// Bibliothèques fournies avec le paquet : « libfoo.so.1 ← Ubuntu 22.04 · libfoo1 1.0 ».
     #[serde(default)]
     pub bundled: Vec<String>,
+    /// Réparation : dépendances ajoutées à celles que le paquet déclarait.
+    #[serde(default)]
+    pub added: Vec<String>,
 }
 
 fn apply_override(meta: &mut Metadata, o: &MetaOverride) {
@@ -401,6 +413,18 @@ pub fn resolve_deps(
         j.bundled = true;
     }
     let mut items = deps::resolve(&meta, elf, &ctx);
+    // Même format (réparation, logiciel installé refait) : les bibliothèques déjà couvertes par une
+    // dépendance déclarée ne sont pas ajoutées une seconde fois.
+    if format == pkg.format && matches!(format, Format::Deb | Format::Rpm | Format::Arch) {
+        // Sur cet ordinateur (Debian…), apt dit aussi ce qu'apportent déjà ces dépendances.
+        let closure = if distro == TargetDistro::ThisSystem && format == Format::Deb {
+            let names: Vec<String> = pkg.meta.depends.iter().flat_map(|d| std::iter::once(d.name.clone()).chain(d.alternatives.iter().map(|a| a.name.clone()))).collect();
+            crate::distro::dependency_closure(sys, &names)
+        } else {
+            None
+        };
+        deps::mark_covered(&mut items, &pkg.meta.depends, closure.as_ref());
+    }
     // Java inclus : les bibliothèques du système qu'il utilise deviennent des dépendances.
     if let (Some(j), true) = (&meta.java, java_bundle) {
         let p = progress.clone().unwrap_or_else(|| std::sync::Arc::new(|_: &str, _: &str| {}));
@@ -479,6 +503,26 @@ pub fn convert(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions, sys: &System
 }
 
 pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions, sys: &SystemInfo, progress: Option<Progress>) -> Result<ConvertResult> {
+    // Réparer : seulement les formats qui ont des dépendances, et toujours vers le même format.
+    let repaired;
+    let opts = if opts.repair {
+        if !matches!(pkg.format, Format::Deb | Format::Rpm | Format::Arch) {
+            bail!("err.repair_format");
+        }
+        let mut o = opts.clone();
+        o.format = pkg.format;
+        // Ses scripts sont ceux de la même famille de distributions : on les garde.
+        o.include_scripts = true;
+        o.bundle = false;
+        // Révision augmentée, sauf si une autre a été choisie : le paquet réparé remplace l'abîmé.
+        if o.meta.release.as_deref().map(str::trim).unwrap_or(pkg.meta.release.trim()) == pkg.meta.release.trim() {
+            o.meta.release = Some(crate::version::bump_release(&pkg.meta.release));
+        }
+        repaired = o;
+        &repaired
+    } else {
+        opts
+    };
     let fam = opts.distro.family(opts.format, sys);
     let mut meta = pkg.meta.clone();
     apply_override(&mut meta, &opts.meta);
@@ -529,6 +573,10 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
             (deps::final_deps(&items), items.iter().filter_map(|i| i.bundle.clone()).collect())
         }
     };
+    let added = if opts.repair { deps::added(&pkg.meta.depends, &final_deps) } else { vec![] };
+    if opts.repair && added.is_empty() {
+        bail!("err.repair_nothing");
+    }
 
     let mut tree: Tree = pkg.tree.clone_shallow();
     if opts.usrmerge {
@@ -673,6 +721,7 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
             depends: final_deps.iter().map(|d| d.display_std()).collect(),
             warnings: vec!["warn.folder_written".into()],
             bundled: bundled.iter().map(|b| format!("{} ← {}", b.soname, b.source)).collect(),
+            added,
         });
     }
 
@@ -815,6 +864,7 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
         depends: final_deps.iter().map(|d| d.display_std()).collect(),
         warnings,
         bundled: if applied.is_some() { bundled.iter().map(|b| format!("{} ← {}", b.soname, b.source)).collect() } else { vec![] },
+        added,
     })
 }
 

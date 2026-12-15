@@ -21,6 +21,7 @@ Utilisation / Usage : tamga <commande> [options]
   repack     refait le fichier d'installation d'un logiciel installé / rebuild an installed program's package
   folder     fait un paquet du dossier d'un programme / package a program folder
   capture    installation capturée (code source, script .sh), comme checkinstall / captured installation
+  repair     répare un paquet : ajoute les dépendances oubliées (reparer) / add a package's missing dependencies
   suivre     suit un logiciel et installe ses mises à jour (follow) / follow software and its updates
   installer  tous les installateurs d'un programme Java / all installers of a Java program
   windows    installateur Windows (setup.exe) et version portable / Windows installer and portable version
@@ -54,7 +55,7 @@ fn help_lang() -> String {
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "suivre" | "follow" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -77,6 +78,8 @@ struct Args {
     bundle: bool,
     verbose: bool,
     bump: bool,
+    /// « tamga repair » : même format, dépendances oubliées ajoutées.
+    repair: bool,
     fixperms: bool,
     folder: bool,
     test: bool,
@@ -116,6 +119,7 @@ fn parse(args: &[String]) -> Result<Args> {
         bundle: true,
         verbose: false,
         bump: false,
+        repair: false,
         fixperms: false,
         folder: false,
         test: false,
@@ -263,9 +267,13 @@ fn convert_pkg(a: &Args, pkg: &crate::model::Package, f: &std::path::Path, to: F
         as_folder: a.folder,
         java_bundle: a.with_java,
         snap_strict: a.snap_strict,
+        repair: a.repair,
     };
     let r = convert::convert_with_progress(pkg, &elf, &opts, sys, Some(cli_progress()))?;
     println!("{}", r.path);
+    if a.repair {
+        eprintln!("Dépendances ajoutées / added dependencies : {}", r.added.join(", "));
+    }
     for b in &r.bundled {
         eprintln!("Fournie avec le paquet / bundled : {b}");
     }
@@ -665,6 +673,43 @@ fn run_inner(args: &[String]) -> Result<()> {
                 if failed > 0 {
                     bail!("{failed} paquet(s) non converti(s)");
                 }
+            }
+            Ok(())
+        }
+        "repair" | "reparer" | "réparer" => {
+            // Même format : seules les dépendances changent (et la révision, + 1).
+            if a.files.is_empty() {
+                bail!("{USAGE}");
+            }
+            let mut a = a;
+            a.repair = true;
+            let total = a.files.len();
+            let mut failed = 0;
+            for (n, f) in a.files.iter().enumerate() {
+                if total > 1 {
+                    eprintln!("\n[{}/{}] {}", n + 1, total, f.display());
+                }
+                let run = || -> Result<()> {
+                    let lo = convert::LoadOptions { progress: Some(cli_progress()), ..Default::default() };
+                    let pkg = convert::load_with(f, &lo)?;
+                    let out = a.out.clone().unwrap_or_else(|| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")));
+                    // --out sans extension de paquet : un dossier (créé s'il le faut).
+                    let file_like = out.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e, "deb" | "rpm" | "zst" | "xz" | "pkg"));
+                    if !out.exists() && !file_like {
+                        std::fs::create_dir_all(&out)?;
+                    }
+                    convert_pkg(&a, &pkg, f, pkg.format, &sys, out)
+                };
+                if let Err(e) = run() {
+                    if total == 1 {
+                        return Err(e);
+                    }
+                    failed += 1;
+                    eprintln!("TAMGA : {}: {}", f.display(), explain(&format!("{e:#}")));
+                }
+            }
+            if failed > 0 {
+                bail!("{failed} paquet(s) non réparé(s) / not repaired");
             }
             Ok(())
         }

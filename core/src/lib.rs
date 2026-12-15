@@ -68,9 +68,9 @@ pub mod winprog;
 pub use convert::{analyze, convert, Analysis, ConvertOptions, ConvertResult};
 pub use model::{Dependency, Format, Metadata, Package};
 
-/// Version affichée de TAMGA, choisie par l'auteur (0.1.8 depuis le 15 décembre 2026).
+/// Version affichée de TAMGA, choisie par l'auteur (0.1.9 depuis le 16 décembre 2026).
 /// Elle doit être la même que dans Cargo.toml, package.json et tauri.conf.json.
-pub const TAMGA_VERSION: &str = "0.1.8";
+pub const TAMGA_VERSION: &str = "0.1.9";
 
 /// Identité utilisée par défaut comme mainteneur des paquets convertis.
 pub const DEFAULT_MAINTAINER: &str = "TAMGA <tamga@localhost>";

@@ -631,6 +631,7 @@ pub fn build_windows(pkg: &Package, jar: &Path, choices: &JarChoices, kind: crat
         depends: vec![],
         warnings,
         bundled: vec![format!("Eclipse Temurin {} (Windows x64)", rt.version)],
+        added: vec![],
     })
 }
 
@@ -706,6 +707,7 @@ pub fn build_installers(
             as_folder: false,
             java_bundle,
             snap_strict: false,
+            repair: false,
         };
         let r = crate::convert::convert_with_progress(&pkg, &elf, &opts, sys, Some(progress.clone()));
         let item = match r {

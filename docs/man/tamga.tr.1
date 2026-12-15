@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.8" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.9" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -226,6 +226,30 @@ configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 « ev yapımı » bir kurulum betiği
+.SS repair
+\fItamga repair <paket.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out klasör] [--online] [--install]\fR
+.PP
+Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı, paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç duyup bunu belirtmeyen bir .deb). TAMGA programların gerçekten kullandığı kütüphaneleri okur, paketin kendi bağımlılıklarını korur ve yalnızca eksik olanları ekler; Debian, Ubuntu ya da Kali'de bildirilen bağımlılıkların zaten neler getirdiğini apt'ye sorar. Paket biçimini, dosyalarını ve betiklerini korur; zaten kurulu olan bozuk paketin yerini alması için revizyonu bir artar. Yalnızca .deb, .rpm ve Arch paketleri bağımlılık bildirir.
+.TP
+.B --out <klasör|dosya>
+nereye kaydedileceği (birden çok paket: her zaman bir klasör)
+.TP
+.B --distro <auto|debian|fedora|suse|arch|any>
+bağımlılık adları için hedef dağıtım (auto: bu bilgisayar)
+.TP
+.B --online
+bağımlılıkları çevrim içi arar ve hedefte olmayan kütüphaneleri pakete ekler
+.TP
+.B --install
+oluşturulan paketi hemen kurar (sudo)
+.PP
+Örnekler:
+.TP
+.B tamga repair Freebuff-0_0_211-linux-amd64.deb
+libasound2t64, libgbm1… ekler → freebuff_0.0.211-1_amd64.deb
+.TP
+.B tamga repair monappli.rpm --install
+onar, sonra dnf ya da zypper ile kur
 .SS follow
 \fItamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | remove <ad>\fR
 .PP

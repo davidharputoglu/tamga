@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.8" "TAMGA command line"
+.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.9" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -226,6 +226,30 @@ configure, make, then make install captured → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 a home-made installer script
+.SS repair
+\fItamga repair <package.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out folder] [--online] [--install]\fR
+.PP
+Repairs a package that forgot some of its dependencies ("reparer" also works): its program uses a library, but the package does not ask for it, so the program does not start (for example a .deb that needs libasound2 without declaring it). TAMGA reads the libraries the programs really use, keeps the package's own dependencies, and adds only the missing ones; on Debian, Ubuntu or Kali it asks apt which packages the declared dependencies already bring in. The package keeps its format, its files and its scripts; its revision goes up by one so that it replaces the damaged one already installed. Only .deb, .rpm and Arch packages declare dependencies.
+.TP
+.B --out <folder|file>
+where to save (several packages: always a folder)
+.TP
+.B --distro <auto|debian|fedora|suse|arch|any>
+target distribution for dependency names (auto: this computer)
+.TP
+.B --online
+look up dependencies online and bundle the libraries the target lacks
+.TP
+.B --install
+install the created package right away (sudo)
+.PP
+Examples:
+.TP
+.B tamga repair Freebuff-0_0_211-linux-amd64.deb
+adds libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb
+.TP
+.B tamga repair monappli.rpm --install
+repair, then install with dnf or zypper
 .SS follow
 \fItamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] | list [--json] | check [--install] [--notify] | install <name> | remove <name>\fR
 .PP
