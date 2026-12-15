@@ -993,7 +993,10 @@ pub fn install_latest(net: &Net, f: &mut Followed, sys: &SystemInfo, elevation: 
     }
     let version = g.items[0].version.clone();
     let files = crate::multi::prepare(&g, sys, say)?;
-    let plan = crate::install::plan_many(target, &files, sys, elevation)?;
+    let mut plan = crate::install::plan_many(target, &files, sys, elevation)?;
+    if matches!(guarantee, Guarantee::Signed { .. }) {
+        crate::install::trust_verified(&mut plan);
+    }
     say("follow.install", &plan.display);
     let code = crate::install::run(&plan, on_line)?;
     if code != 0 {

@@ -14,6 +14,10 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   l'en-tête et du contenu ensemble des anciens rpm.
 - Refusés : un paquet signé avec une autre clé, modifié après sa signature, ou non signé alors qu'une clé a
   été importée et que le dépôt n'est pas signé (nouveau message, en 7 langues).
+- Sur openSUSE, zypper ne revérifie pas un paquet que TAMGA a déjà vérifié avec la clé de l'éditeur
+  (`--no-gpg-checks` pour ce fichier seulement) : il refusait le .rpm de Google Chrome, signé par une clé
+  absente du trousseau de rpm. La clé n'est pas ajoutée à ce trousseau (ce serait faire confiance à
+  l'éditeur pour tout le système).
 - Tests : petits paquets .rpm signés par rpmsign (EdDSA avec sous-clé, RSA, ancienne signature de
   l'ensemble), puis modifiés ; sur GitHub, le .rpm de Google Chrome par lien direct (clé de Google, puis une
   mauvaise clé) et son dépôt RPM ; dans les machines Fedora et openSUSE, Google Chrome suivi et installé.

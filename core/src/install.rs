@@ -26,6 +26,19 @@ pub struct InstallPlan {
     pub display: String,
 }
 
+/// Fichier déjà vérifié par TAMGA avec la clé de l'éditeur (signature du dépôt ou du paquet) : zypper
+/// ne le vérifie pas une seconde fois. Sans cela, il refuse un paquet signé par une clé qui n'est pas
+/// dans le trousseau de rpm (« Signature verification failed »), et l'ajouter à ce trousseau ferait
+/// confiance à l'éditeur pour tout le système. dnf ne vérifie pas les fichiers locaux.
+pub fn trust_verified(plan: &mut InstallPlan) {
+    if let Some(i) = plan.argv.iter().position(|a| a == "zypper") {
+        if !plan.argv.iter().any(|a| a == "--no-gpg-checks") {
+            plan.argv.insert(i + 1, "--no-gpg-checks".into());
+            plan.display = plan.display.replacen("zypper ", "zypper --no-gpg-checks ", 1);
+        }
+    }
+}
+
 pub(crate) fn is_root() -> bool {
     std::env::var("USER").map(|u| u == "root").unwrap_or(false)
         || Command::new("id").arg("-u").output().map(|o| String::from_utf8_lossy(&o.stdout).trim() == "0").unwrap_or(false)
@@ -194,4 +207,22 @@ pub fn run(plan: &InstallPlan, mut on_line: impl FnMut(String) + Send + 'static)
         bail!("err.install_cancelled");
     }
     Ok(code)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verified_files_skip_zypper_check() {
+        let mut p = InstallPlan { argv: ["pkexec", "zypper", "--non-interactive", "install", "--allow-unsigned-rpm", "/tmp/a.rpm"].map(String::from).to_vec(), display: "zypper --non-interactive install --allow-unsigned-rpm /tmp/a.rpm".into() };
+        trust_verified(&mut p);
+        assert_eq!(p.argv[1..3], ["zypper".to_string(), "--no-gpg-checks".to_string()]);
+        assert!(p.display.starts_with("zypper --no-gpg-checks install") || p.display.starts_with("zypper --no-gpg-checks --non-interactive"));
+        trust_verified(&mut p);
+        assert_eq!(p.argv.iter().filter(|a| *a == "--no-gpg-checks").count(), 1);
+        let mut d = InstallPlan { argv: ["dnf", "install", "-y", "/tmp/a.rpm"].map(String::from).to_vec(), display: "dnf install -y /tmp/a.rpm".into() };
+        trust_verified(&mut d);
+        assert_eq!(d.argv.len(), 4);
+    }
 }
