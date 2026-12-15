@@ -49,6 +49,29 @@ jobs:
           $T suivre ajouter https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb --nom chrome
           $T suivre liste
           $T suivre verifier
+      - name: Clés des trousseaux de GnuPG (keybox, signed-by) et nom de l'éditeur
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/conf3
+        run: |
+          set -ex
+          T=$PWD/core/target/release/tamga-cli
+          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc -o /tmp/ms.asc
+          # « gpg --keyring fichier.gpg --import » crée un keybox de GnuPG, même avec l'extension .gpg.
+          export GNUPGHOME=$(mktemp -d)
+          gpg --batch --no-default-keyring --keyring /tmp/ms-keybox.gpg --import /tmp/ms.asc
+          head -c 12 /tmp/ms-keybox.gpg | grep -q KBXf
+          $T suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --nom kbx --cle /tmp/ms-keybox.gpg 2> err.txt
+          cat err.txt
+          grep -q "publisher key : BC528686B50D79E339D3721CEB3E94ADBE1229CF  Microsoft (Release signing)" err.txt
+          grep -q "signed by Microsoft (Release signing)" err.txt
+          # « signed-by= » : la clé déjà sur cet ordinateur est reprise, sans --cle.
+          sudo install -m 644 /tmp/ms-keybox.gpg /usr/share/keyrings/tamga-test-ms.gpg
+          $T suivre ajouter "deb [arch=amd64 signed-by=/usr/share/keyrings/tamga-test-ms.gpg] https://packages.microsoft.com/repos/code stable main" --paquet code --nom signedby 2> err2.txt
+          cat err2.txt
+          grep -q "signed by Microsoft (Release signing)" err2.txt
+          $T suivre liste --json | grep -q '"signer": "Microsoft (Release signing)'
+          # Le trousseau d'Ubuntu (ancien format, avec des paquets « trust ») : les noms sont lus.
+          (cd core && cargo test --release --lib signature -- --nocapture)
       - name: Une mauvaise clé est refusée
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/conf2
