@@ -45,6 +45,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Garde les téléchargements de Maven d'une fois sur l'autre (moins de demandes à Maven Central).
+          cache: maven
+          cache-dependency-path: tests/izpack/pom.xml
       - name: Programmes Java de test
         run: sh tests/java/build.sh jars
       - name: Installateur IzPack de test (fabriqué par le vrai IzPack)
