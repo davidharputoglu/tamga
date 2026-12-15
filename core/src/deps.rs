@@ -589,6 +589,59 @@ pub fn resolve(meta: &Metadata, elf: &ElfInfo, ctx: &ResolveCtx) -> Vec<DepItem>
 }
 
 /// Dépendances finales (gardées) d'une liste résolue, sans doublons.
+/// Nom d'un paquet pour comparer : « libgtk-3-0t64 » (transition t64 de Debian) vaut « libgtk-3-0 ».
+fn base_name(n: &str) -> String {
+    let n = n.trim().to_lowercase();
+    n.strip_suffix("t64").map(str::to_string).unwrap_or(n)
+}
+
+/// Noms des dépendances déclarées (et de leurs alternatives), pour comparer.
+fn declared_names(declared: &[Dependency]) -> BTreeSet<String> {
+    declared.iter().flat_map(|d| std::iter::once(&d.name).chain(d.alternatives.iter().map(|a| &a.name))).map(|n| base_name(n)).collect()
+}
+
+/// Réparer un paquet (même format) : une bibliothèque déjà fournie par une dépendance déclarée n'est pas
+/// ajoutée une seconde fois — même nom de paquet, ou paquet qui la fournit sur cet ordinateur ; la glibc
+/// non plus si le paquet la demande déjà. Restent celles que le paquet a oubliées.
+/// `closure` : paquets qu'apportent déjà les dépendances déclarées (voir distro::dependency_closure) ;
+/// une bibliothèque qui y est n'est pas ajoutée non plus. Les interpréteurs de scripts (perl…) ne sont
+/// pas ajoutés : seules les bibliothèques oubliées empêchent un programme de démarrer.
+pub fn mark_covered(items: &mut [DepItem], declared: &[Dependency], closure: Option<&BTreeSet<String>>) {
+    let names = declared_names(declared);
+    let in_closure = |n: &str| closure.is_some_and(|c| c.contains(n.trim()) || c.contains(&base_name(n)));
+    for it in items.iter_mut() {
+        if !it.keep {
+            continue;
+        }
+        if it.origin == Origin::Interpreter && it.method != "java" {
+            it.keep = false;
+            continue;
+        }
+        if !matches!(it.origin, Origin::Library | Origin::Glibc) {
+            continue;
+        }
+        let target = it.target.as_ref().map(|t| t.name.clone()).unwrap_or_default();
+        let by_target = !target.is_empty() && names.contains(&base_name(&target));
+        let by_owner = it.detail.as_deref().is_some_and(|d| !d.contains('/') && names.contains(&base_name(d)));
+        // La glibc garde sa version minimale, sauf si le paquet la demande déjà lui-même.
+        let by_closure = it.origin == Origin::Library && (in_closure(&target) || it.detail.as_deref().is_some_and(|d| !d.contains('/') && in_closure(d)));
+        if by_target || by_owner || by_closure {
+            it.keep = false;
+            it.method = "declared".into();
+        }
+    }
+}
+
+/// Dépendances finales qui ne sont pas parmi celles que le paquet déclarait (ajoutées en le réparant).
+pub fn added(declared: &[Dependency], final_deps: &[Dependency]) -> Vec<String> {
+    let names = declared_names(declared);
+    final_deps
+        .iter()
+        .filter(|d| !names.contains(&base_name(&d.name)) && !d.alternatives.iter().any(|a| names.contains(&base_name(&a.name))))
+        .map(|d| d.display_std())
+        .collect()
+}
+
 pub fn final_deps(items: &[DepItem]) -> Vec<Dependency> {
     dedupe(items.iter().filter(|i| i.keep).filter_map(|i| i.target.clone()))
 }
@@ -825,6 +878,50 @@ mod tests {
 
     fn sys_none() -> SystemInfo {
         SystemInfo { family: None, ..Default::default() }
+    }
+
+    /// Réparer un .deb (comme Freebuff) : seules les bibliothèques que ses dépendances n'apportent pas
+    /// sont ajoutées ; « libgtk-3-0t64 » vaut « libgtk-3-0 » ; pas d'interpréteur (perl…).
+    #[test]
+    fn repair_adds_only_missing() {
+        let meta = Metadata {
+            depends: vec![Dependency::simple("libgtk-3-0"), Dependency::simple("libnss3"), Dependency::simple("xdg-utils")],
+            dep_family: Some(Family::Debian),
+            ..Default::default()
+        };
+        let mut needed = BTreeMap::new();
+        for so in ["libgtk-3.so.0", "libnss3.so", "libasound.so.2", "libX11.so.6"] {
+            needed.insert(so.to_string(), BTreeSet::new());
+        }
+        needed.insert("libc.so.6".to_string(), ["GLIBC_2.34".to_string()].into_iter().collect());
+        let elf = ElfInfo { elf_files: 1, is64: true, needed, glibc: Some("2.34".into()), interpreters: ["/usr/bin/perl".to_string()].into_iter().collect(), ..Default::default() };
+        let sys = sys_none();
+        let ctx = ResolveCtx { format: Format::Deb, distro: TargetDistro::Debian, online: false, sys: &sys };
+
+        // Sans l'avis d'apt : seuls les noms comptent.
+        let mut items = resolve(&meta, &elf, &ctx);
+        mark_covered(&mut items, &meta.depends, None);
+        let fin = final_deps(&items);
+        let add = added(&meta.depends, &fin);
+        assert!(add.iter().any(|d| d.starts_with("libasound2")), "{add:?}");
+        assert!(add.iter().any(|d| d.starts_with("libc6 >= 2.34")), "{add:?}");
+        assert!(!add.iter().any(|d| d.starts_with("libgtk-3") || d.starts_with("libnss3") || d == "perl"), "{add:?}");
+
+        // Avec ce qu'apportent les dépendances déclarées (libx11-6 vient avec GTK).
+        let closure: BTreeSet<String> = ["libgtk-3-0t64", "libx11-6", "libnss3", "libnspr4", "xdg-utils", "libc6"].iter().map(|s| s.to_string()).collect();
+        let mut items = resolve(&meta, &elf, &ctx);
+        mark_covered(&mut items, &meta.depends, Some(&closure));
+        let add = added(&meta.depends, &final_deps(&items));
+        assert!(!add.iter().any(|d| d.starts_with("libx11")), "{add:?}");
+        assert!(add.iter().any(|d| d.starts_with("libasound2")), "{add:?}");
+        // La glibc garde sa version minimale, même si libc6 vient avec les autres.
+        assert!(add.iter().any(|d| d.starts_with("libc6 >= 2.34")), "{add:?}");
+
+        // Tout est déjà là : rien à ajouter.
+        let full = Metadata { depends: vec![Dependency::simple("libgtk-3-0t64"), Dependency::simple("libnss3"), Dependency::simple("libasound2t64"), Dependency::simple("libx11-6"), Dependency::with("libc6", Op::Ge, "2.34")], ..meta.clone() };
+        let mut items = resolve(&full, &elf, &ctx);
+        mark_covered(&mut items, &full.depends, None);
+        assert!(added(&full.depends, &final_deps(&items)).is_empty());
     }
 
     #[test]

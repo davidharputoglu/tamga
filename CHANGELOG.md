@@ -3,6 +3,29 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.9] - 2026-12-15 — Réparer un paquet
+
+### Ajouté
+- **Réparer un paquet** : dans la fenêtre, un .deb, un .rpm ou un paquet d'Arch peut être « converti »
+  vers son propre format (« Réparer : ajoute les dépendances oubliées ») ; en ligne de commande,
+  `tamga repair <paquet>` (ou `reparer`). TAMGA lit les bibliothèques réellement utilisées par les
+  programmes du paquet, garde ses dépendances et n'ajoute que celles qui manquent. Le paquet garde son
+  format, ses fichiers et ses scripts ; sa révision augmente de un (`0.0.211` → `0.0.211-1`) pour qu'il
+  remplace celui, abîmé, qui est installé. Le résultat dit quelles dépendances ont été ajoutées ; s'il n'en
+  manque aucune, rien n'est fabriqué (« Rien à réparer »).
+- Sur Debian, Ubuntu, Kali… apt dit ce qu'apportent déjà les dépendances déclarées (paquets virtuels
+  compris, comme `libgtk-3-0` fourni par `libgtk-3-0t64`) : une bibliothèque qui vient avec GTK n'est pas
+  ajoutée une seconde fois. Exemple : le .deb de Freebuff reçoit `libasound2t64, libcurl4t64, libgbm1,
+  libc6 (>= 2.34)`, et rien d'autre.
+- Même format pour un logiciel installé refait : les bibliothèques déjà couvertes par ses dépendances
+  déclarées ne sont plus ajoutées.
+
+### Corrigé
+- Debian, Ubuntu : un nom « virtuel » fourni par plusieurs paquets est traduit par le bon. Sur Ubuntu
+  24.04, `libasound2` devenait `liboss4-salsa-asound2` au lieu de `libasound2t64` (conversion vers .deb
+  et réparation) : TAMGA préfère maintenant le paquet de la transition t64, puis un nom qui commence par
+  le nom demandé.
+
 ## [0.1.8] - 2026-12-15 — Electron en Snap et en Flatpak
 
 ### Ajouté

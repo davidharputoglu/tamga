@@ -246,6 +246,21 @@ CMDS = [
         ],
     },
     {
+        "name": "repair",
+        "aliases": ["reparer", "réparer"],
+        "syntax": {"en": "tamga repair <package.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out folder] [--online] [--install]",
+                   "fr": "tamga repair <paquet.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out dossier] [--online] [--install]",
+                   "tr": "tamga repair <paket.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out klasör] [--online] [--install]"},
+        "desc": {"en": "Repairs a package that forgot some of its dependencies (\"reparer\" also works): its program uses a library, but the package does not ask for it, so the program does not start (for example a .deb that needs libasound2 without declaring it). TAMGA reads the libraries the programs really use, keeps the package's own dependencies, and adds only the missing ones; on Debian, Ubuntu or Kali it asks apt which packages the declared dependencies already bring in. The package keeps its format, its files and its scripts; its revision goes up by one so that it replaces the damaged one already installed. Only .deb, .rpm and Arch packages declare dependencies.",
+                 "fr": "Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) : son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas (par exemple un .deb qui a besoin de libasound2 sans le dire). TAMGA lit les bibliothèques réellement utilisées par les programmes, garde les dépendances du paquet et n'ajoute que celles qui manquent ; sur Debian, Ubuntu ou Kali, il demande à apt ce qu'apportent déjà les dépendances déclarées. Le paquet garde son format, ses fichiers et ses scripts ; sa révision augmente de un pour qu'il remplace celui, abîmé, qui est déjà installé. Seuls les paquets .deb, .rpm et Arch déclarent des dépendances.",
+                 "tr": "Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı, paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç duyup bunu belirtmeyen bir .deb). TAMGA programların gerçekten kullandığı kütüphaneleri okur, paketin kendi bağımlılıklarını korur ve yalnızca eksik olanları ekler; Debian, Ubuntu ya da Kali'de bildirilen bağımlılıkların zaten neler getirdiğini apt'ye sorar. Paket biçimini, dosyalarını ve betiklerini korur; zaten kurulu olan bozuk paketin yerini alması için revizyonu bir artar. Yalnızca .deb, .rpm ve Arch paketleri bağımlılık bildirir."},
+        "options": opt(["--distro", "--out", "--online", "--install"]),
+        "examples": [
+            ("tamga repair Freebuff-0_0_211-linux-amd64.deb", {"en": "adds libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb", "fr": "ajoute libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb", "tr": "libasound2t64, libgbm1… ekler → freebuff_0.0.211-1_amd64.deb"}),
+            ("tamga repair monappli.rpm --install", {"en": "repair, then install with dnf or zypper", "fr": "réparer, puis installer avec dnf ou zypper", "tr": "onar, sonra dnf ya da zypper ile kur"}),
+        ],
+    },
+    {
         "name": "suivre",
         "aliases": ["follow"],
         "names": {"en": "follow", "fr": "suivre", "tr": "follow"},
@@ -364,7 +379,7 @@ def man(lang):
     h = {"en": ("NAME", "SYNOPSIS", "DESCRIPTION", "COMMANDS", "OPTIONS", "FILES", "SEE ALSO"),
          "fr": ("NOM", "SYNOPSIS", "DESCRIPTION", "COMMANDES", "OPTIONS", "FICHIERS", "VOIR AUSSI"),
          "tr": ("AD", "KULLANIM", "AÇIKLAMA", "KOMUTLAR", "SEÇENEKLER", "DOSYALAR", "AYRICA BAKINIZ")}[lang]
-    o = [f'.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.8" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
+    o = [f'.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.9" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
          ".B tamga", "\\fIcommand\\fR [\\fIoptions\\fR]" if lang == "en" else ("\\fIcommande\\fR [\\fIoptions\\fR]" if lang == "fr" else "\\fIkomut\\fR [\\fIseçenekler\\fR]"),
          f".SH {h[2]}", roff(T["intro"][lang]), ".PP", roff(T["formats_text"][lang]), f".SH {h[3]}"]
     for c in CMDS:

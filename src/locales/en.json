@@ -760,5 +760,11 @@
   "settings.follow_mode": "New versions",
   "settings.follow_mode_hint": "By default, TAMGA tells you and you choose. In automatic mode, it starts the installation as soon as a version is out and asks for the administrator password.",
   "settings.follow_notify": "Tell me",
-  "settings.follow_auto": "Install automatically"
+  "settings.follow_auto": "Install automatically",
+  "repair.desc": "Repair: adds the missing dependencies",
+  "repair.note": "Repair: the package keeps its format and its scripts; TAMGA adds the libraries it uses without asking for them, and raises its revision so that it replaces the one already installed.",
+  "result.added": "Added dependencies: {list}",
+  "method.declared": "already brought in",
+  "err.repair_nothing": "Nothing to repair: every library the program uses already comes with its dependencies.",
+  "err.repair_format": "Only .deb, .rpm and Arch packages declare dependencies: those are the ones TAMGA can repair."
 }

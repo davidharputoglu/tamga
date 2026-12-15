@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.8" "TAMGA en ligne de commande"
+.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.9" "TAMGA en ligne de commande"
 .SH NOM
 tamga \- convertir les paquets Linux, faire des installateurs
 .SH SYNOPSIS
@@ -226,6 +226,30 @@ configure, make, puis make install capturé → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 un script d'installation « maison »
+.SS repair
+\fItamga repair <paquet.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out dossier] [--online] [--install]\fR
+.PP
+Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) : son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas (par exemple un .deb qui a besoin de libasound2 sans le dire). TAMGA lit les bibliothèques réellement utilisées par les programmes, garde les dépendances du paquet et n'ajoute que celles qui manquent ; sur Debian, Ubuntu ou Kali, il demande à apt ce qu'apportent déjà les dépendances déclarées. Le paquet garde son format, ses fichiers et ses scripts ; sa révision augmente de un pour qu'il remplace celui, abîmé, qui est déjà installé. Seuls les paquets .deb, .rpm et Arch déclarent des dépendances.
+.TP
+.B --out <dossier|fichier>
+où enregistrer (plusieurs paquets : toujours un dossier)
+.TP
+.B --distro <auto|debian|fedora|suse|arch|any>
+distribution visée pour les noms des dépendances (auto : cet ordinateur)
+.TP
+.B --online
+cherche les dépendances en ligne et fournit les bibliothèques absentes de la cible
+.TP
+.B --install
+installe aussitôt le paquet créé (sudo)
+.PP
+Exemples :
+.TP
+.B tamga repair Freebuff-0_0_211-linux-amd64.deb
+ajoute libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb
+.TP
+.B tamga repair monappli.rpm --install
+réparer, puis installer avec dnf ou zypper
 .SS suivre
 \fItamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | retirer <nom>\fR
 .PP

@@ -4706,6 +4706,25 @@ for _key, _texts in FOLLOW_ERRORS.items():
         EXTRA[_code][_key] = _text
 
 # Suivre un logiciel : interface.
+REPAIR_ERRORS = {}
+REPAIR_ERRORS["err.repair_nothing"] = {
+    "fr": "Rien à réparer : toutes les bibliothèques qu'utilise le programme viennent déjà avec ses dépendances.",
+    "en": "Nothing to repair: every library the program uses already comes with its dependencies.",
+    "tr": "Onarılacak bir şey yok: programın kullandığı tüm kütüphaneler zaten bağımlılıklarıyla geliyor.",
+    "ar": "لا شيء لإصلاحه: كل المكتبات التي يستخدمها البرنامج تأتي أصلًا مع اعتمادياته.",
+    "it": "Niente da riparare: tutte le librerie usate dal programma arrivano già con le sue dipendenze.",
+    "pt": "Nada a reparar: todas as bibliotecas que o programa usa já vêm com as suas dependências.",
+    "es": "Nada que reparar: todas las bibliotecas que usa el programa ya llegan con sus dependencias.",
+}
+REPAIR_ERRORS["err.repair_format"] = {
+    "fr": "Seuls les paquets .deb, .rpm et Arch déclarent des dépendances : ce sont eux que TAMGA peut réparer.",
+    "en": "Only .deb, .rpm and Arch packages declare dependencies: those are the ones TAMGA can repair.",
+    "tr": "Yalnızca .deb, .rpm ve Arch paketleri bağımlılık bildirir: TAMGA'nın onarabildiği bunlardır.",
+    "ar": "حزم \u200e.deb و\u200e.rpm وArch وحدها تعلن اعتمادياتها: وهي التي يستطيع TAMGA إصلاحها.",
+    "it": "Solo i pacchetti .deb, .rpm e Arch dichiarano dipendenze: sono quelli che TAMGA può riparare.",
+    "pt": "Só os pacotes .deb, .rpm e Arch declaram dependências: são esses que o TAMGA pode reparar.",
+    "es": "Solo los paquetes .deb, .rpm y Arch declaran dependencias: son los que TAMGA puede reparar.",
+}
 FOLLOW_UI = {
 "home.follow": {
  "fr":"Suivre un logiciel (installation et mises à jour)","en":"Follow software (installation and updates)","tr":"Bir yazılımı izle (kurulum ve güncellemeler)","ar":"متابعة برنامج (التثبيت والتحديثات)","it":"Seguire un software (installazione e aggiornamenti)","pt":"Seguir um programa (instalação e atualizações)","es":"Seguir un programa (instalación y actualizaciones)"},
@@ -4799,3 +4818,15 @@ FOLLOW_UI = {
 for _key, _texts in FOLLOW_UI.items():
     for _code, _text in _texts.items():
         EXTRA[_code][_key] = _text
+
+# Réparer un paquet (même format) : dépendances oubliées ajoutées.
+REPAIR = {
+"repair.desc": {"fr":"Réparer : ajoute les dépendances oubliées","en":"Repair: adds the missing dependencies","tr":"Onar: eksik bağımlılıkları ekler","ar":"إصلاح: يضيف الاعتماديات الناقصة","it":"Ripara: aggiunge le dipendenze dimenticate","pt":"Reparar: acrescenta as dependências esquecidas","es":"Reparar: añade las dependencias olvidadas"},
+"repair.note": {"fr":"Réparation : le paquet garde son format et ses scripts ; TAMGA ajoute les bibliothèques qu'il utilise sans les demander, et augmente sa révision pour remplacer celui qui est déjà installé.","en":"Repair: the package keeps its format and its scripts; TAMGA adds the libraries it uses without asking for them, and raises its revision so that it replaces the one already installed.","tr":"Onarım: paket biçimini ve betiklerini korur; TAMGA, istemeden kullandığı kütüphaneleri ekler ve zaten kurulu olanın yerini alması için revizyonunu artırır.","ar":"الإصلاح: تحتفظ الحزمة بصيغتها وبنصوصها البرمجية؛ يضيف TAMGA المكتبات التي تستخدمها دون أن تطلبها، ويرفع مراجعتها لتحل محل المثبتة.","it":"Riparazione: il pacchetto mantiene il formato e gli script; TAMGA aggiunge le librerie che usa senza richiederle e aumenta la revisione per sostituire quello già installato.","pt":"Reparação: o pacote mantém o formato e os scripts; o TAMGA acrescenta as bibliotecas que ele usa sem as pedir e aumenta a revisão para substituir o que já está instalado.","es":"Reparación: el paquete conserva su formato y sus scripts; TAMGA añade las bibliotecas que usa sin pedirlas y aumenta su revisión para sustituir al que ya está instalado."},
+"result.added": {"fr":"Dépendances ajoutées : {list}","en":"Added dependencies: {list}","tr":"Eklenen bağımlılıklar: {list}","ar":"الاعتماديات المضافة: {list}","it":"Dipendenze aggiunte: {list}","pt":"Dependências acrescentadas: {list}","es":"Dependencias añadidas: {list}"},
+"method.declared": {"fr":"déjà apportée","en":"already brought in","tr":"zaten geliyor","ar":"موجودة أصلًا","it":"già portata","pt":"já incluída","es":"ya incluida"},
+}
+for _key, _texts in list(REPAIR.items()) + list(REPAIR_ERRORS.items()):
+    for _code, _text in _texts.items():
+        EXTRA[_code][_key] = _text
+

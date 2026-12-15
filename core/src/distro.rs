@@ -234,6 +234,45 @@ fn path_variants(p: &str) -> Vec<String> {
 }
 
 /// Paquet installé qui fournit ce fichier, selon le gestionnaire local.
+/// Paquets qu'apporte l'installation de ceux-ci, dépendances comprises, d'après les listes d'apt de cet
+/// ordinateur (Debian, Ubuntu, Kali…). Un nom « virtuel » (libgtk-3-0, fourni par libgtk-3-0t64) est
+/// d'abord remplacé par le paquet qui le fournit. None ailleurs, ou si apt ne répond pas.
+pub fn dependency_closure(sys: &SystemInfo, names: &[String]) -> Option<std::collections::BTreeSet<String>> {
+    if sys.family != Some(Family::Debian) || !sys.has("apt-cache") || names.is_empty() {
+        return None;
+    }
+    let mut real: Vec<String> = Vec::new();
+    for n in names {
+        real.push(n.clone());
+        // Paquet virtuel : pas de version à lui, des paquets qui le fournissent.
+        if let Some(out) = run("apt-cache", &["showpkg", n], 20) {
+            let versions_empty = out.lines().skip_while(|l| !l.starts_with("Versions:")).nth(1).map(|l| l.trim().is_empty()).unwrap_or(true);
+            if versions_empty {
+                let providers = out.lines().skip_while(|l| !l.starts_with("Reverse Provides:")).skip(1);
+                real.extend(providers.filter_map(|l| l.split_whitespace().next()).map(str::to_string));
+            }
+        }
+    }
+    let mut args = vec!["depends", "--recurse", "--no-recommends", "--no-suggests", "--no-conflicts", "--no-breaks", "--no-replaces", "--no-enhances"];
+    args.extend(real.iter().map(String::as_str));
+    let out = run("apt-cache", &args, 120)?;
+    let mut set = std::collections::BTreeSet::new();
+    for l in out.lines() {
+        // « paquet » ou « <virtuel> » en début de ligne, « Depends: paquet » en dessous, et sous une
+        // dépendance virtuelle, les paquets qui la fournissent.
+        let indent = l.len() - l.trim_start().len();
+        let t = l.trim().trim_start_matches('|');
+        let v = if indent == 0 { t } else { t.split_once(": ").map(|(_, v)| v).unwrap_or(t) };
+        let name = v.trim().trim_matches(['<', '>']);
+        let name = name.split(':').next().unwrap_or(name);
+        if !name.is_empty() && !name.contains(' ') {
+            set.insert(name.to_string());
+        }
+    }
+    crate::vlog!("dépendances", "{} paquet(s) apportés par : {}", set.len(), real.join(", "));
+    Some(set)
+}
+
 pub fn owner_of(sys: &SystemInfo, path: &str) -> Option<String> {
     for p in path_variants(path) {
         let r = match sys.family {
@@ -270,6 +309,19 @@ pub fn is_installed(sys: &SystemInfo, name: &str) -> bool {
 
 /// Le dépôt de la distribution propose-t-il ce paquet / cette capacité ?
 /// Retourne le nom du paquet qui la fournit.
+/// Paquet qui fournit un nom « virtuel » : celui de la transition t64 de Debian (« libasound2 » →
+/// « libasound2t64 »), sinon un nom qui commence par le nom demandé, sinon le premier. Sur Ubuntu
+/// 24.04, « libasound2 » est aussi fourni par « liboss4-salsa-asound2 », qui n'est pas le bon.
+pub fn pick_provider(name: &str, providers: &[String]) -> Option<String> {
+    let t64 = format!("{name}t64");
+    providers
+        .iter()
+        .find(|p| **p == t64)
+        .or_else(|| providers.iter().find(|p| p.starts_with(name)))
+        .or_else(|| providers.first())
+        .cloned()
+}
+
 pub fn available_in_repos(sys: &SystemInfo, name: &str) -> Option<String> {
     match sys.family {
         Some(Family::Debian) if sys.has("apt-cache") => {
@@ -278,8 +330,8 @@ pub fn available_in_repos(sys: &SystemInfo, name: &str) -> Option<String> {
             if cand.is_empty() || cand == "(none)" {
                 // Paquet virtuel : apt-cache showpkg liste les fournisseurs.
                 let sp = run("apt-cache", &["showpkg", name], 20)?;
-                let mut lines = sp.lines().skip_while(|l| !l.starts_with("Reverse Provides:")).skip(1);
-                return lines.next().and_then(|l| l.split_whitespace().next().map(String::from));
+                let providers: Vec<String> = sp.lines().skip_while(|l| !l.starts_with("Reverse Provides:")).skip(1).filter_map(|l| l.split_whitespace().next().map(String::from)).collect();
+                return pick_provider(name, &providers);
             }
             Some(name.to_string())
         }
@@ -315,6 +367,15 @@ pub fn available_in_repos(sys: &SystemInfo, name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn virtual_providers() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(pick_provider("libasound2", &v(&["liboss4-salsa-asound2", "libasound2t64", "libasound2t64"])).as_deref(), Some("libasound2t64"));
+        assert_eq!(pick_provider("libgtk-3-0", &v(&["libgtk-3-0t64"])).as_deref(), Some("libgtk-3-0t64"));
+        assert_eq!(pick_provider("mail-transport-agent", &v(&["postfix", "exim4-daemon-light"])).as_deref(), Some("postfix"));
+        assert_eq!(pick_provider("x", &[]), None);
+    }
 
     #[test]
     fn families() {

@@ -18,6 +18,7 @@ Everything TAMGA does in its window can also be done in a terminal, with the `ta
 | [`tamga repack`](#repack-en) | Rebuilds the installation file of installed software from its files on disk (changed settings included), its information and its scripts. |
 | [`tamga folder`](#folder-en) | Makes a package from a program that lives entirely in one folder (an unpacked game or program). |
 | [`tamga capture`](#capture-en) | Captured installation, like checkinstall. |
+| [`tamga repair`](#repair-en) | Repairs a package that forgot some of its dependencies ("reparer" also works): its program uses a library, but the package does not ask for it, so the program does not start (for example a .deb that needs libasound2 without declaring it). |
 | [`tamga follow`](#suivre-en) | Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). |
 | [`tamga installer`](#installer-en) | Builds all the installers of a Java program at once: Linux packages, Windows setup.exe and portable version. |
 | [`tamga windows`](#windows-en) | Makes a Windows installer (setup.exe: 7 languages, license, shortcuts, uninstaller in Windows "Apps") and a portable version from a Windows program (.exe or its folder). |
@@ -210,6 +211,29 @@ tamga capture ~/src/hello-2.12.1    # configure, make, then make install capture
 tamga capture monappli-1.4-installer.sh --to rpm    # a home-made installer script
 ```
 
+<a id="repair-en"></a>
+#### `tamga repair`
+
+Repairs a package that forgot some of its dependencies ("reparer" also works): its program uses a library, but the package does not ask for it, so the program does not start (for example a .deb that needs libasound2 without declaring it). TAMGA reads the libraries the programs really use, keeps the package's own dependencies, and adds only the missing ones; on Debian, Ubuntu or Kali it asks apt which packages the declared dependencies already bring in. The package keeps its format, its files and its scripts; its revision goes up by one so that it replaces the damaged one already installed. Only .deb, .rpm and Arch packages declare dependencies.
+
+```
+tamga repair <package.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out folder] [--online] [--install]
+```
+
+| Options | |
+|---|---|
+| `--out <folder\|file>` | where to save (several packages: always a folder) |
+| `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | target distribution for dependency names (auto: this computer) |
+| `--online` | look up dependencies online and bundle the libraries the target lacks |
+| `--install` | install the created package right away (sudo) |
+
+Examples:
+
+```sh
+tamga repair Freebuff-0_0_211-linux-amd64.deb    # adds libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb
+tamga repair monappli.rpm --install    # repair, then install with dnf or zypper
+```
+
 <a id="suivre-en"></a>
 #### `tamga follow`
 
@@ -339,6 +363,7 @@ Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, av
 | [`tamga repack`](#repack-fr) | Refait le fichier d'installation d'un logiciel installé à partir de ses fichiers sur le disque (réglages modifiés compris), de ses informations et de ses scripts. |
 | [`tamga folder`](#folder-fr) | Fait un paquet d'un programme rangé tout entier dans un dossier (un jeu ou un logiciel décompressé). |
 | [`tamga capture`](#capture-fr) | Installation capturée, comme checkinstall. |
+| [`tamga repair`](#repair-fr) | Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) : son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas (par exemple un .deb qui a besoin de libasound2 sans le dire). |
 | [`tamga suivre`](#suivre-fr) | Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). |
 | [`tamga installer`](#installer-fr) | Crée d'un coup tous les installateurs d'un programme Java : paquets Linux, setup.exe et version portable pour Windows. |
 | [`tamga windows`](#windows-fr) | Fait un installateur Windows (setup.exe : 7 langues, licence, raccourcis, désinstallation dans « Applications ») et une version portable à partir d'un programme Windows (.exe ou son dossier). |
@@ -531,6 +556,29 @@ tamga capture ~/src/hello-2.12.1    # configure, make, puis make install captur�
 tamga capture monappli-1.4-installer.sh --to rpm    # un script d'installation « maison »
 ```
 
+<a id="repair-fr"></a>
+#### `tamga repair`
+
+Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) : son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas (par exemple un .deb qui a besoin de libasound2 sans le dire). TAMGA lit les bibliothèques réellement utilisées par les programmes, garde les dépendances du paquet et n'ajoute que celles qui manquent ; sur Debian, Ubuntu ou Kali, il demande à apt ce qu'apportent déjà les dépendances déclarées. Le paquet garde son format, ses fichiers et ses scripts ; sa révision augmente de un pour qu'il remplace celui, abîmé, qui est déjà installé. Seuls les paquets .deb, .rpm et Arch déclarent des dépendances.
+
+```
+tamga repair <paquet.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out dossier] [--online] [--install]
+```
+
+| Options | |
+|---|---|
+| `--out <dossier\|fichier>` | où enregistrer (plusieurs paquets : toujours un dossier) |
+| `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | distribution visée pour les noms des dépendances (auto : cet ordinateur) |
+| `--online` | cherche les dépendances en ligne et fournit les bibliothèques absentes de la cible |
+| `--install` | installe aussitôt le paquet créé (sudo) |
+
+Exemples :
+
+```sh
+tamga repair Freebuff-0_0_211-linux-amd64.deb    # ajoute libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb
+tamga repair monappli.rpm --install    # réparer, puis installer avec dnf ou zypper
+```
+
 <a id="suivre-fr"></a>
 #### `tamga suivre`
 
@@ -660,6 +708,7 @@ TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla 
 | [`tamga repack`](#repack-tr) | Kurulu bir yazılımın kurulum dosyasını diskteki dosyalarından (değiştirilmiş ayarlar dahil), bilgilerinden ve betiklerinden yeniden oluşturur. |
 | [`tamga folder`](#folder-tr) | Tamamı tek bir klasörde duran bir programdan (açılmış bir oyun ya da yazılım) paket yapar. |
 | [`tamga capture`](#capture-tr) | checkinstall gibi kaydedilmiş kurulum. |
+| [`tamga repair`](#repair-tr) | Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı, paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç duyup bunu belirtmeyen bir .deb). |
 | [`tamga follow`](#suivre-tr) | Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). |
 | [`tamga installer`](#installer-tr) | Bir Java programının tüm yükleyicilerini tek seferde yapar: Linux paketleri, Windows setup.exe'si ve taşınabilir sürüm. |
 | [`tamga windows`](#windows-tr) | Bir Windows programından (.exe ya da klasörü) bir Windows yükleyicisi (setup.exe: 7 dil, lisans, kısayollar, « Uygulamalar »da kaldırıcı) ve taşınabilir bir sürüm yapar. |
@@ -850,6 +899,29 @@ tamga capture <kaynak kod klasörü|betik.sh> [--build "komut"] [--run "komut"] 
 ```sh
 tamga capture ~/src/hello-2.12.1    # configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
 tamga capture monappli-1.4-installer.sh --to rpm    # « ev yapımı » bir kurulum betiği
+```
+
+<a id="repair-tr"></a>
+#### `tamga repair`
+
+Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı, paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç duyup bunu belirtmeyen bir .deb). TAMGA programların gerçekten kullandığı kütüphaneleri okur, paketin kendi bağımlılıklarını korur ve yalnızca eksik olanları ekler; Debian, Ubuntu ya da Kali'de bildirilen bağımlılıkların zaten neler getirdiğini apt'ye sorar. Paket biçimini, dosyalarını ve betiklerini korur; zaten kurulu olan bozuk paketin yerini alması için revizyonu bir artar. Yalnızca .deb, .rpm ve Arch paketleri bağımlılık bildirir.
+
+```
+tamga repair <paket.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out klasör] [--online] [--install]
+```
+
+| Seçenekler | |
+|---|---|
+| `--out <klasör\|dosya>` | nereye kaydedileceği (birden çok paket: her zaman bir klasör) |
+| `--distro <auto\|debian\|fedora\|suse\|arch\|any>` | bağımlılık adları için hedef dağıtım (auto: bu bilgisayar) |
+| `--online` | bağımlılıkları çevrim içi arar ve hedefte olmayan kütüphaneleri pakete ekler |
+| `--install` | oluşturulan paketi hemen kurar (sudo) |
+
+Örnekler:
+
+```sh
+tamga repair Freebuff-0_0_211-linux-amd64.deb    # libasound2t64, libgbm1… ekler → freebuff_0.0.211-1_amd64.deb
+tamga repair monappli.rpm --install    # onar, sonra dnf ya da zypper ile kur
 ```
 
 <a id="suivre-tr"></a>

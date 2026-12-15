@@ -760,5 +760,11 @@
   "settings.follow_mode": "Novas versões",
   "settings.follow_mode_hint": "Por predefinição, o TAMGA avisa-o e o utilizador escolhe. Em automático, inicia a instalação assim que sai uma versão e pede a palavra-passe de administrador.",
   "settings.follow_notify": "Avisar-me",
-  "settings.follow_auto": "Instalar automaticamente"
+  "settings.follow_auto": "Instalar automaticamente",
+  "repair.desc": "Reparar: acrescenta as dependências esquecidas",
+  "repair.note": "Reparação: o pacote mantém o formato e os scripts; o TAMGA acrescenta as bibliotecas que ele usa sem as pedir e aumenta a revisão para substituir o que já está instalado.",
+  "result.added": "Dependências acrescentadas: {list}",
+  "method.declared": "já incluída",
+  "err.repair_nothing": "Nada a reparar: todas as bibliotecas que o programa usa já vêm com as suas dependências.",
+  "err.repair_format": "Só os pacotes .deb, .rpm e Arch declaram dependências: são esses que o TAMGA pode reparar."
 }

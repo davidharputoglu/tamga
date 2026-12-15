@@ -710,6 +710,103 @@ Seçenekler:
 
 Tam kılavuz: man tamga
 "],
+        "repair" | "reparer" | "réparer" => ["tamga repair
+
+Repairs a package that forgot some of its dependencies (\"reparer\" also works): its
+program uses a library, but the package does not ask for it, so the program does not
+start (for example a .deb that needs libasound2 without declaring it). TAMGA reads the
+libraries the programs really use, keeps the package's own dependencies, and adds only
+the missing ones; on Debian, Ubuntu or Kali it asks apt which packages the declared
+dependencies already bring in. The package keeps its format, its files and its scripts;
+its revision goes up by one so that it replaces the damaged one already installed. Only
+.deb, .rpm and Arch packages declare dependencies.
+
+Usage:
+  tamga repair <package.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out folder] [--online]
+      [--install]
+
+Options:
+  --out <folder|file>
+      where to save (several packages: always a folder)
+  --distro <auto|debian|fedora|suse|arch|any>
+      target distribution for dependency names (auto: this computer)
+  --online
+      look up dependencies online and bundle the libraries the target lacks
+  --install
+      install the created package right away (sudo)
+
+Examples:
+  tamga repair Freebuff-0_0_211-linux-amd64.deb
+      adds libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb
+  tamga repair monappli.rpm --install
+      repair, then install with dnf or zypper
+
+Full guide: man tamga
+", "tamga repair
+
+Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) :
+son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas
+(par exemple un .deb qui a besoin de libasound2 sans le dire). TAMGA lit les
+bibliothèques réellement utilisées par les programmes, garde les dépendances du paquet
+et n'ajoute que celles qui manquent ; sur Debian, Ubuntu ou Kali, il demande à apt ce
+qu'apportent déjà les dépendances déclarées. Le paquet garde son format, ses fichiers et
+ses scripts ; sa révision augmente de un pour qu'il remplace celui, abîmé, qui est déjà
+installé. Seuls les paquets .deb, .rpm et Arch déclarent des dépendances.
+
+Utilisation :
+  tamga repair <paquet.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out dossier] [--online]
+      [--install]
+
+Options :
+  --out <dossier|fichier>
+      où enregistrer (plusieurs paquets : toujours un dossier)
+  --distro <auto|debian|fedora|suse|arch|any>
+      distribution visée pour les noms des dépendances (auto : cet ordinateur)
+  --online
+      cherche les dépendances en ligne et fournit les bibliothèques absentes de la cible
+  --install
+      installe aussitôt le paquet créé (sudo)
+
+Exemples :
+  tamga repair Freebuff-0_0_211-linux-amd64.deb
+      ajoute libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb
+  tamga repair monappli.rpm --install
+      réparer, puis installer avec dnf ou zypper
+
+Guide complet : man tamga
+", "tamga repair
+
+Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı,
+paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç
+duyup bunu belirtmeyen bir .deb). TAMGA programların gerçekten kullandığı kütüphaneleri
+okur, paketin kendi bağımlılıklarını korur ve yalnızca eksik olanları ekler; Debian,
+Ubuntu ya da Kali'de bildirilen bağımlılıkların zaten neler getirdiğini apt'ye sorar.
+Paket biçimini, dosyalarını ve betiklerini korur; zaten kurulu olan bozuk paketin yerini
+alması için revizyonu bir artar. Yalnızca .deb, .rpm ve Arch paketleri bağımlılık
+bildirir.
+
+Kullanım:
+  tamga repair <paket.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out klasör] [--online]
+      [--install]
+
+Seçenekler:
+  --out <klasör|dosya>
+      nereye kaydedileceği (birden çok paket: her zaman bir klasör)
+  --distro <auto|debian|fedora|suse|arch|any>
+      bağımlılık adları için hedef dağıtım (auto: bu bilgisayar)
+  --online
+      bağımlılıkları çevrim içi arar ve hedefte olmayan kütüphaneleri pakete ekler
+  --install
+      oluşturulan paketi hemen kurar (sudo)
+
+Örnekler:
+  tamga repair Freebuff-0_0_211-linux-amd64.deb
+      libasound2t64, libgbm1… ekler → freebuff_0.0.211-1_amd64.deb
+  tamga repair monappli.rpm --install
+      onar, sonra dnf ya da zypper ile kur
+
+Tam kılavuz: man tamga
+"],
         "suivre" | "follow" => ["tamga follow
 
 Follows software its publisher only releases for some distributions (the French words
@@ -1058,4 +1155,4 @@ Tam kılavuz: man tamga
 }
 
 /// Commandes qui ont une aide.
-pub const COMMANDS: &[&str] = &["convert", "analyze", "deps", "install", "installed", "repack", "folder", "capture", "suivre", "installer", "windows", "jar", "system", "update"];
+pub const COMMANDS: &[&str] = &["convert", "analyze", "deps", "install", "installed", "repack", "folder", "capture", "repair", "suivre", "installer", "windows", "jar", "system", "update"];

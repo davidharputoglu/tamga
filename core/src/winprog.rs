@@ -287,6 +287,7 @@ pub fn build(path: &Path, main_exe: Option<&str>, choices: &JarChoices, kind: Ki
         depends: vec![],
         warnings,
         bundled: vec![],
+        added: vec![],
     })
 }
 

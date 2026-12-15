@@ -1306,6 +1306,13 @@ function renderPackage() {
   if (a.file_count > a.files_preview.length) list.appendChild(el("li", "", "… (+" + (a.file_count - a.files_preview.length) + ")"));
 
   // Cibles
+  // Nouveau paquet : jamais de réparation sans l'avoir choisie (même si le format choisi avant est le sien).
+  if (state.targetsFor !== a.path) {
+    state.targetsFor = a.path;
+    if (state.repair || isRepair(a, state.target)) state.target = null;
+    state.repair = false;
+    state.repairBumped = false;
+  }
   const box = $("targets");
   box.innerHTML = "";
   TARGETS.forEach(tg => {
@@ -1314,7 +1321,10 @@ function renderPackage() {
     b.dataset.id = tg.id;
     b.appendChild(el("div", "target-ext", tg.ext));
     const off = a.targets ? !a.targets.includes(tg.id) : tg.id === a.format;
-    b.appendChild(el("div", "target-desc", off ? t("same_format") : (a.source_kind === "installed" && tg.id === a.format ? t("installed.same") : t(tg.desc))));
+    const desc = off ? t("same_format")
+      : a.source_kind === "installed" && tg.id === a.format ? t("installed.same")
+      : isRepair(a, tg.id) ? t("repair.desc") : t(tg.desc);
+    b.appendChild(el("div", "target-desc", desc));
     b.disabled = off;
     b.addEventListener("click", () => selectTarget(tg.id, true));
     box.appendChild(b);
@@ -1346,6 +1356,7 @@ function renderPackage() {
   $("edit-url").value = m.url || "";
   fillArch(m.arch);
   $("opt-bump").checked = false;
+  state.releaseBeforeBump = null;
   $("opt-fixperms").checked = false;
   state.releaseBeforeBump = null;
   // Dossier de construction, programme Java, installateur : tous les formats sont possibles.
@@ -1453,8 +1464,23 @@ function bumpRelease(r) {
   return m ? String(Number(m[1]) + 1) + m[2] : r + ".1";
 }
 
+/** Même format qu'un paquet .deb, .rpm ou Arch ouvert : c'est une réparation (dépendances oubliées). */
+function isRepair(a, id) {
+  return !!a && (!a.source_kind || a.source_kind === "package") && id === a.format && ["deb", "rpm", "arch"].includes(id);
+}
+
 function selectTarget(id, byUser) {
+  const was = state.repair;
   state.target = id;
+  state.repair = isRepair(state.analysis, id);
+  // Réparer : la révision augmente (le paquet réparé remplace celui qui est installé) ; elle se voit
+  // et se corrige dans « Modifier les informations ».
+  if (state.repair !== !!was) {
+    const bump = $("opt-bump");
+    if (state.repair && !bump.checked) { bump.checked = true; bump.dispatchEvent(new Event("change")); state.repairBumped = true; }
+    else if (!state.repair && state.repairBumped) { bump.checked = false; bump.dispatchEvent(new Event("change")); state.repairBumped = false; }
+  }
+  $("repair-note").hidden = !state.repair;
   if (byUser) state.targetChosen = true;
   document.querySelectorAll(".target").forEach(b => b.classList.toggle("selected", b.dataset.id === id));
   fillDistros();
@@ -1704,7 +1730,8 @@ async function doConvert(installAfter) {
         fixperms: $("opt-fixperms").checked,
         snap_strict: state.target === "snap" && $("snap-mode").value === "strict",
         as_folder: false,
-        java_bundle: javaBundle()
+        java_bundle: javaBundle(),
+        repair: !!state.repair
       }
     });
     state.installed = false;
@@ -1772,6 +1799,7 @@ function renderResult() {
   $("result-cmd").textContent = r.install_command;
   const w = $("result-warnings");
   w.innerHTML = "";
+  if ((r.added || []).length) w.appendChild(el("div", "note", t("result.added", { list: r.added.join(", ") })));
   (r.warnings || []).filter(k => k !== "warn.missing_deps").forEach(k => w.appendChild(el("div", "note", tWarn(k))));
   w.hidden = !w.children.length;
   const ul = $("result-deps");
