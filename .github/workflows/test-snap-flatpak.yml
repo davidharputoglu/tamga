@@ -10,6 +10,10 @@ name: Test Snap et Flatpak
 
 on:
   workflow_dispatch:
+    inputs:
+      distributions:
+        description: "Machines virtuelles (fedora, debian12, debian13, arch, opensuse)"
+        default: '["fedora", "debian12", "debian13", "arch", "opensuse"]'
 
 permissions:
   contents: read
@@ -104,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        distro: [fedora, debian12, debian13, arch, opensuse]
+        distro: ${{ fromJSON(inputs.distributions) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

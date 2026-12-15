@@ -60,14 +60,40 @@ function fmtSize(n) {
   return num + " " + t("unit." + u[i]);
 }
 
+/** Pourcentage écrit à la manière de la langue choisie (60 %, 60%, ٪60…). */
+function pct(v) {
+  try { return (Number(v) / 100).toLocaleString(currentLang, { style: "percent" }); } catch (e) { return v + " %"; }
+}
+
 function show(id) {
+  const prev = state.screen;
   document.querySelectorAll(".screen").forEach(s => { s.hidden = s.id !== id; });
   state.screen = id;
+  screenSound(prev, id);
   if (id !== "screen-busy" && typeof RuneVoyage !== "undefined") RuneVoyage.stop();
   window.scrollTo(0, 0);
 }
 
-function toast(msg) {
+/** Son d'un changement d'écran (voir sounds.js). Aucun son au démarrage de TAMGA. */
+function screenSound(prev, id) {
+  if (typeof Sons === "undefined" || !prev || prev === id) return;
+  if (id === "screen-error") return Sons.play("error");
+  if (id === "screen-busy") return; // son choisi par busy()
+  if (prev === "screen-busy") {
+    // Fin d'un travail (conversion, installation…) : carillon. Après une simple lecture de fichier : rien,
+    // sauf un avertissement à lire (boîte jaune, ou conversion d'un paquet Linux sous Windows).
+    if (state.busySound === "start") Sons.play("success");
+    const a = state.analysis;
+    if (id === "screen-package" && ((a && a.warnings && a.warnings.length) || onWindows())) Sons.play("warning");
+    return;
+  }
+  if (id === "screen-batch" && onWindows()) return Sons.play("warning");
+  Sons.play("page");
+}
+
+/** Petit message en bas de la fenêtre ; `sound` : « notify » (par défaut) ou « warning ». */
+function toast(msg, sound) {
+  if (typeof Sons !== "undefined") Sons.play(sound || "notify");
   const tEl = $("toast");
   tEl.textContent = msg;
   tEl.hidden = false;
@@ -373,7 +399,7 @@ async function openTerminal(quiet) {
     } else if (!quiet) settingsMsg(t("settings.opened", { name }));
   } catch (e) {
     settingsMsg(errText(e), true);
-    if (quiet) toast(errText(e));
+    if (quiet) toast(errText(e), "warning");
   }
 }
 
@@ -481,6 +507,9 @@ async function fillSettings(keepRuneDraft) {
   fillTerminals();
   $("set-verbose").checked = settings.verbose;
   $("set-rune-anim").checked = settings.runeAnimation;
+  $("set-sounds").checked = Sons.enabled;
+  $("set-sound-volume").value = String(Sons.volume);
+  $("set-sound-volume-val").textContent = pct(Sons.volume);
   $("set-update-check").checked = settings.updateCheck;
   $("set-update-auto").checked = settings.updateAuto;
   $("set-installers").value = settings.installers;
@@ -599,20 +628,24 @@ async function runUpdateCheck(auto) {
   // Installation sans fenêtre : AppImage, Windows pour cet utilisateur, version portable.
   if (auto && settings.updateAuto && c.silent) { installUpdate(); return; }
   updateBar("available");
+  if (typeof Sons !== "undefined") Sons.play("notify");
 }
 
 /** Télécharge et installe la nouvelle version ; elle démarre au prochain lancement. */
 async function installUpdate() {
   if (!TAURI || upd.busy || !upd.check) return;
   upd.busy = true;
+  if (typeof Sons !== "undefined") Sons.play("start");
   updateBar("download", { pct: 0 });
   try {
     await invoke("update_install");
     updateBar("done");
+    if (typeof Sons !== "undefined") Sons.play("success");
     upd.info = Object.assign({}, upd.check.current, { version: upd.check.latest.version, build: upd.check.latest.build, commit: (upd.check.latest.commit || "").slice(0, 7), dev: false });
     renderUpdateVersion();
   } catch (e) {
     updateBar("error", { error: updErrText(e) });
+    if (typeof Sons !== "undefined") Sons.play("error");
   } finally {
     upd.busy = false;
   }
@@ -641,7 +674,12 @@ async function initUpdates() {
 }
 
 // ---------------------------------------------------------------- attente
+// Son du début d'un travail : lire un fichier fait un « pop », un vrai travail (convertir, installer…) un clic franc.
+const BUSY_SOUNDS = { "busy.analyzing": "file", "install4j.running": "file", "busy.installed": "file", "busy.resolving": "page", "runes.preview_title": "page" };
+
 function busy(titleKey, file) {
+  state.busySound = BUSY_SOUNDS[titleKey] || "start";
+  if (typeof Sons !== "undefined") Sons.play(state.busySound);
   $("busy-title").textContent = t(titleKey);
   $("busy-title").dataset.key = titleKey;
   $("busy-file").textContent = file || "";
@@ -937,6 +975,7 @@ async function runMulti() {
   $("multi-log-box").hidden = !$("multi-log").textContent;
   renderMulti();
   show("screen-multi");
+  if (!ok && typeof Sons !== "undefined") Sons.play("error");
 }
 
 /* --- Logiciels déjà installés : TAMGA refait leur fichier d'installation -------------- */
@@ -1318,7 +1357,7 @@ function metaOverride() {
 
 // ---------------------------------------------------------------- dépendances
 async function checkDeps() {
-  if (!$("edit-name").value.trim()) { toast(t("err.empty_name")); return; }
+  if (!$("edit-name").value.trim()) { toast(t("err.empty_name"), "warning"); return; }
   busy("busy.resolving", state.analysis.file_name);
   try {
     state.deps = await invoke("resolve_deps", {
@@ -1494,6 +1533,7 @@ async function runInstall() {
   $("install-log-box").hidden = !$("install-log").textContent;
   renderResult();
   show("screen-result");
+  if (!ok && typeof Sons !== "undefined") Sons.play("error");
 }
 
 function appendInstallLog(line) {
@@ -1540,6 +1580,7 @@ async function runCheck() {
     state.check = { lines: [{ level: "error", text: String(e) }], errors: 1, warnings: 0 };
   }
   renderCheck();
+  if (typeof Sons !== "undefined") Sons.play(state.check.errors ? "warning" : "ok");
 }
 
 function checkLineText(l) {
@@ -1733,6 +1774,7 @@ async function runBatch() {
     snap_strict: format === "snap" && $("batch-snap-mode").value === "strict"
   };
   batch.files.forEach(f => { if (f.status !== "done") { f.status = "waiting"; f.detail = ""; } });
+  if (typeof Sons !== "undefined") Sons.play("start");
   renderBatch();
   for (const f of batch.files) {
     if (f.status === "done") continue;
@@ -1765,6 +1807,13 @@ async function runBatch() {
   batch.running = false;
   batch.current = null;
   renderBatch();
+  endSound(batch.files.filter(f => f.status === "failed").length, batch.files.filter(f => f.status === "missing").length, batch.files.length);
+}
+
+/** Son de fin d'une série (conversions, installateurs) : tout bon, une partie, ou rien. */
+function endSound(failed, partial, total) {
+  if (typeof Sons === "undefined" || !total) return;
+  Sons.play(failed === total ? "error" : failed || partial ? "warning" : "success");
 }
 
 
@@ -2105,7 +2154,7 @@ async function wizardIcon(choose) {
     wizard.info.icon = url;
     wizard.info.icon_generated = !path;
     renderWizard();
-  } catch (e) { toast(errText(e)); }
+  } catch (e) { toast(errText(e), "warning"); }
 }
 
 async function runWizard() {
@@ -2130,6 +2179,7 @@ async function runWizard() {
     machine: wizard.machine && $("wiz-java-include").checked ? wizard.machine.opt.arch : null
   };
   wizard.running = true;
+  if (typeof Sons !== "undefined") Sons.play("start");
   wizard.items = targets.map(target => ({ target, running: true }));
   renderWizardResults();
   syncWizardGo();
@@ -2153,6 +2203,7 @@ async function runWizard() {
   wizard.running = false;
   renderWizardResults();
   syncWizardGo();
+  endSound(wizard.items.filter(it => it.error).length, 0, wizard.items.length);
 }
 
 function onWizardItem(item) {
@@ -2232,7 +2283,7 @@ function bind() {
       $("wiz-version").value = info.version;
       $("wiz-publisher").value = info.publisher || "";
       renderWizard();
-    } catch (e) { toast(errText(e)); }
+    } catch (e) { toast(errText(e), "warning"); }
   });
   $("btn-extract-jar").addEventListener("click", extractJar);
   $("btn-java-folder").addEventListener("click", () => {
@@ -2373,6 +2424,11 @@ function bind() {
   $("btn-runes-reset").addEventListener("click", () => { runeDraft.words = runeDefaults(); runesChanged(); });
   $("btn-runes-preview").addEventListener("click", previewRunes);
   $("set-rune-anim").addEventListener("change", () => { settings.runeAnimation = $("set-rune-anim").checked; });
+  // Sons : activés ou non, volume (un son d'essai au volume choisi), écoute de tous les sons.
+  $("set-sounds").addEventListener("change", () => { Sons.enabled = $("set-sounds").checked; });
+  $("set-sound-volume").addEventListener("input", () => { $("set-sound-volume-val").textContent = pct($("set-sound-volume").value); });
+  $("set-sound-volume").addEventListener("change", () => { Sons.volume = parseInt($("set-sound-volume").value, 10); Sons.play("notify"); });
+  $("btn-sound-test").addEventListener("click", () => Sons.demo());
   $("set-update-check").addEventListener("change", () => { settings.updateCheck = $("set-update-check").checked; scheduleUpdateChecks(); });
   $("set-update-auto").addEventListener("change", () => { settings.updateAuto = $("set-update-auto").checked; });
   $("btn-update-now").addEventListener("click", () => runUpdateCheck(false));

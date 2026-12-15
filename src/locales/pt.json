@@ -685,5 +685,11 @@
   "err.snap_strict_offline": "Um Snap fechado pega as bibliotecas nos repositórios do Ubuntu 24.04: é preciso Internet (ou fazer o Snap num Ubuntu 24.04 ou Linux Mint 22).",
   "err.snap_strict_glibc": "Este programa precisa de uma glibc mais recente que a da base dos Snaps fechados (2.39, Ubuntu 24.04): não iniciaria lá. Escolha o Snap clássico.",
   "warn.flatpak_runtime": "Base escolhida para este programa: {n} (obtida do Flathub na instalação).",
-  "warn.electron_updater": "Este programa atualiza-se sozinho com pacotes « {n} », o que não funcionaria aqui: a sua atualização integrada foi desativada no pacote criado. Para passar a uma nova versão, converta-a com o TAMGA."
+  "warn.electron_updater": "Este programa atualiza-se sozinho com pacotes « {n} », o que não funcionaria aqui: a sua atualização integrada foi desativada no pacote criado. Para passar a uma nova versão, converta-a com o TAMGA.",
+  "settings.sec_sound": "Sons",
+  "settings.sounds": "Sons do TAMGA",
+  "settings.sounds_hint": "Pequenos sons suaves para cada ação: um clique para os gestos comuns, um carrilhão calmo quando uma conversão ou instalação termina, duas notas descendentes em caso de erro.",
+  "settings.sound_volume": "Volume",
+  "settings.sound_volume_hint": "É tocado um som de teste quando solta o cursor.",
+  "settings.sound_test": "Ouvir todos os sons"
 }

@@ -18,6 +18,13 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
   dans une AppImage, un Snap ou un Flatpak, le programme est lancé avec `--no-sandbox` (son paquet l'isole
   déjà). Sa mise à jour intégrée, prévue pour un autre type de paquet (un .deb sur Fedora par exemple), est
   coupée au lieu de demander le mot de passe pour rien.
+- **Sons** : chaque action a un petit son doux, à sa mesure (un clic à peine audible pour les gestes
+  ordinaires, l'ouverture et la fermeture des fenêtres, un « pop » pour un fichier déposé, un carillon calme
+  quand une conversion ou une installation est terminée, une note neutre pour un avertissement, deux notes
+  qui descendent pour une erreur). Ils sont fabriqués par TAMGA lui-même, sans fichier audio. Paramètres →
+  Sons : activés ou non, volume, et un bouton pour les écouter tous.
+- **Flatpak** : les chemins écrits en dur dans les programmes (`/usr/share/<programme>/…`) sont réécrits vers
+  `/app`, là où sont leurs fichiers dans un Flatpak (galculator, par exemple, ne trouvait pas son interface).
 - Tests sur de vraies machines virtuelles (Fedora, Debian 12 et 13, Arch, openSUSE Tumbleweed) : Snaps
   classiques et fermés, Flatpaks, et essai d'un vrai logiciel converti (fenêtre ouverte, capture d'écran).
 

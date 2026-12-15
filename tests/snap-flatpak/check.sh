@@ -18,6 +18,11 @@
 
 set -u
 D="$(cd "$1" && pwd)"
+# Bus de session (snap run en a besoin pour ranger le programme dans son groupe de contrôle).
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then
+  export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+fi
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 SUDO=sudo
 [ "$(id -u)" = 0 ] && SUDO=
 PASS=0
@@ -79,22 +84,37 @@ if command -v snap > /dev/null; then
   say "snapd $(snap version | awk '/^snapd/ {print $2}')"
   $SUDO snap wait system seed.loaded
   # Snaps classiques
+  # Un Snap classique utilise la glibc du système : il marche si elle est assez récente.
+  expect_for() {
+    local need
+    need=$(awk -v p="$1" '$1 == p {print $2}' "$D/needs.txt")
+    if [ -z "$need" ] || [ "$need" = null ] || ver_ge "$GLIBC" "$need"; then echo marche; else echo refus; fi
+  }
+  need_of() { awk -v p="$1" '$1 == p {print $2}' "$D/needs.txt"; }
   $SUDO snap install --dangerous --classic "$D"/snap-classic/hello_*.snap
-  check "Snap classique hello" marche sh -c '/snap/bin/hello | grep "Hello, world"'
-  need=$(awk '$1 == "htop" {print $2}' "$D/needs.txt")
-  if ver_ge "$GLIBC" "$need"; then expect=marche; else expect=refus; fi
+  check "Snap classique hello (demande glibc $(need_of hello))" "$(expect_for hello)" sh -c '/snap/bin/hello | grep "Hello, world"'
   $SUDO snap install --dangerous --classic "$D"/snap-classic/htop_*.snap
-  check "Snap classique htop (demande glibc $need)" "$expect" /snap/bin/htop --version
+  check "Snap classique htop (demande glibc $(need_of htop))" "$(expect_for htop)" /snap/bin/htop --version
   $SUDO snap remove hello htop
   # Snaps fermés
   for s in hello htop galculator x11-apps; do
     $SUDO snap install --dangerous "$D"/snap-strict/${s}_*.snap || echo "installation du Snap fermé $s : échec"
   done
   snap list
+  echo "--- connexions du Snap galculator"
+  snap connections galculator
   check "Snap fermé hello" marche sh -c '/snap/bin/hello | grep "Hello, world"'
   check "Snap fermé htop" marche /snap/bin/htop --version
   check "Snap fermé galculator (GTK, fenêtre)" marche window galculator /snap/bin/galculator
   check "Snap fermé x11-apps.xeyes (X11, fenêtre)" marche window xeyes /snap/bin/x11-apps.xeyes
+  if [ "${SUMMARY[-2]:0:5}" != "OK   " ]; then
+    echo "--- galculator : contenu de \$SNAP/gnome-platform vu du Snap"
+    snap run --shell galculator -c 'ls "$SNAP/gnome-platform" | head -n 5; ls "$SNAP/gnome-platform/usr/lib/x86_64-linux-gnu/libX11.so.6"' 2>&1 | tail -n 8
+    echo "--- essai après « snap connect » de la plateforme GNOME"
+    $SUDO snap connect galculator:gnome-46-2404 gnome-46-2404:gnome-46-2404 2>&1 | tail -n 3
+    snap connections galculator | grep -i gnome
+    check "Snap fermé galculator après snap connect (diagnostic)" marche window galculator /snap/bin/galculator
+  fi
 else
   SUMMARY+=("ÉCHEC   snapd absent")
   FAIL=$((FAIL + 1))

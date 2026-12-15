@@ -23,7 +23,8 @@ case "$ID" in
     [ ${#PK[@]} = 0 ] || retry sudo dnf -y --setopt=install_weak_deps=False install "${PK[@]}" ;;
   debian | ubuntu | kali)
     has x && PK+=(xvfb x11-utils x11-apps)
-    has snap && PK+=(snapd)
+    # dbus-user-session : bus de session de l'utilisateur (présent sur un bureau, pas dans l'image « cloud »).
+    has snap && PK+=(snapd dbus-user-session)
     has flatpak && PK+=(flatpak)
     retry sudo apt-get update -qq
     [ ${#PK[@]} = 0 ] || retry sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${PK[@]}" ;;
@@ -31,6 +32,9 @@ case "$ID" in
     has x && PK+=(xorg-server-xvfb xorg-xwininfo xorg-xwd)
     has flatpak && PK+=(flatpak)
     has snap && PK+=(base-devel git go squashfs-tools)
+    # Modules chargés avant la mise à jour : si elle change le noyau, ceux du noyau en cours disparaissent.
+    sudo modprobe loop || true
+    sudo modprobe squashfs || true
     retry sudo pacman -Sy --noconfirm --needed archlinux-keyring
     retry sudo pacman -Syu --noconfirm --needed "${PK[@]}"
     if has snap; then
@@ -52,6 +56,9 @@ case "$ID" in
 esac
 
 if has snap; then
+  # Bus de session de l'utilisateur (snap run s'en sert).
+  systemctl --user daemon-reload 2> /dev/null || true
+  systemctl --user start dbus.socket 2> /dev/null || true
   # Les Snaps « classiques » demandent /snap ; certaines distributions les rangent ailleurs.
   [ -e /snap ] || sudo ln -s /var/lib/snapd/snap /snap
   sudo systemctl enable --now snapd.socket

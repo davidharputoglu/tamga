@@ -685,5 +685,11 @@
   "err.snap_strict_offline": "Kapalı bir Snap kütüphanelerini Ubuntu 24.04 depolarından alır: İnternet gerekir (ya da Snap'i bir Ubuntu 24.04 veya Linux Mint 22 üzerinde yapın).",
   "err.snap_strict_glibc": "Bu program, kapalı Snap'lerin tabanınınkinden (2.39, Ubuntu 24.04) daha yeni bir glibc istiyor: orada başlamaz. Classic Snap'i seçin.",
   "warn.flatpak_runtime": "Bu program için seçilen taban: {n} (kurulumda Flathub'dan alınır).",
-  "warn.electron_updater": "Bu program kendini “{n}” paketleriyle güncelliyor; bu burada çalışmaz: oluşturulan pakette yerleşik güncellemesi kapatıldı. Yeni bir sürüme geçmek için onu TAMGA ile dönüştürün."
+  "warn.electron_updater": "Bu program kendini “{n}” paketleriyle güncelliyor; bu burada çalışmaz: oluşturulan pakette yerleşik güncellemesi kapatıldı. Yeni bir sürüme geçmek için onu TAMGA ile dönüştürün.",
+  "settings.sec_sound": "Sesler",
+  "settings.sounds": "TAMGA sesleri",
+  "settings.sounds_hint": "Her işlem için küçük, yumuşak sesler: sıradan hareketler için bir tık, bir dönüştürme ya da kurulum bittiğinde sakin bir çan sesi, bir hata olduğunda inen iki nota.",
+  "settings.sound_volume": "Ses düzeyi",
+  "settings.sound_volume_hint": "Kaydırıcıyı bıraktığınızda bir deneme sesi çalınır.",
+  "settings.sound_test": "Tüm sesleri dinle"
 }

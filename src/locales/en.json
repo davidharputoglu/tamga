@@ -685,5 +685,11 @@
   "err.snap_strict_offline": "A strict Snap takes its libraries from the Ubuntu 24.04 repositories: Internet is needed (or make the Snap on Ubuntu 24.04 or Linux Mint 22).",
   "err.snap_strict_glibc": "This program needs a glibc newer than the strict Snaps' base (2.39, Ubuntu 24.04): it would not start there. Choose the classic Snap.",
   "warn.flatpak_runtime": "Base chosen for this program: {n} (taken from Flathub at install time).",
-  "warn.electron_updater": "This program updates itself with “{n}” packages, which would not work here: its built-in update is turned off in the created package. To move to a new version, convert it with TAMGA."
+  "warn.electron_updater": "This program updates itself with “{n}” packages, which would not work here: its built-in update is turned off in the created package. To move to a new version, convert it with TAMGA.",
+  "settings.sec_sound": "Sounds",
+  "settings.sounds": "TAMGA sounds",
+  "settings.sounds_hint": "Small soft sounds for each action: a click for ordinary gestures, a calm chime when a conversion or an installation is finished, two falling notes when something goes wrong.",
+  "settings.sound_volume": "Volume",
+  "settings.sound_volume_hint": "A test sound plays when you release the slider.",
+  "settings.sound_test": "Listen to all sounds"
 }

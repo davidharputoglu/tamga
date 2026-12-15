@@ -158,6 +158,80 @@ fn app_path(p: &str) -> Option<String> {
     Some(p.strip_prefix("usr/").unwrap_or(p).to_string()).filter(|s| !s.is_empty())
 }
 
+/* ------------------------------------------------------------------ chemins écrits en dur */
+
+/// Dossiers de /usr qu'un programme peut désigner par un chemin écrit en dur.
+const RELOC_DIRS: [&str; 5] = ["share", "lib", "libexec", "bin", "sbin"];
+
+/// Beaucoup de programmes cherchent leurs fichiers à un chemin fixé à la compilation
+/// (« /usr/share/galculator/ui/main_frame.ui »). Dans un Flatpak, /usr est la base (le runtime) et
+/// les fichiers du programme sont dans /app : ces chemins sont réécrits dans les programmes et les
+/// scripts, « /usr/share/x » → « /app/share/x » (même longueur, le programme n'est pas déplacé).
+/// Seuls les chemins vers un dossier ou un fichier que le paquet contient sont touchés.
+/// Retourne le nombre de fichiers modifiés.
+fn relocate(app: &mut Tree) -> Result<usize> {
+    let ours = |prefix: &str, name: &str| -> bool {
+        if name.is_empty() || (prefix == "lib" && (name == "tamga" || name.contains("-linux-gnu"))) {
+            return false;
+        }
+        app.get(&format!("{prefix}/{name}")).is_some()
+    };
+    let mut changed: Vec<(String, Vec<u8>, u32, u64)> = Vec::new();
+    for (p, e) in app.entries.iter() {
+        let Kind::File(b) = &e.kind else { continue };
+        if b.size < 8 || b.size > 512 * 1024 * 1024 {
+            continue;
+        }
+        let mut head = [0u8; 4];
+        let ok = app.store.open(b).and_then(|mut f| Ok(std::io::Read::read_exact(&mut f, &mut head)?)).is_ok();
+        if !ok || !(head == *b"\x7fELF" || head.starts_with(b"#!")) {
+            continue;
+        }
+        let mut data = app.store.read_all(b)?;
+        if relocate_bytes(&mut data, &ours) > 0 {
+            changed.push((p.clone(), data, e.mode, e.mtime));
+        }
+    }
+    let n = changed.len();
+    for (p, data, mode, mtime) in changed {
+        crate::vlog!("flatpak", "/app/{p} : chemins /usr réécrits vers /app");
+        app.add_file_bytes(&p, &data, mode, mtime)?;
+    }
+    Ok(n)
+}
+
+/// Remplace « /usr/<dossier>/<nom> » par « /app/<dossier>/<nom> » quand `ours(dossier, nom)`.
+fn relocate_bytes(data: &mut [u8], ours: &dyn Fn(&str, &str) -> bool) -> usize {
+    let path_char = |c: u8| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-' | b'+' | b'@');
+    let mut count = 0;
+    let mut i = 0;
+    while let Some(off) = data[i..].windows(5).position(|w| w == b"/usr/") {
+        let at = i + off;
+        i = at + 5;
+        // Début d'un chemin (et non la fin d'un autre : « /opt/x/usr/share »).
+        if at > 0 && (path_char(data[at - 1]) || data[at - 1] == b'/') {
+            continue;
+        }
+        let rest = &data[at + 5..];
+        let seg = |s: &[u8]| s.iter().take_while(|c| path_char(**c)).count();
+        let l1 = seg(rest);
+        if l1 == 0 || rest.get(l1) != Some(&b'/') {
+            continue;
+        }
+        let prefix = String::from_utf8_lossy(&rest[..l1]).into_owned();
+        if !RELOC_DIRS.contains(&prefix.as_str()) {
+            continue;
+        }
+        let l2 = seg(&rest[l1 + 1..]);
+        let name = String::from_utf8_lossy(&rest[l1 + 1..l1 + 1 + l2]).into_owned();
+        if ours(&prefix, &name) {
+            data[at + 1..at + 4].copy_from_slice(b"app");
+            count += 1;
+        }
+    }
+    count
+}
+
 /* ------------------------------------------------------------------ écriture */
 
 /// Écrit le Flatpak. Retourne les avertissements.
@@ -190,6 +264,10 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
             }
         }
         app.entries.insert(np, e);
+    }
+    let moved = relocate(&mut app)?;
+    if moved > 0 {
+        crate::vlog!("flatpak", "chemins /usr → /app réécrits dans {moved} programme(s)");
     }
     let rt = choose_runtime(&crate::elf::scan(tree).needed);
     let libs = add_host_libs_except(&mut app, LIBS, &arch, sys, &|so| in_runtime(rt, so))?;
@@ -506,6 +584,19 @@ pub fn read(path: &Path) -> Result<Package> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn relocation() {
+        let ours = |p: &str, n: &str| (p == "share" && n == "galculator") || (p == "lib" && n == "galculator");
+        let mut d = b"\0/usr/share/galculator/ui/main_frame.ui\0/usr/share/locale\0/opt/x/usr/share/galculator\0/usr/lib/galculator\0/usr/lib/x86_64-linux-gnu\0".to_vec();
+        assert_eq!(relocate_bytes(&mut d, &ours), 2);
+        let s = String::from_utf8_lossy(&d);
+        assert!(s.contains("\0/app/share/galculator/ui/main_frame.ui\0"));
+        assert!(s.contains("\0/usr/share/locale\0"));
+        assert!(s.contains("/opt/x/usr/share/galculator"));
+        assert!(s.contains("\0/app/lib/galculator\0"));
+        assert!(s.contains("/usr/lib/x86_64-linux-gnu"));
+    }
 
     #[test]
     fn names() {

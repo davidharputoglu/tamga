@@ -657,6 +657,9 @@ dialog.settings-page::backdrop { background: rgba(5, 8, 12, 0.7); backdrop-filte
 }
 .set-ctl select:focus, .set-ctl input[type="text"]:focus { border-color: var(--turquoise); }
 .set-ctl .check { margin-top: 0; font-size: 0.9rem; }
+.set-volume .volume-line { display: flex; align-items: center; gap: 10px; width: 100%; }
+.set-volume input[type="range"] { flex: 1; min-width: 120px; max-width: 260px; accent-color: var(--turquoise); }
+.set-volume .volume-line span { min-width: 3.5em; font-variant-numeric: tabular-nums; color: var(--texte-doux); }
 .set-ctl .lang-selector { justify-content: flex-start; padding: 0; gap: 6px; }
 .set-ctl .lang-btn { padding: 5px 12px; }
 #set-custom-row { display: grid; gap: 4px; width: 100%; max-width: 360px; }

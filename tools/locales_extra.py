@@ -4627,3 +4627,65 @@ ELECTRON = {
 }
 for _code, _texts in ELECTRON.items():
     EXTRA[_code].update(_texts)
+
+# Sons de TAMGA (Paramètres → Sons).
+SOUNDS = {
+    "fr": {
+        "settings.sec_sound": "Sons",
+        "settings.sounds": "Sons de TAMGA",
+        "settings.sounds_hint": "De petits sons doux pour chaque action : un clic pour les gestes ordinaires, un carillon calme quand une conversion ou une installation est terminée, deux notes qui descendent en cas d'erreur.",
+        "settings.sound_volume": "Volume",
+        "settings.sound_volume_hint": "Un son d'essai est joué quand vous lâchez le curseur.",
+        "settings.sound_test": "Écouter tous les sons",
+    },
+    "en": {
+        "settings.sec_sound": "Sounds",
+        "settings.sounds": "TAMGA sounds",
+        "settings.sounds_hint": "Small soft sounds for each action: a click for ordinary gestures, a calm chime when a conversion or an installation is finished, two falling notes when something goes wrong.",
+        "settings.sound_volume": "Volume",
+        "settings.sound_volume_hint": "A test sound plays when you release the slider.",
+        "settings.sound_test": "Listen to all sounds",
+    },
+    "tr": {
+        "settings.sec_sound": "Sesler",
+        "settings.sounds": "TAMGA sesleri",
+        "settings.sounds_hint": "Her işlem için küçük, yumuşak sesler: sıradan hareketler için bir tık, bir dönüştürme ya da kurulum bittiğinde sakin bir çan sesi, bir hata olduğunda inen iki nota.",
+        "settings.sound_volume": "Ses düzeyi",
+        "settings.sound_volume_hint": "Kaydırıcıyı bıraktığınızda bir deneme sesi çalınır.",
+        "settings.sound_test": "Tüm sesleri dinle",
+    },
+    "ar": {
+        "settings.sec_sound": "الأصوات",
+        "settings.sounds": "أصوات TAMGA",
+        "settings.sounds_hint": "أصوات صغيرة وهادئة لكل إجراء: نقرة للحركات العادية، ورنين هادئ عند انتهاء تحويل أو تثبيت، ونغمتان هابطتان عند حدوث خطأ.",
+        "settings.sound_volume": "مستوى الصوت",
+        "settings.sound_volume_hint": "يُشغَّل صوت تجريبي عند ترك المؤشر.",
+        "settings.sound_test": "الاستماع إلى كل الأصوات",
+    },
+    "it": {
+        "settings.sec_sound": "Suoni",
+        "settings.sounds": "Suoni di TAMGA",
+        "settings.sounds_hint": "Piccoli suoni delicati per ogni azione: un clic per i gesti ordinari, un rintocco calmo quando una conversione o un'installazione è finita, due note che scendono in caso di errore.",
+        "settings.sound_volume": "Volume",
+        "settings.sound_volume_hint": "Un suono di prova viene riprodotto quando rilasciate il cursore.",
+        "settings.sound_test": "Ascolta tutti i suoni",
+    },
+    "pt": {
+        "settings.sec_sound": "Sons",
+        "settings.sounds": "Sons do TAMGA",
+        "settings.sounds_hint": "Pequenos sons suaves para cada ação: um clique para os gestos comuns, um carrilhão calmo quando uma conversão ou instalação termina, duas notas descendentes em caso de erro.",
+        "settings.sound_volume": "Volume",
+        "settings.sound_volume_hint": "É tocado um som de teste quando solta o cursor.",
+        "settings.sound_test": "Ouvir todos os sons",
+    },
+    "es": {
+        "settings.sec_sound": "Sonidos",
+        "settings.sounds": "Sonidos de TAMGA",
+        "settings.sounds_hint": "Pequeños sonidos suaves para cada acción: un clic para los gestos habituales, un carillón tranquilo cuando termina una conversión o una instalación, dos notas que bajan en caso de error.",
+        "settings.sound_volume": "Volumen",
+        "settings.sound_volume_hint": "Se reproduce un sonido de prueba al soltar el control.",
+        "settings.sound_test": "Escuchar todos los sonidos",
+    },
+}
+for _code, _texts in SOUNDS.items():
+    EXTRA[_code].update(_texts)
