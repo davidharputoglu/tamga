@@ -668,8 +668,11 @@ pub fn pick_github_asset(json: &serde_json::Value, prefer: &[Format], arch: &str
         } else if words(&others) || low.contains("arm") {
             continue;
         } else {
-            1
+            2
         };
+        // Variante « musl » : son paquet .deb porte une architecture que dpkg refuse
+        // (« musl-linux-amd64 ») ; elle ne sert que s'il n'y a rien d'autre.
+        let arch_rank = if low.contains("musl") { arch_rank + 1 } else { arch_rank };
         if best.as_ref().is_none_or(|(r, ar, _)| (rank, arch_rank) < (*r, *ar)) {
             best = Some((rank, arch_rank, a));
         }
@@ -895,6 +898,41 @@ pub fn fetch(net: &Net, id: &str, r: &Release, progress: &dyn Fn(u64, Option<u64
     Ok(dest)
 }
 
+/// Télécharge la dernière version, la vérifie, la convertit pour cet ordinateur s'il le faut et
+/// l'installe. `say(clé, détail)` : étapes (« follow.download », « multi.converting »…) ;
+/// `on_line` : lignes affichées par l'installation. En cas de réussite, `f.installed` est mis à jour.
+pub fn install_latest(net: &Net, f: &mut Followed, sys: &SystemInfo, elevation: crate::install::Elevation, say: &(dyn Fn(&str, &str) + Sync), on_line: impl FnMut(String) + Send + 'static) -> Result<String> {
+    let r = match &f.latest {
+        Some(r) => r.clone(),
+        None => latest(net, f, sys)?,
+    };
+    say("follow.download", &r.url);
+    let file = fetch(net, &f.id, &r, &|done, total| {
+        let d = match total {
+            Some(t) if t > 0 => format!("{} / {} ({} %)", crate::journal::size(done), crate::journal::size(t), done * 100 / t),
+            _ => crate::journal::size(done),
+        };
+        say("follow.progress", &d);
+    })?;
+    let g = crate::multi::gather(std::slice::from_ref(&file), sys)?;
+    let Some(target) = g.target else { bail!("err.install_not_here") };
+    if g.items.is_empty() {
+        bail!("err.multi_none");
+    }
+    let version = g.items[0].version.clone();
+    let files = crate::multi::prepare(&g, sys, say)?;
+    let plan = crate::install::plan_many(target, &files, sys, elevation)?;
+    say("follow.install", &plan.display);
+    let code = crate::install::run(&plan, on_line)?;
+    if code != 0 {
+        bail!("l'installation a échoué / installation failed (code {code})");
+    }
+    f.installed = Some(if r.version.is_empty() { version } else { r.version.clone() });
+    f.installed_mark = r.mark.clone();
+    f.latest = Some(r);
+    Ok(plan.display)
+}
+
 /* ------------------------------------------------------------------ vérification en arrière-plan */
 
 /// Notification du bureau (notify-send, ou directement par D-Bus). Sans effet si rien ne marche.
@@ -1009,7 +1047,8 @@ mod tests {
             {"name":"app_2.4.1_amd64.deb","browser_download_url":"https://x/d","size":3,"digest":"sha256:abcd"},
             {"name":"app-2.4.1.x86_64.rpm","browser_download_url":"https://x/r","size":4},
             {"name":"app-2.4.1-setup.exe","browser_download_url":"https://x/e","size":5},
-            {"name":"app_2.4.1_arm64.deb","browser_download_url":"https://x/d2","size":6}]}"#,
+            {"name":"app_2.4.1_arm64.deb","browser_download_url":"https://x/d2","size":6},
+            {"name":"app-musl_2.4.1_musl-linux-amd64.deb","browser_download_url":"https://x/dm","size":7}]}"#,
         )
         .unwrap();
         let r = pick_github_asset(&j, &[Format::Rpm, Format::Deb, Format::AppImage], "x86_64").unwrap();

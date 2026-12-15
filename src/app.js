@@ -507,6 +507,7 @@ async function fillSettings(keepRuneDraft) {
   fillTerminals();
   $("set-verbose").checked = settings.verbose;
   $("set-rune-anim").checked = settings.runeAnimation;
+  if (!onWindows()) syncFollowMode();
   $("set-sounds").checked = Sons.enabled;
   $("set-sound-volume").value = String(Sons.volume);
   $("set-sound-volume-val").textContent = pct(Sons.volume);
@@ -674,6 +675,219 @@ async function initUpdates() {
 }
 
 // ---------------------------------------------------------------- attente
+// ---------------------------------------------------------------- suivre un logiciel
+// TAMGA suit la source d'un éditeur (dépôt APT ou RPM signé, GitHub, programme Electron, lien),
+// vérifie chaque téléchargement, convertit et installe ; les nouvelles versions sont proposées.
+const follow = { view: null, busy: false, installedVersion: null };
+
+/** Message d'erreur « err.x: valeur » traduit, avec la valeur à sa place ({n}). */
+function followErr(e) {
+  const raw = String(e && e.message ? e.message : e);
+  const m = raw.match(/^(err\.[a-z_]+)(?::\s*(.*))?$/s);
+  if (m && hasT(m[1])) return t(m[1], { n: m[2] || "" });
+  return errText(raw);
+}
+
+async function openFollow(prefill) {
+  $("follow-status").hidden = true;
+  $("follow-keys").hidden = true;
+  follow.installedVersion = null;
+  if (prefill) {
+    $("follow-source").value = prefill.input || "";
+    $("follow-name").value = prefill.id || "";
+    $("follow-package").value = "";
+    $("follow-key").value = "";
+    follow.installedVersion = prefill.version || null;
+  }
+  show("screen-follow");
+  try { follow.view = await invoke("follow_list"); } catch (e) { follow.view = null; }
+  renderFollow();
+}
+
+function describeSource(s) {
+  if (!s) return "";
+  switch (s.type) {
+    case "apt": return "APT · " + s.base + " " + s.suite + " " + s.component + " · " + s.package;
+    case "rpm": return "RPM · " + s.base + " · " + s.package;
+    case "feed": return "Electron · " + s.url;
+    case "github": return "GitHub · " + s.repo;
+    default: return s.url || "";
+  }
+}
+
+function guaranteeChip(g) {
+  const map = {
+    signed: ["installed", "follow.g_signed", "follow.g_signed_hint"],
+    checksum: ["available", "follow.g_checksum", "follow.g_checksum_hint"],
+    https: ["estimated", "follow.g_https", "follow.g_https_hint"]
+  };
+  const [cls, key, hint] = map[g && g.level] || map.https;
+  const c = el("span", "chip " + cls, t(key));
+  c.title = t(hint, { fp: (g && g.fingerprint) || "" });
+  return c;
+}
+
+function renderFollow() {
+  const box = $("follow-list");
+  box.innerHTML = "";
+  const v = follow.view;
+  const items = v ? v.follows.items : [];
+  const updates = v ? v.updates : [];
+  $("follow-count").textContent = items.length ? "(" + items.length + ")" : "";
+  $("follow-bg").textContent = !items.length ? "" : t(v.scheduled ? "follow.background_on" : "follow.background_off");
+  if (!items.length) box.appendChild(el("li", "muted", t("follow.empty")));
+  items.forEach(f => {
+    const up = updates.includes(f.id);
+    const li = el("li", "installed-item follow-item");
+    const top = el("div", "installed-top");
+    top.appendChild(el("span", "installed-name", f.id));
+    if (f.latest) top.appendChild(guaranteeChip(f.latest.guarantee));
+    if (f.error) top.appendChild(el("span", "chip missing", t("follow.error")));
+    else if (up && f.installed) top.appendChild(el("span", "chip available", t("follow.new_version")));
+    else if (f.installed) top.appendChild(el("span", "chip installed", t("follow.up_to_date")));
+    li.appendChild(top);
+    const latest = f.latest ? (f.latest.version || f.latest.file_name) : "";
+    const line = [f.installed ? t("follow.installed_v", { v: f.installed }) : t("follow.not_installed")];
+    if (latest) line.push(t("follow.available_v", { v: latest }));
+    li.appendChild(el("div", "small muted", line.join(" · ")));
+    li.appendChild(el("div", "small muted installed-sum mono", describeSource(f.source)));
+    if (f.error) li.appendChild(el("div", "small follow-err", followErr(f.error)));
+    const act = el("div", "follow-actions");
+    if (up || !f.installed) {
+      const b = el("button", "btn small primary", t(f.installed ? "follow.update" : "follow.install"));
+      b.type = "button";
+      b.disabled = follow.busy || !f.latest;
+      b.addEventListener("click", () => installFollowed(f.id));
+      act.appendChild(b);
+    }
+    const r = el("button", "btn small ghost", t("follow.remove"));
+    r.type = "button";
+    r.title = t("follow.remove_hint");
+    r.disabled = follow.busy;
+    r.addEventListener("click", () => removeFollowed(f.id));
+    act.appendChild(r);
+    li.appendChild(act);
+    box.appendChild(li);
+  });
+  $("follow-check").disabled = follow.busy || !items.length;
+  $("follow-add").disabled = follow.busy;
+}
+
+async function addFollowed() {
+  const input = $("follow-source").value.trim();
+  if (!input) { toast(t("follow.need_source"), "warning"); $("follow-source").focus(); return; }
+  follow.busy = true;
+  renderFollow();
+  const st = $("follow-status");
+  st.hidden = false;
+  st.className = "install-status";
+  st.textContent = t("follow.adding");
+  $("follow-keys").hidden = true;
+  try {
+    const r = await invoke("follow_add", {
+      input,
+      package: $("follow-package").value.trim() || null,
+      key: $("follow-key").value.trim() || null,
+      name: $("follow-name").value.trim() || null,
+      installed: follow.installedVersion
+    });
+    st.className = "install-status ok";
+    st.textContent = t("follow.added", { n: r.item.id });
+    if (r.keys && r.keys.length) {
+      const kb = $("follow-keys");
+      kb.innerHTML = "";
+      kb.appendChild(el("p", "small", t("follow.keys_check")));
+      r.keys.forEach(k => kb.appendChild(el("p", "small mono", k.fingerprint + (k.user ? "  " + k.user : ""))));
+      kb.hidden = false;
+    }
+    ["follow-source", "follow-package", "follow-key", "follow-name"].forEach(id => { $(id).value = ""; });
+    follow.installedVersion = null;
+    follow.view = await invoke("follow_list");
+    if (typeof Sons !== "undefined") Sons.play("success");
+  } catch (e) {
+    st.className = "install-status bad";
+    st.textContent = followErr(e);
+    if (typeof Sons !== "undefined") Sons.play("error");
+  }
+  follow.busy = false;
+  renderFollow();
+}
+
+async function checkFollowed() {
+  follow.busy = true;
+  renderFollow();
+  $("follow-bg").textContent = t("follow.checking");
+  try {
+    follow.view = await invoke("follow_check");
+    if (typeof Sons !== "undefined") Sons.play(follow.view.updates.length ? "notify" : "ok");
+  } catch (e) { toast(followErr(e), "warning"); }
+  follow.busy = false;
+  renderFollow();
+}
+
+async function installFollowed(id) {
+  if (follow.busy) return;
+  follow.busy = true;
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("follow.installing", id);
+  let error = null;
+  try { follow.view = await invoke("follow_install", { id }); } catch (e) { error = e; }
+  stopBusy();
+  $("busy-log").hidden = true;
+  follow.busy = false;
+  if (error) {
+    try { follow.view = await invoke("follow_list"); } catch (e) { /* liste inchangée */ }
+  }
+  show("screen-follow");
+  renderFollow();
+  const st = $("follow-status");
+  st.hidden = false;
+  if (error) {
+    st.className = "install-status bad";
+    st.textContent = followErr(error);
+    if (typeof Sons !== "undefined") Sons.play("error");
+  } else {
+    const f = follow.view.follows.items.find(x => x.id === id);
+    st.className = "install-status ok";
+    st.textContent = t("follow.done", { n: id, v: (f && f.installed) || "" });
+  }
+}
+
+async function removeFollowed(id) {
+  try { follow.view = await invoke("follow_remove", { id }); } catch (e) { toast(followErr(e), "warning"); }
+  renderFollow();
+}
+
+async function syncFollowMode() {
+  try {
+    const v = await invoke("follow_list");
+    const mode = v.follows.auto_install ? "auto" : "notify";
+    document.querySelectorAll("#set-follow-mode button").forEach(b => b.setAttribute("aria-checked", b.dataset.value === mode ? "true" : "false"));
+  } catch (e) { /* Windows ou pas de suivi */ }
+}
+
+async function setFollowMode(mode) {
+  try { await invoke("follow_set_auto", { auto: mode === "auto" }); } catch (e) { toast(followErr(e), "warning"); }
+  syncFollowMode();
+}
+
+/** Après une conversion : le paquet sait-il où paraissent ses mises à jour ? */
+async function offerFollow() {
+  const box = $("follow-offer");
+  if (!box) return;
+  box.hidden = true;
+  follow.offer = null;
+  if (onWindows()) return;
+  try { follow.offer = await invoke("follow_package_source"); } catch (e) { follow.offer = null; }
+  if (!follow.offer) return;
+  try {
+    const v = await invoke("follow_list");
+    if (v.follows.items.some(f => describeSource(f.source).includes(follow.offer.input.replace(/^https:\/\/github\.com\//, "")))) return;
+  } catch (e) { /* rien */ }
+  box.hidden = false;
+}
+
 // Son du début d'un travail : lire un fichier fait un « pop », un vrai travail (convertir, installer…) un clic franc.
 const BUSY_SOUNDS = { "busy.analyzing": "file", "install4j.running": "file", "busy.installed": "file", "busy.resolving": "page", "runes.preview_title": "page" };
 
@@ -1499,6 +1713,7 @@ async function doConvert(installAfter) {
     state.check = null;
     renderResult();
     show("screen-result");
+    offerFollow();
     if (installAfter === true) await runInstall();
     if ($("opt-check").checked) runCheck();
   } catch (e) { showError(e); }
@@ -2254,6 +2469,15 @@ function bind() {
   $("btn-open-installed").addEventListener("click", openInstalledScreen);
   $("btn-open-wininstalled").addEventListener("click", openInstalledScreen);
   $("btn-open-multi").addEventListener("click", () => openMulti());
+  $("btn-open-follow").addEventListener("click", () => openFollow());
+  $("follow-add").addEventListener("click", addFollowed);
+  $("follow-check").addEventListener("click", checkFollowed);
+  $("follow-key-file").addEventListener("click", async () => {
+    const f = await TAURI.dialog.open({ multiple: false, title: t("follow.key"), filters: [{ name: t("follow.key"), extensions: ["asc", "gpg", "pub", "key", "pgp"] }] });
+    if (f) $("follow-key").value = f;
+  });
+  $("follow-offer-btn").addEventListener("click", () => openFollow(follow.offer));
+  document.querySelectorAll("#set-follow-mode button").forEach(b => b.addEventListener("click", () => setFollowMode(b.dataset.value)));
   $("btn-open-progfolder").addEventListener("click", openProgFolder);
   $("btn-open-winconvert").addEventListener("click", chooseLinuxPackages);
   $("pf-go").addEventListener("click", runProgFolder);
@@ -2490,6 +2714,12 @@ async function start() {
   if (TAURI && TAURI.event) TAURI.event.listen("install-log", ev => appendInstallLog(String(ev.payload))).catch(() => {});
   if (TAURI && TAURI.event) TAURI.event.listen("wizard-item", ev => onWizardItem(ev.payload || {})).catch(() => {});
   // Recherche des bibliothèques manquantes : ce qui se passe, sous le titre d'attente.
+  if (TAURI && TAURI.event) TAURI.event.listen("follow-step", ev => {
+    const p = ev.payload || {};
+    if ($("screen-busy").hidden) return;
+    const label = { "follow.download": "follow.step_download", "follow.progress": "follow.step_download", "follow.install": "follow.step_install" }[p.key] || p.key;
+    $("busy-file").textContent = t(label) + " " + (p.key === "follow.install" ? "" : (p.detail || ""));
+  }).catch(() => {});
   if (TAURI && TAURI.event) TAURI.event.listen("bundle-progress", ev => {
     const p = ev.payload || {};
     if (!$("screen-busy").hidden) $("busy-file").textContent = t(p.key) + " " + (p.detail || "");

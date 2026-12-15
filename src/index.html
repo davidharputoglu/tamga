@@ -87,6 +87,7 @@
       </div>
       <!-- Outils : chaque bouton ouvre un écran -->
       <div class="home-tools">
+        <button class="tool-btn linux-ui" id="btn-open-follow" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M12 8v6M9 11l3 3 3-3"/></svg><span data-i18n="home.follow">Suivre un logiciel (installation et mises à jour)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-installed" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span data-i18n="home.installed">Refaire le fichier d'un logiciel installé</span></button>
         <button class="tool-btn linux-ui" id="btn-open-multi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></svg><span data-i18n="home.multi">Installer plusieurs paquets d'un coup</span></button>
         <button class="tool-btn linux-ui" id="btn-open-progfolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="home.progfolder">Faire un paquet du dossier d'un programme</span></button>
@@ -312,6 +313,10 @@
           <button class="btn small" id="btn-copy" data-i18n="action.copy">Copier</button>
         </div>
         <p class="install-status" id="install-status" hidden></p>
+        <div class="note follow-offer" id="follow-offer" hidden>
+          <span data-i18n="follow.offer"></span>
+          <button class="btn small" id="follow-offer-btn" type="button" data-i18n="follow.offer_btn">Suivre ses mises à jour</button>
+        </div>
         <details class="files-box" id="install-log-box" hidden>
           <summary data-i18n="install.log">Journal de l'installation</summary>
           <pre class="install-log" id="install-log"></pre>
@@ -450,6 +455,48 @@
     </section>
 
     <!-- Installer plusieurs paquets d'un coup (le dossier DEBS de LibreOffice…) -->
+    <section class="screen" id="screen-follow" hidden>
+      <div class="card">
+        <h3><span data-i18n="follow.title">Logiciels suivis</span> <span class="muted small" id="follow-count"></span></h3>
+        <p class="muted small" data-i18n="follow.intro"></p>
+        <p class="small follow-bg" id="follow-bg"></p>
+        <ul class="installed-list follow-list" id="follow-list"></ul>
+        <div class="multi-tools">
+          <button class="btn small" id="follow-check" data-i18n="follow.check">Vérifier maintenant</button>
+        </div>
+      </div>
+      <div class="card follow-add">
+        <h3 data-i18n="follow.add_title">Ajouter un logiciel</h3>
+        <label class="field">
+          <span data-i18n="follow.source">Source</span>
+          <textarea id="follow-source" rows="3" spellcheck="false" class="mono" data-i18n-placeholder="follow.source_placeholder"></textarea>
+          <small class="muted" data-i18n="follow.source_hint"></small>
+        </label>
+        <div class="follow-fields">
+          <label class="field">
+            <span data-i18n="follow.package">Nom du paquet</span>
+            <input type="text" id="follow-package" spellcheck="false" class="mono" placeholder="code">
+            <small class="muted" data-i18n="follow.package_hint"></small>
+          </label>
+          <label class="field">
+            <span data-i18n="follow.name">Nom (facultatif)</span>
+            <input type="text" id="follow-name" spellcheck="false">
+          </label>
+        </div>
+        <label class="field">
+          <span data-i18n="follow.key">Clé de l'éditeur</span>
+          <span class="follow-key-line"><input type="text" id="follow-key" spellcheck="false" class="mono" placeholder="https://…/key.asc"><button class="btn small" id="follow-key-file" type="button" data-i18n="follow.key_file">Fichier…</button></span>
+          <small class="muted" data-i18n="follow.key_hint"></small>
+        </label>
+        <p class="install-status" id="follow-status" hidden></p>
+        <div class="follow-keys" id="follow-keys" hidden></div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
+        <button class="btn primary" id="follow-add" data-i18n="follow.add">Suivre ce logiciel</button>
+      </div>
+    </section>
+
     <section class="screen" id="screen-multi" hidden>
       <div class="card">
         <h3><span data-i18n="multi.title">Installer plusieurs paquets d'un coup</span> <span class="muted small" id="multi-count"></span></h3>
@@ -627,6 +674,7 @@
         <button type="button" data-sec="set-sec-general"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i18n="settings.sec_general">Général</span></button>
         <button type="button" data-sec="set-sec-look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-1-1-1.5-2-1.5h-2a2 2 0 0 1-2-2V7c0-2-1-4-3-4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/></svg><span data-i18n="settings.sec_look">Apparence</span></button>
         <button type="button" data-sec="set-sec-sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span data-i18n="settings.sec_sound">Sons</span></button>
+        <button type="button" class="linux-ui" data-sec="set-sec-follow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M12 8v6M9 11l3 3 3-3"/></svg><span data-i18n="settings.sec_follow">Logiciels suivis</span></button>
         <button type="button" data-sec="set-sec-runes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M7 8l8-5M7 13l8 5M17 3v18"/></svg><span data-i18n="settings.sec_runes">Runes</span></button>
         <button type="button" data-sec="set-sec-work"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg><span class="linux-ui" data-i18n="settings.sec_work">Conversion</span><span class="win-ui" data-i18n="settings.sec_work_win">Installateurs</span></button>
         <button type="button" data-sec="set-sec-updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg><span data-i18n="update.title">Mises à jour</span></button>
@@ -680,6 +728,19 @@
             <div class="set-ctl set-volume">
               <div class="volume-line"><input type="range" id="set-sound-volume" min="5" max="100" step="5"><span id="set-sound-volume-val">60 %</span></div>
               <button type="button" class="btn small" id="btn-sound-test" data-sound="none" data-i18n="settings.sound_test">Écouter tous les sons</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="set-sec linux-ui" id="set-sec-follow">
+          <h3 data-i18n="settings.sec_follow">Logiciels suivis</h3>
+          <div class="set-row">
+            <div class="set-label"><span data-i18n="settings.follow_mode">Nouvelles versions</span><small data-i18n="settings.follow_mode_hint"></small></div>
+            <div class="set-ctl">
+              <div class="seg" role="radiogroup" id="set-follow-mode">
+                <button type="button" role="radio" data-value="notify" data-i18n="settings.follow_notify">Me prévenir</button>
+                <button type="button" role="radio" data-value="auto" data-i18n="settings.follow_auto">Installer automatiquement</button>
+              </div>
             </div>
           </div>
         </section>

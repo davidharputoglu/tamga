@@ -391,6 +391,13 @@ pub fn run() {
             installable_formats,
             install_package,
             clear_cache,
+            follow_list,
+            follow_add,
+            follow_package_source,
+            follow_check,
+            follow_install,
+            follow_remove,
+            follow_set_auto,
             quit_app
         ])
         .run(tauri::generate_context!())
@@ -706,3 +713,169 @@ fn settings_location() -> String {
     tamga_core::prefs::path().to_string_lossy().to_string()
 }
 
+
+/* ------------------------------------------------------------------ suivre un logiciel */
+
+/// Logiciels suivis, et si la vérification en arrière-plan est en place.
+#[derive(serde::Serialize)]
+struct FollowView {
+    follows: tamga_core::follow::Follows,
+    scheduled: bool,
+    /// Logiciels dont une nouvelle version attend.
+    updates: Vec<String>,
+}
+
+fn follow_view() -> FollowView {
+    let follows = tamga_core::follow::load();
+    let updates = follows.items.iter().filter(|f| f.update_available()).map(|f| f.id.clone()).collect();
+    FollowView { follows, scheduled: tamga_core::follow::scheduled(), updates }
+}
+
+#[tauri::command]
+fn follow_list() -> FollowView {
+    follow_view()
+}
+
+/// Résultat de l'ajout : le logiciel suivi et les clés de l'éditeur importées (à comparer avec son site).
+#[derive(serde::Serialize)]
+struct FollowAdded {
+    item: tamga_core::follow::Followed,
+    keys: Vec<tamga_core::signature::KeyInfo>,
+}
+
+/// Suivre un logiciel : `input` est une ligne « deb … », un fichier .repo (contenu ou adresse), un projet
+/// GitHub, un fichier latest-linux.yml ou un lien ; `key` : fichier ou adresse de la clé de l'éditeur ;
+/// `installed` : version déjà installée (logiciel qu'on vient de convertir).
+#[tauri::command]
+async fn follow_add(input: String, package: Option<String>, key: Option<String>, name: Option<String>, installed: Option<String>, state: State<'_, AppState>) -> Result<FollowAdded, String> {
+    use tamga_core::follow;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || -> anyhow::Result<FollowAdded> {
+        let net = follow::Net::new();
+        let mut st = follow::load();
+        let d = follow::detect_source(&input, package.as_deref(), &net)?;
+        if d.needs_package {
+            anyhow::bail!("err.follow_need_package");
+        }
+        let id = follow::make_id(name.as_deref().filter(|n| !n.trim().is_empty()).unwrap_or(&d.id));
+        if st.items.iter().any(|f| f.id == id) {
+            anyhow::bail!("err.follow_exists: {id}");
+        }
+        let mut f = follow::Followed { id: id.clone(), source: d.source, key: false, installed: installed.filter(|v| !v.is_empty()), installed_mark: None, latest: None, checked: None, error: None };
+        let mut keys = Vec::new();
+        if let Some(k) = key.as_deref().map(str::trim).filter(|k| !k.is_empty()).or(d.key_url.as_deref()) {
+            let bytes = if k.starts_with("https://") {
+                net.get(k)?
+            } else if k.starts_with("http://") {
+                anyhow::bail!("err.follow_not_https")
+            } else {
+                std::fs::read(k)?
+            };
+            keys = follow::store_key(&id, &bytes)?;
+            f.key = true;
+        }
+        let r = follow::latest(&net, &f, &sys);
+        if let Err(e) = r {
+            // La clé importée ne sert plus si le logiciel n'est pas suivi.
+            let _ = std::fs::remove_file(follow::dir().join("cles").join(format!("{id}.key")));
+            return Err(e);
+        }
+        f.latest = r.ok();
+        f.checked = Some(follow::now());
+        st.items.push(f.clone());
+        follow::save(&st)?;
+        if !follow::scheduled() {
+            let _ = follow::schedule(true);
+        }
+        Ok(FollowAdded { item: f, keys })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(err_string)
+}
+
+/// Le paquet ouvert dit-il où il cherche ses mises à jour (programme Electron) ? Retourne ce qu'il
+/// faut donner à follow_add, le nom proposé et la version du paquet.
+#[tauri::command]
+fn follow_package_source(state: State<'_, AppState>) -> Option<serde_json::Value> {
+    let s = current(&state).ok()?;
+    let src = tamga_core::follow::source_from_package(&s.pkg.tree)?;
+    let input = match &src {
+        tamga_core::follow::Source::Feed { url } => url.clone(),
+        tamga_core::follow::Source::Github { repo } => format!("https://github.com/{repo}"),
+        _ => return None,
+    };
+    Some(serde_json::json!({ "input": input, "id": tamga_core::follow::make_id(&s.pkg.meta.name), "version": s.pkg.meta.version }))
+}
+
+/// Cherche les nouvelles versions de tous les logiciels suivis.
+#[tauri::command]
+async fn follow_check(state: State<'_, AppState>) -> Result<FollowView, String> {
+    use tamga_core::follow;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let net = follow::Net::new();
+        let mut st = follow::load();
+        for f in st.items.iter_mut() {
+            follow::check(&net, f, &sys);
+        }
+        follow::save(&st).map_err(err_string)?;
+        Ok(follow_view())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Installe (ou met à jour) un logiciel suivi. Étapes envoyées à l'interface (« follow-step »),
+/// lignes de l'installation aussi (« install-log »).
+#[tauri::command]
+async fn follow_install(id: String, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<FollowView, String> {
+    use tamga_core::follow;
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let net = follow::Net::new();
+        let mut st = follow::load();
+        let f = st.items.iter_mut().find(|f| f.id == id).ok_or_else(|| format!("err.follow_unknown: {id}"))?;
+        follow::check(&net, f, &sys);
+        if let Some(e) = &f.error {
+            return Err(e.clone());
+        }
+        let a1 = app.clone();
+        let say = move |k: &str, d: &str| {
+            let _ = a1.emit("follow-step", serde_json::json!({ "key": k, "detail": d }));
+        };
+        let a2 = app.clone();
+        let res = follow::install_latest(&net, f, &sys, tamga_core::install::Elevation::Pkexec, &say, move |l| {
+            let _ = a2.emit("install-log", l);
+        });
+        follow::save(&st).map_err(err_string)?;
+        res.map_err(err_string)?;
+        Ok(follow_view())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Ne plus suivre un logiciel (il reste installé).
+#[tauri::command]
+fn follow_remove(id: String) -> Result<FollowView, String> {
+    use tamga_core::follow;
+    let mut st = follow::load();
+    st.items.retain(|f| f.id != id);
+    let _ = std::fs::remove_file(follow::dir().join("cles").join(format!("{id}.key")));
+    follow::save(&st).map_err(err_string)?;
+    if st.items.is_empty() {
+        let _ = follow::schedule(false);
+    }
+    Ok(follow_view())
+}
+
+/// Réglage : installer les mises à jour automatiquement (sinon TAMGA prévient).
+#[tauri::command]
+fn follow_set_auto(auto: bool) -> Result<FollowView, String> {
+    let mut st = tamga_core::follow::load();
+    st.auto_install = auto;
+    tamga_core::follow::save(&st).map_err(err_string)?;
+    Ok(follow_view())
+}

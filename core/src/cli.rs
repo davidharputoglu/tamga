@@ -851,41 +851,22 @@ fn ask_yes(question: &str, yes: bool) -> Result<bool> {
 
 /// Télécharge, vérifie, convertit si besoin et installe la dernière version d'un logiciel suivi.
 fn follow_install(net: &crate::follow::Net, f: &mut crate::follow::Followed, sys: &SystemInfo, elevation: crate::install::Elevation) -> Result<()> {
-    let r = match &f.latest {
-        Some(r) => r.clone(),
-        None => crate::follow::latest(net, f, sys)?,
-    };
-    eprintln!("Téléchargement / download : {}", r.url);
-    eprintln!("Garantie / guarantee : {}", guarantee_text(&r.guarantee));
-    let file = crate::follow::fetch(net, &f.id, &r, &|done, total| {
-        if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
-            match total {
-                Some(t) if t > 0 => eprint!("\r  {} / {} ({} %)   ", crate::journal::size(done), crate::journal::size(t), done * 100 / t),
-                _ => eprint!("\r  {}   ", crate::journal::size(done)),
-            }
-        }
-    })?;
-    eprintln!();
-    let g = crate::multi::gather(&[file.clone()], sys)?;
-    let Some(target) = g.target else { bail!("err.install_not_here") };
-    if g.items.is_empty() {
-        bail!("err.multi_none");
-    }
-    let version = g.items[0].version.clone();
-    if g.items.iter().any(|i| i.convert) {
-        eprintln!("Conversion pour cet ordinateur / converting for this computer : {}", target.label());
+    if let Some(r) = &f.latest {
+        eprintln!("Garantie / guarantee : {}", guarantee_text(&r.guarantee));
     }
     let progress = cli_progress();
-    let files = crate::multi::prepare(&g, sys, &|k, d| progress(k, d))?;
-    let plan = crate::install::plan_many(target, &files, sys, elevation)?;
-    eprintln!("→ {}", plan.display);
-    let code = crate::install::run(&plan, |l| eprintln!("{l}"))?;
-    if code != 0 {
-        bail!("l'installation a échoué / installation failed (code {code})");
-    }
-    f.installed = Some(if r.version.is_empty() { version } else { r.version.clone() });
-    f.installed_mark = r.mark.clone();
-    f.latest = Some(r);
+    let tty = std::io::IsTerminal::is_terminal(&std::io::stderr());
+    let say = move |k: &str, d: &str| match k {
+        "follow.download" => eprintln!("Téléchargement / download : {d}"),
+        "follow.progress" => {
+            if tty {
+                eprint!("\r  {d}   ");
+            }
+        }
+        "follow.install" => eprintln!("\n→ {d}"),
+        _ => progress(k, d),
+    };
+    crate::follow::install_latest(net, f, sys, elevation, &say, |l| eprintln!("{l}"))?;
     eprintln!("Installé / installed : {} {}", f.id, f.installed.clone().unwrap_or_default());
     Ok(())
 }
