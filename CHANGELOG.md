@@ -39,6 +39,13 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 - Tests sur de vraies machines virtuelles (Fedora, Debian 12 et 13, Arch, openSUSE Tumbleweed) : Snaps
   classiques et fermés, Flatpaks, et essai d'un vrai logiciel converti (fenêtre ouverte, capture d'écran).
 
+### Corrigé
+- **Arch, conversion pour cet ordinateur** : une bibliothèque absente de l'ordinateur pouvait être traduite
+  par le mauvais paquet (« gtk3 » devenait « adwaita-icon-theme-legacy », une de ses dépendances), et le
+  programme converti ne démarrait pas. TAMGA demande maintenant à pacman le paquet lui-même.
+- Installer plusieurs paquets d'un coup : les bibliothèques pas encore installées sont aussi cherchées dans
+  les dépôts de la distribution.
+
 ### Modifié
 - Snap : chaque programme du paquet (usr/bin, usr/games…) devient une commande du Snap (`nom.programme`).
 - Flatpak : `flatpak run --command=…` trouve aussi les bibliothèques ajoutées (fichier `/app/etc/ld.so.conf`).

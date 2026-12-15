@@ -301,8 +301,12 @@ pub fn available_in_repos(sys: &SystemInfo, name: &str) -> Option<String> {
                 .find(|s| !s.is_empty() && s != "Name")
         }
         Some(Family::Arch) if sys.has("pacman") => {
-            let out = run("pacman", &["-Sp", "--print-format", "%n", name], 30)?;
-            out.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with("::")).map(String::from)
+            // --nodeps deux fois : seulement le paquet demandé (ou celui qui le fournit), sans ses
+            // dépendances. Sans cela, pacman liste toute l'installation, dépendances en premier
+            // (« gtk3 » donnait « adwaita-icon-theme-legacy »).
+            let out = run("pacman", &["-Sp", "--nodeps", "--nodeps", "--print-format", "%n", name], 30)?;
+            let lines: Vec<&str> = out.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("::") && !l.contains(' ')).collect();
+            lines.iter().find(|l| **l == name).or(lines.first()).map(|l| l.to_string())
         }
         _ => None,
     }
