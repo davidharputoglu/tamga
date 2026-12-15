@@ -8,7 +8,10 @@
 mod lang;
 mod logic;
 #[cfg(windows)]
+mod port;
+#[cfg(windows)]
 mod portable;
+mod portrun;
 #[cfg(windows)]
 mod setup;
 #[cfg(windows)]
@@ -38,6 +41,7 @@ fn run() -> i32 {
         tamga_sfx::Kind::Setup => setup::run(&exe, &footer, &man, &opts),
         tamga_sfx::Kind::Portable => portable::run(&exe, &footer, &man, &opts),
         tamga_sfx::Kind::Uninstall => uninstall::run(&exe, &man, &opts),
+        tamga_sfx::Kind::Port => port::run(&exe, &args),
     }
 }
 

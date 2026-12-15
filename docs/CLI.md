@@ -18,6 +18,7 @@ Everything TAMGA does in its window can also be done in a terminal, with the `ta
 | [`tamga repack`](#repack-en) | Rebuilds the installation file of installed software from its files on disk (changed settings included), its information and its scripts. |
 | [`tamga folder`](#folder-en) | Makes a package from a program that lives entirely in one folder (an unpacked game or program). |
 | [`tamga capture`](#capture-en) | Captured installation, like checkinstall. |
+| [`tamga port`](#port-en) | Windows only. |
 | [`tamga repair`](#repair-en) | Repairs a package that forgot some of its dependencies ("reparer" also works): its program uses a library, but the package does not ask for it, so the program does not start (for example a .deb that needs libasound2 without declaring it). |
 | [`tamga follow`](#suivre-en) | Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). |
 | [`tamga installer`](#installer-en) | Builds all the installers of a Java program at once: Linux packages, Windows setup.exe and portable version. |
@@ -211,6 +212,28 @@ tamga capture ~/src/hello-2.12.1    # configure, make, then make install capture
 tamga capture monappli-1.4-installer.sh --to rpm    # a home-made installer script
 ```
 
+<a id="port-en"></a>
+#### `tamga port`
+
+Windows only. TamgaPort: makes a Windows program portable, on a USB drive. "start" notes the state of Windows; you then install the program as usual; "finish" finds what changed (its folder, its main program, its settings, its registry keys) and, with --out, puts it on the drive with the TamgaPort.exe menu. On any PC, the menu (or TamgaPort.exe "<program>") starts the program: its settings come from the drive and go back there when it closes, and the PC gets back what it had before. Programs that need a driver, a Windows service or an activation tied to the PC cannot become portable.
+
+```
+tamga port start | finish [--out E:\] [--name N] [--exe X.exe] | list E:\
+```
+
+| Options | |
+|---|---|
+| `--out E:\` | the USB drive (or a folder): TamgaPort\<program> and TamgaPort.exe are written there |
+| `--name N` | name of the portable program (default: the one Windows shows) |
+| `--exe X.exe` | program to start, if not the one of its shortcut |
+
+Examples:
+
+```sh
+tamga port start    # then install the program as usual
+tamga port finish --out E:\    # → E:\TamgaPort\Notepad++\ and E:\TamgaPort.exe
+```
+
 <a id="repair-en"></a>
 #### `tamga repair`
 
@@ -363,6 +386,7 @@ Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, av
 | [`tamga repack`](#repack-fr) | Refait le fichier d'installation d'un logiciel installé à partir de ses fichiers sur le disque (réglages modifiés compris), de ses informations et de ses scripts. |
 | [`tamga folder`](#folder-fr) | Fait un paquet d'un programme rangé tout entier dans un dossier (un jeu ou un logiciel décompressé). |
 | [`tamga capture`](#capture-fr) | Installation capturée, comme checkinstall. |
+| [`tamga port`](#port-fr) | Windows seulement. |
 | [`tamga repair`](#repair-fr) | Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) : son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas (par exemple un .deb qui a besoin de libasound2 sans le dire). |
 | [`tamga suivre`](#suivre-fr) | Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). |
 | [`tamga installer`](#installer-fr) | Crée d'un coup tous les installateurs d'un programme Java : paquets Linux, setup.exe et version portable pour Windows. |
@@ -556,6 +580,28 @@ tamga capture ~/src/hello-2.12.1    # configure, make, puis make install captur�
 tamga capture monappli-1.4-installer.sh --to rpm    # un script d'installation « maison »
 ```
 
+<a id="port-fr"></a>
+#### `tamga port`
+
+Windows seulement. TamgaPort : rend un programme Windows portable, sur une clé USB. « start » note l'état de Windows ; installez ensuite le programme comme d'habitude ; « finish » trouve ce qui a changé (son dossier, son programme principal, ses réglages, ses clés du registre) et, avec --out, le range sur la clé avec le menu TamgaPort.exe. Sur n'importe quel PC, le menu (ou TamgaPort.exe « <programme> ») lance le programme : ses réglages viennent de la clé et y retournent à sa fermeture, et le PC retrouve ce qu'il avait avant. Les programmes qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC ne peuvent pas devenir portables.
+
+```
+tamga port start | finish [--out E:\] [--name N] [--exe X.exe] | list E:\
+```
+
+| Options | |
+|---|---|
+| `--out E:\` | la clé USB (ou un dossier) : TamgaPort\<programme> et TamgaPort.exe y sont écrits |
+| `--name N` | nom du programme portable (par défaut : celui que montre Windows) |
+| `--exe X.exe` | programme à lancer, si ce n'est pas celui de son raccourci |
+
+Exemples :
+
+```sh
+tamga port start    # puis installez le programme comme d'habitude
+tamga port finish --out E:\    # → E:\TamgaPort\Notepad++\ et E:\TamgaPort.exe
+```
+
 <a id="repair-fr"></a>
 #### `tamga repair`
 
@@ -708,6 +754,7 @@ TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla 
 | [`tamga repack`](#repack-tr) | Kurulu bir yazılımın kurulum dosyasını diskteki dosyalarından (değiştirilmiş ayarlar dahil), bilgilerinden ve betiklerinden yeniden oluşturur. |
 | [`tamga folder`](#folder-tr) | Tamamı tek bir klasörde duran bir programdan (açılmış bir oyun ya da yazılım) paket yapar. |
 | [`tamga capture`](#capture-tr) | checkinstall gibi kaydedilmiş kurulum. |
+| [`tamga port`](#port-tr) | Yalnızca Windows. |
 | [`tamga repair`](#repair-tr) | Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı, paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç duyup bunu belirtmeyen bir .deb). |
 | [`tamga follow`](#suivre-tr) | Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). |
 | [`tamga installer`](#installer-tr) | Bir Java programının tüm yükleyicilerini tek seferde yapar: Linux paketleri, Windows setup.exe'si ve taşınabilir sürüm. |
@@ -899,6 +946,28 @@ tamga capture <kaynak kod klasörü|betik.sh> [--build "komut"] [--run "komut"] 
 ```sh
 tamga capture ~/src/hello-2.12.1    # configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
 tamga capture monappli-1.4-installer.sh --to rpm    # « ev yapımı » bir kurulum betiği
+```
+
+<a id="port-tr"></a>
+#### `tamga port`
+
+Yalnızca Windows. TamgaPort: bir Windows programını USB bellekte taşınabilir yapar. « start » Windows'un durumunu not eder; sonra programı her zamanki gibi kurun; « finish » nelerin değiştiğini (klasörünü, ana programını, ayarlarını, kayıt defteri anahtarlarını) bulur ve --out ile TamgaPort.exe menüsüyle birlikte belleğe koyar. Herhangi bir bilgisayarda menü (ya da TamgaPort.exe « <program> ») programı başlatır: ayarları bellekten gelir ve program kapanınca oraya döner, bilgisayar da önceki hâlini geri alır. Sürücü, Windows hizmeti ya da bilgisayara bağlı etkinleştirme gerektiren programlar taşınabilir olamaz.
+
+```
+tamga port start | finish [--out E:\] [--name N] [--exe X.exe] | list E:\
+```
+
+| Seçenekler | |
+|---|---|
+| `--out E:\` | USB bellek (ya da bir klasör): TamgaPort\<program> ve TamgaPort.exe oraya yazılır |
+| `--name N` | taşınabilir programın adı (varsayılan: Windows'un gösterdiği) |
+| `--exe X.exe` | başlatılacak program, kısayolundaki değilse |
+
+Örnekler:
+
+```sh
+tamga port start    # sonra programı her zamanki gibi kurun
+tamga port finish --out E:\    # → E:\TamgaPort\Notepad++\ ve E:\TamgaPort.exe
 ```
 
 <a id="repair-tr"></a>

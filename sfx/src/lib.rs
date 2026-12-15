@@ -7,6 +7,8 @@
 //!   3. un pied de 44 octets ([`Footer`]) qui dit où trouver les deux.
 //! Windows ignore ce qui suit la fin du programme : le fichier reste un .exe normal.
 
+pub mod port;
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::{Read, Seek, SeekFrom};
@@ -30,6 +32,8 @@ pub enum Kind {
     Portable,
     /// Désinstallateur (copié dans le dossier du programme installé).
     Uninstall,
+    /// Menu et lanceur de TamgaPort, à la racine d'une clé USB (voir [`port`]).
+    Port,
 }
 
 /// Comment lancer le programme une fois installé (chemins relatifs au dossier d'installation).

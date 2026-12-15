@@ -3,6 +3,30 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.10] - 2026-12-15 — TamgaPort : programmes Windows portables
+
+### Ajouté
+- **TamgaPort** (nom provisoire, défini à un seul endroit : `sfx/src/port.rs`) : rendre portable n'importe
+  quel programme Windows, sur une clé USB. Dans TAMGA pour Windows, « Rendre un programme portable » en
+  trois étapes ; en ligne de commande, `tamga port start`, installation du programme, puis
+  `tamga port finish --out E:\` (et `tamga port list E:\`).
+  - **Capture** : TAMGA note les dossiers du premier niveau de Program Files, AppData, ProgramData et
+    `%LOCALAPPDATA%\Programs`, les clés du registre de chaque éditeur (HKCU et HKLM), les programmes
+    installés et les raccourcis ; après l'installation, ce qui est apparu est le programme (dossier,
+    programme principal d'après son raccourci, réglages, clés). Ce qui appartient à Windows est ignoré.
+  - **Sur la clé** : `TamgaPort\<programme>\` (App, Data, `tamgaport.json`), le registre en fichiers .reg
+    (le dossier d'installation y est remplacé par une marque), et le menu **TamgaPort.exe**.
+  - **Lancement** (menu, ou `TamgaPort.exe "<programme>"`) : ce que le PC a déjà sous les mêmes noms est mis
+    de côté, les réglages de la clé sont posés, le programme tourne (TamgaPort attend aussi les programmes
+    qu'il lance), puis ses réglages — y compris ceux qu'il a créés en tournant, reconnus à leur nom —
+    retournent sur la clé et le PC retrouve son état d'avant. Un lancement interrompu (clé retirée,
+    coupure) est terminé au suivant. Les clés de l'ordinateur (HKLM) ne sont posées qu'en administrateur.
+  - Tests : logique de capture et de lancement (Linux) ; sous Windows, sur GitHub, un programme qui compte
+    ses lancements (registre et AppData) installé, capturé, désinstallé puis lancé deux fois depuis la clé
+    (compte gardé sur la clé, PC propre, réglage du PC rendu), et Notepad++ capturé.
+- Les programmes qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC ne peuvent
+  pas devenir portables (dit dans l'écran de TamgaPort).
+
 ## [0.1.9] - 2026-12-15 — Réparer un paquet
 
 ### Ajouté

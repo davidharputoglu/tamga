@@ -28,6 +28,36 @@ struct AppState {
     multi: Mutex<Option<Arc<tamga_core::multi::Gathered>>>,
 }
 
+/* ------------------------------------------------------------------ TamgaPort (Windows) */
+
+/// Nom de TamgaPort (une seule source : tamga_sfx::port::NAME).
+#[tauri::command]
+fn port_name() -> String {
+    tamga_core::port::NAME.to_string()
+}
+
+/// Étape 1 : note l'état de Windows avant l'installation du programme.
+#[tauri::command]
+async fn port_start() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(|| tamga_core::port::start().map_err(err_string)).await.map_err(|e| e.to_string())?
+}
+
+/// Étape 3 : ce qui est apparu depuis l'étape 1 (le programme installé).
+#[tauri::command]
+async fn port_finish() -> Result<tamga_core::port::Found, String> {
+    tauri::async_runtime::spawn_blocking(|| tamga_core::port::finish().map_err(err_string)).await.map_err(|e| e.to_string())?
+}
+
+/// Range le programme sur la clé (avec le menu TamgaPort.exe). Retourne son dossier.
+#[tauri::command]
+async fn port_build(found: tamga_core::port::Found, choices: tamga_core::port::Choices) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::port::build(&found, &choices, &|_, d| tamga_core::vlog!("tamgaport", "{d}")).map(|p| p.to_string_lossy().to_string()).map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 fn err_string(e: anyhow::Error) -> String {
     let s = format!("{e:#}");
     tamga_core::vlog!("erreur", "{s}");
@@ -355,6 +385,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            port_name,
+            port_start,
+            port_finish,
+            port_build,
             win_available,
             installed_list,
             analyze_installed,

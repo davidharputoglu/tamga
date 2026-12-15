@@ -258,6 +258,41 @@ jobs:
   # portable), installé, lancé, désinstallé ; et TAMGA sous Windows fabrique des installateurs.
   # ---------------------------------------------------------------------------
   # De vrais paquets Linux (Ubuntu), que TAMGA pour Windows va convertir.
+  tamgaport:
+    # TamgaPort : un programme installé est capturé, rangé sur une « clé », désinstallé, puis lancé
+    # depuis la clé (tests/tamgaport/test.ps1).
+    runs-on: windows-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAMGA_WINSTUB: ${{ github.workspace }}\winstub\target\release\tamga-winstub.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: tamgaport
+          workspaces: |
+            winstub -> target
+            core -> target
+            tests/tamgaport/compteur -> target
+      - name: Menu TamgaPort (winstub), moteur TAMGA et programme de test
+        run: |
+          Push-Location winstub; cargo build --release; if ($LASTEXITCODE) { exit 1 }; cargo test --release; if ($LASTEXITCODE) { exit 1 }; Pop-Location
+          Push-Location core; cargo build --release --bin tamga-cli; if ($LASTEXITCODE) { exit 1 }; Pop-Location
+          Push-Location tests\tamgaport\compteur; cargo build --release; if ($LASTEXITCODE) { exit 1 }; Pop-Location
+      - name: Capture, clé, deux lancements, puis 7-Zip
+        timeout-minutes: 25
+        run: ./tests/tamgaport/test.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tamgaport-cle
+          path: ${{ runner.temp }}/cle/TamgaPort/Compteur TAMGA/
+          retention-days: 5
+
   paquets-linux:
     runs-on: ubuntu-24.04
     steps:
