@@ -6,6 +6,16 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 ## [Non publié]
 
 ### Ajouté
+- **Suivre un logiciel** (accueil → « Suivre un logiciel », ou `tamga suivre`) : pour un logiciel que son
+  éditeur ne publie que pour certaines distributions (par exemple seulement en .deb), TAMGA suit sa source —
+  dépôt APT ou RPM signé, projet GitHub, fichier de mises à jour d'un programme Electron, ou simple lien —,
+  importe la clé de l'éditeur, vérifie la signature du dépôt puis l'empreinte de chaque paquet (sans clé :
+  l'empreinte publiée ; sinon HTTPS seulement, et TAMGA le dit), convertit le logiciel pour cet ordinateur et
+  l'installe. Une vérification en arrière-plan (10 minutes après le démarrage, puis toutes les 12 heures)
+  prévient par une notification quand une nouvelle version paraît ; Paramètres → Logiciels suivis : « Me
+  prévenir » (par défaut) ou « Installer automatiquement » (le mot de passe administrateur est demandé).
+  Après la conversion d'un programme Electron qui indique où paraissent ses mises à jour, TAMGA propose de
+  le suivre. Testé avec VS Code (dépôts APT et RPM signés de Microsoft), un projet GitHub et Freebuff.
 - **Snap « fermé »** (option `--snap-strict`, ou « Type de Snap » dans la fenêtre) : le programme tourne dans
   le bac à sable de Snap, sur la base core24 (Ubuntu 24.04), pareil sur toutes les distributions. Ses
   bibliothèques sont celles d'Ubuntu 24.04 (prises sur l'ordinateur si c'est un Ubuntu 24.04, sinon dans ses

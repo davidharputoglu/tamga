@@ -226,6 +226,39 @@ configure, make, puis make install capturé → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 un script d'installation « maison »
+.SS suivre
+\fItamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | retirer <nom>\fR
+.PP
+Suit un logiciel que son éditeur ne publie que pour certaines distributions (« follow » marche aussi). La source peut être une ligne d'APT (« deb [signed-by=…] https://… stable main »), un fichier .repo (contenu ou adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de mises à jour d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège le téléchargement, et TAMGA le dit. Le paquet est converti pour cet ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un paquet normal du système.
+.TP
+.B --paquet NOM
+paquet à suivre dans un dépôt APT ou RPM
+.TP
+.B --cle FICHIER|ADRESSE
+clé de l'éditeur (.asc, .gpg), fichier ou adresse https://
+.TP
+.B --nom NOM
+nom court du logiciel suivi
+.TP
+.B --oui
+installer tout de suite sans demander
+.TP
+.B --installer
+avec verifier : installer aussi les nouvelles versions
+.TP
+.B --notifier
+avec verifier : notification du bureau (utilisé par la vérification en arrière-plan)
+.PP
+Exemples :
+.TP
+.B tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc
+VS Code depuis le dépôt APT signé de Microsoft, converti en .rpm sur Fedora
+.TP
+.B tamga suivre ajouter https://github.com/sharkdp/bat
+dernière version publiée d'un projet GitHub
+.TP
+.B tamga suivre verifier
+chercher les nouvelles versions maintenant
 .SS installer
 \fItamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out dossier] [--title T] [--name N] [--version V] [--icon image.png] [--category C] [--license fichier] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]\fR
 .PP

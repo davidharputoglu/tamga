@@ -18,6 +18,7 @@ Everything TAMGA does in its window can also be done in a terminal, with the `ta
 | [`tamga repack`](#repack-en) | Rebuilds the installation file of installed software from its files on disk (changed settings included), its information and its scripts. |
 | [`tamga folder`](#folder-en) | Makes a package from a program that lives entirely in one folder (an unpacked game or program). |
 | [`tamga capture`](#capture-en) | Captured installation, like checkinstall. |
+| [`tamga suivre`](#suivre-en) | Follows software its publisher only releases for some distributions ("follow" also works). |
 | [`tamga installer`](#installer-en) | Builds all the installers of a Java program at once: Linux packages, Windows setup.exe and portable version. |
 | [`tamga windows`](#windows-en) | Makes a Windows installer (setup.exe: 7 languages, license, shortcuts, uninstaller in Windows "Apps") and a portable version from a Windows program (.exe or its folder). |
 | [`tamga jar`](#jar-en) | Extracts the Java program of a package or an installer as one runnable .jar (java -jar). |
@@ -209,6 +210,32 @@ tamga capture ~/src/hello-2.12.1    # configure, make, then make install capture
 tamga capture monappli-1.4-installer.sh --to rpm    # a home-made installer script
 ```
 
+<a id="suivre-en"></a>
+#### `tamga suivre`
+
+Follows software its publisher only releases for some distributions ("follow" also works). The source can be an APT line ("deb [signed-by=…] https://… stable main"), a .repo file (content or address; its "gpgkey=" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the "install automatically" setting it also starts the installation (administrator password requested). The software stays a normal package of the system.
+
+```
+tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] | list [--json] | check [--install] [--notify] | install <name> | remove <name>
+```
+
+| Options | |
+|---|---|
+| `--paquet NOM` | package to follow in an APT or RPM repository |
+| `--cle FICHIER\|ADRESSE` | publisher key (.asc, .gpg), file or https:// address |
+| `--nom NOM` | short name of the followed software |
+| `--oui` | install right away without asking |
+| `--installer` | with verifier: also install the new versions |
+| `--notifier` | with verifier: desktop notification (used by the background check) |
+
+Examples:
+
+```sh
+tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc    # VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora
+tamga suivre ajouter https://github.com/sharkdp/bat    # latest release of a GitHub project
+tamga suivre verifier    # look for new versions now
+```
+
 <a id="installer-en"></a>
 #### `tamga installer`
 
@@ -312,6 +339,7 @@ Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, av
 | [`tamga repack`](#repack-fr) | Refait le fichier d'installation d'un logiciel installé à partir de ses fichiers sur le disque (réglages modifiés compris), de ses informations et de ses scripts. |
 | [`tamga folder`](#folder-fr) | Fait un paquet d'un programme rangé tout entier dans un dossier (un jeu ou un logiciel décompressé). |
 | [`tamga capture`](#capture-fr) | Installation capturée, comme checkinstall. |
+| [`tamga suivre`](#suivre-fr) | Suit un logiciel que son éditeur ne publie que pour certaines distributions (« follow » marche aussi). |
 | [`tamga installer`](#installer-fr) | Crée d'un coup tous les installateurs d'un programme Java : paquets Linux, setup.exe et version portable pour Windows. |
 | [`tamga windows`](#windows-fr) | Fait un installateur Windows (setup.exe : 7 langues, licence, raccourcis, désinstallation dans « Applications ») et une version portable à partir d'un programme Windows (.exe ou son dossier). |
 | [`tamga jar`](#jar-fr) | Récupère le programme Java d'un paquet ou d'un installateur en un seul .jar qui se lance (java -jar). |
@@ -503,6 +531,32 @@ tamga capture ~/src/hello-2.12.1    # configure, make, puis make install captur�
 tamga capture monappli-1.4-installer.sh --to rpm    # un script d'installation « maison »
 ```
 
+<a id="suivre-fr"></a>
+#### `tamga suivre`
+
+Suit un logiciel que son éditeur ne publie que pour certaines distributions (« follow » marche aussi). La source peut être une ligne d'APT (« deb [signed-by=…] https://… stable main »), un fichier .repo (contenu ou adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de mises à jour d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège le téléchargement, et TAMGA le dit. Le paquet est converti pour cet ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un paquet normal du système.
+
+```
+tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | retirer <nom>
+```
+
+| Options | |
+|---|---|
+| `--paquet NOM` | paquet à suivre dans un dépôt APT ou RPM |
+| `--cle FICHIER\|ADRESSE` | clé de l'éditeur (.asc, .gpg), fichier ou adresse https:// |
+| `--nom NOM` | nom court du logiciel suivi |
+| `--oui` | installer tout de suite sans demander |
+| `--installer` | avec verifier : installer aussi les nouvelles versions |
+| `--notifier` | avec verifier : notification du bureau (utilisé par la vérification en arrière-plan) |
+
+Exemples :
+
+```sh
+tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc    # VS Code depuis le dépôt APT signé de Microsoft, converti en .rpm sur Fedora
+tamga suivre ajouter https://github.com/sharkdp/bat    # dernière version publiée d'un projet GitHub
+tamga suivre verifier    # chercher les nouvelles versions maintenant
+```
+
 <a id="installer-fr"></a>
 #### `tamga installer`
 
@@ -606,6 +660,7 @@ TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla 
 | [`tamga repack`](#repack-tr) | Kurulu bir yazılımın kurulum dosyasını diskteki dosyalarından (değiştirilmiş ayarlar dahil), bilgilerinden ve betiklerinden yeniden oluşturur. |
 | [`tamga folder`](#folder-tr) | Tamamı tek bir klasörde duran bir programdan (açılmış bir oyun ya da yazılım) paket yapar. |
 | [`tamga capture`](#capture-tr) | checkinstall gibi kaydedilmiş kurulum. |
+| [`tamga suivre`](#suivre-tr) | Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (« follow » da çalışır). |
 | [`tamga installer`](#installer-tr) | Bir Java programının tüm yükleyicilerini tek seferde yapar: Linux paketleri, Windows setup.exe'si ve taşınabilir sürüm. |
 | [`tamga windows`](#windows-tr) | Bir Windows programından (.exe ya da klasörü) bir Windows yükleyicisi (setup.exe: 7 dil, lisans, kısayollar, « Uygulamalar »da kaldırıcı) ve taşınabilir bir sürüm yapar. |
 | [`tamga jar`](#jar-tr) | Bir paketin ya da yükleyicinin Java programını çalıştırılabilir tek bir .jar olarak çıkarır (java -jar). |
@@ -795,6 +850,32 @@ tamga capture <kaynak kod klasörü|betik.sh> [--build "komut"] [--run "komut"] 
 ```sh
 tamga capture ~/src/hello-2.12.1    # configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
 tamga capture monappli-1.4-installer.sh --to rpm    # « ev yapımı » bir kurulum betiği
+```
+
+<a id="suivre-tr"></a>
+#### `tamga suivre`
+
+Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (« follow » da çalışır). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Paket gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır.
+
+```
+tamga suivre ajouter <kaynak> [--paquet AD] [--cle DOSYA|ADRES] [--nom AD] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <ad> | retirer <ad>
+```
+
+| Seçenekler | |
+|---|---|
+| `--paquet NOM` | bir APT ya da RPM deposunda izlenecek paket |
+| `--cle FICHIER\|ADRESSE` | yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi |
+| `--nom NOM` | izlenen yazılımın kısa adı |
+| `--oui` | sormadan hemen kur |
+| `--installer` | verifier ile: yeni sürümleri de kur |
+| `--notifier` | verifier ile: masaüstü bildirimi (arka plan denetiminin kullandığı) |
+
+Örnekler:
+
+```sh
+tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc    # Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür
+tamga suivre ajouter https://github.com/sharkdp/bat    # bir GitHub projesinin son sürümü
+tamga suivre verifier    # yeni sürümleri şimdi ara
 ```
 
 <a id="installer-tr"></a>
