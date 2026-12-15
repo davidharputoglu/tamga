@@ -242,7 +242,9 @@ pub fn prepare(g: &Gathered, sys: &SystemInfo, progress: &dyn Fn(&str, &str)) ->
             deps: None,
             include_scripts: false,
             usrmerge: true,
-            online: false,
+            // Les bibliothèques pas encore installées sur cet ordinateur sont cherchées dans les dépôts
+            // de la distribution, pour que le paquet les demande (sinon le programme ne démarrerait pas).
+            online: true,
             output: out_dir.clone(),
             compression: None,
             bundle: false,
