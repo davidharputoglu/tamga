@@ -828,7 +828,8 @@ fn explain(msg: &str) -> String {
 fn guarantee_text(g: &crate::follow::Guarantee) -> String {
     use crate::follow::Guarantee::*;
     match g {
-        Signed { fingerprint } => format!("signé par l'éditeur / signed by the publisher (clé / key {fingerprint})"),
+        Signed { fingerprint, signer } if !signer.is_empty() => format!("signé par / signed by {signer} (clé / key {fingerprint})"),
+        Signed { fingerprint, .. } => format!("signé par l'éditeur / signed by the publisher (clé / key {fingerprint})"),
         Checksum => "empreinte publiée par l'éditeur, vérifiée / publisher's checksum, verified".into(),
         Https => "HTTPS seulement, ni signature ni empreinte / HTTPS only, no signature or checksum".into(),
     }

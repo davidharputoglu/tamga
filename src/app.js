@@ -723,7 +723,9 @@ function guaranteeChip(g) {
   };
   const [cls, key, hint] = map[g && g.level] || map.https;
   const c = el("span", "chip " + cls, t(key));
-  c.title = t(hint, { fp: (g && g.fingerprint) || "" });
+  // Nom de la clé qui a signé (« Microsoft (Release signing) <…> »), s'il est connu.
+  const who = g && g.level === "signed" && g.signer;
+  c.title = who ? t("follow.g_signed_by_hint", { who: g.signer, fp: g.fingerprint || "" }) : t(hint, { fp: (g && g.fingerprint) || "" });
   return c;
 }
 

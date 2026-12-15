@@ -707,6 +707,7 @@ mod tests {
         assert!(is_newer("0.1.2", 1, "0.1.3", 1));
         assert!(is_newer("0.1.3", 1, "0.1.4", 1));
         assert!(is_newer("0.1.4", 1, "0.1.5", 1));
+        assert!(is_newer("0.1.5", 1, "0.1.6", 1));
     }
 
     #[test]

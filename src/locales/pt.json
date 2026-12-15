@@ -742,6 +742,7 @@
   "follow.checking": "A procurar novas versões…",
   "follow.g_signed": "Assinado pelo editor",
   "follow.g_signed_hint": "Verificado com a chave do editor ({fp}).",
+  "follow.g_signed_by_hint": "Verificado com a chave de «{who}» ({fp}).",
   "follow.g_checksum": "Impressão verificada",
   "follow.g_checksum_hint": "A impressão publicada pelo editor é verificada em cada transferência (sem assinatura).",
   "follow.g_https": "Só HTTPS",

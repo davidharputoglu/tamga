@@ -33,10 +33,16 @@ impl Keyring {
                 Err(_) => Vec::new(),
             }
         } else {
-            match SignedPublicKey::from_bytes_many(BufReader::new(bytes)) {
+            // Fichier « keybox » de GnuPG (pubring.kbx…) : on en sort les clés OpenPGP. Puis on retire les
+            // paquets « trust » des anciens trousseaux de GnuPG : glissés entre un nom et sa signature, ils
+            // feraient perdre ce nom (et les sous-clés, donc des signatures valables seraient refusées).
+            let raw = keybox_keys(bytes).unwrap_or_else(|| bytes.to_vec());
+            let clean = without_trust(&raw);
+            let keys: Vec<SignedPublicKey> = match SignedPublicKey::from_bytes_many(BufReader::new(&clean[..])) {
                 Ok(it) => it.filter_map(|k| k.ok()).collect(),
                 Err(_) => Vec::new(),
-            }
+            };
+            keys
         };
         if keys.is_empty() {
             bail!("err.key_invalid");
@@ -54,13 +60,12 @@ impl Keyring {
 
     /// Empreintes et noms des clés (pour que l'utilisateur les compare à celles du site de l'éditeur).
     pub fn info(&self) -> Vec<KeyInfo> {
-        self.keys
-            .iter()
-            .map(|k| KeyInfo {
-                fingerprint: hex::encode_upper(k.fingerprint().as_bytes()),
-                user: k.details.users.first().map(|u| String::from_utf8_lossy(u.id.id()).into_owned()).unwrap_or_default(),
-            })
-            .collect()
+        self.keys.iter().map(|k| KeyInfo { fingerprint: hex::encode_upper(k.fingerprint().as_bytes()), user: user_of(k) }).collect()
+    }
+
+    /// Nom de l'éditeur dont la clé a cette empreinte (vide si la clé n'a pas de nom).
+    pub fn user(&self, fingerprint: &str) -> String {
+        self.keys.iter().find(|k| hex::encode_upper(k.fingerprint().as_bytes()).eq_ignore_ascii_case(fingerprint)).map(user_of).unwrap_or_default()
     }
 
     /// Essaie chaque clé (la principale puis ses sous-clés) ; retourne l'empreinte de celle qui signe.
@@ -96,6 +101,93 @@ impl Keyring {
     }
 }
 
+/// Le nom de la clé : celui marqué « principal » par l'éditeur, sinon le premier.
+fn user_of(k: &SignedPublicKey) -> String {
+    let users = &k.details.users;
+    let u = users.iter().find(|u| u.is_primary()).or_else(|| users.first());
+    u.map(|u| String::from_utf8_lossy(u.id.id()).trim().to_string()).unwrap_or_default()
+}
+
+/// Découpe des paquets OpenPGP bruts : (étiquette, début, fin). None si ce n'en est pas.
+fn split_packets(b: &[u8]) -> Option<Vec<(u8, usize, usize)>> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        let ctb = b[i];
+        if ctb & 0x80 == 0 {
+            return None;
+        }
+        let (tag, head, len) = if ctb & 0x40 != 0 {
+            // Format récent.
+            let o1 = *b.get(i + 1)? as usize;
+            match o1 {
+                0..=191 => (ctb & 0x3f, 2, o1),
+                192..=223 => (ctb & 0x3f, 3, ((o1 - 192) << 8) + *b.get(i + 2)? as usize + 192),
+                255 => (ctb & 0x3f, 6, u32::from_be_bytes(b.get(i + 2..i + 6)?.try_into().ok()?) as usize),
+                // Longueurs partielles : jamais dans une clé publique.
+                _ => return None,
+            }
+        } else {
+            // Ancien format.
+            let tag = (ctb >> 2) & 0x0f;
+            match ctb & 3 {
+                0 => (tag, 2, *b.get(i + 1)? as usize),
+                1 => (tag, 3, u16::from_be_bytes(b.get(i + 1..i + 3)?.try_into().ok()?) as usize),
+                2 => (tag, 5, u32::from_be_bytes(b.get(i + 1..i + 5)?.try_into().ok()?) as usize),
+                _ => (tag, 1, b.len() - i - 1),
+            }
+        };
+        let end = i.checked_add(head)?.checked_add(len)?;
+        if end > b.len() {
+            return None;
+        }
+        out.push((tag, i, end));
+        i = end;
+    }
+    Some(out)
+}
+
+/// Les mêmes paquets sans les paquets « trust » (étiquette 12) des trousseaux de GnuPG.
+fn without_trust(b: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    match split_packets(b) {
+        Some(p) if p.iter().any(|(t, _, _)| *t == 12) => {
+            let mut out = Vec::with_capacity(b.len());
+            for (_, s, e) in p.iter().filter(|(t, _, _)| *t != 12) {
+                out.extend_from_slice(&b[*s..*e]);
+            }
+            std::borrow::Cow::Owned(out)
+        }
+        _ => std::borrow::Cow::Borrowed(b),
+    }
+}
+
+/// Clés OpenPGP d'un fichier « keybox » de GnuPG 2.1 et plus (pubring.kbx, ou un .gpg créé par
+/// « gpg --keyring fichier --import ») : une suite de blocs, ceux de type 2 contiennent une clé.
+/// None si ce n'est pas un keybox.
+fn keybox_keys(b: &[u8]) -> Option<Vec<u8>> {
+    if b.len() < 32 || &b[8..12] != b"KBXf" {
+        return None;
+    }
+    let be = |x: &[u8]| u32::from_be_bytes([x[0], x[1], x[2], x[3]]) as usize;
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i + 16 <= b.len() {
+        let len = be(&b[i..]);
+        if len < 16 || len > b.len() - i {
+            break;
+        }
+        let blob = &b[i..i + len];
+        if blob[4] == 2 {
+            let (off, n) = (be(&blob[8..]), be(&blob[12..]));
+            if let Some(k) = off.checked_add(n).and_then(|end| blob.get(off..end)) {
+                out.extend_from_slice(k);
+            }
+        }
+        i += len;
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -106,6 +198,63 @@ mod tests {
         assert!(Keyring::parse(b"-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nAAAA\n-----END PGP PUBLIC KEY BLOCK-----\n").is_err());
     }
 
+    const PRIMARY: &str = "E7AE2C385BD9B98A2C8815D428BB90949AD30EE9";
+    const NAME: &str = "TAMGA Test (subkey) <test@tamga.invalid>";
+    const DATA: &[u8] = include_bytes!("../testdata/cles/donnees.txt");
+    const SIG: &[u8] = include_bytes!("../testdata/cles/donnees.txt.sig");
+
+    /// Vérifie le nom et une signature faite par la SOUS-clé (comme le font beaucoup d'éditeurs).
+    fn check(ring: &Keyring) {
+        let info = ring.info();
+        assert_eq!(info.len(), 1);
+        assert_eq!(info[0].fingerprint, PRIMARY);
+        assert_eq!(info[0].user, NAME);
+        assert_eq!(ring.user(&PRIMARY.to_lowercase()), NAME);
+        assert_eq!(ring.verify_detached(DATA, SIG).unwrap(), PRIMARY);
+        assert!(ring.verify_detached(b"Origin: autre chose\n", SIG).is_err());
+    }
+
+    #[test]
+    fn armored_binary_keybox() {
+        check(&Keyring::parse(include_bytes!("../testdata/cles/sous-cle.asc")).unwrap());
+        check(&Keyring::parse(include_bytes!("../testdata/cles/sous-cle.gpg")).unwrap());
+        // « gpg --keyring fichier.gpg --import » crée un keybox de GnuPG, même avec l'extension .gpg.
+        check(&Keyring::parse(include_bytes!("../testdata/cles/sous-cle.kbx")).unwrap());
+    }
+
+    /// Ancien trousseau de GnuPG (comme /usr/share/keyrings/ubuntu-archive-keyring.gpg) : un paquet
+    /// « trust » après chaque paquet. Sans les retirer, le nom et la sous-clé disparaissaient.
+    #[test]
+    fn legacy_keyring_with_trust_packets() {
+        let b = include_bytes!("../testdata/cles/sous-cle.gpg");
+        let mut with_trust = Vec::new();
+        for (_, s, e) in split_packets(b).unwrap() {
+            with_trust.extend_from_slice(&b[s..e]);
+            with_trust.extend_from_slice(&[0xb0, 0x02, 0x00, 0x00]);
+        }
+        check(&Keyring::parse(&with_trust).unwrap());
+    }
+
+    #[test]
+    fn packet_lengths() {
+        // Format récent, longueur sur deux octets (192 à 8383).
+        let mut b = vec![0xc0 | 13, 192, 8];
+        b.extend(std::iter::repeat(b'a').take(200));
+        assert_eq!(split_packets(&b).unwrap(), vec![(13, 0, 203)]);
+        // Trop court : pas des paquets.
+        assert!(split_packets(&[0xb4, 10, 1]).is_none());
+        assert!(split_packets(b"texte").is_none());
+        assert!(keybox_keys(b"pas un keybox, mais assez long pour le test").is_none());
+    }
+
+    /// Les trousseaux d'Ubuntu, s'ils sont sur cet ordinateur : tous les noms sont lus.
+    #[test]
+    fn ubuntu_keyring_names() {
+        let Ok(k) = std::fs::read("/usr/share/keyrings/ubuntu-archive-keyring.gpg") else { return };
+        let info = Keyring::parse(&k).unwrap().info();
+        assert!(!info.is_empty() && info.iter().all(|i| i.user.contains("<ftpmaster@ubuntu.com>") || i.user.contains("<cdimage@ubuntu.com>")), "{info:?}");
+    }
+
     /// Avec la vraie clé et le vrai InRelease d'Ubuntu, s'ils sont sur cet ordinateur.
     #[test]
     fn ubuntu_inrelease() {
@@ -113,7 +262,10 @@ mod tests {
             return;
         };
         let ring = Keyring::parse(&k).unwrap();
+        // Ce trousseau contient des paquets « trust » : les noms doivent quand même apparaître.
+        assert!(ring.info().iter().all(|i| i.user.contains("ubuntu.com")), "{:?}", ring.info());
         let (text, fp) = ring.verify_cleartext(&t).unwrap();
+        assert!(ring.user(&fp).starts_with("Ubuntu Archive"));
         assert!(text.contains("Origin: Ubuntu"));
         assert_eq!(fp.len(), 40);
         let bad = t.replacen("Origin: Ubuntu", "Origin: Ubuntx", 1);

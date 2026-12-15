@@ -742,6 +742,7 @@
   "follow.checking": "Yeni sürümler aranıyor…",
   "follow.g_signed": "Yayıncı tarafından imzalı",
   "follow.g_signed_hint": "Yayıncının anahtarıyla doğrulandı ({fp}).",
+  "follow.g_signed_by_hint": "« {who} » anahtarıyla doğrulandı ({fp}).",
   "follow.g_checksum": "Özet doğrulandı",
   "follow.g_checksum_hint": "Yayıncının yayımladığı özet her indirmede doğrulanır (imza yok).",
   "follow.g_https": "Yalnızca HTTPS",

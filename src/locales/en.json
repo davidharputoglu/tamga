@@ -742,6 +742,7 @@
   "follow.checking": "Looking for new versions…",
   "follow.g_signed": "Signed by the publisher",
   "follow.g_signed_hint": "Checked with the publisher's key ({fp}).",
+  "follow.g_signed_by_hint": "Checked with the key of “{who}” ({fp}).",
   "follow.g_checksum": "Checksum verified",
   "follow.g_checksum_hint": "The checksum published by the publisher is checked on every download (no signature).",
   "follow.g_https": "HTTPS only",

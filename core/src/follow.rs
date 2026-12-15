@@ -55,8 +55,12 @@ impl Source {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "level", rename_all = "snake_case")]
 pub enum Guarantee {
-    /// Signé avec la clé de l'éditeur importée dans TAMGA (empreinte de la clé).
-    Signed { fingerprint: String },
+    /// Signé avec la clé de l'éditeur importée dans TAMGA (empreinte et nom de la clé).
+    Signed {
+        fingerprint: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        signer: String,
+    },
     /// Empreinte (SHA-256 ou SHA-512) publiée par l'éditeur, vérifiée.
     Checksum,
     /// Seulement le HTTPS (personne n'a pu modifier le fichier en route, mais rien de plus).
@@ -450,7 +454,9 @@ pub fn detect_source(input: &str, package: Option<&str>, net: &Net) -> Result<De
     if input.starts_with("deb ") || input.starts_with("deb\t") || input.starts_with("Types:") {
         let (base, suite, component) = parse_apt_source(input).context("err.follow_bad_apt")?;
         let id = make_id(pkg.as_deref().unwrap_or_else(|| host_name(&base)));
-        return Ok(Detected { source: Source::Apt { base, suite, component, package: pkg.clone().unwrap_or_default() }, key_url: None, id, needs_package: pkg.is_none() });
+        // La clé nommée par « signed-by= », si elle est déjà sur cet ordinateur (dépôt ajouté avant).
+        let key_url = apt_signed_by(input).filter(|k| std::path::Path::new(k).is_file());
+        return Ok(Detected { source: Source::Apt { base, suite, component, package: pkg.clone().unwrap_or_default() }, key_url, id, needs_package: pkg.is_none() });
     }
     // Fichier .repo (dnf, zypper) : son contenu, ou son adresse.
     if input.starts_with('[') && input.contains("baseurl") {
@@ -521,6 +527,21 @@ pub fn parse_apt_source(text: &str) -> Option<(String, String, String)> {
     let suite = w.next()?.to_string();
     let comp = w.next().unwrap_or("").to_string();
     Some((base, suite, comp))
+}
+
+/// Fichier de clé d'une source APT : option « signed-by=… » ou champ « Signed-By: » (chemin absolu ;
+/// pas une empreinte ni une clé écrite dans le fichier).
+pub fn apt_signed_by(text: &str) -> Option<String> {
+    let v = if text.starts_with("Types:") {
+        text.lines().find_map(|l| l.strip_prefix("Signed-By:"))?.trim().to_string()
+    } else {
+        let line = text.lines().find(|l| l.trim_start().starts_with("deb "))?.trim();
+        let opts = line[4..].trim().strip_prefix('[')?;
+        let opts = &opts[..opts.find(']')?];
+        opts.split_whitespace().find_map(|o| o.strip_prefix("signed-by="))?.to_string()
+    };
+    let first = v.split(',').next()?.trim();
+    first.starts_with('/').then(|| first.to_string())
 }
 
 fn detect_repo_file(text: &str, pkg: Option<String>) -> Result<Detected> {
@@ -796,7 +817,7 @@ fn apt_latest(net: &Net, base: &str, suite: &str, component: &str, package: &str
         file_name: file_name_of(&best.url),
         url: best.url.clone(),
         // L'empreinte vient de la liste des paquets, elle-même garantie par la signature.
-        guarantee: if best.sha256.is_some() { Guarantee::Signed { fingerprint: fp } } else { Guarantee::Https },
+        guarantee: if best.sha256.is_some() { Guarantee::Signed { signer: ring.user(&fp), fingerprint: fp } } else { Guarantee::Https },
         sha256: best.sha256.clone(),
         sha512: None,
         size: Some(best.size).filter(|s| *s > 0),
@@ -823,7 +844,7 @@ fn rpm_latest(net: &Net, base: &str, package: &str, ring: Option<&Keyring>, arch
     let idx = crate::repos::parse_rpm_primary_named(reader, base, &arches, package)?;
     let best = idx.packages.iter().filter(|p| p.name == package).max_by(|a, b| version_cmp(&a.version, &b.version)).context("err.follow_no_package")?;
     let guarantee = match (fp, &best.sha256) {
-        (Some(fingerprint), Some(_)) => Guarantee::Signed { fingerprint },
+        (Some(fingerprint), Some(_)) => Guarantee::Signed { signer: ring.map(|r| r.user(&fingerprint)).unwrap_or_default(), fingerprint },
         (None, Some(_)) => Guarantee::Checksum,
         _ => Guarantee::Https,
     };
@@ -1083,6 +1104,10 @@ mod tests {
             Some(("https://repo.example.com/apt".into(), "stable".into(), "main".into()))
         );
         assert_eq!(parse_apt_source("deb https://dl.example.org/linux ./"), Some(("https://dl.example.org/linux".into(), "./".into(), "".into())));
+        assert_eq!(apt_signed_by("deb [arch=amd64 signed-by=/usr/share/keyrings/x.gpg] https://repo.example.com/apt/ stable main").as_deref(), Some("/usr/share/keyrings/x.gpg"));
+        assert_eq!(apt_signed_by("Types: deb\nURIs: https://p.example.com\nSuites: stable\nSigned-By: /etc/apt/keyrings/p.asc\n").as_deref(), Some("/etc/apt/keyrings/p.asc"));
+        assert_eq!(apt_signed_by("deb [signed-by=BC528686B50D79E339D3721CEB3E94ADBE1229CF] https://x.example.com stable main"), None);
+        assert_eq!(apt_signed_by("deb https://x.example.com stable main"), None);
         assert_eq!(
             parse_apt_source("Types: deb\nURIs: https://packages.example.com/repo\nSuites: stable\nComponents: main\nSigned-By: /x.gpg\n"),
             Some(("https://packages.example.com/repo".into(), "stable".into(), "main".into()))

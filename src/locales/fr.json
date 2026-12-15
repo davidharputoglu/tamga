@@ -742,6 +742,7 @@
   "follow.checking": "Recherche de nouvelles versions…",
   "follow.g_signed": "Signé par l'éditeur",
   "follow.g_signed_hint": "Vérifié avec la clé de l'éditeur ({fp}).",
+  "follow.g_signed_by_hint": "Vérifié avec la clé de « {who} » ({fp}).",
   "follow.g_checksum": "Empreinte vérifiée",
   "follow.g_checksum_hint": "L'empreinte publiée par l'éditeur est vérifiée à chaque téléchargement (sans signature).",
   "follow.g_https": "HTTPS seulement",

@@ -3,6 +3,25 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.6] - 2026-12-15 — Clés des éditeurs : trousseaux de GnuPG, nom de l'éditeur
+
+### Corrigé
+- Le nom de l'éditeur manquait à côté de l'empreinte de sa clé quand la clé venait d'un ancien trousseau de
+  GnuPG (comme ceux de `/usr/share/keyrings`) : les paquets « trust » que GnuPG glisse entre les parties de
+  la clé faisaient perdre le nom, et aussi les sous-clés — une signature faite avec une sous-clé aurait
+  alors été refusée.
+- Les fichiers « keybox » de GnuPG (`pubring.kbx`, ou un `.gpg` créé par `gpg --keyring fichier --import`)
+  étaient refusés comme « clé invalide ».
+
+### Ajouté
+- « Signé par l'éditeur » dit quelle clé a signé : son nom et son empreinte dans la bulle d'aide de
+  l'étiquette, dans `tamga suivre ajouter` et dans `tamga suivre liste --json` (champ `signer`).
+- Une ligne d'APT avec `signed-by=/chemin/cle.gpg` (ou `Signed-By:` au format deb822) reprend cette clé si
+  elle est déjà sur l'ordinateur : `--cle` n'est plus nécessaire.
+- Tests : clé de test avec sous-clé de signature, en texte, en binaire, en keybox et en ancien trousseau ;
+  sur GitHub, la clé de Microsoft importée dans un keybox de GnuPG puis reprise par `signed-by=`.
+- `tools/bump_version.py` change le numéro de version dans tous les fichiers.
+
 ## [0.1.5] - 2026-12-15 — Aide de « tamga follow »
 
 ### Corrigé

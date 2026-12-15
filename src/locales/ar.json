@@ -742,6 +742,7 @@
   "follow.checking": "البحث عن إصدارات جديدة…",
   "follow.g_signed": "موقَّع من الناشر",
   "follow.g_signed_hint": "تم التحقق بمفتاح الناشر ({fp}).",
+  "follow.g_signed_by_hint": "تم التحقق بمفتاح «{who}» ({fp}).",
   "follow.g_checksum": "البصمة متحقَّق منها",
   "follow.g_checksum_hint": "يُتحقق من البصمة التي نشرها الناشر عند كل تنزيل (من دون توقيع).",
   "follow.g_https": "HTTPS فقط",

@@ -742,6 +742,7 @@
   "follow.checking": "Buscando nuevas versiones…",
   "follow.g_signed": "Firmado por el editor",
   "follow.g_signed_hint": "Verificado con la clave del editor ({fp}).",
+  "follow.g_signed_by_hint": "Verificado con la clave de «{who}» ({fp}).",
   "follow.g_checksum": "Huella verificada",
   "follow.g_checksum_hint": "La huella publicada por el editor se verifica en cada descarga (sin firma).",
   "follow.g_https": "Solo HTTPS",
