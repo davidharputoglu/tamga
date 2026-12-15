@@ -719,11 +719,12 @@ key is imported), a GitHub project, an Electron update file (latest-linux.yml) o
 plain link. TAMGA imports the publisher's key and checks the signature of the repository
 (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks
 the published checksum, otherwise only HTTPS protects the download, and TAMGA says so.
-The package is converted for this computer if needed, then installed. A background check
-(systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop
-notification when a new version is out; with the \"install automatically\" setting it also
-starts the installation (administrator password requested). The software stays a normal
-package of the system.
+When the repository itself is not signed, an .rpm package signed by the publisher is
+checked with the key. The package is converted for this computer if needed, then
+installed. A background check (systemd user timer: 10 minutes after start-up, then every
+12 hours) sends a desktop notification when a new version is out; with the \"install
+automatically\" setting it also starts the installation (administrator password
+requested). The software stays a normal package of the system.
 
 Usage:
   tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] |
@@ -761,12 +762,13 @@ adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de 
 d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de
 l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte
 de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège
-le téléchargement, et TAMGA le dit. Le paquet est converti pour cet ordinateur s'il le
-faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur
-: 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification
-quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle
-lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un
-paquet normal du système.
+le téléchargement, et TAMGA le dit. Quand le dépôt lui-même n'est pas signé, un paquet
+.rpm signé par l'éditeur est vérifié avec la clé. Le paquet est converti pour cet
+ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (minuteur
+systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures)
+envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer
+automatiquement », elle lance aussi l'installation (mot de passe administrateur
+demandé). Le logiciel reste un paquet normal du système.
 
 Utilisation :
   tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM]
@@ -806,11 +808,12 @@ gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron program
 güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA
 yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra
 her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa
-indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Paket gerekirse bu bilgisayar için
-dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd
-zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm
-çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici
-parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır.
+indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Deponun kendisi imzalı değilse,
+yayıncının imzaladığı bir .rpm paketi anahtarla doğrulanır. Paket gerekirse bu
+bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının
+systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir
+sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır
+(yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır.
 
 Kullanım:
   tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] |

@@ -3,6 +3,21 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.7] - 2026-12-15 — Signature des paquets .rpm
+
+### Ajouté
+- **Signature des paquets .rpm** : avec la clé de l'éditeur, « Suivre un logiciel » vérifie la signature
+  OpenPGP écrite dans un paquet .rpm, comme dnf avec `gpgcheck=1`, quand rien d'autre ne le signe — dépôt
+  RPM sans `repomd.xml.asc`, simple lien, projet GitHub. Dès la recherche des versions, TAMGA ne lit que
+  l'en-tête du paquet (sa signature couvre l'empreinte du contenu) ; au téléchargement, le paquet entier est
+  revérifié. Sont lues les signatures de l'en-tête (RSA, DSA, EdDSA, et la liste de rpm 6) et celles de
+  l'en-tête et du contenu ensemble des anciens rpm.
+- Refusés : un paquet signé avec une autre clé, modifié après sa signature, ou non signé alors qu'une clé a
+  été importée et que le dépôt n'est pas signé (nouveau message, en 7 langues).
+- Tests : petits paquets .rpm signés par rpmsign (EdDSA avec sous-clé, RSA, ancienne signature de
+  l'ensemble), puis modifiés ; sur GitHub, le .rpm de Google Chrome par lien direct (clé de Google, puis une
+  mauvaise clé) et son dépôt RPM ; dans les machines Fedora et openSUSE, Google Chrome suivi et installé.
+
 ## [0.1.6] - 2026-12-15 — Clés des éditeurs : trousseaux de GnuPG, nom de l'éditeur
 
 ### Corrigé

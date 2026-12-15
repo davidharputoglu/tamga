@@ -294,6 +294,147 @@ pub fn read_nevra(path: &Path) -> Result<(String, String, String, String)> {
     Ok((hstr(&h, tag::NAME), hstr(&h, tag::VERSION), hstr(&h, tag::RELEASE), version::canonical_arch(&hstr(&h, tag::ARCH))))
 }
 
+// ---------------------------------------------------------------------------
+// Signature OpenPGP du paquet
+// ---------------------------------------------------------------------------
+
+/// Signatures d'un .rpm, dans son en-tête de signature (numéros des étiquettes).
+mod sigtag {
+    /// Signatures de l'en-tête principal seul (rpm 4.14 et plus) : DSA, RSA, et la liste de rpm 6.
+    pub const DSA: u32 = 267;
+    pub const RSA: u32 = 268;
+    pub const OPENPGP: u32 = 278;
+    /// Signatures de l'en-tête et du contenu ensemble (anciens rpm).
+    pub const PGP: u32 = 1002;
+    pub const GPG: u32 = 1005;
+}
+
+/// Ce que dit l'en-tête d'un .rpm sur sa signature, lu sans le contenu (au début d'un téléchargement).
+#[derive(Debug, Default)]
+pub struct SignatureInfo {
+    /// Le paquet porte au moins une signature OpenPGP.
+    pub signed: bool,
+    /// Empreinte de la clé qui a signé l'en-tête principal (vérifiée), s'il a une telle signature.
+    pub header_signed_by: Option<String>,
+    /// Empreinte du contenu compressé écrite dans l'en-tête : (algorithme, hexadécimal).
+    pub payload_digest: Option<(i64, String)>,
+    /// Signatures de l'en-tête et du contenu ensemble.
+    pub full: Vec<Vec<u8>>,
+    /// Position et taille de l'en-tête principal dans le fichier.
+    pub main_start: u64,
+    pub main_len: u64,
+}
+
+/// Lit le début d'un .rpm (lead, en-tête de signature, en-tête principal) et vérifie la signature de
+/// l'en-tête principal avec les clés de l'éditeur. Erreur si l'en-tête est signé, mais par une autre clé
+/// ou s'il a été modifié.
+pub fn read_signature(r: &mut dyn Read, ring: &crate::signature::Keyring) -> Result<SignatureInfo> {
+    let mut lead = [0u8; 96];
+    r.read_exact(&mut lead).context("fichier rpm trop court")?;
+    if lead[0..4] != LEAD_MAGIC {
+        bail!("ce fichier n'est pas un paquet .rpm");
+    }
+    let (sig, sig_raw) = read_header(r)?;
+    let pad = (8 - (sig_raw.len() % 8)) % 8;
+    let mut padbuf = vec![0u8; pad];
+    r.read_exact(&mut padbuf)?;
+    let (h, main_raw) = read_header(r)?;
+    let bin = |t: u32| match sig.get(&t) {
+        Some(Value::Bin(b)) if !b.is_empty() => Some(b.clone()),
+        _ => None,
+    };
+    let mut header_sigs: Vec<Vec<u8>> = [sigtag::RSA, sigtag::DSA].iter().filter_map(|t| bin(*t)).collect();
+    // rpm 6 : signatures en base64, une par clé.
+    if let Some(v) = sig.get(&sigtag::OPENPGP) {
+        use base64::Engine as _;
+        header_sigs.extend(v.as_strs().iter().filter_map(|b| base64::engine::general_purpose::STANDARD.decode(b.trim()).ok()));
+    }
+    let full: Vec<Vec<u8>> = [sigtag::PGP, sigtag::GPG].iter().filter_map(|t| bin(*t)).collect();
+    let mut info = SignatureInfo {
+        signed: !header_sigs.is_empty() || !full.is_empty(),
+        full,
+        main_start: (96 + sig_raw.len() + pad) as u64,
+        main_len: main_raw.len() as u64,
+        ..Default::default()
+    };
+    if !header_sigs.is_empty() {
+        // La signature porte sur l'en-tête tel qu'il est dans le fichier, octet pour octet.
+        let mut last = None;
+        for s in &header_sigs {
+            match ring.verify_detached(&main_raw, s) {
+                Ok(fp) => {
+                    info.header_signed_by = Some(fp);
+                    break;
+                }
+                Err(e) => last = Some(e),
+            }
+        }
+        if info.header_signed_by.is_none() {
+            return Err(last.unwrap_or_else(|| anyhow::anyhow!("err.signature_bad")));
+        }
+        let algo = h.get(&tag::PAYLOADDIGESTALGO).and_then(|v| v.as_ints().first().copied()).unwrap_or(PGPHASHALGO_SHA256 as i64);
+        if let Some(d) = h.get(&tag::PAYLOADDIGEST).and_then(|v| v.as_str().map(str::to_string)).filter(|d| !d.is_empty()) {
+            info.payload_digest = Some((algo, d.to_lowercase()));
+        }
+    }
+    Ok(info)
+}
+
+/// Vérifie la signature d'un .rpm avec les clés de son éditeur, contenu compris. Ok(Some(empreinte)) :
+/// signé par une de ces clés ; Ok(None) : paquet non signé ; erreur : signé par une autre clé, ou
+/// modifié depuis sa signature.
+pub fn verify_signature(path: &Path, ring: &crate::signature::Keyring) -> Result<Option<String>> {
+    let mut r = BufReader::new(File::open(path).with_context(|| format!("ouverture de {}", path.display()))?);
+    let info = read_signature(&mut r, ring)?;
+    if !info.signed {
+        return Ok(None);
+    }
+    // Signature de l'en-tête + empreinte du contenu écrite dans cet en-tête (cas habituel).
+    if let (Some(fp), Some((algo, want))) = (&info.header_signed_by, &info.payload_digest) {
+        let got = match *algo {
+            8 => hash_rest::<Sha256>(&mut r)?,
+            9 => hash_rest::<sha2::Sha384>(&mut r)?,
+            10 => hash_rest::<sha2::Sha512>(&mut r)?,
+            _ => String::new(),
+        };
+        if !got.is_empty() {
+            if &got != want {
+                bail!("err.follow_bad_hash");
+            }
+            return Ok(Some(fp.clone()));
+        }
+    }
+    // Signature de l'en-tête et du contenu ensemble.
+    let start = info.main_start;
+    let open = || -> std::io::Result<Box<dyn Read>> {
+        let mut f = File::open(path)?;
+        f.seek(SeekFrom::Start(start))?;
+        Ok(Box::new(BufReader::with_capacity(256 * 1024, f)))
+    };
+    let mut last = None;
+    for s in &info.full {
+        match ring.verify_detached_stream(s, &open) {
+            Ok(fp) => return Ok(Some(fp)),
+            Err(e) => last = Some(e),
+        }
+    }
+    // En-tête signé sans empreinte du contenu, ni signature de l'ensemble : le contenu n'est pas garanti.
+    Err(last.unwrap_or_else(|| anyhow::anyhow!("err.signature_bad")))
+}
+
+fn hash_rest<D: sha2::Digest>(r: &mut dyn Read) -> Result<String> {
+    let mut h = D::new();
+    let mut buf = vec![0u8; 256 * 1024];
+    loop {
+        let n = r.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(hex::encode(h.finalize()))
+}
+
 /// Lit un fichier .rpm.
 pub fn read(path: &Path) -> Result<Package> {
     let f = File::open(path).with_context(|| format!("ouverture de {}", path.display()))?;
@@ -818,5 +959,101 @@ impl<D: sha2::Digest> Write for DigestWriter<'_, D> {
     }
     fn flush(&mut self) -> std::io::Result<()> {
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod signature_tests {
+    use super::*;
+    use crate::signature::Keyring;
+
+    const EDDSA: &str = "E7AE2C385BD9B98A2C8815D428BB90949AD30EE9";
+    const RSA: &str = "657A63C3052CB47836F12245D44EADB369B5F152";
+
+    fn ring(k: &[u8]) -> Keyring {
+        Keyring::parse(k).unwrap()
+    }
+
+    fn eddsa() -> Keyring {
+        ring(include_bytes!("../testdata/cles/sous-cle.asc"))
+    }
+
+    fn rsa() -> Keyring {
+        ring(include_bytes!("../testdata/rpm/cle-rsa.asc"))
+    }
+
+    /// Écrit des octets dans un fichier temporaire et vérifie sa signature.
+    fn verify(bytes: &[u8], ring: &Keyring) -> Result<Option<String>> {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("p.rpm");
+        std::fs::write(&p, bytes).unwrap();
+        verify_signature(&p, ring)
+    }
+
+    /// Position du contenu compressé (après l'en-tête principal).
+    fn payload_start(b: &[u8]) -> usize {
+        let i = read_signature(&mut &b[..], &eddsa()).map(|i| (i.main_start + i.main_len) as usize);
+        i.unwrap_or_else(|_| {
+            let i = read_signature(&mut &b[..], &rsa()).unwrap();
+            (i.main_start + i.main_len) as usize
+        })
+    }
+
+    #[test]
+    fn signed_packages() {
+        // Sous-clé EdDSA, signature de l'en-tête (rpm 4.18 : étiquette DSA) + empreinte du contenu.
+        assert_eq!(verify(include_bytes!("../testdata/rpm/signe-eddsa.rpm"), &eddsa()).unwrap().as_deref(), Some(EDDSA));
+        // Avec en plus la signature de l'en-tête et du contenu (--rpmv3).
+        assert_eq!(verify(include_bytes!("../testdata/rpm/signe-v3.rpm"), &eddsa()).unwrap().as_deref(), Some(EDDSA));
+        // RSA (étiquettes RSA et PGP), comme Fedora ou Google.
+        assert_eq!(verify(include_bytes!("../testdata/rpm/signe-rsa.rpm"), &rsa()).unwrap().as_deref(), Some(RSA));
+        // Paquet non signé : rien à vérifier.
+        assert_eq!(verify(include_bytes!("../testdata/rpm/non-signe.rpm"), &eddsa()).unwrap(), None);
+    }
+
+    #[test]
+    fn wrong_key_or_modified() {
+        // Signé, mais par une autre clé que celle de l'éditeur.
+        let e = verify(include_bytes!("../testdata/rpm/signe-rsa.rpm"), &eddsa()).unwrap_err();
+        assert_eq!(e.to_string(), "err.signature_bad");
+        // Contenu modifié après la signature : l'empreinte écrite dans l'en-tête signé ne correspond plus.
+        let mut b = include_bytes!("../testdata/rpm/signe-eddsa.rpm").to_vec();
+        let p = payload_start(&b);
+        let last = b.len() - 1;
+        assert!(p < last);
+        b[last] ^= 0xff;
+        assert_eq!(verify(&b, &eddsa()).unwrap_err().to_string(), "err.follow_bad_hash");
+        // En-tête modifié (le nom du fichier installé) : la signature ne correspond plus.
+        let mut b = include_bytes!("../testdata/rpm/signe-eddsa.rpm").to_vec();
+        let at = b.windows(9).position(|w| w == b"hello.txt").unwrap();
+        b[at] = b'j';
+        assert!(verify(&b, &eddsa()).is_err());
+    }
+
+    /// Ancien paquet : seulement la signature de l'en-tête et du contenu ensemble (on cache celle de
+    /// l'en-tête seul, que rien ne protège dans l'en-tête de signature).
+    #[test]
+    fn full_signature_only() {
+        for (file, ring, fp, tag) in [
+            (&include_bytes!("../testdata/rpm/signe-v3.rpm")[..], eddsa(), EDDSA, sigtag::DSA),
+            (&include_bytes!("../testdata/rpm/signe-rsa.rpm")[..], rsa(), RSA, sigtag::RSA),
+        ] {
+            let mut b = file.to_vec();
+            let il = be32(&b[96 + 8..]) as usize;
+            let mut hidden = false;
+            for i in 0..il {
+                let e = 96 + 16 + i * 16;
+                if be32(&b[e..]) == tag {
+                    b[e..e + 4].copy_from_slice(&0x7fffu32.to_be_bytes());
+                    hidden = true;
+                }
+            }
+            assert!(hidden);
+            assert_eq!(verify(&b, &ring).unwrap().as_deref(), Some(fp));
+            // Contenu modifié : refusé aussi.
+            let last = b.len() - 1;
+            b[last] ^= 0xff;
+            assert!(verify(&b, &ring).is_err());
+        }
     }
 }

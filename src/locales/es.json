@@ -709,6 +709,7 @@
   "err.key_invalid": "Este archivo no es una clave OpenPGP válida.",
   "err.signature_invalid": "Firma ilegible: el archivo se ha rechazado.",
   "err.signature_bad": "La firma no coincide con la clave del editor: el archivo se ha rechazado.",
+  "err.follow_rpm_unsigned": "Este paquete .rpm no está firmado, aunque se importó la clave del editor: se ha rechazado.",
   "home.follow": "Seguir un programa (instalación y actualizaciones)",
   "follow.title": "Programas seguidos",
   "follow.intro": "Para un programa que su editor solo publica para algunas distribuciones: TAMGA importa su clave, verifica cada descarga, lo convierte para este ordenador, lo instala y vigila sus nuevas versiones.",

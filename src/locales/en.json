@@ -709,6 +709,7 @@
   "err.key_invalid": "This file is not a valid OpenPGP key.",
   "err.signature_invalid": "Unreadable signature: the file was refused.",
   "err.signature_bad": "The signature does not match the publisher's key: the file was refused.",
+  "err.follow_rpm_unsigned": "This .rpm package is not signed, although the publisher's key was imported: it was refused.",
   "home.follow": "Follow software (installation and updates)",
   "follow.title": "Followed software",
   "follow.intro": "For software its publisher only releases for some distributions: TAMGA imports their key, checks every download, converts it for this computer, installs it and watches for new versions.",

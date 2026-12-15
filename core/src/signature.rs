@@ -99,6 +99,27 @@ impl Keyring {
         let Some(fp) = self.find(|k| s.verify(k, data).is_ok(), |k| s.verify(k, data).is_ok()) else { bail!("err.signature_bad") };
         Ok(fp)
     }
+
+    /// Comme verify_detached (signature binaire), pour des données trop grandes pour la mémoire : `open`
+    /// les redonne depuis le début, une fois par clé essayée (seulement les clés dont l'identifiant est
+    /// celui de la signature).
+    pub fn verify_detached_stream(&self, sig: &[u8], open: &dyn Fn() -> std::io::Result<Box<dyn std::io::Read>>) -> Result<String> {
+        let Ok(s) = DetachedSignature::from_bytes(BufReader::new(sig)) else { bail!("err.signature_invalid") };
+        let s = s.signature;
+        let ids: Vec<pgp::types::KeyId> = s.issuer_key_id().into_iter().cloned().collect();
+        let wanted = |id: pgp::types::KeyId| ids.is_empty() || ids.contains(&id);
+        fn try_key(s: &pgp::packet::Signature, k: &impl pgp::types::VerifyingKey, open: &dyn Fn() -> std::io::Result<Box<dyn std::io::Read>>) -> bool {
+            open().map(|r| s.verify(k, r).is_ok()).unwrap_or(false)
+        }
+        for k in &self.keys {
+            let ok = (wanted(k.primary_key.legacy_key_id()) && try_key(&s, &k.primary_key, open))
+                || k.public_subkeys.iter().any(|sk| wanted(sk.key.legacy_key_id()) && try_key(&s, &sk.key, open));
+            if ok {
+                return Ok(hex::encode_upper(k.fingerprint().as_bytes()));
+            }
+        }
+        bail!("err.signature_bad")
+    }
 }
 
 /// Le nom de la clé : celui marqué « principal » par l'éditeur, sinon le premier.

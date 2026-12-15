@@ -1,6 +1,6 @@
 [package]
 name = "tamga-core"
-version = "0.1.6"
+version = "0.1.7"
 description = "TAMGA — moteur de conversion de paquets Linux (.deb, .rpm, Arch, .sh, Slackware, tar, .slp, Solaris)"
 authors = ["David HARPUTOGLU"]
 license = "MIT"

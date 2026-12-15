@@ -53,6 +53,17 @@ window "Visual Studio Code" vscode-fenetre code --disable-gpu --new-window
 run "Freebuff (fichier de mises à jour d'Electron, empreinte SHA-512)" freebuff \
   "$T" suivre ajouter https://freebuff.com/api/desktop/updates/linux-x64-deb/latest-linux.yml --oui
 window "Freebuff" freebuff-fenetre freebuff
+# Paquet .rpm signé, par un lien direct (Google Chrome) : sans dépôt signé, TAMGA vérifie la signature du
+# paquet lui-même avec la clé de Google (en-tête dès la recherche, paquet entier au téléchargement).
+case "$ID" in
+  fedora | opensuse*)
+    run "Google Chrome (.rpm signé, lien direct) : signature du paquet vérifiée, installation" chrome \
+      "$T" suivre ajouter https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm \
+      --cle https://dl.google.com/linux/linux_signing_key.pub --nom chrome --oui
+    if grep -q "signed by Google" "$OUT/chrome.txt"; then note "OK : signature de Google vérifiée"; else note "ÉCHEC : la signature de Google n'est pas indiquée"; fail=1; fi
+    if rpm -q google-chrome-stable > /dev/null 2>&1; then note "OK : google-chrome-stable installé"; else note "ÉCHEC : google-chrome-stable absent"; fail=1; fi
+    ;;
+esac
 run "Vérification des mises à jour" verifier "$T" suivre verifier
 # Diagnostic : dépendances déclarées par les paquets installés, et ce que TAMGA en pense.
 if [ $fail = 1 ]; then

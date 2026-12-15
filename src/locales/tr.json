@@ -709,6 +709,7 @@
   "err.key_invalid": "Bu dosya geçerli bir OpenPGP anahtarı değil.",
   "err.signature_invalid": "Okunamayan imza: dosya reddedildi.",
   "err.signature_bad": "İmza yayıncının anahtarıyla eşleşmiyor: dosya reddedildi.",
+  "err.follow_rpm_unsigned": "Yayıncının anahtarı içe aktarıldığı hâlde bu .rpm paketi imzalı değil: reddedildi.",
   "home.follow": "Bir yazılımı izle (kurulum ve güncellemeler)",
   "follow.title": "İzlenen yazılımlar",
   "follow.intro": "Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılım için: TAMGA anahtarını içe aktarır, her indirmeyi doğrular, yazılımı bu bilgisayar için dönüştürür, kurar ve yeni sürümlerini izler.",

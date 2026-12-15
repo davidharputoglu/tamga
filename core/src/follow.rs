@@ -328,6 +328,12 @@ impl Net {
         self.try_get(url)?.with_context(|| format!("HTTP 404 : {url}"))
     }
 
+    /// Lecture au fil du téléchargement (pour n'en lire que le début, comme l'en-tête d'un .rpm).
+    pub fn open(&self, url: &str) -> Result<Box<dyn Read + Send>> {
+        let r = self.call(url, "GET")?.with_context(|| format!("HTTP 404 : {url}"))?;
+        Ok(Box::new(r.into_reader().take(FILE_MAX)))
+    }
+
     /// En-têtes d'un fichier : marque qui change avec lui (ETag, date, taille), nom, taille, adresse finale.
     pub fn head(&self, url: &str) -> Result<(Option<String>, String, Option<u64>, String)> {
         let r = match self.call(url, "HEAD") {
@@ -863,9 +869,28 @@ fn rpm_latest(net: &Net, base: &str, package: &str, ring: Option<&Keyring>, arch
 /// Cherche la dernière version chez l'éditeur.
 pub fn latest(net: &Net, f: &Followed, sys: &SystemInfo) -> Result<Release> {
     let ring = keyring(f)?;
+    let mut r = latest_unchecked(net, f, sys, ring.as_ref())?;
+    // Paquet .rpm, clé de l'éditeur, et rien d'autre ne le signe (dépôt sans repomd.xml.asc, lien,
+    // projet GitHub…) : on lit seulement l'en-tête du paquet, dont la signature couvre l'empreinte du
+    // contenu. Le paquet entier est revérifié au téléchargement.
+    if let Some(ring) = &ring {
+        if r.file_name.to_lowercase().ends_with(".rpm") && !matches!(r.guarantee, Guarantee::Signed { .. }) {
+            let info = crate::rpm::read_signature(&mut net.open(&r.url)?, ring)?;
+            if !info.signed {
+                bail!("err.follow_rpm_unsigned");
+            }
+            if let Some(fp) = info.header_signed_by {
+                r.guarantee = Guarantee::Signed { signer: ring.user(&fp), fingerprint: fp };
+            }
+        }
+    }
+    Ok(r)
+}
+
+fn latest_unchecked(net: &Net, f: &Followed, sys: &SystemInfo, ring: Option<&Keyring>) -> Result<Release> {
     match &f.source {
-        Source::Apt { base, suite, component, package } => apt_latest(net, base.trim_end_matches('/'), suite, component, package, ring.as_ref(), &sys.arch),
-        Source::Rpm { base, package } => rpm_latest(net, base.trim_end_matches('/'), package, ring.as_ref(), &sys.arch),
+        Source::Apt { base, suite, component, package } => apt_latest(net, base.trim_end_matches('/'), suite, component, package, ring, &sys.arch),
+        Source::Rpm { base, package } => rpm_latest(net, base.trim_end_matches('/'), package, ring, &sys.arch),
         Source::Feed { url } => {
             let yml = String::from_utf8_lossy(&net.get(url)?).into_owned();
             parse_feed(&yml, url)
@@ -900,7 +925,10 @@ fn cache_dir(id: &str) -> PathBuf {
 }
 
 /// Télécharge la version `r` et vérifie son empreinte. Retourne le fichier.
-pub fn fetch(net: &Net, id: &str, r: &Release, progress: &dyn Fn(u64, Option<u64>)) -> Result<PathBuf> {
+/// Télécharge une version et la vérifie : empreintes publiées et, pour un .rpm avec la clé de l'éditeur,
+/// la signature du paquet lui-même. Retourne le fichier et ce qui le garantit.
+pub fn fetch(net: &Net, f: &Followed, r: &Release, progress: &dyn Fn(u64, Option<u64>)) -> Result<(PathBuf, Guarantee)> {
+    let id = &f.id;
     let dir = cache_dir(id);
     // Les anciennes versions téléchargées ne servent plus.
     let _ = std::fs::remove_dir_all(&dir);
@@ -916,7 +944,30 @@ pub fn fetch(net: &Net, id: &str, r: &Release, progress: &dyn Fn(u64, Option<u64
         bail!("err.follow_bad_hash");
     }
     crate::vlog!("suivi", "{} : {} octets, SHA-256 {sha256}", dest.display(), size);
-    Ok(dest)
+    let mut guarantee = r.guarantee.clone();
+    if let Some(ring) = keyring(f)? {
+        let mut magic = [0u8; 4];
+        let is_rpm = std::fs::File::open(&dest).and_then(|mut x| x.read_exact(&mut magic)).is_ok() && magic == [0xed, 0xab, 0xee, 0xdb];
+        if is_rpm {
+            match crate::rpm::verify_signature(&dest, &ring) {
+                Ok(Some(fp)) => {
+                    crate::vlog!("suivi", "signature du paquet vérifiée : {fp}");
+                    guarantee = Guarantee::Signed { signer: ring.user(&fp), fingerprint: fp };
+                }
+                // Non signé : accepté seulement si la liste des paquets, elle, était signée.
+                Ok(None) if matches!(r.guarantee, Guarantee::Signed { .. }) => {}
+                Ok(None) => {
+                    let _ = std::fs::remove_file(&dest);
+                    bail!("err.follow_rpm_unsigned");
+                }
+                Err(e) => {
+                    let _ = std::fs::remove_file(&dest);
+                    return Err(e);
+                }
+            }
+        }
+    }
+    Ok((dest, guarantee))
 }
 
 /// Télécharge la dernière version, la vérifie, la convertit pour cet ordinateur s'il le faut et
@@ -928,7 +979,7 @@ pub fn install_latest(net: &Net, f: &mut Followed, sys: &SystemInfo, elevation: 
         None => latest(net, f, sys)?,
     };
     say("follow.download", &r.url);
-    let file = fetch(net, &f.id, &r, &|done, total| {
+    let (file, guarantee) = fetch(net, f, &r, &|done, total| {
         let d = match total {
             Some(t) if t > 0 => format!("{} / {} ({} %)", crate::journal::size(done), crate::journal::size(t), done * 100 / t),
             _ => crate::journal::size(done),
@@ -950,7 +1001,7 @@ pub fn install_latest(net: &Net, f: &mut Followed, sys: &SystemInfo, elevation: 
     }
     f.installed = Some(if r.version.is_empty() { version } else { r.version.clone() });
     f.installed_mark = r.mark.clone();
-    f.latest = Some(r);
+    f.latest = Some(Release { guarantee, ..r });
     Ok(plan.display)
 }
 

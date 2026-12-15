@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.6" "TAMGA command line"
+.TH TAMGA 1 "2026-12-15" "TAMGA 0.1.7" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -229,7 +229,7 @@ a home-made installer script
 .SS follow
 \fItamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] | list [--json] | check [--install] [--notify] | install <name> | remove <name>\fR
 .PP
-Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). The source can be an APT line ("deb [signed-by=…] https://… stable main"), a .repo file (content or address; its "gpgkey=" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the "install automatically" setting it also starts the installation (administrator password requested). The software stays a normal package of the system.
+Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). The source can be an APT line ("deb [signed-by=…] https://… stable main"), a .repo file (content or address; its "gpgkey=" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. When the repository itself is not signed, an .rpm package signed by the publisher is checked with the key. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the "install automatically" setting it also starts the installation (administrator password requested). The software stays a normal package of the system.
 .TP
 .B --package NAME
 package to follow in an APT or RPM repository

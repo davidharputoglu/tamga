@@ -72,6 +72,27 @@ jobs:
           $T suivre liste --json | grep -q '"signer": "Microsoft (Release signing)'
           # Le trousseau d'Ubuntu (ancien format, avec des paquets « trust ») : les noms sont lus.
           (cd core && cargo test --release --lib signature -- --nocapture)
+      - name: Paquet .rpm signé (Google Chrome, lien direct)
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/conf4
+        run: |
+          set -ex
+          T=$PWD/core/target/release/tamga-cli
+          U=https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm
+          # Avec la clé de Google : la signature de l'en-tête du paquet est vérifiée dès l'ajout.
+          $T suivre ajouter $U --cle https://dl.google.com/linux/linux_signing_key.pub --nom chrome-rpm 2> err.txt
+          cat err.txt
+          grep -q "signed by Google" err.txt
+          # Avec une autre clé (Microsoft) : refusé.
+          if $T suivre ajouter $U --cle https://packages.microsoft.com/keys/microsoft.asc --nom chrome-faux 2> err2.txt; then
+            echo "un paquet signé par Google a été accepté avec la clé de Microsoft"; exit 1
+          fi
+          cat err2.txt
+          grep -qiE "signature|clé|key" err2.txt
+          # Dépôt RPM de Google (fichier .repo) : garantie affichée, quelle qu'elle soit.
+          $T suivre ajouter "$(printf '[google-chrome]\nname=google-chrome\nbaseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64\nenabled=1\ngpgcheck=1\ngpgkey=https://dl.google.com/linux/linux_signing_key.pub\n')" --paquet google-chrome-stable --nom chrome-depot 2> err3.txt
+          cat err3.txt
+          grep -q "signed by Google" err3.txt
       - name: Une mauvaise clé est refusée
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/conf2

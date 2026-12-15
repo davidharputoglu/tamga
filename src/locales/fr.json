@@ -709,6 +709,7 @@
   "err.key_invalid": "Ce fichier n'est pas une clé OpenPGP valable.",
   "err.signature_invalid": "Signature illisible : le fichier a été refusé.",
   "err.signature_bad": "La signature ne correspond pas à la clé de l'éditeur : le fichier a été refusé.",
+  "err.follow_rpm_unsigned": "Ce paquet .rpm n'est pas signé, alors que la clé de l'éditeur a été importée : il a été refusé.",
   "home.follow": "Suivre un logiciel (installation et mises à jour)",
   "follow.title": "Logiciels suivis",
   "follow.intro": "Pour un logiciel que son éditeur ne publie que pour certaines distributions : TAMGA importe sa clé, vérifie chaque téléchargement, le convertit pour cet ordinateur, l'installe et surveille ses nouvelles versions.",
