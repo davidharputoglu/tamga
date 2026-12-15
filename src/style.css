@@ -850,3 +850,12 @@ dialog.machines-dialog { width: min(1060px, calc(100vw - 32px)); height: min(820
 .follow-keys { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--turquoise-doux); }
 .follow-keys p { margin: 2px 0; overflow-wrap: anywhere; }
 .follow-offer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; margin-top: 12px; }
+
+/* TamgaPort : les trois étapes, ce qui a été trouvé */
+.port-steps { margin: 14px 0 4px; padding-left: 24px; display: grid; gap: 12px; }
+.port-steps li { line-height: 1.5; padding-left: 4px; }
+.port-steps .btn { margin-left: 8px; vertical-align: middle; }
+#port-start-status { display: block; margin-top: 4px; color: var(--turquoise); }
+#port-found .small { margin: 8px 0 4px; }
+#port-data { margin: 2px 0 12px; padding-left: 22px; display: grid; gap: 2px; overflow-wrap: anywhere; }
+#port-dir { overflow-wrap: anywhere; }

@@ -36,7 +36,7 @@ fn stub_for(man: &Manifest, icon_ico: Option<&[u8]>) -> Result<Vec<u8>> {
     }
     if let Ok(Some(mut vi)) = res.get_version_info() {
         let what = match man.kind {
-            Some(Kind::Portable) => man.name.clone(),
+            Some(Kind::Portable) | Some(Kind::Port) => man.name.clone(),
             _ => format!("{} — Setup", man.name),
         };
         for table in vi.strings.iter_mut() {

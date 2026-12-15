@@ -22,6 +22,7 @@ Utilisation / Usage : tamga <commande> [options]
   folder     fait un paquet du dossier d'un programme / package a program folder
   capture    installation capturée (code source, script .sh), comme checkinstall / captured installation
   repair     répare un paquet : ajoute les dépendances oubliées (reparer) / add a package's missing dependencies
+  port       Windows : rend un programme portable, sur une clé USB (TamgaPort) / make a program portable
   suivre     suit un logiciel et installe ses mises à jour (follow) / follow software and its updates
   installer  tous les installateurs d'un programme Java / all installers of a Java program
   windows    installateur Windows (setup.exe) et version portable / Windows installer and portable version
@@ -55,7 +56,7 @@ fn help_lang() -> String {
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "port" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -303,6 +304,59 @@ fn convert_pkg(a: &Args, pkg: &crate::model::Package, f: &std::path::Path, to: F
         eprintln!("Installation : {}", r.install_command);
     }
     Ok(())
+}
+
+/// « tamga port start|debut », « tamga port finish|fin [--out E:\] [--name N] [--exe X.exe] »,
+/// « tamga port list|liste <clé> » : TamgaPort (Windows).
+fn port_cmd(a: &Args) -> Result<()> {
+    use crate::port;
+    let action = a.file.as_ref().map(|f| f.to_string_lossy().to_lowercase()).unwrap_or_default();
+    match action.as_str() {
+        "start" | "debut" | "début" => {
+            port::start()?;
+            eprintln!("État de Windows noté / Windows state saved. Installez maintenant le programme comme d'habitude, puis / now install the program as usual, then :");
+            eprintln!("  tamga port finish --out E:\\");
+            Ok(())
+        }
+        "finish" | "fin" => {
+            let f = port::finish()?;
+            println!("{}  {}  ({})", f.name, f.version, f.publisher);
+            println!("Dossier / folder : {}", f.install_dir);
+            for e in &f.exes {
+                println!("Programme : {e}");
+            }
+            for d in &f.data {
+                println!("Données / data : %{}%\\{}", d.base.env(), d.rel);
+            }
+            for k in &f.registry {
+                println!("Registre / registry : {k}");
+            }
+            for l in &f.left {
+                eprintln!("Non emporté / not taken : {l}");
+            }
+            let Some(out) = a.out.clone() else {
+                eprintln!("Pour le ranger sur la clé / to put it on the drive : tamga port finish --out E:\\");
+                return Ok(());
+            };
+            let exe = match &a.main_exe {
+                Some(x) if x.contains('\\') || x.contains('/') => x.clone(),
+                Some(x) => f.exes.iter().find(|e| e.to_lowercase().ends_with(&format!("\\{}", x.to_lowercase()))).cloned().with_context(|| format!("--exe {x} : programme introuvable / not found"))?,
+                None => f.exes.first().cloned().context("err.port_nothing")?,
+            };
+            let c = port::Choices { name: a.meta.name.clone().unwrap_or_default(), exe, out: out.to_string_lossy().to_string() };
+            let dir = port::build(&f, &c, &|_, d| eprintln!("… {d}"))?;
+            println!("{}", dir.display());
+            Ok(())
+        }
+        "list" | "liste" => {
+            let root = a.files.get(1).cloned().or_else(|| a.out.clone()).context("tamga port list E:\\")?;
+            for (d, app) in port::list(&root) {
+                println!("{}  {}  → {}", app.name, app.version, d.join("App").join(&app.exe).display());
+            }
+            Ok(())
+        }
+        _ => bail!("tamga port start | finish [--out E:\\] [--name N] [--exe X.exe] | list E:\\"),
+    }
 }
 
 /// Lance le mode texte. Retourne le code de sortie.
@@ -676,6 +730,7 @@ fn run_inner(args: &[String]) -> Result<()> {
             }
             Ok(())
         }
+        "port" => port_cmd(&a),
         "repair" | "reparer" | "réparer" => {
             // Même format : seules les dépendances changent (et la révision, + 1).
             if a.files.is_empty() {

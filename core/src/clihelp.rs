@@ -710,6 +710,94 @@ Seçenekler:
 
 Tam kılavuz: man tamga
 "],
+        "port" => ["tamga port
+
+Windows only. TamgaPort: makes a Windows program portable, on a USB drive. \"start\" notes
+the state of Windows; you then install the program as usual; \"finish\" finds what changed
+(its folder, its main program, its settings, its registry keys) and, with --out, puts it
+on the drive with the TamgaPort.exe menu. On any PC, the menu (or TamgaPort.exe
+\"<program>\") starts the program: its settings come from the drive and go back there when
+it closes, and the PC gets back what it had before. Programs that need a driver, a
+Windows service or an activation tied to the PC cannot become portable.
+
+Usage:
+  tamga port start | finish [--out E:\\] [--name N] [--exe X.exe] | list E:\\
+
+Options:
+  --out E:\\
+      the USB drive (or a folder): TamgaPort\\<program> and TamgaPort.exe are written
+      there
+  --name N
+      name of the portable program (default: the one Windows shows)
+  --exe X.exe
+      program to start, if not the one of its shortcut
+
+Examples:
+  tamga port start
+      then install the program as usual
+  tamga port finish --out E:\\
+      → E:\\TamgaPort\\Notepad++\\ and E:\\TamgaPort.exe
+
+Full guide: man tamga
+", "tamga port
+
+Windows seulement. TamgaPort : rend un programme Windows portable, sur une clé USB. «
+start » note l'état de Windows ; installez ensuite le programme comme d'habitude ; «
+finish » trouve ce qui a changé (son dossier, son programme principal, ses réglages, ses
+clés du registre) et, avec --out, le range sur la clé avec le menu TamgaPort.exe. Sur
+n'importe quel PC, le menu (ou TamgaPort.exe « <programme> ») lance le programme : ses
+réglages viennent de la clé et y retournent à sa fermeture, et le PC retrouve ce qu'il
+avait avant. Les programmes qui ont besoin d'un pilote, d'un service Windows ou d'une
+activation liée au PC ne peuvent pas devenir portables.
+
+Utilisation :
+  tamga port start | finish [--out E:\\] [--name N] [--exe X.exe] | list E:\\
+
+Options :
+  --out E:\\
+      la clé USB (ou un dossier) : TamgaPort\\<programme> et TamgaPort.exe y sont écrits
+  --name N
+      nom du programme portable (par défaut : celui que montre Windows)
+  --exe X.exe
+      programme à lancer, si ce n'est pas celui de son raccourci
+
+Exemples :
+  tamga port start
+      puis installez le programme comme d'habitude
+  tamga port finish --out E:\\
+      → E:\\TamgaPort\\Notepad++\\ et E:\\TamgaPort.exe
+
+Guide complet : man tamga
+", "tamga port
+
+Yalnızca Windows. TamgaPort: bir Windows programını USB bellekte taşınabilir yapar. «
+start » Windows'un durumunu not eder; sonra programı her zamanki gibi kurun; « finish »
+nelerin değiştiğini (klasörünü, ana programını, ayarlarını, kayıt defteri anahtarlarını)
+bulur ve --out ile TamgaPort.exe menüsüyle birlikte belleğe koyar. Herhangi bir
+bilgisayarda menü (ya da TamgaPort.exe « <program> ») programı başlatır: ayarları
+bellekten gelir ve program kapanınca oraya döner, bilgisayar da önceki hâlini geri alır.
+Sürücü, Windows hizmeti ya da bilgisayara bağlı etkinleştirme gerektiren programlar
+taşınabilir olamaz.
+
+Kullanım:
+  tamga port start | finish [--out E:\\] [--name N] [--exe X.exe] | list E:\\
+
+Seçenekler:
+  --out E:\\
+      USB bellek (ya da bir klasör): TamgaPort\\<program> ve TamgaPort.exe oraya yazılır
+  --name N
+      taşınabilir programın adı (varsayılan: Windows'un gösterdiği)
+  --exe X.exe
+      başlatılacak program, kısayolundaki değilse
+
+Örnekler:
+  tamga port start
+      sonra programı her zamanki gibi kurun
+  tamga port finish --out E:\\
+      → E:\\TamgaPort\\Notepad++\\ ve E:\\TamgaPort.exe
+
+Tam kılavuz: man tamga
+"],
         "repair" | "reparer" | "réparer" => ["tamga repair
 
 Repairs a package that forgot some of its dependencies (\"reparer\" also works): its
@@ -1155,4 +1243,4 @@ Tam kılavuz: man tamga
 }
 
 /// Commandes qui ont une aide.
-pub const COMMANDS: &[&str] = &["convert", "analyze", "deps", "install", "installed", "repack", "folder", "capture", "repair", "suivre", "installer", "windows", "jar", "system", "update"];
+pub const COMMANDS: &[&str] = &["convert", "analyze", "deps", "install", "installed", "repack", "folder", "capture", "port", "repair", "suivre", "installer", "windows", "jar", "system", "update"];

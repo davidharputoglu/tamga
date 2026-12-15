@@ -688,6 +688,94 @@ function followErr(e) {
   return errText(raw);
 }
 
+// ---------------------------------------------------------------- TamgaPort (Windows)
+// Le nom (provisoire) vient du moteur de TAMGA : il ne se change qu'à un seul endroit.
+let PORT_NAME = "";
+const port = { found: null };
+
+async function openPort() {
+  if (!PORT_NAME) { try { PORT_NAME = await invoke("port_name"); } catch (e) { PORT_NAME = "TamgaPort"; } }
+  document.querySelectorAll(".port-name").forEach(e => { e.textContent = PORT_NAME; });
+  $("port-start-status").textContent = "";
+  $("port-status").hidden = true;
+  $("port-found").hidden = true;
+  $("port-done").hidden = true;
+  $("port-finish").disabled = true;
+  $("port-build").disabled = true;
+  port.found = null;
+  show("screen-port");
+}
+
+function portStatus(text, ok) {
+  const st = $("port-status");
+  st.hidden = false;
+  st.className = "install-status " + (ok ? "ok" : "bad");
+  st.textContent = text;
+}
+
+async function portStart() {
+  busy("port.noting", "");
+  try {
+    await invoke("port_start");
+    stopBusy();
+    show("screen-port");
+    $("port-start-status").textContent = "✓ " + t("port.noted");
+    $("port-finish").disabled = false;
+    if (typeof Sons !== "undefined") Sons.play("ok");
+  } catch (e) { stopBusy(); show("screen-port"); portStatus(followErr(e), false); }
+}
+
+async function portFinish() {
+  busy("port.looking", "");
+  try {
+    const f = await invoke("port_finish");
+    stopBusy();
+    show("screen-port");
+    port.found = f;
+    $("port-status").hidden = true;
+    $("port-name").value = f.name;
+    const sel = $("port-exe");
+    sel.innerHTML = "";
+    f.exes.forEach(e => { const o = el("option", "", e.split("\\").pop() + "  —  " + e); o.value = e; sel.appendChild(o); });
+    $("port-dir").textContent = f.install_dir;
+    const ul = $("port-data");
+    ul.innerHTML = "";
+    f.data.forEach(d => ul.appendChild(el("li", "", "%" + d.base + "%\\" + d.rel)));
+    f.registry.forEach(k => ul.appendChild(el("li", "", k)));
+    if (!ul.children.length) ul.appendChild(el("li", "muted", t("port.no_data")));
+    $("port-left").textContent = f.left.length ? t("port.left", { list: f.left.join(", ") }) : "";
+    $("port-found").hidden = false;
+    $("port-build").disabled = false;
+    if (typeof Sons !== "undefined") Sons.play("ok");
+  } catch (e) { stopBusy(); show("screen-port"); portStatus(followErr(e), false); }
+}
+
+async function portPickOut() {
+  if (!TAURI) return;
+  try {
+    const d = await TAURI.dialog.open({ directory: true, multiple: false, title: t("port.out") });
+    if (d) $("port-out").value = d;
+  } catch (e) { console.error(e); }
+}
+
+async function portBuild() {
+  if (!port.found) return;
+  const out = $("port-out").value.trim();
+  if (!out) { portStatus(t("port.out_needed"), false); return; }
+  busy("port.building", out);
+  try {
+    const dir = await invoke("port_build", { found: port.found, choices: { name: $("port-name").value.trim(), exe: $("port-exe").value, out } });
+    stopBusy();
+    show("screen-port");
+    $("port-found").hidden = true;
+    $("port-build").disabled = true;
+    $("port-done-path").textContent = dir;
+    $("port-done-text").textContent = t("port.done_text", { port: PORT_NAME, exe: PORT_NAME + ".exe" });
+    $("port-done").hidden = false;
+    if (typeof Sons !== "undefined") Sons.play("success");
+  } catch (e) { stopBusy(); show("screen-port"); portStatus(followErr(e), false); }
+}
+
 async function openFollow(prefill) {
   $("follow-status").hidden = true;
   $("follow-keys").hidden = true;
@@ -2498,6 +2586,11 @@ function bind() {
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
   $("btn-open-installed").addEventListener("click", openInstalledScreen);
   $("btn-open-wininstalled").addEventListener("click", openInstalledScreen);
+  $("btn-open-port").addEventListener("click", openPort);
+  $("port-start").addEventListener("click", portStart);
+  $("port-finish").addEventListener("click", portFinish);
+  $("port-out-pick").addEventListener("click", portPickOut);
+  $("port-build").addEventListener("click", portBuild);
   $("btn-open-multi").addEventListener("click", () => openMulti());
   $("btn-open-follow").addEventListener("click", () => openFollow());
   $("follow-add").addEventListener("click", addFollowed);

@@ -93,13 +93,14 @@
         <button class="tool-btn linux-ui" id="btn-open-progfolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="home.progfolder">Faire un paquet du dossier d'un programme</span></button>
         <button class="tool-btn linux-ui" id="btn-open-capture" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span data-i18n="home.capture">Faire un paquet d'un code source ou d'un .sh</span></button>
         <button class="tool-btn win-ui" id="btn-open-wininstalled" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span data-i18n="home.wininstalled">Refaire l'installateur d'un programme installé</span></button>
+        <button class="tool-btn win-ui" id="btn-open-port" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8v6H8z"/><path d="M6 8h12v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M10 5h1M13 5h1"/></svg><span data-i18n="home.port">Rendre un programme portable (sur une clé USB)</span></button>
         <button class="tool-btn win-ui" id="btn-open-winfolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="home.winfolder">Choisir le dossier d'un programme</span></button>
         <button class="tool-btn" id="btn-open-wizard" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1a2 2 0 0 1 0 4h-1"/><path d="M9 3c-1 1.2 1 2 0 4M12.5 3c-1 1.2 1 2 0 4"/></svg><span data-i18n="home.wizard">Créer un installateur pour un programme Java (.jar)</span></button>
         <button class="tool-btn" id="btn-open-winprog" type="button" data-i18n-title="home.winprog_hint"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M12 9v11"/></svg><span data-i18n="home.winprog">Créer un installateur pour un programme Windows (.exe)</span></button>
         <button class="tool-btn win-ui" id="btn-open-winconvert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="home.win_convert">Convertir un paquet Linux (.deb, .rpm, AppImage…)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.9</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.10</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -457,6 +458,43 @@
     </section>
 
     <!-- Installer plusieurs paquets d'un coup (le dossier DEBS de LibreOffice…) -->
+    <!-- TamgaPort : rendre portable un programme Windows (capture de son installation) -->
+    <section class="screen" id="screen-port" hidden>
+      <div class="card">
+        <h3><span class="port-name"></span> — <span data-i18n="port.title">rendre un programme portable</span></h3>
+        <p class="muted small" data-i18n="port.intro"></p>
+        <ol class="port-steps">
+          <li><span data-i18n="port.step1">Notez l'état de Windows, avant d'installer le programme.</span>
+            <button class="btn small" id="port-start" type="button" data-i18n="port.start">Noter l'état de Windows</button>
+            <span class="small" id="port-start-status"></span></li>
+          <li data-i18n="port.step2">Installez le programme comme d'habitude, avec son installateur.</li>
+          <li><span data-i18n="port.step3">Revenez ici quand l'installation est terminée.</span>
+            <button class="btn small" id="port-finish" type="button" data-i18n="port.finish" disabled>J'ai fini l'installation</button></li>
+        </ol>
+        <p class="install-status" id="port-status" hidden></p>
+      </div>
+      <div class="card" id="port-found" hidden>
+        <h3 data-i18n="port.found">Programme trouvé</h3>
+        <label class="field"><span data-i18n="port.name">Nom</span><input type="text" id="port-name" spellcheck="false"></label>
+        <label class="field"><span data-i18n="port.exe">Programme à lancer</span><select id="port-exe"></select></label>
+        <p class="small"><span data-i18n="port.folder">Dossier du programme</span> : <span class="mono" id="port-dir"></span></p>
+        <p class="small" data-i18n="port.data">Réglages emportés sur la clé :</p>
+        <ul class="small mono" id="port-data"></ul>
+        <p class="small muted" id="port-left"></p>
+        <label class="field"><span data-i18n="port.out">Clé USB (ou dossier)</span>
+          <span class="follow-key-line"><input type="text" id="port-out" spellcheck="false" class="mono" placeholder="E:\"><button class="btn small" id="port-out-pick" type="button" data-i18n="port.pick">Choisir…</button></span></label>
+      </div>
+      <div class="card" id="port-done" hidden>
+        <h3 data-i18n="port.done">Programme rangé sur la clé</h3>
+        <p class="mono small" id="port-done-path"></p>
+        <p class="small" id="port-done-text"></p>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
+        <button class="btn primary" id="port-build" data-i18n="port.build" disabled>Ranger sur la clé</button>
+      </div>
+    </section>
+
     <section class="screen" id="screen-follow" hidden>
       <div class="card">
         <h3><span data-i18n="follow.title">Logiciels suivis</span> <span class="muted small" id="follow-count"></span></h3>
@@ -647,7 +685,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.9</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.10</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

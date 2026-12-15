@@ -1,6 +1,6 @@
 [package]
 name = "tamga-sfx"
-version = "0.1.9"
+version = "0.1.10"
 description = "TAMGA — format des installateurs et programmes portables Windows (contenu ajouté à la fin du .exe)"
 authors = ["David HARPUTOGLU"]
 license = "MIT"

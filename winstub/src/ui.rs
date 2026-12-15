@@ -202,6 +202,98 @@ const SS_ETCHED: u32 = 0x0000_0010; // SS_ETCHEDHORZ
 const ES_AUTOH: u32 = 0x0080 | 0x0001_0000; // ES_AUTOHSCROLL | WS_TABSTOP
 const ES_READ_MULTI: u32 = 0x0004 | 0x0800 | 0x0040 | 0x0020_0000 | 0x0001_0000; // MULTILINE|READONLY|AUTOVSCROLL|WS_VSCROLL|TABSTOP
 
+// ------------------------------------------------------------------ choix dans une liste (menu de TamgaPort)
+
+const ID_PICK_LIST: i32 = 1300;
+const ID_PICK_OK: i32 = 1301;
+const ID_PICK_CANCEL: i32 = 1302;
+
+thread_local! {
+    static PICK_RESULT: RefCell<Option<Option<usize>>> = const { RefCell::new(None) };
+}
+
+/// Fenêtre avec une liste : retourne l'élément choisi (double-clic ou bouton), None : fermé.
+pub fn pick(title: &str, prompt: &str, items: &[String], ok: &str, cancel: &str) -> Option<usize> {
+    unsafe {
+        init_controls();
+        let sc = scale();
+        let (font, _) = fonts();
+        let class = w!("TamgaPortMenu");
+        let icon = LoadIconW(hinstance(), w!("MAINICON")).unwrap_or_default();
+        let wc = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            lpfnWndProc: Some(pick_proc),
+            hInstance: hinstance(),
+            hIcon: icon,
+            hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
+            hbrBackground: GetSysColorBrush(COLOR_WINDOW),
+            lpszClassName: class,
+            ..Default::default()
+        };
+        RegisterClassExW(&wc);
+        let (ww, wh) = window_size(420, 360, sc);
+        let hwnd = CreateWindowExW(WINDOW_EX_STYLE(0), class, &h(title), WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, ww, wh, None, None, hinstance(), None).ok()?;
+        center(hwnd);
+        control(hwnd, w!("STATIC"), prompt, SS_LEFT, 20, 16, 380, 20, 0, font, sc);
+        // LBS_NOTIFY | WS_VSCROLL | WS_BORDER | WS_TABSTOP | LBS_NOINTEGRALHEIGHT
+        let list = control(hwnd, w!("LISTBOX"), "", 0x0001 | 0x0020_0000 | 0x0080_0000 | 0x0001_0000 | 0x0100, 20, 42, 380, 262, ID_PICK_LIST, font, sc);
+        for it in items {
+            SendMessageW(list, LB_ADDSTRING, WPARAM(0), LPARAM(h(it).as_ptr() as isize));
+        }
+        SendMessageW(list, LB_SETCURSEL, WPARAM(0), LPARAM(0));
+        control(hwnd, w!("BUTTON"), ok, BS_DEFPUSH, 200, 318, 96, 28, ID_PICK_OK, font, sc);
+        control(hwnd, w!("BUTTON"), cancel, BS_PUSH, 304, 318, 96, 28, ID_PICK_CANCEL, font, sc);
+        let _ = ShowWindow(hwnd, SW_SHOW);
+        let _ = SetForegroundWindow(hwnd);
+        SetFocus(list).ok();
+        PICK_RESULT.with(|r| *r.borrow_mut() = None);
+        let mut msg = MSG::default();
+        loop {
+            if PICK_RESULT.with(|r| r.borrow().is_some()) {
+                break;
+            }
+            if !GetMessageW(&mut msg, None, 0, 0).as_bool() {
+                break;
+            }
+            if !IsDialogMessageW(hwnd, &msg).as_bool() {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        }
+        let chosen = PICK_RESULT.with(|r| r.borrow_mut().take()).flatten();
+        let _ = DestroyWindow(hwnd);
+        chosen
+    }
+}
+
+unsafe extern "system" fn pick_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    match msg {
+        WM_COMMAND => {
+            let id = (wp.0 & 0xffff) as i32;
+            let code = ((wp.0 >> 16) & 0xffff) as u32;
+            let chosen = || {
+                let list = GetDlgItem(hwnd, ID_PICK_LIST).unwrap_or_default();
+                let i = SendMessageW(list, LB_GETCURSEL, WPARAM(0), LPARAM(0)).0;
+                (i >= 0).then_some(i as usize)
+            };
+            if id == ID_PICK_OK || id == 1 || (id == ID_PICK_LIST && code == LBN_DBLCLK) {
+                if let Some(i) = chosen() {
+                    PICK_RESULT.with(|r| *r.borrow_mut() = Some(Some(i)));
+                }
+            } else if id == ID_PICK_CANCEL || id == 2 {
+                PICK_RESULT.with(|r| *r.borrow_mut() = Some(None));
+            }
+            LRESULT(0)
+        }
+        WM_CLOSE => {
+            PICK_RESULT.with(|r| *r.borrow_mut() = Some(None));
+            LRESULT(0)
+        }
+        WM_CTLCOLORSTATIC => ctl_color(wp),
+        _ => DefWindowProcW(hwnd, msg, wp, lp),
+    }
+}
+
 // ------------------------------------------------------------------ choix de la langue
 
 /// Petite fenêtre de choix de la langue. None : annulé.

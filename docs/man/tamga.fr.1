@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.9" "TAMGA en ligne de commande"
+.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.10" "TAMGA en ligne de commande"
 .SH NOM
 tamga \- convertir les paquets Linux, faire des installateurs
 .SH SYNOPSIS
@@ -226,6 +226,27 @@ configure, make, puis make install capturé → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 un script d'installation « maison »
+.SS port
+\fItamga port start | finish [--out E:\e] [--name N] [--exe X.exe] | list E:\e\fR
+.PP
+Windows seulement. TamgaPort : rend un programme Windows portable, sur une clé USB. « start » note l'état de Windows ; installez ensuite le programme comme d'habitude ; « finish » trouve ce qui a changé (son dossier, son programme principal, ses réglages, ses clés du registre) et, avec --out, le range sur la clé avec le menu TamgaPort.exe. Sur n'importe quel PC, le menu (ou TamgaPort.exe « <programme> ») lance le programme : ses réglages viennent de la clé et y retournent à sa fermeture, et le PC retrouve ce qu'il avait avant. Les programmes qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC ne peuvent pas devenir portables.
+.TP
+.B --out E:\e
+la clé USB (ou un dossier) : TamgaPort\e<programme> et TamgaPort.exe y sont écrits
+.TP
+.B --name N
+nom du programme portable (par défaut : celui que montre Windows)
+.TP
+.B --exe X.exe
+programme à lancer, si ce n'est pas celui de son raccourci
+.PP
+Exemples :
+.TP
+.B tamga port start
+puis installez le programme comme d'habitude
+.TP
+.B tamga port finish --out E:\e
+→ E:\eTamgaPort\eNotepad++\e et E:\eTamgaPort.exe
 .SS repair
 \fItamga repair <paquet.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out dossier] [--online] [--install]\fR
 .PP

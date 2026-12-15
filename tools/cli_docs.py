@@ -246,6 +246,24 @@ CMDS = [
         ],
     },
     {
+        "name": "port",
+        "syntax": {"en": "tamga port start | finish [--out E:\\] [--name N] [--exe X.exe] | list E:\\",
+                   "fr": "tamga port start | finish [--out E:\\] [--name N] [--exe X.exe] | list E:\\",
+                   "tr": "tamga port start | finish [--out E:\\] [--name N] [--exe X.exe] | list E:\\"},
+        "desc": {"en": "Windows only. TamgaPort: makes a Windows program portable, on a USB drive. \"start\" notes the state of Windows; you then install the program as usual; \"finish\" finds what changed (its folder, its main program, its settings, its registry keys) and, with --out, puts it on the drive with the TamgaPort.exe menu. On any PC, the menu (or TamgaPort.exe \"<program>\") starts the program: its settings come from the drive and go back there when it closes, and the PC gets back what it had before. Programs that need a driver, a Windows service or an activation tied to the PC cannot become portable.",
+                 "fr": "Windows seulement. TamgaPort : rend un programme Windows portable, sur une clé USB. « start » note l'état de Windows ; installez ensuite le programme comme d'habitude ; « finish » trouve ce qui a changé (son dossier, son programme principal, ses réglages, ses clés du registre) et, avec --out, le range sur la clé avec le menu TamgaPort.exe. Sur n'importe quel PC, le menu (ou TamgaPort.exe « <programme> ») lance le programme : ses réglages viennent de la clé et y retournent à sa fermeture, et le PC retrouve ce qu'il avait avant. Les programmes qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC ne peuvent pas devenir portables.",
+                 "tr": "Yalnızca Windows. TamgaPort: bir Windows programını USB bellekte taşınabilir yapar. « start » Windows'un durumunu not eder; sonra programı her zamanki gibi kurun; « finish » nelerin değiştiğini (klasörünü, ana programını, ayarlarını, kayıt defteri anahtarlarını) bulur ve --out ile TamgaPort.exe menüsüyle birlikte belleğe koyar. Herhangi bir bilgisayarda menü (ya da TamgaPort.exe « <program> ») programı başlatır: ayarları bellekten gelir ve program kapanınca oraya döner, bilgisayar da önceki hâlini geri alır. Sürücü, Windows hizmeti ya da bilgisayara bağlı etkinleştirme gerektiren programlar taşınabilir olamaz."},
+        "options": [
+            ("--out E:\\", {"en": "the USB drive (or a folder): TamgaPort\\<program> and TamgaPort.exe are written there", "fr": "la clé USB (ou un dossier) : TamgaPort\\<programme> et TamgaPort.exe y sont écrits", "tr": "USB bellek (ya da bir klasör): TamgaPort\\<program> ve TamgaPort.exe oraya yazılır"}),
+            ("--name N", {"en": "name of the portable program (default: the one Windows shows)", "fr": "nom du programme portable (par défaut : celui que montre Windows)", "tr": "taşınabilir programın adı (varsayılan: Windows'un gösterdiği)"}),
+            ("--exe X.exe", {"en": "program to start, if not the one of its shortcut", "fr": "programme à lancer, si ce n'est pas celui de son raccourci", "tr": "başlatılacak program, kısayolundaki değilse"}),
+        ],
+        "examples": [
+            ("tamga port start", {"en": "then install the program as usual", "fr": "puis installez le programme comme d'habitude", "tr": "sonra programı her zamanki gibi kurun"}),
+            ("tamga port finish --out E:\\", {"en": "→ E:\\TamgaPort\\Notepad++\\ and E:\\TamgaPort.exe", "fr": "→ E:\\TamgaPort\\Notepad++\\ et E:\\TamgaPort.exe", "tr": "→ E:\\TamgaPort\\Notepad++\\ ve E:\\TamgaPort.exe"}),
+        ],
+    },
+    {
         "name": "repair",
         "aliases": ["reparer", "réparer"],
         "syntax": {"en": "tamga repair <package.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out folder] [--online] [--install]",
@@ -379,7 +397,7 @@ def man(lang):
     h = {"en": ("NAME", "SYNOPSIS", "DESCRIPTION", "COMMANDS", "OPTIONS", "FILES", "SEE ALSO"),
          "fr": ("NOM", "SYNOPSIS", "DESCRIPTION", "COMMANDES", "OPTIONS", "FICHIERS", "VOIR AUSSI"),
          "tr": ("AD", "KULLANIM", "AÇIKLAMA", "KOMUTLAR", "SEÇENEKLER", "DOSYALAR", "AYRICA BAKINIZ")}[lang]
-    o = [f'.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.9" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
+    o = [f'.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.10" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
          ".B tamga", "\\fIcommand\\fR [\\fIoptions\\fR]" if lang == "en" else ("\\fIcommande\\fR [\\fIoptions\\fR]" if lang == "fr" else "\\fIkomut\\fR [\\fIseçenekler\\fR]"),
          f".SH {h[2]}", roff(T["intro"][lang]), ".PP", roff(T["formats_text"][lang]), f".SH {h[3]}"]
     for c in CMDS:

@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.9" "TAMGA command line"
+.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.10" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -226,6 +226,27 @@ configure, make, then make install captured → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 a home-made installer script
+.SS port
+\fItamga port start | finish [--out E:\e] [--name N] [--exe X.exe] | list E:\e\fR
+.PP
+Windows only. TamgaPort: makes a Windows program portable, on a USB drive. "start" notes the state of Windows; you then install the program as usual; "finish" finds what changed (its folder, its main program, its settings, its registry keys) and, with --out, puts it on the drive with the TamgaPort.exe menu. On any PC, the menu (or TamgaPort.exe "<program>") starts the program: its settings come from the drive and go back there when it closes, and the PC gets back what it had before. Programs that need a driver, a Windows service or an activation tied to the PC cannot become portable.
+.TP
+.B --out E:\e
+the USB drive (or a folder): TamgaPort\e<program> and TamgaPort.exe are written there
+.TP
+.B --name N
+name of the portable program (default: the one Windows shows)
+.TP
+.B --exe X.exe
+program to start, if not the one of its shortcut
+.PP
+Examples:
+.TP
+.B tamga port start
+then install the program as usual
+.TP
+.B tamga port finish --out E:\e
+→ E:\eTamgaPort\eNotepad++\e and E:\eTamgaPort.exe
 .SS repair
 \fItamga repair <package.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out folder] [--online] [--install]\fR
 .PP

@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.9" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-16" "TAMGA 0.1.10" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -226,6 +226,27 @@ configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 « ev yapımı » bir kurulum betiği
+.SS port
+\fItamga port start | finish [--out E:\e] [--name N] [--exe X.exe] | list E:\e\fR
+.PP
+Yalnızca Windows. TamgaPort: bir Windows programını USB bellekte taşınabilir yapar. « start » Windows'un durumunu not eder; sonra programı her zamanki gibi kurun; « finish » nelerin değiştiğini (klasörünü, ana programını, ayarlarını, kayıt defteri anahtarlarını) bulur ve --out ile TamgaPort.exe menüsüyle birlikte belleğe koyar. Herhangi bir bilgisayarda menü (ya da TamgaPort.exe « <program> ») programı başlatır: ayarları bellekten gelir ve program kapanınca oraya döner, bilgisayar da önceki hâlini geri alır. Sürücü, Windows hizmeti ya da bilgisayara bağlı etkinleştirme gerektiren programlar taşınabilir olamaz.
+.TP
+.B --out E:\e
+USB bellek (ya da bir klasör): TamgaPort\e<program> ve TamgaPort.exe oraya yazılır
+.TP
+.B --name N
+taşınabilir programın adı (varsayılan: Windows'un gösterdiği)
+.TP
+.B --exe X.exe
+başlatılacak program, kısayolundaki değilse
+.PP
+Örnekler:
+.TP
+.B tamga port start
+sonra programı her zamanki gibi kurun
+.TP
+.B tamga port finish --out E:\e
+→ E:\eTamgaPort\eNotepad++\e ve E:\eTamgaPort.exe
 .SS repair
 \fItamga repair <paket.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out klasör] [--online] [--install]\fR
 .PP
