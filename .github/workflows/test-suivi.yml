@@ -1,0 +1,124 @@
+# « Suivre un logiciel » avec de vraies sources d'éditeurs :
+#  - sources : TAMGA reconnaît et vérifie chaque sorte de source (dépôt APT signé, dépôt RPM, projet
+#    GitHub, fichier de mises à jour d'Electron, simple lien) ; une mauvaise clé est refusée ; un logiciel
+#    suivi est installé sur Ubuntu ;
+#  - distributions : dans de vraies machines virtuelles (Fedora, openSUSE, Arch), TAMGA suit des
+#    logiciels publiés seulement en .deb (VS Code, Freebuff), les convertit et les installe ; leur
+#    fenêtre doit s'ouvrir.
+
+name: Test du suivi des logiciels
+
+on:
+  workflow_dispatch:
+    inputs:
+      distributions:
+        description: "Machines virtuelles (fedora, opensuse, arch)"
+        default: '["fedora", "opensuse", "arch"]'
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+      - name: TAMGA (outil en ligne de commande)
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - name: Chaque sorte de source
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/conf
+        run: |
+          set -ex
+          T=$PWD/core/target/release/tamga-cli
+          K=https://packages.microsoft.com/keys/microsoft.asc
+          # Dépôt APT signé (Microsoft)
+          $T suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle $K
+          # Dépôt RPM : contenu d'un fichier .repo (la clé vient de « gpgkey= »)
+          $T suivre ajouter "$(printf '[code]\nname=Visual Studio Code\nbaseurl=https://packages.microsoft.com/yumrepos/vscode\nenabled=1\ngpgcheck=1\ngpgkey=%s\n' $K)" --paquet code --nom code-rpm
+          # Projet GitHub
+          $T suivre ajouter https://github.com/sharkdp/bat
+          # Fichier de mises à jour d'Electron
+          $T suivre ajouter https://freebuff.com/api/desktop/updates/linux-x64-deb/latest-linux.yml
+          # Simple lien
+          $T suivre ajouter https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb --nom chrome
+          $T suivre liste
+          $T suivre verifier
+      - name: Une mauvaise clé est refusée
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/conf2
+        run: |
+          T=$PWD/core/target/release/tamga-cli
+          curl -fsSL https://dl.google.com/linux/linux_signing_key.pub -o /tmp/google.asc
+          if $T suivre ajouter "deb https://packages.microsoft.com/repos/code stable main" --paquet code --cle /tmp/google.asc 2> err.txt; then
+            echo "la mauvaise clé a été acceptée"; exit 1
+          fi
+          cat err.txt
+          grep -qiE "signature|clé|key" err.txt
+          if $T suivre ajouter "deb https://packages.microsoft.com/repos/code stable main" --paquet code 2> err2.txt; then
+            echo "un dépôt signé a été accepté sans clé"; exit 1
+          fi
+          cat err2.txt
+      - name: Installation d'un logiciel suivi (bat, depuis GitHub) sur Ubuntu
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/conf
+        run: |
+          set -ex
+          T=$PWD/core/target/release/tamga-cli
+          $T suivre installer bat --oui
+          bat --version || batcat --version
+          $T suivre liste
+          $T suivre retirer chrome
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamga-cli
+          path: core/target/release/tamga-cli
+          retention-days: 3
+
+  distributions:
+    needs: sources
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: ${{ fromJSON(inputs.distributions) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tamga-cli
+          path: essai
+      - name: QEMU/KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils imagemagick
+      - name: ${{ matrix.distro }} — suivre, convertir, installer
+        run: |
+          cp tests/suivi/vm.sh essai/suivi.sh
+          bash tests/vm/vm.sh ${{ matrix.distro }} essai 'bash prepare.sh x && bash suivi.sh'
+      - name: Captures d'écran
+        if: always()
+        run: |
+          d=sortie-${{ matrix.distro }}
+          for x in "$d"/*.xwd; do [ -f "$x" ] && convert "$x" "${x%.xwd}.png" && rm "$x"; done
+          for p in "$d"/*-fenetre.png; do
+            [ -f "$p" ] || continue
+            convert "$p" -resize 50% -quality 65 /tmp/c.jpg
+            echo "CAPTURE $(basename "$p") $(base64 -w0 /tmp/c.jpg)"
+          done
+          ls -la "$d" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suivi-${{ matrix.distro }}
+          path: sortie-${{ matrix.distro }}/
+          retention-days: 7

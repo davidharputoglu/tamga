@@ -691,5 +691,22 @@
   "settings.sounds_hint": "De petits sons doux pour chaque action : un clic pour les gestes ordinaires, un carillon calme quand une conversion ou une installation est terminée, deux notes qui descendent en cas d'erreur.",
   "settings.sound_volume": "Volume",
   "settings.sound_volume_hint": "Un son d'essai est joué quand vous lâchez le curseur.",
-  "settings.sound_test": "Écouter tous les sons"
+  "settings.sound_test": "Écouter tous les sons",
+  "err.follow_not_https": "Adresse refusée : TAMGA ne suit que des adresses sécurisées (https://).",
+  "err.follow_bad_apt": "Ligne APT non reconnue : elle doit ressembler à « deb [signed-by=…] https://… stable main ».",
+  "err.follow_bad_repo": "Fichier .repo non reconnu : il n'a pas de ligne « baseurl= ».",
+  "err.follow_bad_feed": "Fichier de mises à jour non reconnu (latest-linux.yml).",
+  "err.follow_need_key": "Ce dépôt est signé : donnez la clé de l'éditeur (fichier ou adresse .asc ou .gpg, indiquée sur son site).",
+  "err.follow_need_package": "Indiquez le nom du paquet à suivre dans ce dépôt.",
+  "err.follow_no_packages": "Ce dépôt n'a pas de liste de paquets pour cet ordinateur.",
+  "err.follow_no_package": "Ce paquet n'est pas dans ce dépôt (pour cet ordinateur).",
+  "err.follow_no_release": "Ce projet n'a encore publié aucune version.",
+  "err.follow_no_asset": "Aucun fichier de cette version ne convient à Linux et à cet ordinateur.",
+  "err.follow_bad_hash": "Le fichier téléchargé ne correspond pas à l'empreinte publiée par l'éditeur : il a été refusé.",
+  "err.follow_key_missing": "La clé de l'éditeur importée pour ce logiciel a disparu : importez-la de nouveau.",
+  "err.follow_exists": "Ce logiciel est déjà suivi : {n}.",
+  "err.follow_unknown": "Aucun logiciel suivi sous ce nom : {n}.",
+  "err.key_invalid": "Ce fichier n'est pas une clé OpenPGP valable.",
+  "err.signature_invalid": "Signature illisible : le fichier a été refusé.",
+  "err.signature_bad": "La signature ne correspond pas à la clé de l'éditeur : le fichier a été refusé."
 }

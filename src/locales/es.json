@@ -691,5 +691,22 @@
   "settings.sounds_hint": "Pequeños sonidos suaves para cada acción: un clic para los gestos habituales, un carillón tranquilo cuando termina una conversión o una instalación, dos notas que bajan en caso de error.",
   "settings.sound_volume": "Volumen",
   "settings.sound_volume_hint": "Se reproduce un sonido de prueba al soltar el control.",
-  "settings.sound_test": "Escuchar todos los sonidos"
+  "settings.sound_test": "Escuchar todos los sonidos",
+  "err.follow_not_https": "Dirección rechazada: TAMGA solo sigue direcciones seguras (https://).",
+  "err.follow_bad_apt": "Línea APT no reconocida: debe ser como « deb [signed-by=…] https://… stable main ».",
+  "err.follow_bad_repo": "Archivo .repo no reconocido: no tiene una línea « baseurl= ».",
+  "err.follow_bad_feed": "Archivo de actualizaciones no reconocido (latest-linux.yml).",
+  "err.follow_need_key": "Este repositorio está firmado: indique la clave del editor (archivo o dirección .asc o .gpg, indicada en su sitio).",
+  "err.follow_need_package": "Indique el nombre del paquete que quiere seguir en este repositorio.",
+  "err.follow_no_packages": "Este repositorio no tiene lista de paquetes para este ordenador.",
+  "err.follow_no_package": "Este paquete no está en este repositorio (para este ordenador).",
+  "err.follow_no_release": "Este proyecto aún no ha publicado ninguna versión.",
+  "err.follow_no_asset": "Ningún archivo de esta versión sirve para Linux y para este ordenador.",
+  "err.follow_bad_hash": "El archivo descargado no coincide con la huella publicada por el editor: se ha rechazado.",
+  "err.follow_key_missing": "La clave del editor importada para este programa ha desaparecido: impórtela de nuevo.",
+  "err.follow_exists": "Este programa ya se sigue: {n}.",
+  "err.follow_unknown": "Ningún programa seguido con este nombre: {n}.",
+  "err.key_invalid": "Este archivo no es una clave OpenPGP válida.",
+  "err.signature_invalid": "Firma ilegible: el archivo se ha rechazado.",
+  "err.signature_bad": "La firma no coincide con la clave del editor: el archivo se ha rechazado."
 }

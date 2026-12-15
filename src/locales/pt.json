@@ -691,5 +691,22 @@
   "settings.sounds_hint": "Pequenos sons suaves para cada ação: um clique para os gestos comuns, um carrilhão calmo quando uma conversão ou instalação termina, duas notas descendentes em caso de erro.",
   "settings.sound_volume": "Volume",
   "settings.sound_volume_hint": "É tocado um som de teste quando solta o cursor.",
-  "settings.sound_test": "Ouvir todos os sons"
+  "settings.sound_test": "Ouvir todos os sons",
+  "err.follow_not_https": "Endereço recusado: o TAMGA só segue endereços seguros (https://).",
+  "err.follow_bad_apt": "Linha APT não reconhecida: deve ser como « deb [signed-by=…] https://… stable main ».",
+  "err.follow_bad_repo": "Ficheiro .repo não reconhecido: não tem uma linha « baseurl= ».",
+  "err.follow_bad_feed": "Ficheiro de atualizações não reconhecido (latest-linux.yml).",
+  "err.follow_need_key": "Este repositório é assinado: indique a chave do editor (ficheiro ou endereço .asc ou .gpg, indicado no seu site).",
+  "err.follow_need_package": "Indique o nome do pacote a seguir neste repositório.",
+  "err.follow_no_packages": "Este repositório não tem lista de pacotes para este computador.",
+  "err.follow_no_package": "Este pacote não está neste repositório (para este computador).",
+  "err.follow_no_release": "Este projeto ainda não publicou nenhuma versão.",
+  "err.follow_no_asset": "Nenhum ficheiro desta versão serve para Linux e para este computador.",
+  "err.follow_bad_hash": "O ficheiro transferido não corresponde à impressão publicada pelo editor: foi recusado.",
+  "err.follow_key_missing": "A chave do editor importada para este programa desapareceu: importe-a de novo.",
+  "err.follow_exists": "Este programa já é seguido: {n}.",
+  "err.follow_unknown": "Nenhum programa seguido com este nome: {n}.",
+  "err.key_invalid": "Este ficheiro não é uma chave OpenPGP válida.",
+  "err.signature_invalid": "Assinatura ilegível: o ficheiro foi recusado.",
+  "err.signature_bad": "A assinatura não corresponde à chave do editor: o ficheiro foi recusado."
 }

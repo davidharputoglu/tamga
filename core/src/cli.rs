@@ -319,6 +319,10 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 fn run_inner(args: &[String]) -> Result<()> {
+    // « tamga suivre … » : ses propres options (voir follow_cmd).
+    if matches!(args.first().map(String::as_str), Some("suivre" | "follow")) && !args.iter().any(|x| x == "--help" || x == "-h") {
+        return follow_cmd(&args[1..]);
+    }
     let a = parse(args)?;
     if a.verbose {
         // Sur la sortie d'erreur, et aussi dans ~/.cache/tamga/journal.log
@@ -810,4 +814,224 @@ fn explain(msg: &str) -> String {
         _ => return msg.to_string(),
     };
     format!("{text}{rest}")
+}
+
+/* ------------------------------------------------------------------ tamga suivre */
+
+/// Garantie d'un téléchargement, en clair.
+fn guarantee_text(g: &crate::follow::Guarantee) -> String {
+    use crate::follow::Guarantee::*;
+    match g {
+        Signed { fingerprint } => format!("signé par l'éditeur / signed by the publisher (clé / key {fingerprint})"),
+        Checksum => "empreinte publiée par l'éditeur, vérifiée / publisher's checksum, verified".into(),
+        Https => "HTTPS seulement, ni signature ni empreinte / HTTPS only, no signature or checksum".into(),
+    }
+}
+
+/// Lit une clé : fichier, ou adresse https://.
+fn read_key(net: &crate::follow::Net, k: &str) -> Result<Vec<u8>> {
+    if k.starts_with("https://") {
+        net.get(k)
+    } else if k.starts_with("http://") {
+        bail!("err.follow_not_https")
+    } else {
+        Ok(std::fs::read(k).with_context(|| k.to_string())?)
+    }
+}
+
+fn ask_yes(question: &str, yes: bool) -> Result<bool> {
+    if yes || !std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        return Ok(yes);
+    }
+    eprint!("{question} [O/n] ");
+    let mut l = String::new();
+    std::io::stdin().read_line(&mut l)?;
+    Ok(!matches!(l.trim().to_lowercase().as_str(), "n" | "non" | "no" | "hayır" | "hayir"))
+}
+
+/// Télécharge, vérifie, convertit si besoin et installe la dernière version d'un logiciel suivi.
+fn follow_install(net: &crate::follow::Net, f: &mut crate::follow::Followed, sys: &SystemInfo) -> Result<()> {
+    let r = match &f.latest {
+        Some(r) => r.clone(),
+        None => crate::follow::latest(net, f, sys)?,
+    };
+    eprintln!("Téléchargement / download : {}", r.url);
+    eprintln!("Garantie / guarantee : {}", guarantee_text(&r.guarantee));
+    let file = crate::follow::fetch(net, &f.id, &r, &|done, total| {
+        if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+            match total {
+                Some(t) if t > 0 => eprint!("\r  {} / {} ({} %)   ", crate::journal::size(done), crate::journal::size(t), done * 100 / t),
+                _ => eprint!("\r  {}   ", crate::journal::size(done)),
+            }
+        }
+    })?;
+    eprintln!();
+    let g = crate::multi::gather(&[file.clone()], sys)?;
+    let Some(target) = g.target else { bail!("err.install_not_here") };
+    if g.items.is_empty() {
+        bail!("err.multi_none");
+    }
+    let version = g.items[0].version.clone();
+    if g.items.iter().any(|i| i.convert) {
+        eprintln!("Conversion pour cet ordinateur / converting for this computer : {}", target.label());
+    }
+    let progress = cli_progress();
+    let files = crate::multi::prepare(&g, sys, &|k, d| progress(k, d))?;
+    let plan = crate::install::plan_many(target, &files, sys, crate::install::Elevation::Sudo)?;
+    eprintln!("→ {}", plan.display);
+    let code = crate::install::run(&plan, |l| eprintln!("{l}"))?;
+    if code != 0 {
+        bail!("l'installation a échoué / installation failed (code {code})");
+    }
+    f.installed = Some(if r.version.is_empty() { version } else { r.version.clone() });
+    f.installed_mark = r.mark.clone();
+    f.latest = Some(r);
+    eprintln!("Installé / installed : {} {}", f.id, f.installed.clone().unwrap_or_default());
+    Ok(())
+}
+
+/// tamga suivre ajouter|liste|verifier|installer|retirer …
+fn follow_cmd(args: &[String]) -> Result<()> {
+    use crate::follow;
+    let sys = SystemInfo::detect();
+    let mut pos: Vec<String> = Vec::new();
+    let (mut package, mut key, mut name) = (None, None, None);
+    let (mut yes, mut json, mut install_updates) = (false, false, false);
+    let mut i = 0;
+    while i < args.len() {
+        let x = args[i].as_str();
+        let mut val = || -> Result<String> {
+            i += 1;
+            args.get(i).cloned().with_context(|| format!("valeur manquante / missing value : {x}"))
+        };
+        match x {
+            "--paquet" | "--package" | "-p" => package = Some(val()?),
+            "--cle" | "--clé" | "--key" | "-k" => key = Some(val()?),
+            "--nom" | "--name" | "-n" => name = Some(val()?),
+            "--oui" | "--yes" | "-y" => yes = true,
+            "--json" => json = true,
+            "--installer" | "--install" => install_updates = true,
+            "--verbose" | "-v" => {
+                let _ = crate::journal::enable(true, true);
+            }
+            o if o.starts_with('-') && o.len() > 1 => bail!("option inconnue / unknown option : {o}"),
+            _ => pos.push(args[i].clone()),
+        }
+        i += 1;
+    }
+    let net = follow::Net::new();
+    let mut st = follow::load();
+    let action = pos.first().map(String::as_str).unwrap_or("liste");
+    match action {
+        "ajouter" | "add" => {
+            let input = pos.get(1).context("tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|URL] [--nom NOM]")?;
+            let d = follow::detect_source(input, package.as_deref(), &net)?;
+            if d.needs_package {
+                bail!("err.follow_need_package");
+            }
+            let id = follow::make_id(name.as_deref().unwrap_or(&d.id));
+            if st.items.iter().any(|f| f.id == id) {
+                bail!("err.follow_exists: {id}");
+            }
+            let mut f = follow::Followed { id: id.clone(), source: d.source.clone(), key: false, installed: None, installed_mark: None, latest: None, checked: None, error: None };
+            if let Some(k) = key.as_deref().or(d.key_url.as_deref()) {
+                let bytes = read_key(&net, k)?;
+                for ki in follow::store_key(&id, &bytes)? {
+                    eprintln!("Clé de l'éditeur / publisher key : {}  {}", ki.fingerprint, ki.user);
+                }
+                eprintln!("  Comparez cette empreinte avec celle du site de l'éditeur / compare it with the one on the publisher's website.");
+                f.key = true;
+            }
+            eprintln!("Source : {}", f.source.describe());
+            let r = follow::latest(&net, &f, &sys)?;
+            println!("{}  {}", id, if r.version.is_empty() { r.file_name.clone() } else { r.version.clone() });
+            eprintln!("Dernière version / latest : {} ({})", if r.version.is_empty() { "?" } else { &r.version }, r.file_name);
+            eprintln!("Garantie / guarantee : {}", guarantee_text(&r.guarantee));
+            f.latest = Some(r);
+            f.checked = Some(follow::now());
+            st.items.push(f);
+            follow::save(&st)?;
+            eprintln!("Suivi / followed : {id}");
+            if ask_yes("Installer maintenant / install now ?", yes)? {
+                let mut f = st.items.pop().unwrap();
+                let res = follow_install(&net, &mut f, &sys);
+                st.items.push(f);
+                follow::save(&st)?;
+                res?;
+            }
+            Ok(())
+        }
+        "liste" | "list" => {
+            if json {
+                println!("{}", serde_json::to_string_pretty(&st)?);
+                return Ok(());
+            }
+            if st.items.is_empty() {
+                eprintln!("Aucun logiciel suivi / nothing followed. tamga suivre ajouter <source>");
+            }
+            for f in &st.items {
+                let latest = f.latest.as_ref().map(|r| if r.version.is_empty() { r.file_name.clone() } else { r.version.clone() }).unwrap_or_else(|| "?".into());
+                println!("{}  installé/installed {}  disponible/available {}{}  — {}", f.id, f.installed.clone().unwrap_or_else(|| "—".into()), latest, if f.update_available() { "  ⬆" } else { "" }, f.source.describe());
+            }
+            Ok(())
+        }
+        "verifier" | "vérifier" | "check" => {
+            let mut updates = Vec::new();
+            for f in st.items.iter_mut().filter(|f| pos.len() < 2 || pos[1..].contains(&f.id)) {
+                let up = follow::check(&net, f, &sys);
+                match (&f.error, up) {
+                    (Some(e), _) => eprintln!("{} : {}", f.id, say(e)),
+                    (None, true) => {
+                        let v = f.latest.as_ref().map(|r| if r.version.is_empty() { r.file_name.clone() } else { r.version.clone() }).unwrap_or_default();
+                        println!("{}  {} → {}", f.id, f.installed.clone().unwrap_or_else(|| "—".into()), v);
+                        updates.push(f.id.clone());
+                    }
+                    (None, false) => eprintln!("{} : à jour / up to date ({})", f.id, f.installed.clone().unwrap_or_default()),
+                }
+            }
+            follow::save(&st)?;
+            if json {
+                println!("{}", serde_json::to_string(&updates)?);
+            }
+            if install_updates {
+                for id in updates {
+                    if let Some(f) = st.items.iter_mut().find(|f| f.id == id) {
+                        if let Err(e) = follow_install(&net, f, &sys) {
+                            eprintln!("{} : {}", id, explain(&format!("{e:#}")));
+                        }
+                    }
+                    follow::save(&st)?;
+                }
+            }
+            Ok(())
+        }
+        "installer" | "install" | "mettre-a-jour" | "update" => {
+            let id = pos.get(1).context("tamga suivre installer <nom>")?;
+            let Some(f) = st.items.iter_mut().find(|f| &f.id == id) else { bail!("err.follow_unknown: {id}") };
+            follow::check(&net, f, &sys);
+            if let Some(e) = &f.error {
+                bail!("{e}");
+            }
+            if !f.update_available() && f.installed.is_some() && !yes {
+                eprintln!("{} : à jour / up to date ({})", f.id, f.installed.clone().unwrap_or_default());
+                return Ok(());
+            }
+            let res = follow_install(&net, f, &sys);
+            follow::save(&st)?;
+            res
+        }
+        "retirer" | "remove" => {
+            let id = pos.get(1).context("tamga suivre retirer <nom>")?;
+            let n = st.items.len();
+            st.items.retain(|f| &f.id != id);
+            if st.items.len() == n {
+                bail!("err.follow_unknown: {id}");
+            }
+            let _ = std::fs::remove_file(follow::dir().join("cles").join(format!("{id}.key")));
+            follow::save(&st)?;
+            eprintln!("Plus suivi / no longer followed : {id} (le logiciel reste installé / the software stays installed)");
+            Ok(())
+        }
+        a => bail!("action inconnue / unknown action : {a} (ajouter, liste, verifier, installer, retirer)"),
+    }
 }

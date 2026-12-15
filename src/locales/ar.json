@@ -691,5 +691,22 @@
   "settings.sounds_hint": "أصوات صغيرة وهادئة لكل إجراء: نقرة للحركات العادية، ورنين هادئ عند انتهاء تحويل أو تثبيت، ونغمتان هابطتان عند حدوث خطأ.",
   "settings.sound_volume": "مستوى الصوت",
   "settings.sound_volume_hint": "يُشغَّل صوت تجريبي عند ترك المؤشر.",
-  "settings.sound_test": "الاستماع إلى كل الأصوات"
+  "settings.sound_test": "الاستماع إلى كل الأصوات",
+  "err.follow_not_https": "رُفض العنوان: لا يتابع TAMGA إلا العناوين الآمنة (https://).",
+  "err.follow_bad_apt": "لم يُتعرّف على سطر APT: يجب أن يكون مثل «deb [signed-by=…] https://… stable main».",
+  "err.follow_bad_repo": "لم يُتعرّف على ملف ‎.repo: لا يحتوي على سطر «baseurl=».",
+  "err.follow_bad_feed": "لم يُتعرّف على ملف التحديثات (latest-linux.yml).",
+  "err.follow_need_key": "هذا المستودع موقَّع: أعطِ مفتاح الناشر (ملف أو عنوان ‎.asc أو ‎.gpg، مذكور في موقعه).",
+  "err.follow_need_package": "اذكر اسم الحزمة التي تريد متابعتها في هذا المستودع.",
+  "err.follow_no_packages": "لا يحتوي هذا المستودع على قائمة حزم لهذا الحاسوب.",
+  "err.follow_no_package": "هذه الحزمة غير موجودة في هذا المستودع (لهذا الحاسوب).",
+  "err.follow_no_release": "لم ينشر هذا المشروع أي إصدار بعد.",
+  "err.follow_no_asset": "لا يناسب أيٌّ من ملفات هذا الإصدار لينكس وهذا الحاسوب.",
+  "err.follow_bad_hash": "الملف المُنزَّل لا يطابق البصمة التي نشرها الناشر: لذلك رُفض.",
+  "err.follow_key_missing": "اختفى مفتاح الناشر المستورد لهذا البرنامج: استورده من جديد.",
+  "err.follow_exists": "هذا البرنامج متابَع بالفعل: {n}.",
+  "err.follow_unknown": "لا يوجد برنامج متابَع بهذا الاسم: {n}.",
+  "err.key_invalid": "هذا الملف ليس مفتاح OpenPGP صالحًا.",
+  "err.signature_invalid": "توقيع غير مقروء: رُفض الملف.",
+  "err.signature_bad": "التوقيع لا يطابق مفتاح الناشر: رُفض الملف."
 }

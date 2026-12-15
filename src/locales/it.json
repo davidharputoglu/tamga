@@ -691,5 +691,22 @@
   "settings.sounds_hint": "Piccoli suoni delicati per ogni azione: un clic per i gesti ordinari, un rintocco calmo quando una conversione o un'installazione è finita, due note che scendono in caso di errore.",
   "settings.sound_volume": "Volume",
   "settings.sound_volume_hint": "Un suono di prova viene riprodotto quando rilasciate il cursore.",
-  "settings.sound_test": "Ascolta tutti i suoni"
+  "settings.sound_test": "Ascolta tutti i suoni",
+  "err.follow_not_https": "Indirizzo rifiutato: TAMGA segue solo indirizzi sicuri (https://).",
+  "err.follow_bad_apt": "Riga APT non riconosciuta: deve essere come « deb [signed-by=…] https://… stable main ».",
+  "err.follow_bad_repo": "File .repo non riconosciuto: non ha una riga « baseurl= ».",
+  "err.follow_bad_feed": "File di aggiornamento non riconosciuto (latest-linux.yml).",
+  "err.follow_need_key": "Questo repository è firmato: indicate la chiave dell'editore (file o indirizzo .asc o .gpg, indicato sul suo sito).",
+  "err.follow_need_package": "Indicate il nome del pacchetto da seguire in questo repository.",
+  "err.follow_no_packages": "Questo repository non ha un elenco di pacchetti per questo computer.",
+  "err.follow_no_package": "Questo pacchetto non è in questo repository (per questo computer).",
+  "err.follow_no_release": "Questo progetto non ha ancora pubblicato alcuna versione.",
+  "err.follow_no_asset": "Nessun file di questa versione è adatto a Linux e a questo computer.",
+  "err.follow_bad_hash": "Il file scaricato non corrisponde all'impronta pubblicata dall'editore: è stato rifiutato.",
+  "err.follow_key_missing": "La chiave dell'editore importata per questo software è sparita: importatela di nuovo.",
+  "err.follow_exists": "Questo software è già seguito: {n}.",
+  "err.follow_unknown": "Nessun software seguito con questo nome: {n}.",
+  "err.key_invalid": "Questo file non è una chiave OpenPGP valida.",
+  "err.signature_invalid": "Firma illeggibile: il file è stato rifiutato.",
+  "err.signature_bad": "La firma non corrisponde alla chiave dell'editore: il file è stato rifiutato."
 }

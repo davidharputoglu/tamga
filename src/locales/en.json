@@ -691,5 +691,22 @@
   "settings.sounds_hint": "Small soft sounds for each action: a click for ordinary gestures, a calm chime when a conversion or an installation is finished, two falling notes when something goes wrong.",
   "settings.sound_volume": "Volume",
   "settings.sound_volume_hint": "A test sound plays when you release the slider.",
-  "settings.sound_test": "Listen to all sounds"
+  "settings.sound_test": "Listen to all sounds",
+  "err.follow_not_https": "Address refused: TAMGA only follows secure addresses (https://).",
+  "err.follow_bad_apt": "APT line not recognised: it should look like “deb [signed-by=…] https://… stable main”.",
+  "err.follow_bad_repo": ".repo file not recognised: it has no “baseurl=” line.",
+  "err.follow_bad_feed": "Update file not recognised (latest-linux.yml).",
+  "err.follow_need_key": "This repository is signed: give the publisher's key (.asc or .gpg file or address, shown on their website).",
+  "err.follow_need_package": "Give the name of the package to follow in this repository.",
+  "err.follow_no_packages": "This repository has no package list for this computer.",
+  "err.follow_no_package": "This package is not in this repository (for this computer).",
+  "err.follow_no_release": "This project has not published any release yet.",
+  "err.follow_no_asset": "No file of this release suits Linux and this computer.",
+  "err.follow_bad_hash": "The downloaded file does not match the checksum published by the publisher: it was refused.",
+  "err.follow_key_missing": "The publisher key imported for this software is missing: import it again.",
+  "err.follow_exists": "This software is already followed: {n}.",
+  "err.follow_unknown": "No followed software with this name: {n}.",
+  "err.key_invalid": "This file is not a valid OpenPGP key.",
+  "err.signature_invalid": "Unreadable signature: the file was refused.",
+  "err.signature_bad": "The signature does not match the publisher's key: the file was refused."
 }

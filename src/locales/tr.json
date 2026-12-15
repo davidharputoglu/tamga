@@ -691,5 +691,22 @@
   "settings.sounds_hint": "Her işlem için küçük, yumuşak sesler: sıradan hareketler için bir tık, bir dönüştürme ya da kurulum bittiğinde sakin bir çan sesi, bir hata olduğunda inen iki nota.",
   "settings.sound_volume": "Ses düzeyi",
   "settings.sound_volume_hint": "Kaydırıcıyı bıraktığınızda bir deneme sesi çalınır.",
-  "settings.sound_test": "Tüm sesleri dinle"
+  "settings.sound_test": "Tüm sesleri dinle",
+  "err.follow_not_https": "Adres reddedildi: TAMGA yalnızca güvenli adresleri (https://) izler.",
+  "err.follow_bad_apt": "APT satırı tanınmadı: “deb [signed-by=…] https://… stable main” biçiminde olmalı.",
+  "err.follow_bad_repo": ".repo dosyası tanınmadı: “baseurl=” satırı yok.",
+  "err.follow_bad_feed": "Güncelleme dosyası tanınmadı (latest-linux.yml).",
+  "err.follow_need_key": "Bu depo imzalı: yayıncının anahtarını verin (sitesinde belirtilen .asc ya da .gpg dosyası veya adresi).",
+  "err.follow_need_package": "Bu depoda izlenecek paketin adını belirtin.",
+  "err.follow_no_packages": "Bu depoda bu bilgisayar için paket listesi yok.",
+  "err.follow_no_package": "Bu paket bu depoda yok (bu bilgisayar için).",
+  "err.follow_no_release": "Bu proje henüz hiçbir sürüm yayımlamadı.",
+  "err.follow_no_asset": "Bu sürümün hiçbir dosyası Linux'a ve bu bilgisayara uygun değil.",
+  "err.follow_bad_hash": "İndirilen dosya yayıncının yayımladığı özetle eşleşmiyor: reddedildi.",
+  "err.follow_key_missing": "Bu yazılım için içe aktarılan yayıncı anahtarı kayboldu: yeniden içe aktarın.",
+  "err.follow_exists": "Bu yazılım zaten izleniyor: {n}.",
+  "err.follow_unknown": "Bu adla izlenen yazılım yok: {n}.",
+  "err.key_invalid": "Bu dosya geçerli bir OpenPGP anahtarı değil.",
+  "err.signature_invalid": "Okunamayan imza: dosya reddedildi.",
+  "err.signature_bad": "İmza yayıncının anahtarıyla eşleşmiyor: dosya reddedildi."
 }

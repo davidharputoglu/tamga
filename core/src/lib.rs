@@ -28,6 +28,7 @@ pub mod elf;
 pub mod electron;
 pub mod flatpak;
 pub mod foreign;
+pub mod follow;
 pub mod fsdirs;
 pub mod icons;
 pub mod install;
