@@ -431,6 +431,11 @@ fn ubuntu_repos(machine: &str, pkg_glibc: Option<&str>) -> Vec<Repo> {
     out
 }
 
+/// Dépôts d'Ubuntu 24.04 (noble et noble-updates, main et universe) : la base « core24 » des Snaps.
+pub fn ubuntu_noble_repos(machine: &str) -> Vec<Repo> {
+    ubuntu_repos(machine, Some("2.39")).into_iter().filter(|r| r.glibc.as_deref() == Some("2.39")).collect()
+}
+
 fn debian_repos(machine: &str, pkg_glibc: Option<&str>) -> Vec<Repo> {
     let Some(arch) = deb_arch(machine) else { return vec![] };
     let releases: [((&str, &str), &str); 4] =

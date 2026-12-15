@@ -657,7 +657,7 @@
   "warn.snap_made": "Snap « classic » kipte oluşturuldu (program, bir AppImage gibi tüm sistemi görür): « sudo snap install --dangerous --classic ./dosya.snap » ile kurun (Snap Store tarafından imzalanmamıştır).",
   "warn.snap_read": "Snap kurulmadan açıldı: içeriği /opt'a gider; her uygulama için bir komut ve menü girişi eklenir. Bir Snap çoğu zaman tabanının (core22, core24…) kütüphanelerine dayanır: başka bir sistemde böyle başlamayabilir.",
   "warn.snap_read_ours": "TAMGA'nın yaptığı Snap: paket dosyalarını özgün yerlerinde geri bulur.",
-  "warn.flatpak_made": "Flatpak oluşturuldu (kimlik {n}): « flatpak install --user ./dosya.flatpak » onu kurar ve tabanını (org.freedesktop.Platform) Flathub'dan indirir; « flatpak run {n} » başlatır. Pencerelere, sese, ağa ve ev klasörüne erişebilir.",
+  "warn.flatpak_made": "Flatpak oluşturuldu (kimlik {n}): « flatpak install --user ./dosya.flatpak » onu kurar ve tabanını Flathub'dan indirir; « flatpak run {n} » başlatır. Pencerelere, sese, ağa ve ev klasörüne erişebilir.",
   "warn.flatpak_glibc": "Bu program glibc {n} istiyor, Flatpak tabanınınkinden (2.42) yeni: başlamayabilir.",
   "warn.flatpak_read": "Flatpak kurulmadan açıldı: içeriği /opt'a gider; bir komut ve menü girişi eklenir. Tabanının ({n}) kütüphanelerine dayanır: onlar olmadan başlamayabilir.",
   "warn.selfcontained_libs": "Başka yerlerde de çalışması için bu bilgisayardan {n} kütüphane pakete eklendi.",
@@ -674,5 +674,16 @@
   "err.flatpak_other_arch": "Bir Flatpak yalnızca bu bilgisayarın işlemcisi için yapılabilir: o türden bir makinede yapın.",
   "err.flatpak_no_program": "Bu pakette başlatılacak program yok: Flatpak yapılamaz.",
   "err.flatpak_failed": "flatpak aracı başarısız oldu (ayrıntılı günlüğe bakın).",
-  "err.flatpak_bad": "Bu .flatpak dosyası bozuk ya da flatpak aracı tarafından açılamadı."
+  "err.flatpak_bad": "Bu .flatpak dosyası bozuk ya da flatpak aracı tarafından açılamadı.",
+  "target.snap_mode": "Snap türü",
+  "snap.classic": "Classic: bir AppImage gibi tüm sistemi görür (--classic ile kurulur)",
+  "snap.strict": "Kapalı: kendi kum havuzunda, tüm dağıtımlarda aynı",
+  "warn.snap_strict_made": "Kapalı Snap oluşturuldu: kendi kum havuzunda, core24 tabanı (Ubuntu 24.04) üzerinde, tüm dağıtımlarda aynı biçimde çalışır. « sudo snap install --dangerous ./dosya.snap » ile kurun. USB bellekleri ya da çalışan programların listesini görmesi için: « sudo snap connect ad:removable-media » ya da « sudo snap connect ad:system-observe ».",
+  "warn.snap_strict_libs": "Snap'e Ubuntu 24.04'ten {n} kütüphane eklendi (tabanına uyanlar).",
+  "warn.snap_strict_host_libs": "İnternet olmadığı için kütüphaneler bu bilgisayardan alındı: Snap başlamayabilir. Ubuntu 24.04'ünkileri almak için İnternet ile yeniden yapın.",
+  "warn.snap_strict_qt": "Qt programı: kapalı bir Snap'te başlamayabilir (Qt modülleri sağlanmaz). Onun için classic Snap daha güvenlidir.",
+  "err.snap_strict_offline": "Kapalı bir Snap kütüphanelerini Ubuntu 24.04 depolarından alır: İnternet gerekir (ya da Snap'i bir Ubuntu 24.04 veya Linux Mint 22 üzerinde yapın).",
+  "err.snap_strict_glibc": "Bu program, kapalı Snap'lerin tabanınınkinden (2.39, Ubuntu 24.04) daha yeni bir glibc istiyor: orada başlamaz. Classic Snap'i seçin.",
+  "warn.flatpak_runtime": "Bu program için seçilen taban: {n} (kurulumda Flathub'dan alınır).",
+  "warn.electron_updater": "Bu program kendini “{n}” paketleriyle güncelliyor; bu burada çalışmaz: oluşturulan pakette yerleşik güncellemesi kapatıldı. Yeni bir sürüme geçmek için onu TAMGA ile dönüştürün."
 }

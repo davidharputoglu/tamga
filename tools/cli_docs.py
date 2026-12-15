@@ -34,15 +34,15 @@ T = {
         "en": "Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (with the flatpak program), Slackware (.txz .tgz…), tar archives, Stampede .slp, "
               "Solaris .pkg, Java programs (.jar), install4j and IzPack installers (with `--allow-installer`).\n\n"
               "Written (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.\n\n"
-              "Snap: a « classic » snap, installed with `sudo snap install --dangerous --classic`. Flatpak: needs the flatpak program; its base (org.freedesktop.Platform 25.08) comes from Flathub when it is installed (`flatpak install --user`).",
+              "Snap: « classic » by default (installed with `sudo snap install --dangerous --classic`), or « strict » with `--snap-strict` (installed with `sudo snap install --dangerous`). Flatpak: needs the flatpak program; its base (Freedesktop 25.08, or GNOME 50 for GTK programs, KDE for Qt programs) comes from Flathub when it is installed (`flatpak install --user`).",
         "fr": "Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Snap, Flatpak (avec le programme flatpak), Slackware (.txz .tgz…), archives tar, Stampede .slp, "
               "Solaris .pkg, programmes Java (.jar), installateurs install4j et IzPack (avec `--allow-installer`).\n\n"
               "Écrits (`--to`) : `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.\n\n"
-              "Snap : un snap « classique », installé avec `sudo snap install --dangerous --classic`. Flatpak : il faut le programme flatpak ; sa base (org.freedesktop.Platform 25.08) vient de Flathub à l'installation (`flatpak install --user`).",
+              "Snap : « classique » par défaut (installé avec `sudo snap install --dangerous --classic`), ou « fermé » avec `--snap-strict` (installé avec `sudo snap install --dangerous`). Flatpak : il faut le programme flatpak ; sa base (Freedesktop 25.08, ou GNOME 50 pour les programmes GTK, KDE pour les programmes Qt) vient de Flathub à l'installation (`flatpak install --user`).",
         "tr": "Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (flatpak programıyla), Slackware (.txz .tgz…), tar arşivleri, Stampede .slp, "
               "Solaris .pkg, Java programları (.jar), install4j ve IzPack yükleyicileri (`--allow-installer` ile).\n\n"
               "Yazılanlar (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.\n\n"
-              "Snap: « classic » bir snap, `sudo snap install --dangerous --classic` ile kurulur. Flatpak: flatpak programı gerekir; tabanı (org.freedesktop.Platform 25.08) kurulurken Flathub'dan gelir (`flatpak install --user`).",
+              "Snap: varsayılan olarak « classic » (`sudo snap install --dangerous --classic` ile kurulur) ya da `--snap-strict` ile « kapalı » (`sudo snap install --dangerous` ile kurulur). Flatpak: flatpak programı gerekir; tabanı (Freedesktop 25.08, GTK programları için GNOME 50, Qt programları için KDE) kurulurken Flathub'dan gelir (`flatpak install --user`).",
     },
     "files": {"en": "Files", "fr": "Fichiers", "tr": "Dosyalar"},
     "files_text": {
@@ -91,6 +91,9 @@ CONVERT_OPTS = [
     ("--fixperms", {"en": "clean file permissions and owners", "fr": "remet des droits et propriétaires « propres »", "tr": "dosya izinlerini ve sahiplerini düzeltir"}),
     ("--folder", {"en": "write an editable build folder instead of the package", "fr": "écrit un dossier de construction modifiable au lieu du paquet", "tr": "paket yerine düzenlenebilir bir yapım klasörü yazar"}),
     ("--test", {"en": "check the created package (TAMGA, then lintian, rpmlint or namcap)", "fr": "vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap)", "tr": "oluşturulan paketi denetler (TAMGA, sonra lintian, rpmlint ya da namcap)"}),
+    ("--snap-strict", {"en": "Snap: a strict snap (in its sandbox, on the core24 base: the same on every distribution) instead of a classic one; its libraries come from Ubuntu 24.04",
+                       "fr": "Snap : un snap fermé (dans son bac à sable, sur la base core24 : pareil sur toutes les distributions) au lieu d'un classique ; ses bibliothèques viennent d'Ubuntu 24.04",
+                       "tr": "Snap: classic yerine kapalı bir snap (kendi kum havuzunda, core24 tabanında: tüm dağıtımlarda aynı); kütüphaneleri Ubuntu 24.04'ten gelir"}),
     ("--with-java", {"en": "Java program: include Java (Eclipse Temurin) in the package", "fr": "programme Java : inclut Java (Eclipse Temurin) dans le paquet", "tr": "Java programı: Java'yı (Eclipse Temurin) pakete ekler"}),
     ("--allow-installer", {"en": "allow TAMGA to run an install4j or IzPack installer unattended (temporary folder, no admin rights)",
                            "fr": "autorise TAMGA à lancer un installateur install4j ou IzPack en mode silencieux (dossier temporaire, sans droits administrateur)",
@@ -142,6 +145,7 @@ CMDS = [
             ("tamga convert a.deb b.deb c.deb --to arch --out packages/", {"en": "several packages at once", "fr": "plusieurs paquets d'un coup", "tr": "birden çok paket bir arada"}),
             ("tamga convert app.deb --to appimage", {"en": "one file that runs everywhere", "fr": "un seul fichier qui se lance partout", "tr": "her yerde çalışan tek bir dosya"}),
             ("tamga convert app.deb --to snap", {"en": "a Snap (classic)", "fr": "un Snap (classique)", "tr": "bir Snap (classic)"}),
+            ("tamga convert app.deb --to snap --snap-strict", {"en": "a strict Snap, the same on every distribution", "fr": "un Snap fermé, pareil sur toutes les distributions", "tr": "tüm dağıtımlarda aynı, kapalı bir Snap"}),
             ("tamga convert app.rpm --to flatpak", {"en": "a Flatpak (needs the flatpak program)", "fr": "un Flatpak (il faut le programme flatpak)", "tr": "bir Flatpak (flatpak programı gerekir)"}),
             ("tamga convert script-tools.rpm --to deb --arch aarch64", {"en": "for a Raspberry Pi in 64-bit mode (programs without compiled code)", "fr": "pour un Raspberry Pi en 64 bits (programmes sans code compilé)", "tr": "64 bit kipte bir Raspberry Pi için (derlenmiş kod içermeyen programlar)"}),
             ("tamga convert my-folder/ --to deb", {"en": "a build folder converts back", "fr": "un dossier de construction se reconvertit", "tr": "bir yapım klasörü yeniden dönüştürülür"}),

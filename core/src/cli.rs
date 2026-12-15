@@ -69,6 +69,7 @@ struct Args {
     meta: MetaOverride,
     json: bool,
     help: bool,
+    snap_strict: bool,
     dest: Option<String>,
     compress: Option<String>,
     install: bool,
@@ -107,6 +108,7 @@ fn parse(args: &[String]) -> Result<Args> {
         meta: MetaOverride::default(),
         json: false,
         help: false,
+        snap_strict: false,
         dest: None,
         compress: None,
         install: false,
@@ -146,6 +148,7 @@ fn parse(args: &[String]) -> Result<Args> {
             "--arch" | "--target" => a.meta.arch = Some(val(&mut i)?),
             "--bump" => a.bump = true,
             "--fixperms" => a.fixperms = true,
+            "--snap-strict" => a.snap_strict = true,
             "--folder" | "--generate" => a.folder = true,
             "--test" => a.test = true,
             "--with-java" => a.with_java = true,
@@ -258,6 +261,7 @@ fn convert_pkg(a: &Args, pkg: &crate::model::Package, f: &std::path::Path, to: F
         fixperms: a.fixperms,
         as_folder: a.folder,
         java_bundle: a.with_java,
+        snap_strict: a.snap_strict,
     };
     let r = convert::convert_with_progress(pkg, &elf, &opts, sys, Some(cli_progress()))?;
     println!("{}", r.path);

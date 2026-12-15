@@ -12,7 +12,7 @@
 //!    en fait un paquet : le contenu dans /opt/<nom>, une commande et l'entrée de menu. Un Flatpak
 //!    fait par TAMGA retrouve ses chemins d'origine (/usr/…).
 
-use crate::appimage::{add_host_libs, desktop_and_icon, desktop_fields, main_program, multiarch};
+use crate::appimage::{add_host_libs_except, desktop_and_icon, desktop_fields, main_program, multiarch};
 use crate::model::{Format, Metadata, Package};
 use crate::tree::{Entry, Kind, Tree};
 use anyhow::{bail, Context, Result};
@@ -21,15 +21,53 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Runtime utilisé (Flathub) et sa glibc.
-pub const RUNTIME: &str = "org.freedesktop.Platform";
-pub const SDK: &str = "org.freedesktop.Sdk";
-pub const RUNTIME_BRANCH: &str = "25.08";
+/// Base (« runtime ») d'un Flatpak, sur Flathub.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Runtime {
+    pub id: &'static str,
+    pub sdk: &'static str,
+    pub branch: &'static str,
+}
+/// Base commune (Freedesktop SDK 25.08, glibc 2.42) : programmes en terminal, SDL, X11…
+pub const FREEDESKTOP: Runtime = Runtime { id: "org.freedesktop.Platform", sdk: "org.freedesktop.Sdk", branch: "25.08" };
+/// GNOME 50 (sur Freedesktop 25.08) : programmes GTK 3 ou 4.
+pub const GNOME: Runtime = Runtime { id: "org.gnome.Platform", sdk: "org.gnome.Sdk", branch: "50" };
+/// KDE / Qt 6.10 (sur Freedesktop 25.08).
+pub const KDE6: Runtime = Runtime { id: "org.kde.Platform", sdk: "org.kde.Sdk", branch: "6.10" };
+/// KDE / Qt 5.15 (sur Freedesktop 25.08).
+pub const KDE5: Runtime = Runtime { id: "org.kde.Platform", sdk: "org.kde.Sdk", branch: "5.15-25.08" };
+/// glibc de ces bases (toutes sur Freedesktop 25.08).
 const RUNTIME_GLIBC: &str = "2.42";
+
+/// La base qui convient aux programmes du paquet : GNOME pour GTK, KDE pour Qt, sinon Freedesktop.
+pub fn choose_runtime(needed: &std::collections::BTreeMap<String, std::collections::BTreeSet<String>>) -> Runtime {
+    let has = |p: &str| needed.keys().any(|so| so.starts_with(p));
+    if crate::snap::uses_gtk(needed) {
+        GNOME
+    } else if has("libQt6") || has("libKF6") {
+        KDE6
+    } else if has("libQt5") || has("libKF5") {
+        KDE5
+    } else {
+        FREEDESKTOP
+    }
+}
+
+/// Bibliothèques fournies par la base choisie : pas ajoutées au Flatpak.
+fn in_runtime(rt: Runtime, so: &str) -> bool {
+    match rt {
+        r if r == GNOME => crate::snap::gnome_stack(so),
+        r if r == KDE6 => so.starts_with("libQt6") || so.starts_with("libKF6") || crate::snap::gnome_stack(so) && !so.starts_with("libgtk") && !so.starts_with("libgdk-3") && !so.starts_with("libadwaita"),
+        r if r == KDE5 => so.starts_with("libQt5") || so.starts_with("libKF5") || crate::snap::gnome_stack(so) && !so.starts_with("libgtk") && !so.starts_with("libgdk-3") && !so.starts_with("libadwaita"),
+        _ => false,
+    }
+}
 /// Fichier qui dit au bundle où trouver le runtime.
 const FLATHUB_REPO: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 /// Lanceur et bibliothèques ajoutés par TAMGA (dans /app).
 const LAUNCHER: &str = "bin/tamga-launch";
 const LIBS: &str = "lib/tamga";
+const LDCONF: &str = "etc/ld.so.conf";
 const BRANCH: &str = "stable";
 
 /* ------------------------------------------------------------------ noms */
@@ -136,6 +174,10 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
     let Some((main, desktop_path)) = main_program(tree, meta) else { bail!("err.flatpak_no_program") };
     let id = app_id(meta);
     let mut warnings = vec![format!("warn.flatpak_made: {id}")];
+    let rt0 = choose_runtime(&crate::elf::scan(tree).needed);
+    if rt0 != FREEDESKTOP {
+        warnings.push(format!("warn.flatpak_runtime: {}//{}", rt0.id, rt0.branch));
+    }
     // L'application dans /app : usr/… → …, liens absolus vers /usr → /app.
     let mut app = tree.clone_shallow();
     app.entries = BTreeMap::new();
@@ -149,7 +191,8 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
         }
         app.entries.insert(np, e);
     }
-    let libs = add_host_libs(&mut app, LIBS, &arch, sys)?;
+    let rt = choose_runtime(&crate::elf::scan(tree).needed);
+    let libs = add_host_libs_except(&mut app, LIBS, &arch, sys, &|so| in_runtime(rt, so))?;
     if libs.added > 0 {
         warnings.push(format!("warn.selfcontained_libs: {}", libs.added));
     }
@@ -165,17 +208,22 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
         "#!/bin/sh\n# Lanceur créé par TAMGA / launcher created by TAMGA\n\
          export LD_LIBRARY_PATH=\"/app/{LIBS}:/app/lib:/app/lib/{multi}:/app/lib64${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}\"\n\
          export PATH=\"/app/bin:/app/sbin:$PATH\"\n\
-         exec \"{main_app}\" \"$@\"\n"
+         {electron}exec \"{main_app}\" \"$@\"\n",
+        electron = crate::electron::launcher_flag(&main_app)
     );
     app.add_file_bytes(LAUNCHER, launcher.as_bytes(), 0o755, 0)?;
+    // Chemins des bibliothèques pour toutes les commandes du Flatpak (« flatpak run --command=… »),
+    // pas seulement le programme principal : flatpak les lit dans /app/etc/ld.so.conf.
+    app.add_file_bytes(LDCONF, format!("/app/{LIBS}\n/app/lib/{multi}\n/app/lib64\n").as_bytes(), 0o644, 0)?;
 
     let work = tempfile::tempdir()?;
     let build = work.path().join("build");
     write_tree(&app, &build.join("files"))?;
     // Droits d'accès : fenêtres, son, réseau, cartes graphiques, dossier personnel.
     let metadata = format!(
-        "[Application]\nname={id}\nruntime={RUNTIME}/{farch}/{RUNTIME_BRANCH}\nsdk={SDK}/{farch}/{RUNTIME_BRANCH}\ncommand=tamga-launch\n\n\
-         [Context]\nshared=network;ipc;\nsockets=x11;wayland;pulseaudio;\ndevices=dri;\nfilesystems=home;\n"
+        "[Application]\nname={id}\nruntime={}/{farch}/{}\nsdk={}/{farch}/{}\ncommand=tamga-launch\n\n\
+         [Context]\nshared=network;ipc;\nsockets=x11;wayland;pulseaudio;\ndevices=dri;\nfilesystems=home;\n",
+        rt.id, rt.branch, rt.sdk, rt.branch
     );
     std::fs::write(build.join("metadata"), metadata)?;
     // Le dossier « export » (même vide) dit à flatpak que l'application est prête (build-finish).
@@ -344,7 +392,7 @@ pub fn read(path: &Path) -> Result<Package> {
     let place = |rel: &str| -> Option<String> {
         if ours {
             // Ce que TAMGA a ajouté : lanceur, bibliothèques, fiche AppStream.
-            if rel == LAUNCHER || rel == LIBS || rel.starts_with(&format!("{LIBS}/")) || rel == format!("share/metainfo/{id}.metainfo.xml") {
+            if rel == LAUNCHER || rel == LDCONF || rel == LIBS || rel.starts_with(&format!("{LIBS}/")) || rel == format!("share/metainfo/{id}.metainfo.xml") {
                 return None;
             }
             let top = rel.split('/').next().unwrap_or("");

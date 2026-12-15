@@ -4517,3 +4517,113 @@ SANDBOXED = {
 }
 for _code, _texts in SANDBOXED.items():
     EXTRA[_code].update(_texts)
+
+# Snap fermé (bac à sable, base core24) ; base Flatpak choisie selon le programme.
+SNAP_STRICT = {
+    "fr": {
+        "target.snap_mode": "Type de Snap",
+        "snap.classic": "Classique : voit tout le système, comme une AppImage (installé avec --classic)",
+        "snap.strict": "Fermé : dans son bac à sable, pareil sur toutes les distributions",
+        "warn.snap_strict_made": "Snap fermé créé : il tourne dans son bac à sable, sur la base core24 (Ubuntu 24.04), pareil sur toutes les distributions. Installez-le avec « sudo snap install --dangerous ./fichier.snap ». Pour qu'il voie les clés USB ou la liste des programmes en cours : « sudo snap connect nom:removable-media » ou « sudo snap connect nom:system-observe ».",
+        "warn.snap_strict_libs": "{n} bibliothèque(s) d'Ubuntu 24.04 ajoutée(s) au Snap (celles qui vont avec sa base).",
+        "warn.snap_strict_host_libs": "Sans Internet, les bibliothèques ont été prises sur cet ordinateur : le Snap pourrait ne pas démarrer. Refaites-le avec Internet pour prendre celles d'Ubuntu 24.04.",
+        "warn.snap_strict_qt": "Programme Qt : dans un Snap fermé, il risque de ne pas démarrer (ses modules Qt ne sont pas fournis). Le Snap classique est plus sûr pour lui.",
+        "err.snap_strict_offline": "Un Snap fermé prend ses bibliothèques dans les dépôts d'Ubuntu 24.04 : il faut Internet (ou faire le Snap sur un Ubuntu 24.04 ou un Linux Mint 22).",
+        "err.snap_strict_glibc": "Ce programme demande une glibc plus récente que celle de la base des Snaps fermés (2.39, Ubuntu 24.04) : il n'y démarrerait pas. Choisissez le Snap classique.",
+        "warn.flatpak_runtime": "Base choisie pour ce programme : {n} (prise sur Flathub à l'installation).",
+        "warn.flatpak_made": "Flatpak créé (identifiant {n}) : « flatpak install --user ./fichier.flatpak » l'installe et télécharge sa base depuis Flathub ; « flatpak run {n} » le lance. Il a accès aux fenêtres, au son, au réseau et au dossier personnel.",
+    },
+    "en": {
+        "target.snap_mode": "Snap type",
+        "snap.classic": "Classic: sees the whole system, like an AppImage (installed with --classic)",
+        "snap.strict": "Strict: in its sandbox, the same on every distribution",
+        "warn.snap_strict_made": "Strict Snap created: it runs in its sandbox, on the core24 base (Ubuntu 24.04), the same on every distribution. Install it with “sudo snap install --dangerous ./file.snap”. To let it see USB drives or the list of running programs: “sudo snap connect name:removable-media” or “sudo snap connect name:system-observe”.",
+        "warn.snap_strict_libs": "{n} Ubuntu 24.04 library(ies) added to the Snap (the ones that go with its base).",
+        "warn.snap_strict_host_libs": "Without Internet, the libraries were taken from this computer: the Snap might not start. Make it again with Internet to take Ubuntu 24.04's.",
+        "warn.snap_strict_qt": "Qt program: in a strict Snap it may not start (its Qt modules are not provided). The classic Snap is safer for it.",
+        "err.snap_strict_offline": "A strict Snap takes its libraries from the Ubuntu 24.04 repositories: Internet is needed (or make the Snap on Ubuntu 24.04 or Linux Mint 22).",
+        "err.snap_strict_glibc": "This program needs a glibc newer than the strict Snaps' base (2.39, Ubuntu 24.04): it would not start there. Choose the classic Snap.",
+        "warn.flatpak_runtime": "Base chosen for this program: {n} (taken from Flathub at install time).",
+        "warn.flatpak_made": "Flatpak created (ID {n}): “flatpak install --user ./file.flatpak” installs it and downloads its base from Flathub; “flatpak run {n}” starts it. It can use windows, sound, the network and the home folder.",
+    },
+    "tr": {
+        "target.snap_mode": "Snap türü",
+        "snap.classic": "Classic: bir AppImage gibi tüm sistemi görür (--classic ile kurulur)",
+        "snap.strict": "Kapalı: kendi kum havuzunda, tüm dağıtımlarda aynı",
+        "warn.snap_strict_made": "Kapalı Snap oluşturuldu: kendi kum havuzunda, core24 tabanı (Ubuntu 24.04) üzerinde, tüm dağıtımlarda aynı biçimde çalışır. « sudo snap install --dangerous ./dosya.snap » ile kurun. USB bellekleri ya da çalışan programların listesini görmesi için: « sudo snap connect ad:removable-media » ya da « sudo snap connect ad:system-observe ».",
+        "warn.snap_strict_libs": "Snap'e Ubuntu 24.04'ten {n} kütüphane eklendi (tabanına uyanlar).",
+        "warn.snap_strict_host_libs": "İnternet olmadığı için kütüphaneler bu bilgisayardan alındı: Snap başlamayabilir. Ubuntu 24.04'ünkileri almak için İnternet ile yeniden yapın.",
+        "warn.snap_strict_qt": "Qt programı: kapalı bir Snap'te başlamayabilir (Qt modülleri sağlanmaz). Onun için classic Snap daha güvenlidir.",
+        "err.snap_strict_offline": "Kapalı bir Snap kütüphanelerini Ubuntu 24.04 depolarından alır: İnternet gerekir (ya da Snap'i bir Ubuntu 24.04 veya Linux Mint 22 üzerinde yapın).",
+        "err.snap_strict_glibc": "Bu program, kapalı Snap'lerin tabanınınkinden (2.39, Ubuntu 24.04) daha yeni bir glibc istiyor: orada başlamaz. Classic Snap'i seçin.",
+        "warn.flatpak_runtime": "Bu program için seçilen taban: {n} (kurulumda Flathub'dan alınır).",
+        "warn.flatpak_made": "Flatpak oluşturuldu (kimlik {n}): « flatpak install --user ./dosya.flatpak » onu kurar ve tabanını Flathub'dan indirir; « flatpak run {n} » başlatır. Pencerelere, sese, ağa ve ev klasörüne erişebilir.",
+    },
+    "ar": {
+        "target.snap_mode": "نوع Snap",
+        "snap.classic": "كلاسيكي: يرى النظام كله، مثل AppImage (يُثبَّت مع ‎--classic)",
+        "snap.strict": "مغلق: داخل صندوقه المعزول، بالطريقة نفسها في كل التوزيعات",
+        "warn.snap_strict_made": "أُنشئت حزمة Snap مغلقة: تعمل داخل صندوقها المعزول على قاعدة core24 ‏(Ubuntu 24.04)، بالطريقة نفسها في كل التوزيعات. ثبّتها بالأمر « sudo snap install --dangerous ./file.snap ». لتتمكن من رؤية وحدات USB أو قائمة البرامج العاملة: « sudo snap connect name:removable-media » أو « sudo snap connect name:system-observe ».",
+        "warn.snap_strict_libs": "أُضيفت {n} مكتبة من Ubuntu 24.04 إلى Snap (المتوافقة مع قاعدتها).",
+        "warn.snap_strict_host_libs": "دون إنترنت، أُخذت المكتبات من هذا الحاسوب: قد لا تعمل Snap. أعد إنشاءها مع الإنترنت لتأخذ مكتبات Ubuntu 24.04.",
+        "warn.snap_strict_qt": "برنامج Qt: قد لا يعمل في Snap مغلقة (وحدات Qt غير متوفرة). Snap الكلاسيكية أكثر أمانًا له.",
+        "err.snap_strict_offline": "تأخذ Snap المغلقة مكتباتها من مستودعات Ubuntu 24.04: يلزم الإنترنت (أو أنشئ Snap على Ubuntu 24.04 أو Linux Mint 22).",
+        "err.snap_strict_glibc": "يحتاج هذا البرنامج إلى glibc أحدث من قاعدة Snap المغلقة (2.39، Ubuntu 24.04): لن يعمل فيها. اختر Snap الكلاسيكية.",
+        "warn.flatpak_runtime": "القاعدة المختارة لهذا البرنامج: {n} (تؤخذ من Flathub عند التثبيت).",
+        "warn.flatpak_made": "أُنشئت حزمة Flatpak (المعرّف {n}): الأمر « flatpak install --user ./file.flatpak » يثبّتها وينزّل قاعدتها من Flathub؛ والأمر « flatpak run {n} » يشغّلها. يمكنها الوصول إلى النوافذ والصوت والشبكة والمجلد الشخصي.",
+    },
+    "it": {
+        "target.snap_mode": "Tipo di Snap",
+        "snap.classic": "Classico: vede tutto il sistema, come un'AppImage (installato con --classic)",
+        "snap.strict": "Chiuso: nella sua sandbox, uguale su tutte le distribuzioni",
+        "warn.snap_strict_made": "Snap chiuso creato: gira nella sua sandbox, sulla base core24 (Ubuntu 24.04), uguale su tutte le distribuzioni. Installalo con « sudo snap install --dangerous ./file.snap ». Perché veda le chiavette USB o l'elenco dei programmi in esecuzione: « sudo snap connect nome:removable-media » o « sudo snap connect nome:system-observe ».",
+        "warn.snap_strict_libs": "{n} libreria/e di Ubuntu 24.04 aggiunta/e allo Snap (quelle che vanno con la sua base).",
+        "warn.snap_strict_host_libs": "Senza Internet, le librerie sono state prese da questo computer: lo Snap potrebbe non avviarsi. Rifallo con Internet per prendere quelle di Ubuntu 24.04.",
+        "warn.snap_strict_qt": "Programma Qt: in uno Snap chiuso potrebbe non avviarsi (i suoi moduli Qt non sono forniti). Lo Snap classico è più sicuro per lui.",
+        "err.snap_strict_offline": "Uno Snap chiuso prende le sue librerie dai repository di Ubuntu 24.04: serve Internet (oppure fai lo Snap su Ubuntu 24.04 o Linux Mint 22).",
+        "err.snap_strict_glibc": "Questo programma richiede una glibc più recente di quella della base degli Snap chiusi (2.39, Ubuntu 24.04): lì non si avvierebbe. Scegli lo Snap classico.",
+        "warn.flatpak_runtime": "Base scelta per questo programma: {n} (presa da Flathub all'installazione).",
+        "warn.flatpak_made": "Flatpak creato (ID {n}): « flatpak install --user ./file.flatpak » lo installa e scarica la sua base da Flathub; « flatpak run {n} » lo avvia. Può usare le finestre, l'audio, la rete e la cartella personale.",
+    },
+    "pt": {
+        "target.snap_mode": "Tipo de Snap",
+        "snap.classic": "Clássico: vê o sistema todo, como uma AppImage (instalado com --classic)",
+        "snap.strict": "Fechado: na sua sandbox, igual em todas as distribuições",
+        "warn.snap_strict_made": "Snap fechado criado: roda na sua sandbox, sobre a base core24 (Ubuntu 24.04), igual em todas as distribuições. Instale-o com « sudo snap install --dangerous ./arquivo.snap ». Para que veja pendrives ou a lista de programas em execução: « sudo snap connect nome:removable-media » ou « sudo snap connect nome:system-observe ».",
+        "warn.snap_strict_libs": "{n} biblioteca(s) do Ubuntu 24.04 adicionada(s) ao Snap (as que combinam com a sua base).",
+        "warn.snap_strict_host_libs": "Sem Internet, as bibliotecas foram tiradas deste computador: o Snap pode não iniciar. Refaça-o com Internet para pegar as do Ubuntu 24.04.",
+        "warn.snap_strict_qt": "Programa Qt: num Snap fechado pode não iniciar (os módulos Qt não são fornecidos). O Snap clássico é mais seguro para ele.",
+        "err.snap_strict_offline": "Um Snap fechado pega as bibliotecas nos repositórios do Ubuntu 24.04: é preciso Internet (ou fazer o Snap num Ubuntu 24.04 ou Linux Mint 22).",
+        "err.snap_strict_glibc": "Este programa precisa de uma glibc mais recente que a da base dos Snaps fechados (2.39, Ubuntu 24.04): não iniciaria lá. Escolha o Snap clássico.",
+        "warn.flatpak_runtime": "Base escolhida para este programa: {n} (obtida do Flathub na instalação).",
+        "warn.flatpak_made": "Flatpak criado (ID {n}): « flatpak install --user ./arquivo.flatpak » o instala e baixa a base do Flathub; « flatpak run {n} » o inicia. Ele pode usar janelas, som, rede e a pasta pessoal.",
+    },
+    "es": {
+        "target.snap_mode": "Tipo de Snap",
+        "snap.classic": "Clásico: ve todo el sistema, como una AppImage (se instala con --classic)",
+        "snap.strict": "Cerrado: en su sandbox, igual en todas las distribuciones",
+        "warn.snap_strict_made": "Snap cerrado creado: funciona en su sandbox, sobre la base core24 (Ubuntu 24.04), igual en todas las distribuciones. Instálelo con « sudo snap install --dangerous ./archivo.snap ». Para que vea memorias USB o la lista de programas en marcha: « sudo snap connect nombre:removable-media » o « sudo snap connect nombre:system-observe ».",
+        "warn.snap_strict_libs": "{n} biblioteca(s) de Ubuntu 24.04 añadida(s) al Snap (las que van con su base).",
+        "warn.snap_strict_host_libs": "Sin Internet, las bibliotecas se tomaron de este ordenador: el Snap podría no arrancar. Hágalo de nuevo con Internet para tomar las de Ubuntu 24.04.",
+        "warn.snap_strict_qt": "Programa Qt: en un Snap cerrado puede no arrancar (sus módulos Qt no se incluyen). El Snap clásico es más seguro para él.",
+        "err.snap_strict_offline": "Un Snap cerrado toma sus bibliotecas de los repositorios de Ubuntu 24.04: hace falta Internet (o hacer el Snap en Ubuntu 24.04 o Linux Mint 22).",
+        "err.snap_strict_glibc": "Este programa necesita una glibc más reciente que la de la base de los Snaps cerrados (2.39, Ubuntu 24.04): no arrancaría allí. Elija el Snap clásico.",
+        "warn.flatpak_runtime": "Base elegida para este programa: {n} (se toma de Flathub al instalar).",
+        "warn.flatpak_made": "Flatpak creado (ID {n}): « flatpak install --user ./archivo.flatpak » lo instala y descarga su base desde Flathub; « flatpak run {n} » lo inicia. Puede usar ventanas, sonido, red y la carpeta personal.",
+    },
+}
+for _code, _texts in SNAP_STRICT.items():
+    EXTRA[_code].update(_texts)
+
+# Programmes Electron : mise à jour intégrée coupée quand le format change.
+ELECTRON = {
+    "fr": {"warn.electron_updater": "Ce programme se met à jour lui-même avec des paquets « {n} », ce qui ne marcherait pas ici : sa mise à jour intégrée est coupée dans le paquet créé. Pour passer à une nouvelle version, convertissez-la avec TAMGA."},
+    "en": {"warn.electron_updater": "This program updates itself with “{n}” packages, which would not work here: its built-in update is turned off in the created package. To move to a new version, convert it with TAMGA."},
+    "tr": {"warn.electron_updater": "Bu program kendini “{n}” paketleriyle güncelliyor; bu burada çalışmaz: oluşturulan pakette yerleşik güncellemesi kapatıldı. Yeni bir sürüme geçmek için onu TAMGA ile dönüştürün."},
+    "ar": {"warn.electron_updater": "يحدّث هذا البرنامج نفسه بحزم «{n}»، وهذا لن يعمل هنا: لذلك أُوقف التحديث المدمج في الحزمة المُنشأة. للانتقال إلى إصدار جديد، حوّله باستخدام TAMGA."},
+    "it": {"warn.electron_updater": "Questo programma si aggiorna da solo con pacchetti « {n} », cosa che qui non funzionerebbe: il suo aggiornamento integrato è disattivato nel pacchetto creato. Per passare a una nuova versione, convertitela con TAMGA."},
+    "pt": {"warn.electron_updater": "Este programa atualiza-se sozinho com pacotes « {n} », o que não funcionaria aqui: a sua atualização integrada foi desativada no pacote criado. Para passar a uma nova versão, converta-a com o TAMGA."},
+    "es": {"warn.electron_updater": "Este programa se actualiza solo con paquetes « {n} », lo que aquí no funcionaría: su actualización integrada se ha desactivado en el paquete creado. Para pasar a una nueva versión, conviértala con TAMGA."},
+}
+for _code, _texts in ELECTRON.items():
+    EXTRA[_code].update(_texts)

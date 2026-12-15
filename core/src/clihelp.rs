@@ -46,6 +46,9 @@ Options:
       write an editable build folder instead of the package
   --test
       check the created package (TAMGA, then lintian, rpmlint or namcap)
+  --snap-strict
+      Snap: a strict snap (in its sandbox, on the core24 base: the same on every
+      distribution) instead of a classic one; its libraries come from Ubuntu 24.04
   --with-java
       Java program: include Java (Eclipse Temurin) in the package
   --allow-installer
@@ -65,6 +68,8 @@ Examples:
       one file that runs everywhere
   tamga convert app.deb --to snap
       a Snap (classic)
+  tamga convert app.deb --to snap --snap-strict
+      a strict Snap, the same on every distribution
   tamga convert app.rpm --to flatpak
       a Flatpak (needs the flatpak program)
   tamga convert script-tools.rpm --to deb --arch aarch64
@@ -114,6 +119,10 @@ Options :
       écrit un dossier de construction modifiable au lieu du paquet
   --test
       vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap)
+  --snap-strict
+      Snap : un snap fermé (dans son bac à sable, sur la base core24 : pareil sur toutes
+      les distributions) au lieu d'un classique ; ses bibliothèques viennent d'Ubuntu
+      24.04
   --with-java
       programme Java : inclut Java (Eclipse Temurin) dans le paquet
   --allow-installer
@@ -133,6 +142,8 @@ Exemples :
       un seul fichier qui se lance partout
   tamga convert app.deb --to snap
       un Snap (classique)
+  tamga convert app.deb --to snap --snap-strict
+      un Snap fermé, pareil sur toutes les distributions
   tamga convert app.rpm --to flatpak
       un Flatpak (il faut le programme flatpak)
   tamga convert script-tools.rpm --to deb --arch aarch64
@@ -181,6 +192,9 @@ Seçenekler:
       paket yerine düzenlenebilir bir yapım klasörü yazar
   --test
       oluşturulan paketi denetler (TAMGA, sonra lintian, rpmlint ya da namcap)
+  --snap-strict
+      Snap: classic yerine kapalı bir snap (kendi kum havuzunda, core24 tabanında: tüm
+      dağıtımlarda aynı); kütüphaneleri Ubuntu 24.04'ten gelir
   --with-java
       Java programı: Java'yı (Eclipse Temurin) pakete ekler
   --allow-installer
@@ -200,6 +214,8 @@ Seçenekler:
       her yerde çalışan tek bir dosya
   tamga convert app.deb --to snap
       bir Snap (classic)
+  tamga convert app.deb --to snap --snap-strict
+      tüm dağıtımlarda aynı, kapalı bir Snap
   tamga convert app.rpm --to flatpak
       bir Flatpak (flatpak programı gerekir)
   tamga convert script-tools.rpm --to deb --arch aarch64

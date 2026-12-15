@@ -49,6 +49,7 @@ tamga convert <package>… --to <format> [options]
 | `--fixperms` | clean file permissions and owners |
 | `--folder` | write an editable build folder instead of the package |
 | `--test` | check the created package (TAMGA, then lintian, rpmlint or namcap) |
+| `--snap-strict` | Snap: a strict snap (in its sandbox, on the core24 base: the same on every distribution) instead of a classic one; its libraries come from Ubuntu 24.04 |
 | `--with-java` | Java program: include Java (Eclipse Temurin) in the package |
 | `--allow-installer` | allow TAMGA to run an install4j or IzPack installer unattended (temporary folder, no admin rights) |
 | `--install` | install the created package right away (sudo) |
@@ -61,6 +62,7 @@ tamga convert app.deb --to rpm --install    # convert, then install
 tamga convert a.deb b.deb c.deb --to arch --out packages/    # several packages at once
 tamga convert app.deb --to appimage    # one file that runs everywhere
 tamga convert app.deb --to snap    # a Snap (classic)
+tamga convert app.deb --to snap --snap-strict    # a strict Snap, the same on every distribution
 tamga convert app.rpm --to flatpak    # a Flatpak (needs the flatpak program)
 tamga convert script-tools.rpm --to deb --arch aarch64    # for a Raspberry Pi in 64-bit mode (programs without compiled code)
 tamga convert my-folder/ --to deb    # a build folder converts back
@@ -285,7 +287,7 @@ Read: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpak (wi
 
 Written (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.
 
-Snap: a « classic » snap, installed with `sudo snap install --dangerous --classic`. Flatpak: needs the flatpak program; its base (org.freedesktop.Platform 25.08) comes from Flathub when it is installed (`flatpak install --user`).
+Snap: « classic » by default (installed with `sudo snap install --dangerous --classic`), or « strict » with `--snap-strict` (installed with `sudo snap install --dangerous`). Flatpak: needs the flatpak program; its base (Freedesktop 25.08, or GNOME 50 for GTK programs, KDE for Qt programs) comes from Flathub when it is installed (`flatpak install --user`).
 
 ### Files
 
@@ -341,6 +343,7 @@ tamga convert <paquet>… --to <format> [options]
 | `--fixperms` | remet des droits et propriétaires « propres » |
 | `--folder` | écrit un dossier de construction modifiable au lieu du paquet |
 | `--test` | vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap) |
+| `--snap-strict` | Snap : un snap fermé (dans son bac à sable, sur la base core24 : pareil sur toutes les distributions) au lieu d'un classique ; ses bibliothèques viennent d'Ubuntu 24.04 |
 | `--with-java` | programme Java : inclut Java (Eclipse Temurin) dans le paquet |
 | `--allow-installer` | autorise TAMGA à lancer un installateur install4j ou IzPack en mode silencieux (dossier temporaire, sans droits administrateur) |
 | `--install` | installe aussitôt le paquet créé (sudo) |
@@ -353,6 +356,7 @@ tamga convert app.deb --to rpm --install    # convertit, puis installe
 tamga convert a.deb b.deb c.deb --to arch --out packages/    # plusieurs paquets d'un coup
 tamga convert app.deb --to appimage    # un seul fichier qui se lance partout
 tamga convert app.deb --to snap    # un Snap (classique)
+tamga convert app.deb --to snap --snap-strict    # un Snap fermé, pareil sur toutes les distributions
 tamga convert app.rpm --to flatpak    # un Flatpak (il faut le programme flatpak)
 tamga convert script-tools.rpm --to deb --arch aarch64    # pour un Raspberry Pi en 64 bits (programmes sans code compilé)
 tamga convert my-folder/ --to deb    # un dossier de construction se reconvertit
@@ -577,7 +581,7 @@ Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Snap, Flatpak 
 
 Écrits (`--to`) : `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.
 
-Snap : un snap « classique », installé avec `sudo snap install --dangerous --classic`. Flatpak : il faut le programme flatpak ; sa base (org.freedesktop.Platform 25.08) vient de Flathub à l'installation (`flatpak install --user`).
+Snap : « classique » par défaut (installé avec `sudo snap install --dangerous --classic`), ou « fermé » avec `--snap-strict` (installé avec `sudo snap install --dangerous`). Flatpak : il faut le programme flatpak ; sa base (Freedesktop 25.08, ou GNOME 50 pour les programmes GTK, KDE pour les programmes Qt) vient de Flathub à l'installation (`flatpak install --user`).
 
 ### Fichiers
 
@@ -633,6 +637,7 @@ tamga convert <paket>… --to <biçim> [seçenekler]
 | `--fixperms` | dosya izinlerini ve sahiplerini düzeltir |
 | `--folder` | paket yerine düzenlenebilir bir yapım klasörü yazar |
 | `--test` | oluşturulan paketi denetler (TAMGA, sonra lintian, rpmlint ya da namcap) |
+| `--snap-strict` | Snap: classic yerine kapalı bir snap (kendi kum havuzunda, core24 tabanında: tüm dağıtımlarda aynı); kütüphaneleri Ubuntu 24.04'ten gelir |
 | `--with-java` | Java programı: Java'yı (Eclipse Temurin) pakete ekler |
 | `--allow-installer` | TAMGA'nın install4j ya da IzPack yükleyicisini sessizce çalıştırmasına izin verir (geçici klasör, yönetici hakkı olmadan) |
 | `--install` | oluşturulan paketi hemen kurar (sudo) |
@@ -645,6 +650,7 @@ tamga convert app.deb --to rpm --install    # dönüştürür, sonra kurar
 tamga convert a.deb b.deb c.deb --to arch --out packages/    # birden çok paket bir arada
 tamga convert app.deb --to appimage    # her yerde çalışan tek bir dosya
 tamga convert app.deb --to snap    # bir Snap (classic)
+tamga convert app.deb --to snap --snap-strict    # tüm dağıtımlarda aynı, kapalı bir Snap
 tamga convert app.rpm --to flatpak    # bir Flatpak (flatpak programı gerekir)
 tamga convert script-tools.rpm --to deb --arch aarch64    # 64 bit kipte bir Raspberry Pi için (derlenmiş kod içermeyen programlar)
 tamga convert my-folder/ --to deb    # bir yapım klasörü yeniden dönüştürülür
@@ -869,7 +875,7 @@ Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpa
 
 Yazılanlar (`--to`): `deb`, `rpm`, `arch`, `sh`, `appimage`, `snap`, `flatpak`, `slack`, `tar`, `slp`.
 
-Snap: « classic » bir snap, `sudo snap install --dangerous --classic` ile kurulur. Flatpak: flatpak programı gerekir; tabanı (org.freedesktop.Platform 25.08) kurulurken Flathub'dan gelir (`flatpak install --user`).
+Snap: varsayılan olarak « classic » (`sudo snap install --dangerous --classic` ile kurulur) ya da `--snap-strict` ile « kapalı » (`sudo snap install --dangerous` ile kurulur). Flatpak: flatpak programı gerekir; tabanı (Freedesktop 25.08, GTK programları için GNOME 50, Qt programları için KDE) kurulurken Flathub'dan gelir (`flatpak install --user`).
 
 ### Dosyalar
 

@@ -13,10 +13,10 @@
 
 use crate::appimage::{add_host_libs, desktop_and_icon, desktop_fields, main_program, multiarch, write_squashfs};
 use crate::model::{Format, Metadata, Package};
-use crate::tree::{Entry, Tree};
+use crate::tree::{Entry, Kind, Tree};
 use anyhow::{bail, Result};
 use backhand::{FilesystemReader, InnerNode};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufReader, Read};
 use std::path::Path;
 
@@ -89,40 +89,243 @@ fn yq(s: &str) -> String {
 
 /* ------------------------------------------------------------------ écriture */
 
+/// Bibliothèques de la pile GTK / GNOME, fournies par le contenu « gnome-46-2404 » d'un Snap fermé
+/// et par la base org.gnome.Platform d'un Flatpak : on ne les ajoute pas au paquet.
+pub(crate) fn gnome_stack(so: &str) -> bool {
+    const P: &[&str] = &[
+        "libgtk-3.", "libgdk-3.", "libgtk-4.", "libadwaita-1.", "libgdk_pixbuf-2.0.", "libpango-1.0.", "libpangocairo-1.0.",
+        "libpangoft2-1.0.", "libpangoxft-1.0.", "libcairo.", "libcairo-gobject.", "libcairo-script-interpreter.", "libatk-1.0.",
+        "libatk-bridge-2.0.", "libatspi.", "libepoxy.", "libgraphene-1.0.", "librsvg-2.", "libglib-2.0.", "libgobject-2.0.",
+        "libgio-2.0.", "libgmodule-2.0.", "libgthread-2.0.", "libharfbuzz", "libfribidi.", "libpixman-1.", "libfontconfig.",
+        "libfreetype.", "libX", "libxcb", "libxkbcommon", "libwayland-", "libpng16.", "libjpeg.", "libtiff.", "libthai.",
+        "libdatrie.", "libgraphite2.", "libdbus-1.", "libjson-glib-1.0.", "libsoup-3.0.", "libepoxy",
+    ];
+    P.iter().any(|p| so.starts_with(p))
+}
+
+/// Le programme utilise-t-il GTK (3 ou 4) ?
+pub(crate) fn uses_gtk(needed: &BTreeMap<String, BTreeSet<String>>) -> bool {
+    needed.keys().any(|so| so.starts_with("libgtk-3.") || so.starts_with("libgtk-4.") || so.starts_with("libadwaita-1.") || so.starts_with("libgdk-3."))
+}
+
+/// Ce que demande l'écriture d'un Snap.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SnapMode {
+    /// Le programme voit tout le système (comme une AppImage) ; installé avec --classic.
+    #[default]
+    Classic,
+    /// Dans son bac à sable, sur la base core24 (Ubuntu 24.04) : le même sur toutes les distributions.
+    Strict,
+}
+
+/// Bibliothèques ajoutées à un Snap fermé : celles d'Ubuntu 24.04 (la base core24), prises dans
+/// ses dépôts officiels — ou sur cet ordinateur s'il est lui-même un Ubuntu 24.04 (Linux Mint 22…).
+struct StrictLibs {
+    added: usize,
+    missing: Vec<String>,
+    /// Bibliothèques prises sur cet ordinateur faute d'Internet (système plus ancien qu'Ubuntu 24.04).
+    from_host_offline: bool,
+}
+
+fn strict_libs(app: &mut Tree, arch: &str, sys: &crate::distro::SystemInfo, skip: &dyn Fn(&str) -> bool) -> Result<StrictLibs> {
+    use crate::appimage::is_glibc;
+    let host = crate::version::canonical_arch(&sys.arch);
+    let elf = crate::elf::scan(app);
+    let mut r = StrictLibs { added: 0, missing: Vec::new(), from_host_offline: false };
+    if elf.needed.is_empty() {
+        return Ok(r);
+    }
+    let host_glibc = sys.glibc.clone().unwrap_or_default();
+    // Un Ubuntu 24.04 (ou dérivé) a exactement les bibliothèques de core24.
+    let host_is_noble = !cfg!(windows) && host == arch && host_glibc == "2.39" && sys.family == Some(crate::model::Family::Debian);
+    let host_older = !cfg!(windows) && host == arch && !host_glibc.is_empty() && crate::elf::version_cmp(&host_glibc, "2.39").is_le();
+    let ld = if host == arch && !cfg!(windows) { Some(crate::distro::LdCache::load()) } else { None };
+    let machine = elf.machine.clone().unwrap_or_else(|| arch.to_string());
+    let repos = crate::repos::ubuntu_noble_repos(&machine);
+    let mut fetcher = crate::repos::Fetcher::new(std::sync::Arc::new(|_: &str, _: &str| {}));
+    let mut todo: Vec<String> = elf.needed.keys().cloned().collect();
+    let mut done: BTreeSet<String> = elf.provided.clone();
+    let add = |app: &mut Tree, so: &str, path: &Path| -> Result<Vec<String>> {
+        let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let mut f = std::fs::File::open(&real)?;
+        let b = app.store.add_reader(&mut f)?;
+        app.insert(&format!("{LIBS}/{so}"), Entry::file(b, 0o755, 0));
+        Ok(crate::bundle::scan_lib(&real).map(|i| i.needed.keys().cloned().collect()).unwrap_or_default())
+    };
+    while let Some(so) = todo.pop() {
+        if !done.insert(so.clone()) || is_glibc(&so) || skip(&so) {
+            continue;
+        }
+        // 1. Cet ordinateur est un Ubuntu 24.04 : ses bibliothèques sont celles de core24.
+        if host_is_noble {
+            if let Some(p) = ld.as_ref().and_then(|l| l.find(&so, elf.is64)) {
+                todo.extend(add(app, &so, Path::new(&p))?);
+                r.added += 1;
+                continue;
+            }
+        }
+        // 2. Dans les dépôts d'Ubuntu 24.04 (empreinte SHA-256 vérifiée).
+        if !fetcher.offline() {
+            if let Some((lib, info)) = crate::bundle::find_library(&mut fetcher, &repos, &so, elf.is64, &machine, &[], Some("2.39")) {
+                add(app, &so, Path::new(&lib.path))?;
+                todo.extend(info.needed.keys().cloned());
+                r.added += 1;
+                continue;
+            }
+        }
+        // 3. Hors ligne : celle de cet ordinateur, s'il n'est pas plus récent qu'Ubuntu 24.04.
+        if fetcher.offline() && host_older {
+            if let Some(p) = ld.as_ref().and_then(|l| l.find(&so, elf.is64)) {
+                todo.extend(add(app, &so, Path::new(&p))?);
+                r.added += 1;
+                r.from_host_offline = true;
+                continue;
+            }
+        }
+        r.missing.push(so);
+    }
+    if !r.missing.is_empty() {
+        crate::vlog!("snap", "bibliothèques introuvables pour core24 : {}", r.missing.join(", "));
+        if fetcher.offline() && !host_older && !host_is_noble {
+            bail!("err.snap_strict_offline");
+        }
+    }
+    Ok(r)
+}
+
+/// Dossiers du programme cherchés à une place fixe (/usr/share/<prog>, /usr/lib/<prog>, /opt/<prog>…) :
+/// dans un Snap fermé, ces chemins sont ceux de la base ; un « layout » les relie à ceux du Snap.
+fn layouts(tree: &Tree, arch: &str) -> Vec<String> {
+    const SHARED: &[&str] = &[
+        "applications", "icons", "pixmaps", "doc", "doc-base", "man", "info", "locale", "metainfo", "appdata", "mime", "bash-completion",
+        "zsh", "fish", "lintian", "menu", "desktop-directories", "dbus-1", "polkit-1", "licenses", "help", "fonts", "glib-2.0",
+        "gnome", "themes", "sounds", "X11", "xml", "perl5", "perl", "gettext", "thumbnailers", "mime-info", "application-registry",
+        "gtk-doc", "vala", "pkgconfig", "aclocal", "cmake", "common-licenses", "zoneinfo", "misc", "terminfo", "tabset",
+    ];
+    let multi = multiarch(arch);
+    let mut out: BTreeSet<String> = BTreeSet::new();
+    for (p, e) in tree.entries.iter() {
+        if !matches!(e.kind, Kind::Dir) {
+            continue;
+        }
+        let parts: Vec<&str> = p.split('/').collect();
+        let keep = match parts.as_slice() {
+            ["usr", "share", x] => !SHARED.contains(x),
+            ["usr", "lib", x] => *x != multi && *x != "tamga" && !x.starts_with("python") && !["systemd", "udev", "sysusers.d", "tmpfiles.d", "modules-load.d", "debug", "pkgconfig", "mime"].contains(x),
+            ["usr", "lib", m, x] => *m == multi && !["pkgconfig", "cmake", "gdk-pixbuf-2.0", "gio", "gtk-3.0", "gtk-4.0", "dri", "girepository-1.0", "qt5", "qt6"].contains(x),
+            ["usr", "libexec", _] | ["opt", _] => true,
+            ["etc", x] => !["xdg", "default", "systemd", "udev", "profile.d", "sudoers.d", "apparmor.d", "ld.so.conf.d", "logrotate.d", "cron.d", "init.d", "modprobe.d", "sysctl.d", "dbus-1", "bash_completion.d", "alternatives", "skel", "security", "pam.d", "fonts", "X11", "sysconfig"].contains(x),
+            _ => false,
+        };
+        if keep {
+            out.insert(format!("/{p}"));
+        }
+    }
+    out.into_iter().collect()
+}
+
 /// Écrit le Snap. Retourne les avertissements.
-pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys: &crate::distro::SystemInfo) -> Result<Vec<String>> {
+pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys: &crate::distro::SystemInfo, mode: SnapMode) -> Result<Vec<String>> {
     let arch = crate::version::canonical_arch(&meta.arch);
     let arch = if arch == "noarch" { crate::version::canonical_arch(&sys.arch) } else { arch };
     let Some(sarch) = snap_arch(&arch) else { bail!("err.snap_arch: {arch}") };
+    if mode == SnapMode::Strict && sarch == "i386" {
+        // core24 n'existe pas pour les PC 32 bits.
+        bail!("err.snap_arch: {arch}");
+    }
+    if mode == SnapMode::Strict {
+        // Programme fait pour une glibc plus récente que celle de core24 (2.39) : il ne démarrerait pas.
+        if let Some(g) = glibc.filter(|g| crate::elf::version_cmp(g, "2.39").is_gt()) {
+            bail!("err.snap_strict_glibc: {g}");
+        }
+    }
     let Some((main, desktop_path)) = main_program(tree, meta) else { bail!("err.snap_no_program") };
     let name = snap_name(&meta.name);
-    let mut warnings = vec!["warn.snap_made".to_string()];
     let mut app = tree.clone_shallow();
-    let libs = add_host_libs(&mut app, LIBS, &arch, sys)?;
-    if libs.windows {
-        warnings.push("warn.selfcontained_windows".into());
-    }
-    if libs.other_arch {
-        warnings.push("warn.selfcontained_other_arch".into());
-    }
-    if libs.added > 0 {
-        warnings.push(format!("warn.selfcontained_libs: {}", libs.added));
-    }
-    if !libs.missing.is_empty() {
-        warnings.push(format!("warn.selfcontained_missing: {}", libs.missing.len()));
-    }
-    if let Some(g) = glibc {
-        warnings.push(format!("warn.selfcontained_glibc: {g}"));
-    }
-    // Lanceur : chemins du Snap, puis le programme principal.
+    let di = desktop_and_icon(tree, meta, &main, desktop_path)?;
     let multi = multiarch(&arch);
+    let elf0 = crate::elf::scan(tree);
+    // Programme GTK à fenêtres, dans un Snap fermé : GTK et ses compagnons viennent du contenu
+    // « gnome-46-2404 » (téléchargé par snapd à l'installation, partagé entre les Snaps).
+    let gnome = mode == SnapMode::Strict && uses_gtk(&elf0.needed);
+    let mut warnings = Vec::new();
+    match mode {
+        SnapMode::Classic => {
+            warnings.push("warn.snap_made".to_string());
+            let libs = add_host_libs(&mut app, LIBS, &arch, sys)?;
+            if libs.windows {
+                warnings.push("warn.selfcontained_windows".into());
+            }
+            if libs.other_arch {
+                warnings.push("warn.selfcontained_other_arch".into());
+            }
+            if libs.added > 0 {
+                warnings.push(format!("warn.selfcontained_libs: {}", libs.added));
+            }
+            if !libs.missing.is_empty() {
+                warnings.push(format!("warn.selfcontained_missing: {}", libs.missing.len()));
+            }
+            if let Some(g) = glibc {
+                warnings.push(format!("warn.selfcontained_glibc: {g}"));
+            }
+        }
+        SnapMode::Strict => {
+            warnings.push("warn.snap_strict_made".to_string());
+            let skip = |so: &str| gnome && gnome_stack(so);
+            let libs = strict_libs(&mut app, &arch, sys, &skip)?;
+            if libs.added > 0 {
+                warnings.push(format!("warn.snap_strict_libs: {}", libs.added));
+            }
+            if libs.from_host_offline {
+                warnings.push("warn.snap_strict_host_libs".into());
+            }
+            if !libs.missing.is_empty() {
+                warnings.push(format!("warn.selfcontained_missing: {}", libs.missing.len()));
+            }
+
+            if elf0.needed.keys().any(|so| so.starts_with("libQt5") || so.starts_with("libQt6")) {
+                warnings.push("warn.snap_strict_qt".into());
+            }
+            if gnome {
+                app.insert("gnome-platform", Entry::dir(0o755, 0));
+            }
+        }
+    }
+    // Lanceur : chemins du Snap (et de GNOME), puis le programme principal.
+    let gnome_env = if gnome {
+        format!(
+            "G=\"$S/gnome-platform\"\n\
+             export LD_LIBRARY_PATH=\"$G/usr/lib/{multi}:$G/usr/lib:$G/lib/{multi}:$LD_LIBRARY_PATH\"\n\
+             export PATH=\"$PATH:$G/usr/bin\"\n\
+             export XDG_DATA_DIRS=\"$S/usr/share:$G/usr/share:/usr/share\"\n\
+             export XDG_CONFIG_DIRS=\"$G/etc/xdg:$S/etc/xdg:${{XDG_CONFIG_DIRS:-/etc/xdg}}\"\n\
+             export FONTCONFIG_PATH=\"$G/etc/fonts\"\nexport FONTCONFIG_FILE=\"$G/etc/fonts/fonts.conf\"\n\
+             export XKB_CONFIG_ROOT=\"$G/usr/share/X11/xkb\"\nexport XLOCALEDIR=\"$G/usr/share/X11/locale\"\n\
+             export GIO_MODULE_DIR=\"$G/usr/lib/{multi}/gio/modules\"\n\
+             export GTK_PATH=\"$G/usr/lib/{multi}/gtk-3.0\"\n\
+             export LIBGL_DRIVERS_PATH=\"$G/usr/lib/{multi}/dri\"\n\
+             export __EGL_VENDOR_LIBRARY_DIRS=\"$G/usr/share/glvnd/egl_vendor.d\"\n\
+             C=\"${{XDG_CACHE_HOME:-$SNAP_USER_DATA/.cache}}/tamga\"; mkdir -p \"$C\" 2>/dev/null\n\
+             # Modules d'images de GTK (icônes) : liste refaite pour les chemins de ce Snap.\n\
+             Q=\"$G/usr/lib/{multi}/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders\"\n\
+             if [ -x \"$Q\" ]; then GDK_PIXBUF_MODULEDIR=\"$G/usr/lib/{multi}/gdk-pixbuf-2.0/2.10.0/loaders\" \"$Q\" > \"$C/loaders.cache\" 2>/dev/null && export GDK_PIXBUF_MODULE_FILE=\"$C/loaders.cache\"; fi\n\
+             # Réglages GSettings : ceux de GNOME et ceux du programme, réunis.\n\
+             if [ -d \"$S/usr/share/glib-2.0/schemas\" ] && [ -x \"$G/usr/bin/glib-compile-schemas\" ]; then\n\
+             \x20 mkdir -p \"$C/schemas\"; cp \"$G\"/usr/share/glib-2.0/schemas/*.xml \"$S\"/usr/share/glib-2.0/schemas/*.xml \"$C/schemas/\" 2>/dev/null\n\
+             \x20 \"$G/usr/bin/glib-compile-schemas\" \"$C/schemas\" 2>/dev/null && export GSETTINGS_SCHEMA_DIR=\"$C/schemas\"\n\
+             else export GSETTINGS_SCHEMA_DIR=\"$G/usr/share/glib-2.0/schemas\"; fi\n"
+        )
+    } else {
+        String::new()
+    };
     let launcher = format!(
         "#!/bin/sh\n# Lanceur créé par TAMGA / launcher created by TAMGA\n\
          S=\"${{SNAP:-$(dirname \"$(readlink -f \"$0\")\")}}\"\n\
          export PATH=\"$S/usr/bin:$S/usr/sbin:$S/bin:$PATH\"\n\
          export LD_LIBRARY_PATH=\"$S/{LIBS}:$S/usr/lib:$S/usr/lib/{multi}:$S/usr/lib64:$S/lib/{multi}${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}\"\n\
          export XDG_DATA_DIRS=\"$S/usr/share:${{XDG_DATA_DIRS:-/usr/local/share:/usr/share}}\"\n\
-         exec \"$S/{main}\" \"$@\"\n"
+         {gnome_env}{electron}exec \"$S/${{TAMGA_MAIN:-{main}}}\" \"$@\"\n",
+        electron = crate::electron::launcher_flag(&format!("$S/${{TAMGA_MAIN:-{main}}}"))
     );
     app.add_file_bytes(LAUNCHER, launcher.as_bytes(), 0o755, 0)?;
     // meta/snap.yaml
@@ -131,15 +334,46 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
         s.chars().take(78).collect()
     };
     let description = if meta.description.trim().is_empty() { summary.clone() } else { meta.description.trim().to_string() };
+    // snapd accepte 4096 caractères au plus.
+    let description: String = description.chars().take(4000).collect();
     let desc_block: String = description.lines().map(|l| format!("  {}\n", l.trim_end())).collect();
-    let yaml = format!(
-        "name: {name}\nversion: {}\nsummary: {}\ndescription: |\n{desc_block}base: core24\nconfinement: classic\ngrade: stable\narchitectures:\n  - {sarch}\napps:\n  {name}:\n    command: {LAUNCHER}\n",
+    let mut yaml = format!(
+        "name: {name}\nversion: {}\nsummary: {}\ndescription: |\n{desc_block}base: core24\nconfinement: {}\ngrade: stable\narchitectures:\n  - {sarch}\n",
         yq(&snap_version(meta)),
-        yq(&summary)
+        yq(&summary),
+        if mode == SnapMode::Strict { "strict" } else { "classic" }
     );
+    // Accès d'un Snap fermé : dossier personnel, clés USB, réseau, fenêtres, son, et (à brancher
+    // soi-même) la liste des programmes en cours (system-observe).
+    let mut plugs = vec!["home", "removable-media", "network", "network-bind", "desktop", "desktop-legacy", "x11", "wayland", "opengl", "audio-playback", "unity7", "system-observe"];
+    if gnome {
+        plugs.push("gsettings");
+    }
+    // Une commande par programme du paquet : le principal (« nom ») et les autres (« nom.prog »).
+    yaml.push_str("apps:\n");
+    for (app_name, prog) in snap_apps(tree, &name, &main) {
+        yaml.push_str(&format!("  {app_name}:\n    command: {LAUNCHER}\n"));
+        if prog != main {
+            yaml.push_str(&format!("    environment:\n      TAMGA_MAIN: {prog}\n"));
+        }
+        if mode == SnapMode::Strict {
+            yaml.push_str(&format!("    plugs: [{}]\n", plugs.join(", ")));
+        }
+    }
+    if mode == SnapMode::Strict {
+        if gnome {
+            yaml.push_str("plugs:\n  gnome-46-2404:\n    interface: content\n    target: $SNAP/gnome-platform\n    default-provider: gnome-46-2404\n");
+        }
+        let lay = layouts(tree, &arch);
+        if !lay.is_empty() {
+            yaml.push_str("layout:\n");
+            for l in &lay {
+                yaml.push_str(&format!("  {l}:\n    bind: $SNAP{l}\n"));
+            }
+        }
+    }
     app.add_file_bytes("meta/snap.yaml", yaml.as_bytes(), 0o644, 0)?;
     // meta/gui : entrée de menu (pour un programme à fenêtres) et icône.
-    let di = desktop_and_icon(tree, meta, &main, desktop_path)?;
     let icon = format!("meta/gui/icon.{}", di.icon_ext);
     app.add_file_bytes(&icon, &di.icon_data, 0o644, 0)?;
     if di.own_desktop {
@@ -167,6 +401,48 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
     }
     write_squashfs(&app, out, backhand::compression::Compressor::Xz)?;
     Ok(warnings)
+}
+
+/// Programmes du paquet à offrir comme commandes : le principal sous le nom du Snap, les autres
+/// sous leur nom (« xeyes » → commande « x11-apps.xeyes »).
+fn snap_apps(tree: &Tree, name: &str, main: &str) -> Vec<(String, String)> {
+    let mut out = vec![(name.to_string(), main.to_string())];
+    let mut seen: BTreeSet<String> = [name.to_string()].into_iter().collect();
+    for (p, e) in tree.entries.iter() {
+        let Kind::File(_) = e.kind else { continue };
+        let dir_ok = ["usr/bin/", "usr/sbin/", "bin/", "sbin/", "usr/games/"].iter().any(|d| p.starts_with(d) && !p[d.len()..].contains('/'));
+        if !dir_ok || e.mode & 0o111 == 0 || p == main {
+            continue;
+        }
+        let file = p.rsplit('/').next().unwrap_or(p);
+        // Nom d'application de Snap : lettres, chiffres, tirets.
+        let mut a = String::new();
+        for c in file.chars() {
+            let c = if c.is_ascii_alphanumeric() { c } else { '-' };
+            if !(c == '-' && (a.is_empty() || a.ends_with('-'))) {
+                a.push(c);
+            }
+        }
+        let a = a.trim_end_matches('-').to_string();
+        if a.is_empty() || !seen.insert(a.clone()) {
+            continue;
+        }
+        out.push((a, p.clone()));
+        if out.len() >= 40 {
+            break;
+        }
+    }
+    out
+}
+
+/// Confinement déclaré par un Snap (« classic », « strict », « devmode »).
+pub fn confinement(path: &Path) -> Option<String> {
+    let fs = FilesystemReader::from_reader(BufReader::new(std::fs::File::open(path).ok()?)).ok()?;
+    let node = fs.files().find(|n| n.fullpath.to_string_lossy().trim_start_matches('/') == "meta/snap.yaml")?;
+    let InnerNode::File(f) = &node.inner else { return None };
+    let mut v = Vec::new();
+    fs.file(f).reader().read_to_end(&mut v).ok()?;
+    parse_yaml(&String::from_utf8_lossy(&v)).get("confinement").and_then(Yaml::str).map(String::from).or(Some("strict".into()))
 }
 
 /* ------------------------------------------------------------------ YAML (snap.yaml) */
@@ -477,7 +753,6 @@ pub fn is_snap(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tree::Kind;
 
     #[test]
     fn names() {
@@ -529,7 +804,7 @@ mod tests {
         let pkg = sample();
         let out = d.path().join(file_name(&pkg.meta));
         let sys = crate::distro::SystemInfo { arch: "x86_64".into(), ..Default::default() };
-        write(&pkg.meta, &pkg.tree, None, &out, &sys).unwrap();
+        write(&pkg.meta, &pkg.tree, None, &out, &sys, SnapMode::Classic).unwrap();
         assert!(is_snap(&out));
         assert_eq!(crate::detect::detect(&out), crate::detect::Detected::Package(Format::Snap));
         // Contenu du Snap lui-même
@@ -544,6 +819,36 @@ mod tests {
         assert!(back.tree.get("usr/bin/bonjour").map(|e| e.mode & 0o111 != 0).unwrap_or(false));
         assert!(back.tree.get("usr/share/bonjour/data.txt").is_some());
         assert!(back.tree.get("tamga-launch").is_none() && back.tree.get("meta/snap.yaml").is_none());
+    }
+
+    /// Snap fermé : confinement strict, accès déclarés, dossiers du programme reliés (layouts).
+    #[test]
+    fn strict_snap() {
+        let d = tempfile::tempdir().unwrap();
+        let pkg = sample();
+        let out = d.path().join("bonjour-strict.snap");
+        let sys = crate::distro::SystemInfo { arch: "x86_64".into(), ..Default::default() };
+        let w = write(&pkg.meta, &pkg.tree, None, &out, &sys, SnapMode::Strict).unwrap();
+        assert!(w.iter().any(|x| x == "warn.snap_strict_made"), "{w:?}");
+        assert_eq!(confinement(&out).as_deref(), Some("strict"));
+        let fs = FilesystemReader::from_reader(BufReader::new(std::fs::File::open(&out).unwrap())).unwrap();
+        let node = fs.files().find(|n| n.fullpath.to_string_lossy() == "/meta/snap.yaml").unwrap();
+        let InnerNode::File(f) = &node.inner else { panic!() };
+        let mut v = Vec::new();
+        fs.file(f).reader().read_to_end(&mut v).unwrap();
+        let text = String::from_utf8(v).unwrap();
+        let y = parse_yaml(&text);
+        assert_eq!(y.get("confinement").and_then(Yaml::str), Some("strict"));
+        assert_eq!(y.get("base").and_then(Yaml::str), Some("core24"));
+        let plugs = y.get("apps").unwrap().get("bonjour").unwrap().get("plugs").unwrap().strings();
+        assert!(plugs.contains(&"home".to_string()) && plugs.contains(&"x11".to_string()), "{plugs:?}");
+        // /usr/share/bonjour est relié au Snap ; /usr/share/applications ne l'est pas.
+        let lay = y.get("layout").unwrap();
+        assert_eq!(lay.get("/usr/share/bonjour").unwrap().get("bind").and_then(Yaml::str), Some("$SNAP/usr/share/bonjour"));
+        assert!(lay.get("/usr/share/applications").is_none());
+        assert!(y.get("plugs").is_none(), "pas de GTK : pas de contenu GNOME");
+        // Le Snap classique, lui, garde --classic à l'installation.
+        assert_eq!(confinement(&d.path().join("absent.snap")), None);
     }
 
     /// Un Snap d'ailleurs : contenu dans /opt/<nom>, une commande par application, le menu.

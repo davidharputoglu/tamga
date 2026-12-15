@@ -11,7 +11,7 @@ Okunanlar: .deb, .rpm, Arch (.pkg.tar.zst…), TAMGA .sh, AppImage, Snap, Flatpa
 
 Yazılanlar (--to): deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp.
 
-Snap: « classic » bir snap, sudo snap install --dangerous --classic ile kurulur. Flatpak: flatpak programı gerekir; tabanı (org.freedesktop.Platform 25.08) kurulurken Flathub'dan gelir (flatpak install --user).
+Snap: varsayılan olarak « classic » (sudo snap install --dangerous --classic ile kurulur) ya da --snap-strict ile « kapalı » (sudo snap install --dangerous ile kurulur). Flatpak: flatpak programı gerekir; tabanı (Freedesktop 25.08, GTK programları için GNOME 50, Qt programları için KDE) kurulurken Flathub'dan gelir (flatpak install --user).
 .SH KOMUTLAR
 .SS convert
 \fItamga convert <paket>… --to <biçim> [seçenekler]\fR
@@ -60,6 +60,9 @@ paket yerine düzenlenebilir bir yapım klasörü yazar
 .B --test
 oluşturulan paketi denetler (TAMGA, sonra lintian, rpmlint ya da namcap)
 .TP
+.B --snap-strict
+Snap: classic yerine kapalı bir snap (kendi kum havuzunda, core24 tabanında: tüm dağıtımlarda aynı); kütüphaneleri Ubuntu 24.04'ten gelir
+.TP
 .B --with-java
 Java programı: Java'yı (Eclipse Temurin) pakete ekler
 .TP
@@ -85,6 +88,9 @@ her yerde çalışan tek bir dosya
 .TP
 .B tamga convert app.deb --to snap
 bir Snap (classic)
+.TP
+.B tamga convert app.deb --to snap --snap-strict
+tüm dağıtımlarda aynı, kapalı bir Snap
 .TP
 .B tamga convert app.rpm --to flatpak
 bir Flatpak (flatpak programı gerekir)

@@ -238,6 +238,9 @@ pub struct ConvertOptions {
     /// Programme Java : inclure Java (Eclipse Temurin) dans le paquet.
     #[serde(default)]
     pub java_bundle: bool,
+    /// Snap « fermé » (bac à sable, base core24) au lieu du Snap classique.
+    #[serde(default)]
+    pub snap_strict: bool,
 }
 
 fn yes() -> bool {
@@ -693,6 +696,8 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
     if opts.include_scripts && !meta.scripts.is_empty() {
         warnings.push("warn.scripts_included".into());
     }
+    // Programmes Electron : bac à sable de Chromium, commande /usr/bin, mise à jour intégrée.
+    warnings.extend(crate::electron::fix(&mut tree, &meta.scripts, opts.include_scripts, opts.format));
     // Finitions selon les règles de la distribution (liens, copyright, journal, licence).
     let version_text = match opts.format {
         Format::Deb => version::deb_version(&meta),
@@ -780,7 +785,8 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
             warnings.extend(crate::appimage::write(&meta, &tree, elf.glibc.as_deref(), &out, sys)?);
         }
         Format::Snap => {
-            warnings.extend(crate::snap::write(&meta, &tree, elf.glibc.as_deref(), &out, sys)?);
+            let mode = if opts.snap_strict { crate::snap::SnapMode::Strict } else { crate::snap::SnapMode::Classic };
+            warnings.extend(crate::snap::write(&meta, &tree, elf.glibc.as_deref(), &out, sys, mode)?);
         }
         Format::Flatpak => {
             warnings.extend(crate::flatpak::write(&meta, &tree, elf.glibc.as_deref(), &out, sys)?);
@@ -801,7 +807,11 @@ pub fn convert_with_progress(pkg: &Package, elf: &ElfInfo, opts: &ConvertOptions
         path: out.to_string_lossy().to_string(),
         size,
         format: opts.format,
-        install_command: install_command(opts.format, fam, &file_name),
+        install_command: {
+            let cmd = install_command(opts.format, fam, &file_name);
+            // Un Snap fermé s'installe sans --classic.
+            if opts.format == Format::Snap && opts.snap_strict { cmd.replace(" --classic", "") } else { cmd }
+        },
         depends: final_deps.iter().map(|d| d.display_std()).collect(),
         warnings,
         bundled: if applied.is_some() { bundled.iter().map(|b| format!("{} ← {}", b.soname, b.source)).collect() } else { vec![] },

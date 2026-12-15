@@ -1,0 +1,98 @@
+# Essai d'un vrai logiciel : TAMGA convertit son paquet pour chaque distribution choisie, puis le
+# paquet est installé dans une vraie machine virtuelle (Fedora, openSUSE, Arch, Debian) avec l'outil
+# de la distribution, et le programme est lancé depuis son entrée de menu : sa fenêtre doit s'ouvrir.
+# Seuls une capture d'écran et les journaux sont gardés (jamais le paquet du logiciel).
+#
+# La source peut être l'adresse directe du paquet, ou le fichier de mises à jour « latest-linux.yml »
+# d'un programme Electron (son empreinte SHA-512 est alors vérifiée).
+
+name: Test d'un logiciel sur de vraies distributions
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Adresse du paquet (.deb, .rpm, .pkg.tar.zst) ou de son fichier latest-linux.yml"
+        required: true
+      fenetre:
+        description: "Titre (ou début du titre) de la fenêtre attendue"
+        required: true
+      distributions:
+        description: "Distributions où l'essayer (fedora, opensuse, arch, debian12, debian13)"
+        default: '["fedora", "opensuse", "arch", "debian13"]'
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: ${{ fromJSON(inputs.distributions) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+      - name: TAMGA (outil en ligne de commande)
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - name: Téléchargement du logiciel
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: bash tests/vm/fetch.sh "$SOURCE" original
+      - name: Conversion par TAMGA pour ${{ matrix.distro }}
+        env:
+          DISTRO: ${{ matrix.distro }}
+          FENETRE: ${{ inputs.fenetre }}
+        run: |
+          set -ex
+          T=$PWD/core/target/release/tamga-cli
+          f=$(ls original/* | head -n1)
+          case "$DISTRO" in
+            fedora) to=rpm; d=fedora ;;
+            opensuse) to=rpm; d=suse ;;
+            arch) to=arch; d=arch ;;
+            debian*) to=deb; d=debian ;;
+          esac
+          case "$f" in
+            *.deb) from=deb ;;
+            *.rpm) from=rpm ;;
+            *.pkg.tar.*) from=arch ;;
+            *) from=autre ;;
+          esac
+          mkdir essai
+          if [ "$from" = "$to" ]; then
+            cp "$f" essai/
+          else
+            $T convert "$f" --to "$to" --distro "$d" --out essai/
+          fi
+          $T analyze essai/* | head -n 40
+          printf '%s\n' "$FENETRE" > essai/fenetre.txt
+      - name: QEMU/KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils imagemagick
+      - name: ${{ matrix.distro }} — installation et lancement
+        run: |
+          bash tests/vm/vm.sh ${{ matrix.distro }} essai \
+            'bash prepare.sh x && bash app.sh "$(ls ~/t/*.rpm ~/t/*.deb ~/t/*.pkg.tar.* 2> /dev/null | head -n1)" "$(cat ~/t/fenetre.txt)"'
+      - name: Capture d'écran
+        if: always()
+        run: |
+          d=sortie-${{ matrix.distro }}
+          [ -f "$d/ecran.xwd" ] && convert "$d/ecran.xwd" "$d/ecran-${{ matrix.distro }}.png" && rm "$d/ecran.xwd" || true
+          ls -la "$d" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai-${{ matrix.distro }}
+          path: sortie-${{ matrix.distro }}/
+          retention-days: 7

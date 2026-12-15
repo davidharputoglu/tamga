@@ -657,7 +657,7 @@
   "warn.snap_made": "Snap created, in “classic” mode (the program sees the whole system, like an AppImage): install it with “sudo snap install --dangerous --classic ./file.snap” (it is not signed by the Snap Store).",
   "warn.snap_read": "Snap opened without installing it: its content goes to /opt, with one command per application and its menu entry. A Snap often relies on the libraries of its base (core22, core24…): it may not start this way on another system.",
   "warn.snap_read_ours": "Snap made by TAMGA: the package gets its files back in their original place.",
-  "warn.flatpak_made": "Flatpak created (ID {n}): “flatpak install --user ./file.flatpak” installs it and downloads its base (org.freedesktop.Platform) from Flathub; “flatpak run {n}” starts it. It can use windows, sound, the network and the home folder.",
+  "warn.flatpak_made": "Flatpak created (ID {n}): “flatpak install --user ./file.flatpak” installs it and downloads its base from Flathub; “flatpak run {n}” starts it. It can use windows, sound, the network and the home folder.",
   "warn.flatpak_glibc": "This program needs glibc {n}, newer than the Flatpak base's (2.42): it may not start.",
   "warn.flatpak_read": "Flatpak opened without installing it: its content goes to /opt, with a command and its menu entry. It relies on the libraries of its base ({n}): it may not start without them.",
   "warn.selfcontained_libs": "{n} library(ies) from this computer added to the package so that it works elsewhere.",
@@ -674,5 +674,16 @@
   "err.flatpak_other_arch": "A Flatpak can only be made for this computer's processor: make it on a machine of that type.",
   "err.flatpak_no_program": "No program to start in this package: it cannot become a Flatpak.",
   "err.flatpak_failed": "The flatpak tool failed (see the detailed log).",
-  "err.flatpak_bad": "This .flatpak file is damaged or could not be opened by the flatpak tool."
+  "err.flatpak_bad": "This .flatpak file is damaged or could not be opened by the flatpak tool.",
+  "target.snap_mode": "Snap type",
+  "snap.classic": "Classic: sees the whole system, like an AppImage (installed with --classic)",
+  "snap.strict": "Strict: in its sandbox, the same on every distribution",
+  "warn.snap_strict_made": "Strict Snap created: it runs in its sandbox, on the core24 base (Ubuntu 24.04), the same on every distribution. Install it with “sudo snap install --dangerous ./file.snap”. To let it see USB drives or the list of running programs: “sudo snap connect name:removable-media” or “sudo snap connect name:system-observe”.",
+  "warn.snap_strict_libs": "{n} Ubuntu 24.04 library(ies) added to the Snap (the ones that go with its base).",
+  "warn.snap_strict_host_libs": "Without Internet, the libraries were taken from this computer: the Snap might not start. Make it again with Internet to take Ubuntu 24.04's.",
+  "warn.snap_strict_qt": "Qt program: in a strict Snap it may not start (its Qt modules are not provided). The classic Snap is safer for it.",
+  "err.snap_strict_offline": "A strict Snap takes its libraries from the Ubuntu 24.04 repositories: Internet is needed (or make the Snap on Ubuntu 24.04 or Linux Mint 22).",
+  "err.snap_strict_glibc": "This program needs a glibc newer than the strict Snaps' base (2.39, Ubuntu 24.04): it would not start there. Choose the classic Snap.",
+  "warn.flatpak_runtime": "Base chosen for this program: {n} (taken from Flathub at install time).",
+  "warn.electron_updater": "This program updates itself with “{n}” packages, which would not work here: its built-in update is turned off in the created package. To move to a new version, convert it with TAMGA."
 }

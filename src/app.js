@@ -1204,6 +1204,7 @@ function selectTarget(id, byUser) {
   document.querySelectorAll(".target").forEach(b => b.classList.toggle("selected", b.dataset.id === id));
   fillDistros();
   fillCompression();
+  $("snapmode-row").hidden = id !== "snap";
 }
 
 function fillCompression(row, sel, target) {
@@ -1446,6 +1447,7 @@ async function doConvert(installAfter) {
         bundle: $("opt-bundle").checked,
         bundled: bundledLibs(),
         fixperms: $("opt-fixperms").checked,
+        snap_strict: state.target === "snap" && $("snap-mode").value === "strict",
         as_folder: false,
         java_bundle: javaBundle()
       }
@@ -1597,6 +1599,7 @@ async function makeFolder() {
         bundle: $("opt-bundle").checked,
         bundled: bundledLibs(),
         fixperms: $("opt-fixperms").checked,
+        snap_strict: state.target === "snap" && $("snap-mode").value === "strict",
         as_folder: true,
         java_bundle: javaBundle()
       }
@@ -1706,6 +1709,7 @@ function fillBatchTarget() {
   const tgt = $("batch-format").value;
   fillDistros($("batch-distro"), tgt);
   fillCompression($("batch-compression-row"), $("batch-compression"), tgt);
+  $("batch-snapmode-row").hidden = tgt !== "snap";
 }
 
 async function runBatch() {
@@ -1725,7 +1729,8 @@ async function runBatch() {
     bundle: $("batch-opt-bundle").checked,
     fixperms: $("batch-opt-fixperms").checked,
     as_folder: false,
-    java_bundle: $("batch-opt-java").checked
+    java_bundle: $("batch-opt-java").checked,
+    snap_strict: format === "snap" && $("batch-snap-mode").value === "strict"
   };
   batch.files.forEach(f => { if (f.status !== "done") { f.status = "waiting"; f.detail = ""; } });
   renderBatch();

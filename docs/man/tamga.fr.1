@@ -11,7 +11,7 @@ Lus : .deb, .rpm, Arch (.pkg.tar.zst…), .sh de TAMGA, AppImage, Snap, Flatpak 
 
 Écrits (--to) : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp.
 
-Snap : un snap « classique », installé avec sudo snap install --dangerous --classic. Flatpak : il faut le programme flatpak ; sa base (org.freedesktop.Platform 25.08) vient de Flathub à l'installation (flatpak install --user).
+Snap : « classique » par défaut (installé avec sudo snap install --dangerous --classic), ou « fermé » avec --snap-strict (installé avec sudo snap install --dangerous). Flatpak : il faut le programme flatpak ; sa base (Freedesktop 25.08, ou GNOME 50 pour les programmes GTK, KDE pour les programmes Qt) vient de Flathub à l'installation (flatpak install --user).
 .SH COMMANDES
 .SS convert
 \fItamga convert <paquet>… --to <format> [options]\fR
@@ -60,6 +60,9 @@ remet des droits et propriétaires « propres »
 .B --test
 vérifie le paquet créé (TAMGA, puis lintian, rpmlint ou namcap)
 .TP
+.B --snap-strict
+Snap : un snap fermé (dans son bac à sable, sur la base core24 : pareil sur toutes les distributions) au lieu d'un classique ; ses bibliothèques viennent d'Ubuntu 24.04
+.TP
 .B --with-java
 programme Java : inclut Java (Eclipse Temurin) dans le paquet
 .TP
@@ -85,6 +88,9 @@ un seul fichier qui se lance partout
 .TP
 .B tamga convert app.deb --to snap
 un Snap (classique)
+.TP
+.B tamga convert app.deb --to snap --snap-strict
+un Snap fermé, pareil sur toutes les distributions
 .TP
 .B tamga convert app.rpm --to flatpak
 un Flatpak (il faut le programme flatpak)

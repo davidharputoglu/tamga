@@ -250,6 +250,7 @@ pub fn prepare(g: &Gathered, sys: &SystemInfo, progress: &dyn Fn(&str, &str)) ->
             fixperms: false,
             as_folder: false,
             java_bundle: false,
+            snap_strict: false,
         };
         let r = convert::convert(&pkg, &elf, &opts, sys).with_context(|| it.file_name.clone())?;
         files.push(PathBuf::from(r.path));

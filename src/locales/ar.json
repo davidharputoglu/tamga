@@ -657,7 +657,7 @@
   "warn.snap_made": "أُنشئت حزمة Snap بوضع « classic » (يرى البرنامج النظام كله، مثل AppImage): ثبّتها بالأمر « sudo snap install --dangerous --classic ./file.snap » (غير موقّعة من Snap Store).",
   "warn.snap_read": "فُتحت حزمة Snap دون تثبيتها: يذهب محتواها إلى ‎/opt مع أمر لكل تطبيق ومدخل في القائمة. تعتمد Snap غالبًا على مكتبات قاعدتها (core22 وcore24…): قد لا تعمل هكذا على نظام آخر.",
   "warn.snap_read_ours": "حزمة Snap أنشأها TAMGA: تستعيد الحزمة ملفاتها في أماكنها الأصلية.",
-  "warn.flatpak_made": "أُنشئت حزمة Flatpak (المعرّف {n}): الأمر « flatpak install --user ./file.flatpak » يثبّتها وينزّل قاعدتها (org.freedesktop.Platform) من Flathub؛ والأمر « flatpak run {n} » يشغّلها. يمكنها الوصول إلى النوافذ والصوت والشبكة والمجلد الشخصي.",
+  "warn.flatpak_made": "أُنشئت حزمة Flatpak (المعرّف {n}): الأمر « flatpak install --user ./file.flatpak » يثبّتها وينزّل قاعدتها من Flathub؛ والأمر « flatpak run {n} » يشغّلها. يمكنها الوصول إلى النوافذ والصوت والشبكة والمجلد الشخصي.",
   "warn.flatpak_glibc": "يحتاج هذا البرنامج إلى glibc {n}، وهي أحدث من قاعدة Flatpak ‏(2.42): قد لا يعمل.",
   "warn.flatpak_read": "فُتحت حزمة Flatpak دون تثبيتها: يذهب محتواها إلى ‎/opt مع أمر ومدخل في القائمة. تعتمد على مكتبات قاعدتها ({n}): قد لا تعمل دونها.",
   "warn.selfcontained_libs": "أُضيفت {n} مكتبة من هذا الحاسوب إلى الحزمة لتعمل في مكان آخر.",
@@ -674,5 +674,16 @@
   "err.flatpak_other_arch": "لا يمكن إنشاء Flatpak إلا لمعالج هذا الحاسوب: أنشئها على جهاز من هذا النوع.",
   "err.flatpak_no_program": "لا يوجد برنامج للتشغيل في هذه الحزمة: لا يمكن تحويلها إلى Flatpak.",
   "err.flatpak_failed": "فشلت أداة flatpak (راجع السجل المفصّل).",
-  "err.flatpak_bad": "ملف ‎.flatpak هذا تالف أو تعذّر على أداة flatpak فتحه."
+  "err.flatpak_bad": "ملف ‎.flatpak هذا تالف أو تعذّر على أداة flatpak فتحه.",
+  "target.snap_mode": "نوع Snap",
+  "snap.classic": "كلاسيكي: يرى النظام كله، مثل AppImage (يُثبَّت مع ‎--classic)",
+  "snap.strict": "مغلق: داخل صندوقه المعزول، بالطريقة نفسها في كل التوزيعات",
+  "warn.snap_strict_made": "أُنشئت حزمة Snap مغلقة: تعمل داخل صندوقها المعزول على قاعدة core24 ‏(Ubuntu 24.04)، بالطريقة نفسها في كل التوزيعات. ثبّتها بالأمر « sudo snap install --dangerous ./file.snap ». لتتمكن من رؤية وحدات USB أو قائمة البرامج العاملة: « sudo snap connect name:removable-media » أو « sudo snap connect name:system-observe ».",
+  "warn.snap_strict_libs": "أُضيفت {n} مكتبة من Ubuntu 24.04 إلى Snap (المتوافقة مع قاعدتها).",
+  "warn.snap_strict_host_libs": "دون إنترنت، أُخذت المكتبات من هذا الحاسوب: قد لا تعمل Snap. أعد إنشاءها مع الإنترنت لتأخذ مكتبات Ubuntu 24.04.",
+  "warn.snap_strict_qt": "برنامج Qt: قد لا يعمل في Snap مغلقة (وحدات Qt غير متوفرة). Snap الكلاسيكية أكثر أمانًا له.",
+  "err.snap_strict_offline": "تأخذ Snap المغلقة مكتباتها من مستودعات Ubuntu 24.04: يلزم الإنترنت (أو أنشئ Snap على Ubuntu 24.04 أو Linux Mint 22).",
+  "err.snap_strict_glibc": "يحتاج هذا البرنامج إلى glibc أحدث من قاعدة Snap المغلقة (2.39، Ubuntu 24.04): لن يعمل فيها. اختر Snap الكلاسيكية.",
+  "warn.flatpak_runtime": "القاعدة المختارة لهذا البرنامج: {n} (تؤخذ من Flathub عند التثبيت).",
+  "warn.electron_updater": "يحدّث هذا البرنامج نفسه بحزم «{n}»، وهذا لن يعمل هنا: لذلك أُوقف التحديث المدمج في الحزمة المُنشأة. للانتقال إلى إصدار جديد، حوّله باستخدام TAMGA."
 }

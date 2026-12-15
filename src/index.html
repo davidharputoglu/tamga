@@ -182,6 +182,14 @@
           <span data-i18n="target.compression">Compression</span>
           <select id="compression"></select>
         </label>
+        <!-- Snap : classique (voit tout le système) ou fermé (bac à sable, base core24) -->
+        <label class="field" id="snapmode-row" hidden>
+          <span data-i18n="target.snap_mode">Type de Snap</span>
+          <select id="snap-mode">
+            <option value="classic" data-i18n="snap.classic">Classique</option>
+            <option value="strict" data-i18n="snap.strict">Fermé</option>
+          </select>
+        </label>
         <!-- Machine visée : décide de l'architecture (fin du nom : _arm64.deb, .aarch64.rpm…) -->
         <div class="field machine-field">
           <span data-i18n="machines.field">Machine où le paquet sera installé</span>
@@ -541,6 +549,7 @@
           <label class="field"><span data-i18n="batch.format">Format</span><select id="batch-format"></select></label>
           <label class="field"><span data-i18n="target.distro">Distribution cible</span><select id="batch-distro"></select></label>
           <label class="field" id="batch-compression-row" hidden><span data-i18n="target.compression">Compression</span><select id="batch-compression"></select></label>
+          <label class="field" id="batch-snapmode-row" hidden><span data-i18n="target.snap_mode">Type de Snap</span><select id="batch-snap-mode"><option value="classic" data-i18n="snap.classic">Classique</option><option value="strict" data-i18n="snap.strict">Fermé</option></select></label>
           <label class="field wide"><span data-i18n="batch.out">Dossier de destination</span>
             <span class="out-row"><input id="batch-out" readonly><button class="btn small" id="batch-out-btn" data-i18n="batch.choose">Choisir…</button></span></label>
         </div>

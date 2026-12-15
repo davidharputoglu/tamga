@@ -5,7 +5,25 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Non publié]
 
+### Ajouté
+- **Snap « fermé »** (option `--snap-strict`, ou « Type de Snap » dans la fenêtre) : le programme tourne dans
+  le bac à sable de Snap, sur la base core24 (Ubuntu 24.04), pareil sur toutes les distributions. Ses
+  bibliothèques sont celles d'Ubuntu 24.04 (prises sur l'ordinateur si c'est un Ubuntu 24.04, sinon dans ses
+  dépôts, empreintes vérifiées) ; un programme GTK utilise la plateforme GNOME de Snap (gnome-46-2404). Le Snap
+  « classique » reste le choix par défaut.
+- **Flatpak : la base suit le programme** : GNOME 50 pour un programme GTK, KDE 6.10 pour Qt 6, KDE 5.15 pour
+  Qt 5, Freedesktop 25.08 sinon. Les bibliothèques déjà dans la base ne sont plus ajoutées.
+- **Programmes Electron** (VS Code, Discord, Freebuff…) : le « bac à sable » de Chromium (`chrome-sandbox`)
+  reçoit ses droits (root, 4755) et la commande `/usr/bin/<nom>` est créée, même sans les scripts d'origine ;
+  dans une AppImage, un Snap ou un Flatpak, le programme est lancé avec `--no-sandbox` (son paquet l'isole
+  déjà). Sa mise à jour intégrée, prévue pour un autre type de paquet (un .deb sur Fedora par exemple), est
+  coupée au lieu de demander le mot de passe pour rien.
+- Tests sur de vraies machines virtuelles (Fedora, Debian 12 et 13, Arch, openSUSE Tumbleweed) : Snaps
+  classiques et fermés, Flatpaks, et essai d'un vrai logiciel converti (fenêtre ouverte, capture d'écran).
+
 ### Modifié
+- Snap : chaque programme du paquet (usr/bin, usr/games…) devient une commande du Snap (`nom.programme`).
+- Flatpak : `flatpak run --command=…` trouve aussi les bibliothèques ajoutées (fichier `/app/etc/ld.so.conf`).
 - **Paramètres → Runes** : les textes ne parlent plus du jeu, et le bouton qui reprenait les mots du jeu est
   retiré (TAMGA ne lit plus son fichier de réglages). L'écriture des runes et les mots par défaut ne changent pas.
 

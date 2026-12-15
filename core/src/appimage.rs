@@ -238,6 +238,11 @@ const EXCLUDE: &[&str] = &[
     "libwayland-cursor.so.0", "libxkbcommon.so.0", "libgobject-2.0.so.0", "libglib-2.0.so.0", "libgio-2.0.so.0",
 ];
 
+/// Bibliothèques de la glibc elle-même (toujours celles du système ou de la base).
+pub(crate) fn is_glibc(soname: &str) -> bool {
+    EXCLUDE[..18].contains(&soname) || soname.starts_with("libnss_") || soname.starts_with("ld-linux") || soname.starts_with("libc_malloc_debug")
+}
+
 pub(crate) fn excluded(soname: &str) -> bool {
     EXCLUDE.contains(&soname) || soname.starts_with("libnss_") || soname.starts_with("libnvidia") || soname.starts_with("libcuda")
 }
@@ -310,18 +315,24 @@ pub(crate) struct HostLibs {
 /// Ajoute dans `dir` (ex. « usr/lib ») les bibliothèques dont les programmes ont besoin, absentes
 /// du paquet et pas dans la liste d'exclusion, prises sur cet ordinateur (même processeur).
 pub(crate) fn add_host_libs(app: &mut Tree, dir: &str, arch: &str, sys: &crate::distro::SystemInfo) -> Result<HostLibs> {
+    add_host_libs_except(app, dir, arch, sys, &|_| false)
+}
+
+/// Comme `add_host_libs`, sans les bibliothèques pour lesquelles `skip` répond oui (celles que
+/// fournit déjà la base d'un Flatpak, par exemple).
+pub(crate) fn add_host_libs_except(app: &mut Tree, dir: &str, arch: &str, sys: &crate::distro::SystemInfo, skip: &dyn Fn(&str) -> bool) -> Result<HostLibs> {
     let host = crate::version::canonical_arch(&sys.arch);
     let elf = crate::elf::scan(app);
     let mut r = HostLibs { added: 0, missing: Vec::new(), windows: false, other_arch: false };
     if cfg!(windows) {
         // Fabriqué sous Windows : pas de bibliothèques Linux à prendre sur cet ordinateur.
-        r.windows = elf.needed.keys().any(|so| !excluded(so) && !elf.provided.contains(so));
+        r.windows = elf.needed.keys().any(|so| !excluded(so) && !skip(so) && !elf.provided.contains(so));
     } else if host == arch {
         let ld = crate::distro::LdCache::load();
         let mut todo: Vec<String> = elf.needed.keys().cloned().collect();
         let mut done: BTreeSet<String> = elf.provided.clone();
         while let Some(so) = todo.pop() {
-            if !done.insert(so.clone()) || excluded(&so) {
+            if !done.insert(so.clone()) || excluded(&so) || skip(&so) {
                 continue;
             }
             match ld.find(&so, elf.is64) {
@@ -468,7 +479,8 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
          export PATH=\"$HERE/usr/bin:$HERE/usr/sbin:$HERE/bin:$PATH\"\n\
          export LD_LIBRARY_PATH=\"$HERE/usr/lib:$HERE/usr/lib/{multi}:$HERE/usr/lib64:$HERE/lib:$HERE/lib/{multi}:$HERE/lib64${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}\"\n\
          export XDG_DATA_DIRS=\"$HERE/usr/share:${{XDG_DATA_DIRS:-/usr/local/share:/usr/share}}\"\n\
-         exec \"$HERE/{main}\" \"$@\"\n"
+         {electron}exec \"$HERE/{main}\" \"$@\"\n",
+        electron = crate::electron::launcher_flag(&format!("$HERE/{main}"))
     );
     app.add_file_bytes("AppRun", apprun.as_bytes(), 0o755, 0)?;
     // .desktop et icône à la racine (demandés par la norme AppImage).

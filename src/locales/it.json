@@ -657,7 +657,7 @@
   "warn.snap_made": "Snap creato in modalità « classic » (il programma vede tutto il sistema, come un'AppImage): installalo con « sudo snap install --dangerous --classic ./file.snap » (non è firmato dallo Snap Store).",
   "warn.snap_read": "Snap aperto senza installarlo: il suo contenuto va in /opt, con un comando per applicazione e la sua voce di menu. Uno Snap spesso conta sulle librerie della sua base (core22, core24…): così potrebbe non avviarsi su un altro sistema.",
   "warn.snap_read_ours": "Snap fatto da TAMGA: il pacchetto ritrova i suoi file al loro posto d'origine.",
-  "warn.flatpak_made": "Flatpak creato (ID {n}): « flatpak install --user ./file.flatpak » lo installa e scarica la sua base (org.freedesktop.Platform) da Flathub; « flatpak run {n} » lo avvia. Può usare le finestre, l'audio, la rete e la cartella personale.",
+  "warn.flatpak_made": "Flatpak creato (ID {n}): « flatpak install --user ./file.flatpak » lo installa e scarica la sua base da Flathub; « flatpak run {n} » lo avvia. Può usare le finestre, l'audio, la rete e la cartella personale.",
   "warn.flatpak_glibc": "Questo programma richiede la glibc {n}, più recente di quella della base Flatpak (2.42): potrebbe non avviarsi.",
   "warn.flatpak_read": "Flatpak aperto senza installarlo: il suo contenuto va in /opt, con un comando e la sua voce di menu. Conta sulle librerie della sua base ({n}): senza di esse potrebbe non avviarsi.",
   "warn.selfcontained_libs": "{n} libreria/e di questo computer aggiunta/e al pacchetto perché funzioni altrove.",
@@ -674,5 +674,16 @@
   "err.flatpak_other_arch": "Un Flatpak si può fare solo per il processore di questo computer: fallo su una macchina di quel tipo.",
   "err.flatpak_no_program": "Nessun programma da avviare in questo pacchetto: non può diventare un Flatpak.",
   "err.flatpak_failed": "Lo strumento flatpak non è riuscito (vedi il registro dettagliato).",
-  "err.flatpak_bad": "Questo file .flatpak è danneggiato o lo strumento flatpak non è riuscito ad aprirlo."
+  "err.flatpak_bad": "Questo file .flatpak è danneggiato o lo strumento flatpak non è riuscito ad aprirlo.",
+  "target.snap_mode": "Tipo di Snap",
+  "snap.classic": "Classico: vede tutto il sistema, come un'AppImage (installato con --classic)",
+  "snap.strict": "Chiuso: nella sua sandbox, uguale su tutte le distribuzioni",
+  "warn.snap_strict_made": "Snap chiuso creato: gira nella sua sandbox, sulla base core24 (Ubuntu 24.04), uguale su tutte le distribuzioni. Installalo con « sudo snap install --dangerous ./file.snap ». Perché veda le chiavette USB o l'elenco dei programmi in esecuzione: « sudo snap connect nome:removable-media » o « sudo snap connect nome:system-observe ».",
+  "warn.snap_strict_libs": "{n} libreria/e di Ubuntu 24.04 aggiunta/e allo Snap (quelle che vanno con la sua base).",
+  "warn.snap_strict_host_libs": "Senza Internet, le librerie sono state prese da questo computer: lo Snap potrebbe non avviarsi. Rifallo con Internet per prendere quelle di Ubuntu 24.04.",
+  "warn.snap_strict_qt": "Programma Qt: in uno Snap chiuso potrebbe non avviarsi (i suoi moduli Qt non sono forniti). Lo Snap classico è più sicuro per lui.",
+  "err.snap_strict_offline": "Uno Snap chiuso prende le sue librerie dai repository di Ubuntu 24.04: serve Internet (oppure fai lo Snap su Ubuntu 24.04 o Linux Mint 22).",
+  "err.snap_strict_glibc": "Questo programma richiede una glibc più recente di quella della base degli Snap chiusi (2.39, Ubuntu 24.04): lì non si avvierebbe. Scegli lo Snap classico.",
+  "warn.flatpak_runtime": "Base scelta per questo programma: {n} (presa da Flathub all'installazione).",
+  "warn.electron_updater": "Questo programma si aggiorna da solo con pacchetti « {n} », cosa che qui non funzionerebbe: il suo aggiornamento integrato è disattivato nel pacchetto creato. Per passare a una nuova versione, convertitela con TAMGA."
 }

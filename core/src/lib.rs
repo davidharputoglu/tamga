@@ -25,6 +25,7 @@ pub mod deps;
 pub mod detect;
 pub mod distro;
 pub mod elf;
+pub mod electron;
 pub mod flatpak;
 pub mod foreign;
 pub mod fsdirs;

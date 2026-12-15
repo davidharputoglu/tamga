@@ -1,6 +1,10 @@
-# Snap et Flatpak : TAMGA en fabrique à partir de vrais paquets d'Ubuntu (hello, htop), puis on
-# les installe pour de vrai (snapd, flatpak avec la base de Flathub) et on les lance. Enfin TAMGA
-# relit des Snaps et des Flatpaks (les siens et un Snap du Snap Store) et en refait des .deb.
+# Snap et Flatpak : TAMGA en fabrique à partir de vrais paquets d'Ubuntu (hello, htop, galculator
+# en GTK, x11-apps), en Snap classique, en Snap fermé (base core24) et en Flatpak. Ils sont ensuite
+# installés pour de vrai et lancés (fenêtres comprises, dans un écran virtuel) :
+#  - sur Ubuntu 24.04 (la machine de GitHub) ;
+#  - dans de vraies machines virtuelles Fedora, Debian 12, Debian 13, Arch et openSUSE Tumbleweed
+#    (images « cloud » officielles, voir tests/vm).
+# TAMGA relit aussi des Snaps et des Flatpaks (les siens et un Snap du Snap Store) et en refait des .deb.
 
 name: Test Snap et Flatpak
 
@@ -11,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  snap-flatpak:
+  fabriquer:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -22,64 +26,97 @@ jobs:
       - name: TAMGA (outil en ligne de commande)
         working-directory: core
         run: cargo build --release --bin tamga-cli
-      - name: Paquets d'Ubuntu (hello, htop)
+      - name: Paquets d'Ubuntu (hello, htop, galculator, x11-apps)
         run: |
           mkdir paquets && cd paquets
           sudo apt-get update -qq
-          apt-get download hello htop
+          apt-get download hello htop galculator x11-apps
           ls -la
-      - name: Snap — création, installation, lancement
+      - name: Snaps (classiques et fermés) et Flatpaks par TAMGA
         run: |
           set -ex
-          T=core/target/release/tamga-cli
-          $T convert paquets/hello_*.deb --to snap --out snaps/
-          $T convert paquets/htop_*.deb --to snap --out snaps/
-          ls -la snaps
-          unsquashfs -cat snaps/hello_*.snap meta/snap.yaml
-          sudo snap install --dangerous --classic snaps/hello_*.snap
-          /snap/bin/hello | grep "Hello, world"
-          sudo snap install --dangerous --classic snaps/htop_*.snap
-          /snap/bin/htop --version
-          snap list
+          sudo apt-get install -y -qq flatpak squashfs-tools jq
+          T=$PWD/core/target/release/tamga-cli
+          for p in hello htop; do $T convert paquets/${p}_*.deb --to snap --out fait/snap-classic/; done
+          for p in hello htop galculator x11-apps; do $T convert paquets/${p}_*.deb --to snap --snap-strict --out fait/snap-strict/; done
+          for p in hello htop galculator x11-apps; do $T convert paquets/${p}_*.deb --to flatpak --out fait/flatpak/; done
+          for p in hello htop galculator x11-apps; do echo "$p $($T analyze --json paquets/${p}_*.deb | jq -r .elf.glibc)"; done > fait/needs.txt
+          cat fait/needs.txt
+          cp tests/snap-flatpak/check.sh fait/
+          ls -la fait/*
+          for s in fait/snap-strict/*.snap; do echo "--- $s"; unsquashfs -cat "$s" meta/snap.yaml; done
+      - name: Bases Flathub que TAMGA peut choisir (elles doivent exister)
+        run: |
+          set -e
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          for r in org.freedesktop.Platform//25.08 org.gnome.Platform//50 org.kde.Platform//6.10 org.kde.Platform//5.15-25.08; do
+            echo "--- $r"
+            flatpak remote-info --user flathub "runtime/$r/x86_64" | head -n 6
+          done
       - name: Snap relu — le sien et celui du Snap Store (hello-world) → .deb installés
         run: |
           set -ex
           T=core/target/release/tamga-cli
-          $T convert snaps/hello_*.snap --to deb --out relu-snap/
+          $T convert fait/snap-classic/hello_*.snap --to deb --out relu-snap/
           dpkg-deb -c relu-snap/hello_*.deb | grep "usr/bin/hello"
+          $T convert fait/snap-strict/hello_*.snap --to deb --out relu-snap-ferme/
+          dpkg-deb -c relu-snap-ferme/hello_*.deb | grep "usr/bin/hello"
           (cd /tmp && snap download hello-world)
           $T analyze /tmp/hello-world_*.snap
           $T convert /tmp/hello-world_*.snap --to deb --out store/
           sudo apt-get install -y ./store/hello-world_*.deb
           hello-world | grep "Hello World"
-      - name: Flatpak — création, installation, lancement
-        run: |
-          set -ex
-          sudo apt-get install -y -qq flatpak
-          # bubblewrap (bac à sable de Flatpak) a besoin des espaces de noms utilisateur.
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-          T=core/target/release/tamga-cli
-          $T convert paquets/hello_*.deb --to flatpak --out flatpaks/
-          $T convert paquets/htop_*.deb --to flatpak --out flatpaks/
-          ls -la flatpaks
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive flatpaks/hello-*.flatpak
-          flatpak run local.tamga.hello | grep "Hello, world"
-          flatpak install --user -y --noninteractive flatpaks/htop-*.flatpak
-          flatpak run local.tamga.htop --version
-          flatpak list --user
       - name: Flatpak relu → .deb installé
         run: |
           set -ex
           T=core/target/release/tamga-cli
-          $T analyze flatpaks/hello-*.flatpak
-          $T convert flatpaks/hello-*.flatpak --to deb --out relu-flatpak/
+          $T analyze fait/flatpak/hello-*.flatpak
+          $T convert fait/flatpak/hello-*.flatpak --to deb --out relu-flatpak/
           sudo apt-get install -y ./relu-flatpak/hello_*.deb
           /usr/bin/hello | grep "Hello, world"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: snaps-flatpaks
-          path: |
-            snaps/
-            flatpaks/
+          path: fait/
+          retention-days: 7
+
+  ubuntu:
+    needs: fabriquer
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snaps-flatpaks
+          path: fait
+      - name: Ubuntu 24.04 — installation et lancement
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak xvfb x11-utils
+          # bubblewrap (bac à sable de Flatpak) a besoin des espaces de noms utilisateur.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bash tests/snap-flatpak/check.sh fait
+
+  distributions:
+    needs: fabriquer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [fedora, debian12, debian13, arch, opensuse]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snaps-flatpaks
+          path: fait
+      - name: QEMU/KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils
+      - name: ${{ matrix.distro }} — installation et lancement
+        run: bash tests/vm/vm.sh ${{ matrix.distro }} fait 'bash prepare.sh x snap flatpak && RESULT_FILE=$HOME/t/sortie/resultat.md bash check.sh .'

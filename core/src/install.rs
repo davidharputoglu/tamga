@@ -92,7 +92,13 @@ fn native_command_one(format: Format, file: &str, sys: &SystemInfo) -> Option<Ve
         Format::Sh => Some(s(&["sh", file, "--yes"])),
         // Snap et Flatpak faits par TAMGA : pas signés, Snap « classique », Flatpak pour tous
         // les utilisateurs (sa base est prise sur Flathub).
-        Format::Snap if which("snap").is_some() => Some(s(&["snap", "install", "--dangerous", "--classic", file])),
+        Format::Snap if which("snap").is_some() => {
+            if crate::snap::confinement(Path::new(file)).as_deref() == Some("classic") {
+                Some(s(&["snap", "install", "--dangerous", "--classic", file]))
+            } else {
+                Some(s(&["snap", "install", "--dangerous", file]))
+            }
+        }
         Format::Flatpak if which("flatpak").is_some() => Some(s(&["flatpak", "install", "--system", "--noninteractive", "-y", file])),
         _ => None,
     }

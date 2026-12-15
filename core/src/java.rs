@@ -705,6 +705,7 @@ pub fn build_installers(
             fixperms: true,
             as_folder: false,
             java_bundle,
+            snap_strict: false,
         };
         let r = crate::convert::convert_with_progress(&pkg, &elf, &opts, sys, Some(progress.clone()));
         let item = match r {
