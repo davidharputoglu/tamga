@@ -6,8 +6,14 @@
 # starts the program from its menu entry in a virtual screen and checks that its window opens.
 #
 #   app.sh <paquet> <titre de la fenêtre attendue>
+# Le paquet peut être un .rpm, un .deb, un paquet d'Arch, un .snap (classique ou fermé) ou un .flatpak.
 
 set -u
+# Bus de session et dossier d'exécution (snap run et flatpak s'en servent).
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+  export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+fi
 PKG=$(readlink -f "$1")
 TITLE=$2
 . /etc/os-release
@@ -34,6 +40,17 @@ case "$PKG" in
   *.pkg.tar.*)
     files=$(pacman -Qlp "$PKG" | awk '{print "/" $2}' | sed 's|^//|/|')
     sudo pacman -U --noconfirm "$PKG" > "$OUT/installation.txt" 2>&1 ;;
+  *.snap)
+    files=
+    yaml=$(unsquashfs -cat "$PKG" meta/snap.yaml)
+    sname=$(echo "$yaml" | awk '/^name:/ {print $2; exit}')
+    conf=$(echo "$yaml" | awk '/^confinement:/ {print $2; exit}')
+    note "Snap « $sname », confinement $conf"
+    sudo snap install --dangerous $([ "$conf" = classic ] && echo --classic) "$PKG" > "$OUT/installation.txt" 2>&1 ;;
+  *.flatpak)
+    files=
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak install --user -y --noninteractive "$PKG" > "$OUT/installation.txt" 2>&1 ;;
   *) echo "format non prévu : $PKG"; exit 2 ;;
 esac
 irc=$?
@@ -45,7 +62,15 @@ fi
 note "OK : paquet installé par l'outil de la distribution"
 
 # ------------------------------------------------------------------ programme du menu
-desk=$(echo "$files" | grep -E '^/usr/share/applications/[^/]+\.desktop$' | head -n1)
+case "$PKG" in
+  *.snap)
+    desk=$(ls /var/lib/snapd/desktop/applications/"${sname}"_*.desktop 2> /dev/null | head -n1)
+    snap connections "$sname" > "$OUT/connexions.txt" 2>&1 && cat "$OUT/connexions.txt" ;;
+  *.flatpak)
+    desk=$(ls ~/.local/share/flatpak/exports/share/applications/*.desktop 2> /dev/null | head -n1)
+    flatpak list --user --columns=application,runtime | tee "$OUT/flatpaks.txt" ;;
+  *) desk=$(echo "$files" | grep -E '^/usr/share/applications/[^/]+\.desktop$' | head -n1) ;;
+esac
 if [ -z "$desk" ]; then
   note "ÉCHEC : pas d'entrée de menu dans le paquet"
   exit 1
