@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1.10-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.11-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -48,6 +48,20 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 
 Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
+
+### What's new in 0.1.11
+
+- **Updates by the system** (Followed software → “Updates by the system”, or `tamga follow system <name>`):
+  the updates of a followed program now come with the system's own updates — Software, Discover, Mint's
+  Update Manager, `apt upgrade`, `dnf upgrade`, `zypper up`, `pacman -Syu` —, without going through TAMGA.
+  When the publisher's repository is made for your system (an APT repository on Ubuntu or Mint, an RPM
+  repository on Fedora or openSUSE) and their key was imported, TAMGA adds it to the system with the key, as
+  the official installation would. Otherwise (a .deb-only program on Fedora, a GitHub project, a plain
+  link…), TAMGA keeps a small local repository on the computer: a system service without administrator
+  rights checks the new versions, verifies them, converts them and puts them there, and the update manager
+  sees them like any other update. “Undo” removes everything TAMGA added; the program stays installed.
+  Tested on real Fedora, openSUSE, Arch and Debian machines: a program installed by TAMGA is updated by dnf,
+  zypper, pacman and apt when its new version comes out.
 
 ### What's new in 0.1.10
 
@@ -181,7 +195,8 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
   that could be missing elsewhere are added. Snaps (even from the Snap Store) and Flatpaks are read back too.
 - **Follow software**: for software only released for some distributions, TAMGA follows the publisher's source
   (signed APT or RPM repository, GitHub, Electron update file, plain link), checks every download with the
-  publisher's key or published checksum, converts and installs it, and tells you about new versions.
+  publisher's key or published checksum, converts and installs it, and tells you about new versions — or
+  hands it over to the system's update manager, so its updates come with the system's.
 - **Package check**: TAMGA reopens the created package, then lets the distribution's official checker
   (lintian, rpmlint, namcap) review it, and explains the result in plain words.
 - **Build folder**: instead of a finished package, get a folder (files + an information sheet) to edit
@@ -258,15 +273,15 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1.10-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.10-1.x86_64.rpm` |
-| `TAMGA_0.1.10_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.10_amd64.deb` |
-| `TAMGA_0.1.10_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.10_amd64.AppImage && ./TAMGA_0.1.10_amd64.AppImage` |
-| `tamga-0.1.10-x86_64.sh` | all distributions | `sh tamga-0.1.10-x86_64.sh` |
-| `tamga-0.1.10-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.11-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.11-1.x86_64.rpm` |
+| `TAMGA_0.1.11_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.11_amd64.deb` |
+| `TAMGA_0.1.11_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.11_amd64.AppImage && ./TAMGA_0.1.11_amd64.AppImage` |
+| `tamga-0.1.11-x86_64.sh` | all distributions | `sh tamga-0.1.11-x86_64.sh` |
+| `tamga-0.1.11-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1.10_arm64.deb`, `TAMGA-0.1.10-1.aarch64.rpm`, `TAMGA_0.1.10_aarch64.AppImage`, `tamga-0.1.10-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1.10_armhf.deb`, `TAMGA-0.1.10-1.armhfp.rpm`, `tamga-0.1.10-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.11_arm64.deb`, `TAMGA-0.1.11-1.aarch64.rpm`, `TAMGA_0.1.11_aarch64.AppImage`, `tamga-0.1.11-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.11_armhf.deb`, `TAMGA-0.1.11-1.armhfp.rpm`, `tamga-0.1.11-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -278,8 +293,8 @@ Arch, AppImage, Snap…) to install them on a Linux computer: a warning explains
 
 | File | What it is |
 |---|---|
-| `tamga-0.1.10-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1.10-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.11-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.11-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -330,7 +345,7 @@ Turkish), also shown by `man tamga` once TAMGA is installed.
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1.10 && git push origin v0.1.10`.
+2. or by pushing a version tag: `git tag v0.1.11 && git push origin v0.1.11`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -370,7 +385,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.10-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.11-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -390,6 +405,7 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   src/multi.rs                              several packages installed at once
   src/capture.rs                            program folder → package, captured installation
   src/port.rs                               TamgaPort: capture of a Windows installation → USB drive
+  src/follow.rs, sysrepo.rs                 followed software; updates by the system (local repository)
   src/cli.rs, clihelp.rs                    command line, help for each command (tools/cli_docs.py)
 sfx/           format of the Windows installers (shared by the engine and the launcher)
 winstub/       Windows launcher: installation assistant, uninstaller, portable version, TamgaPort menu (Win32)
@@ -418,6 +434,21 @@ The runes use the Noto Sans Old Turkic font, under the
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
+
+### Nouveautés de la 0.1.11
+
+- **Mises à jour par le système** (Logiciels suivis → « Mises à jour par le système », ou
+  `tamga suivre systeme <nom>`) : les mises à jour d'un logiciel suivi arrivent maintenant avec celles du
+  système — Logithèque, Discover, gestionnaire de mises à jour de Mint, `apt upgrade`, `dnf upgrade`,
+  `zypper up`, `pacman -Syu` —, sans passer par TAMGA. Quand le dépôt de l'éditeur est fait pour votre système
+  (dépôt APT sur Ubuntu ou Mint, dépôt RPM sur Fedora ou openSUSE) et que sa clé a été importée, TAMGA
+  l'ajoute au système avec la clé, comme le ferait l'installation officielle. Sinon (logiciel publié
+  seulement en .deb alors que vous êtes sur Fedora, projet GitHub, simple lien…), TAMGA tient un petit dépôt
+  local sur l'ordinateur : un service système sans droits d'administrateur vérifie les nouvelles versions,
+  les contrôle, les convertit et les y range, et le gestionnaire de mises à jour les voit comme les autres.
+  « Annuler » enlève tout ce que TAMGA a ajouté ; le logiciel reste installé. Testé sur de vraies machines
+  Fedora, openSUSE, Arch et Debian : un logiciel installé par TAMGA est mis à jour par dnf, zypper, pacman
+  et apt quand sa nouvelle version paraît.
 
 ### Nouveautés de la 0.1.10
 
@@ -559,7 +590,8 @@ dépendances pour chaque distribution.
 - **Suivre un logiciel** : pour un logiciel publié seulement pour certaines distributions, TAMGA suit la source
   de l'éditeur (dépôt APT ou RPM signé, GitHub, fichier de mises à jour d'Electron, simple lien), vérifie chaque
   téléchargement avec la clé de l'éditeur ou l'empreinte publiée, le convertit, l'installe et vous prévient des
-  nouvelles versions.
+  nouvelles versions — ou le confie au gestionnaire de mises à jour du système, pour que ses mises à jour
+  arrivent avec celles du système.
 - **Vérification du paquet** : TAMGA rouvre le paquet créé, puis le fait contrôler par l'outil officiel
   de la distribution (lintian, rpmlint, namcap) et explique le résultat en mots simples.
 - **Dossier de construction** : au lieu d'un paquet fini, un dossier (fichiers + fiche d'informations)
@@ -641,15 +673,15 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1.10-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.10-1.x86_64.rpm` |
-| `TAMGA_0.1.10_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.10_amd64.deb` |
-| `TAMGA_0.1.10_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.10_amd64.AppImage && ./TAMGA_0.1.10_amd64.AppImage` |
-| `tamga-0.1.10-x86_64.sh` | toutes distributions | `sh tamga-0.1.10-x86_64.sh` |
-| `tamga-0.1.10-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.11-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.11-1.x86_64.rpm` |
+| `TAMGA_0.1.11_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.11_amd64.deb` |
+| `TAMGA_0.1.11_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.11_amd64.AppImage && ./TAMGA_0.1.11_amd64.AppImage` |
+| `tamga-0.1.11-x86_64.sh` | toutes distributions | `sh tamga-0.1.11-x86_64.sh` |
+| `tamga-0.1.11-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.10_arm64.deb`, `TAMGA-0.1.10-1.aarch64.rpm`, `TAMGA_0.1.10_aarch64.AppImage`, `tamga-0.1.10-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1.10_armhf.deb`, `TAMGA-0.1.10-1.armhfp.rpm`, `tamga-0.1.10-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.11_arm64.deb`, `TAMGA-0.1.11-1.aarch64.rpm`, `TAMGA_0.1.11_aarch64.AppImage`, `tamga-0.1.11-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.11_armhf.deb`, `TAMGA-0.1.11-1.armhfp.rpm`, `tamga-0.1.11-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -661,8 +693,8 @@ explique ce qui ne peut se faire que là-bas (installer le paquet, le dossier de
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1.10-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1.10-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.11-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.11-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -717,7 +749,7 @@ Toutes les commandes, options et exemples sont expliqués dans le **[guide de la
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1.10 && git push origin v0.1.10`.
+2. ou en poussant une étiquette de version : `git tag v0.1.11 && git push origin v0.1.11`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -758,7 +790,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.10-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.11-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -778,6 +810,7 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   src/multi.rs                              plusieurs paquets installés d'un coup
   src/capture.rs                            dossier d'un programme → paquet, installation capturée
   src/port.rs                               TamgaPort : capture d'une installation Windows → clé USB
+  src/follow.rs, sysrepo.rs                 logiciels suivis ; mises à jour par le système (dépôt local)
   src/cli.rs, clihelp.rs                    ligne de commande, aide de chaque commande (tools/cli_docs.py)
 sfx/           format des installateurs Windows (commun au moteur et au lanceur)
 winstub/       lanceur Windows : assistant d'installation, désinstallateur, version portable, menu TamgaPort (Win32)
@@ -806,6 +839,20 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
+
+### 0.1.11 sürümündeki yenilikler
+
+- **Güncellemeler sistemden** (İzlenen yazılımlar → « Güncellemeler sistemden » ya da
+  `tamga follow system <ad>`): izlenen bir yazılımın güncellemeleri artık sistemin kendi güncellemeleriyle
+  gelir — Yazılım, Discover, Mint'in Güncelleme Yöneticisi, `apt upgrade`, `dnf upgrade`, `zypper up`,
+  `pacman -Syu` —, TAMGA'dan geçmeden. Yayıncının deposu sisteminize uygunsa (Ubuntu ya da Mint'te APT
+  deposu, Fedora ya da openSUSE'de RPM deposu) ve anahtarı içe aktarıldıysa, TAMGA bu depoyu resmî kurulumun
+  yapacağı gibi anahtarıyla sisteme ekler. Değilse (Fedora'dayken yalnızca .deb olarak yayımlanan bir
+  yazılım, GitHub projesi, basit bağlantı…), TAMGA bilgisayarda küçük bir yerel depo tutar: yönetici yetkisi
+  olmayan bir sistem hizmeti yeni sürümleri arar, doğrular, dönüştürür ve oraya koyar; güncelleme
+  yöneticisi bunları diğer güncellemeler gibi görür. « Geri al » TAMGA'nın eklediği her şeyi kaldırır;
+  yazılım kurulu kalır. Gerçek Fedora, openSUSE, Arch ve Debian makinelerinde denendi: TAMGA'nın kurduğu
+  bir yazılım, yeni sürümü çıkınca dnf, zypper, pacman ve apt tarafından güncellendi.
 
 ### 0.1.10 sürümündeki yenilikler
 
@@ -942,7 +989,8 @@ bağımlılık çevirisiyle.
   okunur.
 - **Bir yazılımı izle**: yalnızca bazı dağıtımlar için yayımlanan bir yazılım için TAMGA yayıncının kaynağını
   (imzalı APT ya da RPM deposu, GitHub, Electron güncelleme dosyası, basit bağlantı) izler, her indirmeyi
-  yayıncının anahtarıyla ya da yayımlanan özetle doğrular, dönüştürür, kurar ve yeni sürümleri size bildirir.
+  yayıncının anahtarıyla ya da yayımlanan özetle doğrular, dönüştürür, kurar ve yeni sürümleri size bildirir —
+  ya da onu sistemin güncelleme yöneticisine devreder; güncellemeleri sisteminkilerle gelir.
 - **Paket denetimi**: TAMGA oluşturulan paketi yeniden açar, sonra dağıtımın resmî denetim aracına
   (lintian, rpmlint, namcap) kontrol ettirir ve sonucu basit sözcüklerle açıklar.
 - **Yapı klasörü**: bitmiş paket yerine elle düzenlenebilecek bir klasör (dosyalar + bilgi fişi);
@@ -1022,15 +1070,15 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1.10-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.10-1.x86_64.rpm` |
-| `TAMGA_0.1.10_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.10_amd64.deb` |
-| `TAMGA_0.1.10_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.10_amd64.AppImage && ./TAMGA_0.1.10_amd64.AppImage` |
-| `tamga-0.1.10-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.10-x86_64.sh` |
-| `tamga-0.1.10-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.11-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.11-1.x86_64.rpm` |
+| `TAMGA_0.1.11_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.11_amd64.deb` |
+| `TAMGA_0.1.11_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.11_amd64.AppImage && ./TAMGA_0.1.11_amd64.AppImage` |
+| `tamga-0.1.11-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.11-x86_64.sh` |
+| `tamga-0.1.11-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1.10_arm64.deb`, `TAMGA-0.1.10-1.aarch64.rpm`, `TAMGA_0.1.10_aarch64.AppImage`, `tamga-0.1.10-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1.10_armhf.deb`, `TAMGA-0.1.10-1.armhfp.rpm`, `tamga-0.1.10-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.11_arm64.deb`, `TAMGA-0.1.11-1.aarch64.rpm`, `TAMGA_0.1.11_aarch64.AppImage`, `tamga-0.1.11-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.11_armhf.deb`, `TAMGA-0.1.11-1.armhfp.rpm`, `tamga-0.1.11-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -1042,8 +1090,8 @@ yapılabilenleri (paketi kurmak, yapım klasörü, Flatpak…) açıklar.
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1.10-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1.10-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.11-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.11-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -1095,7 +1143,7 @@ Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de g�
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1.10 && git push origin v0.1.10`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.11 && git push origin v0.1.11`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -1135,7 +1183,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.10-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.11-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 
@@ -1155,6 +1203,7 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   src/multi.rs                              birden çok paketin tek seferde kurulması
   src/capture.rs                            program klasörü → paket, kaydedilmiş kurulum
   src/port.rs                               TamgaPort: Windows kurulumunun kaydı → USB bellek
+  src/follow.rs, sysrepo.rs                 izlenen yazılımlar; güncellemeler sistemden (yerel depo)
   src/cli.rs, clihelp.rs                    komut satırı, her komutun yardımı (tools/cli_docs.py)
 sfx/           Windows kurulum dosyalarının biçimi (motor ve başlatıcı için ortak)
 winstub/       Windows başlatıcısı: kurulum sihirbazı, kaldırıcı, taşınabilir sürüm, TamgaPort menüsü (Win32)

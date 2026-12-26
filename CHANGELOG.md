@@ -3,6 +3,45 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.11] - 2026-12-26 — Mises à jour par le système
+
+### Ajouté
+- **Mises à jour par le système** : un logiciel suivi peut être confié au gestionnaire de mises à jour du
+  système (Logiciels suivis → « Mises à jour par le système » ; en ligne de commande,
+  `tamga suivre systeme <nom>`, et `tamga suivre systeme` pour voir ce qui lui est confié). Ses mises à jour
+  arrivent alors avec celles du système (Logithèque, Discover, gestionnaire de mises à jour de Mint, apt,
+  dnf, zypper, pacman), sans passer par TAMGA.
+  - **Dépôt de l'éditeur** : quand il est fait pour ce système (dépôt APT sur Debian, Ubuntu, Mint… ; dépôt
+    RPM sur Fedora, openSUSE…) et que la clé de l'éditeur a été importée, TAMGA le déclare au système avec
+    cette clé (`/etc/apt/sources.list.d/tamga-<nom>.sources` et `/etc/apt/keyrings/tamga-<nom>.gpg` ;
+    `/etc/yum.repos.d/` ou `/etc/zypp/repos.d/tamga-<nom>.repo`, clés importées dans rpm), puis vérifie que
+    le gestionnaire de paquets l'accepte ; sinon, rien n'est changé. Un dépôt déjà déclaré (à la main, ou
+    par le paquet lui-même comme ceux de Chrome et de VS Code) n'est pas déclaré une seconde fois.
+  - **Dépôt local de TAMGA** dans tous les autres cas (logiciel publié seulement en .deb sur Fedora, projet
+    GitHub, fichier de mises à jour d'Electron, simple lien…) : `/var/lib/tamga/depot`, déclaré à apt, dnf,
+    zypper ou pacman. Le service système `tamga-depot` (minuteur : 15 minutes après le démarrage, puis
+    toutes les 6 heures), qui tourne sous un utilisateur sans droits et dans un bac à sable systemd, vérifie
+    les nouvelles versions, les télécharge, les contrôle (signature, empreinte), les convertit pour ce
+    système, les range dans le dépôt et refait la liste des paquets (Packages et Release pour apt ;
+    repodata — primary, filelists, other — pour dnf et zypper ; tamga.db pour pacman). Un TAMGA lancé
+    depuis le dossier personnel (AppImage…) est copié dans `/usr/local/lib/tamga` : le service ne lance
+    jamais un programme que l'utilisateur peut modifier.
+  - **Annuler** (`tamga suivre reprendre <nom>`) enlève ce que TAMGA a ajouté pour ce logiciel (dépôt, clé,
+    clés importées dans rpm) ; quand plus rien n'est dans le dépôt local, le dépôt, le service, son
+    utilisateur et la copie de TAMGA disparaissent aussi. Le logiciel reste installé. « Ne plus suivre » un
+    logiciel confié au système fait de même.
+  - Le mot de passe administrateur est demandé une fois, pour un seul script qui fait tout et défait tout
+    en cas d'échec. La vérification en arrière-plan de l'utilisateur laisse ces logiciels au système.
+- Tests : listes des trois sortes de dépôts relues par TAMGA et essayées avec les vrais apt, dnf, zypper
+  et pacman ; scripts vérifiés (`sh -n`) ; sur de vraies machines Fedora, openSUSE, Arch et Debian, un
+  logiciel d'essai (paquet .deb servi en HTTPS) installé par TAMGA en 1.0, confié au système, puis mis à jour
+  en 2.0 par dnf, zypper, pacman et apt depuis le dépôt local ; dépôts de Google Chrome (Fedora, openSUSE)
+  et de VS Code (Debian) ajoutés avec leur clé, acceptés, puis retirés.
+
+### Corrigé
+- Projet GitHub suivi : quand l'API de GitHub ne répond pas (connexion refusée, limite atteinte), TAMGA
+  lit les pages du site à la place.
+
 ## [0.1.10] - 2026-12-16 — TamgaPort : programmes Windows portables
 
 ### Ajouté
