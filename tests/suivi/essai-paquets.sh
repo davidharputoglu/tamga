@@ -6,7 +6,7 @@
 # On the GitHub runner: a tiny test program in two versions, and what is needed to serve it over HTTPS.
 
 set -euo pipefail
-D=$1
+D=$(mkdir -p "$1" && cd "$1" && pwd)
 mkdir -p "$D/paquets" "$D/https"
 for v in 1.0 2.0; do
   r=$(mktemp -d)
