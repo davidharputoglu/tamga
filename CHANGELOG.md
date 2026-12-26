@@ -41,6 +41,9 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 ### Corrigé
 - Projet GitHub suivi : quand l'API de GitHub ne répond pas (connexion refusée, limite atteinte), TAMGA
   lit les pages du site à la place.
+- Installateurs Windows fabriqués sous Linux : avec Rust 1.101 (décembre 2026), le lanceur compilé pour
+  Windows (cible x86_64-pc-windows-gnu) plantait au démarrage (0xC0000005). Il est compilé avec Rust 1.100.1
+  (`winstub/rust-toolchain.toml`), et le test sous Windows le vérifie.
 
 ## [0.1.10] - 2026-12-16 — TamgaPort : programmes Windows portables
 
