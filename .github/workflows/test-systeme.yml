@@ -1,7 +1,8 @@
 # « Mises à jour par le système » sur de vraies distributions (machines virtuelles) : un logiciel suivi
 # est confié au gestionnaire de paquets du système.
-#  - dépôt local : bat 0.24.0 installé par TAMGA, la 0.25.0 rangée par le service tamga-depot (vérifiée,
-#    convertie), puis installée par dnf, zypper, pacman ou apt ;
+#  - dépôt local : un logiciel d'essai (paquet .deb servi en HTTPS dans la machine) installé par TAMGA en
+#    1.0 ; la 2.0 paraît, le service tamga-depot la range (convertie), puis dnf, zypper, pacman ou apt
+#    l'installent avec les mises à jour du système ;
 #  - dépôt de l'éditeur : Google Chrome (Fedora, openSUSE), VS Code (Debian), ajouté avec sa clé, accepté
 #    par le gestionnaire, puis repris ;
 #  - reprendre : tout ce que TAMGA a ajouté disparaît, le logiciel reste installé.
@@ -63,6 +64,7 @@ jobs:
       - name: ${{ matrix.distro }} — confier au système, mettre à jour, reprendre
         run: |
           cp tests/suivi/systeme.sh essai/systeme.sh
+          bash tests/suivi/essai-paquets.sh essai
           bash tests/vm/vm.sh ${{ matrix.distro }} essai 'bash prepare.sh && bash systeme.sh'
       - uses: actions/upload-artifact@v4
         if: always()

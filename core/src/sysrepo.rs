@@ -37,8 +37,10 @@ pub const HOME: &str = "/var/lib/tamga";
 pub const DEPOT: &str = "/var/lib/tamga/depot";
 /// État du dépôt local (lisible par tous : l'interface de TAMGA l'affiche).
 pub const STATE: &str = "/var/lib/tamga/etat.json";
-/// Copie de TAMGA lancée par le service, quand le programme de l'utilisateur n'est pas à l'abri.
-pub const ENGINE_DIR: &str = "/usr/local/lib/tamga";
+/// Copie de TAMGA lancée par le service, quand le programme de l'utilisateur n'est pas à l'abri. Dans
+/// « libexec » : avec SELinux (Fedora, openSUSE), un programme rangé là a le type des programmes (bin_t)
+/// et le service peut aller sur le réseau ; dans « lib », il serait refusé (« Permission denied »).
+pub const ENGINE_DIR: &str = "/usr/local/libexec/tamga";
 /// Utilisateur (sans droits) et nom du service.
 pub const USER: &str = "tamga-depot";
 pub const UNIT: &str = "tamga-depot";
@@ -524,7 +526,12 @@ pub fn handover_script(id: &str, m: Manager, kind: &Kind) -> String {
                 s.push_str(&format!("install -d -m 755 {}\ninstall -m 644 \"$D/depot.conf\" {path}\n", Path::new(path).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()));
             }
             s.push_str(&format!(
-                "install -m 644 \"$D/{UNIT}.service\" /etc/systemd/system/{UNIT}.service\ninstall -m 644 \"$D/{UNIT}.timer\" /etc/systemd/system/{UNIT}.timer\nsystemctl daemon-reload\nsystemctl enable --now {UNIT}.timer\n"
+                "install -m 644 \"$D/{UNIT}.service\" /etc/systemd/system/{UNIT}.service\ninstall -m 644 \"$D/{UNIT}.timer\" /etc/systemd/system/{UNIT}.timer\n"
+            ));
+            // SELinux : les fichiers posés prennent le type prévu pour leur place (programme, données…).
+            s.push_str(&format!(
+                "if command -v restorecon >/dev/null 2>&1; then restorecon -R {HOME} /etc/systemd/system/{UNIT}.service /etc/systemd/system/{UNIT}.timer {} 2>/dev/null || true; fi\nsystemctl daemon-reload\nsystemctl enable --now {UNIT}.timer\n",
+                if engine.copy_from.is_some() { ENGINE_DIR } else { "" }
             ));
         }
     }
@@ -793,8 +800,12 @@ fn build_one(net: &Net, f: &Followed, sys: &SystemInfo, m: Manager, depot: &Path
     let mut names = Vec::new();
     for p in made {
         let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).context("nom de fichier")?;
+        // Deux logiciels suivis par de simples liens peuvent avoir le même nom de fichier (« latest.deb ») :
+        // le nom du logiciel suivi le précède.
+        let name = if name.starts_with(&f.id) { name } else { format!("{}-{name}", f.id) };
         let part = depot.join(format!(".{name}.part"));
         std::fs::copy(&p, &part)?;
+        set_mode(&part, 0o644)?;
         std::fs::rename(&part, depot.join(&name))?;
         names.push(name);
     }
@@ -1358,9 +1369,9 @@ mod tests {
         assert!(r.contains("gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-tamga-chrome-1 file:///etc/pki/rpm-gpg/RPM-GPG-KEY-tamga-chrome-2\n"));
         let z = native_rpm_repo("chrome", "https://x", Manager::Zypper, false, true, 1);
         assert!(z.contains("gpgcheck=1\nrepo_gpgcheck=1\npkg_gpgcheck=0\n") && z.contains("type=rpm-md"), "{z}");
-        let e = Engine { path: "/usr/local/lib/tamga/tamga.AppImage".into(), copy_from: Some("/home/a/TAMGA.AppImage".into()), appimage: true };
+        let e = Engine { path: "/usr/local/libexec/tamga/tamga.AppImage".into(), copy_from: Some("/home/a/TAMGA.AppImage".into()), appimage: true };
         let u = service_unit(&e);
-        assert!(u.contains("User=tamga-depot\n") && u.contains("ExecStart=\"/usr/local/lib/tamga/tamga.AppImage\" suivre depot\n") && u.contains("APPIMAGE_EXTRACT_AND_RUN=1"));
+        assert!(u.contains("User=tamga-depot\n") && u.contains("ExecStart=\"/usr/local/libexec/tamga/tamga.AppImage\" suivre depot\n") && u.contains("APPIMAGE_EXTRACT_AND_RUN=1"));
         assert!(u.contains("ProtectHome=yes") && u.contains("NoNewPrivileges=yes"));
         assert!(!service_unit(&Engine { path: "/usr/bin/tamga".into(), copy_from: None, appimage: false }).contains("APPIMAGE"));
         assert!(local_repo_config(Manager::Apt).1.contains("URIs: file:/var/lib/tamga/depot\nSuites: ./\nTrusted: yes\n"));
@@ -1388,10 +1399,11 @@ mod tests {
         check(&z);
         assert!(z.contains("/etc/zypp/repos.d/tamga-chrome.repo") && z.contains("zypper --non-interactive refresh tamga-chrome"));
         for m in [Manager::Apt, Manager::Dnf, Manager::Zypper, Manager::Pacman] {
-            let l = handover_script("bat", m, &Kind::Local { engine: Engine { path: "/usr/local/lib/tamga/tamga".into(), copy_from: Some("/home/a b/tamga".into()), appimage: false } });
+            let l = handover_script("bat", m, &Kind::Local { engine: Engine { path: "/usr/local/libexec/tamga/tamga".into(), copy_from: Some("/home/a b/tamga".into()), appimage: false } });
             check(&l);
             assert!(l.contains("useradd --system") && l.contains("systemctl enable --now tamga-depot.timer"));
-            assert!(l.contains("install -m 755 '/home/a b/tamga' '/usr/local/lib/tamga/tamga'"), "{l}");
+            assert!(l.contains("install -m 755 '/home/a b/tamga' '/usr/local/libexec/tamga/tamga'"), "{l}");
+            assert!(l.contains("restorecon -R /var/lib/tamga"));
             // La fiche est posée après tout le reste.
             assert!(l.find("entree.json").unwrap() > l.find("systemctl enable").unwrap());
         }

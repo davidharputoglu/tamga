@@ -746,14 +746,14 @@ pub fn pick_github_asset(json: &serde_json::Value, prefer: &[Format], arch: &str
 /// Dernière version d'un projet GitHub : par l'API, ou, si GitHub la refuse (limite de 60 demandes
 /// par heure sans compte), par les pages du site.
 fn github_release(net: &Net, repo: &str) -> Result<serde_json::Value> {
-    match net.try_get(&format!("https://api.github.com/repos/{repo}/releases/latest")) {
+    let api_err = match net.try_get(&format!("https://api.github.com/repos/{repo}/releases/latest")) {
         Ok(Some(b)) => return Ok(serde_json::from_slice(&b)?),
         Ok(None) => bail!("err.follow_no_release"),
-        Err(e) if !(e.to_string().contains("HTTP 403") || e.to_string().contains("HTTP 429")) => return Err(e),
-        Err(_) => {}
-    }
-    crate::vlog!("suivi", "API de GitHub refusée : lecture des pages du site");
-    let (_, _, _, final_url) = net.head(&format!("https://github.com/{repo}/releases/latest"))?;
+        // Limite de l'API atteinte (403, 429), ou API injoignable alors que le site répond : pages du site.
+        Err(e) => e,
+    };
+    crate::vlog!("suivi", "API de GitHub refusée ({api_err:#}) : lecture des pages du site");
+    let (_, _, _, final_url) = net.head(&format!("https://github.com/{repo}/releases/latest")).map_err(|_| api_err)?;
     let tag = final_url.rsplit_once("/releases/tag/").map(|(_, t)| t.to_string()).context("err.follow_no_release")?;
     let html = String::from_utf8_lossy(&net.get(&format!("https://github.com/{repo}/releases/expanded_assets/{tag}"))?).into_owned();
     Ok(serde_json::json!({ "tag_name": percent_decode(&tag), "assets": parse_expanded_assets(&html, repo) }))
