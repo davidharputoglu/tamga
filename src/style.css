@@ -859,3 +859,9 @@ dialog.machines-dialog { width: min(1060px, calc(100vw - 32px)); height: min(820
 #port-found .small { margin: 8px 0 4px; }
 #port-data { margin: 2px 0 12px; padding-left: 22px; display: grid; gap: 2px; overflow-wrap: anywhere; }
 #port-dir { overflow-wrap: anywhere; }
+
+/* Codes sources : ce que dit la documentation du projet */
+.cap-docs { margin-top: 10px; }
+.cap-docs summary { cursor: pointer; color: var(--turquoise); font-weight: 600; }
+.cap-docs ul { margin: 6px 0 0; padding-left: 18px; max-height: 14em; overflow: auto; }
+.cap-docs li { margin: 2px 0; word-break: break-all; }

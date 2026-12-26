@@ -342,14 +342,17 @@ pub struct CaptureGuess {
     pub build: String,
     /// Installation, lancée dans la copie mise à l'écart (en administrateur).
     pub install: String,
-}
-
-fn grep_first(path: &Path, start: &str, end: char) -> Option<String> {
-    let text = std::fs::read_to_string(path).ok()?;
-    let i = text.find(start)? + start.len();
-    let rest = &text[i..];
-    let j = rest.find(end)?;
-    Some(rest[..j].trim().to_string()).filter(|s| !s.is_empty() && s.len() < 60)
+    /// Java (Gradle, Maven) : le .jar fabriqué, à ouvrir ensuite comme un .jar (motif).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub artifact: Option<String>,
+    /// Outils nécessaires qui manquent sur cet ordinateur.
+    pub missing: Vec<String>,
+    /// Commandes trouvées dans INSTALL, README…
+    pub hints: Vec<crate::recipe::Hint>,
+    /// Paquets du système que la documentation demande d'installer avant (lignes apt, dnf, pacman…).
+    pub system_hints: Vec<crate::recipe::Hint>,
+    /// Fichiers du projet lus.
+    pub files: Vec<String>,
 }
 
 /// Devine les commandes pour un dossier de code source ou un script .sh.
@@ -368,38 +371,33 @@ pub fn guess(path: &Path) -> Result<CaptureGuess> {
             version: v.unwrap_or_else(|| "1.0".into()),
             build: String::new(),
             install: format!("sh {}", sh_quote(&path.to_string_lossy())),
+            artifact: None,
+            missing: Vec::new(),
+            hints: Vec::new(),
+            system_hints: Vec::new(),
+            files: Vec::new(),
         });
     }
     if !path.is_dir() {
         bail!("err.capture_source");
     }
-    let (n, mut v) = split_name_version(&base);
-    let has = |f: &str| path.join(f).exists();
-    let (kind, build, install) = if has("configure") {
-        v = v.or_else(|| grep_first(&path.join("configure"), "PACKAGE_VERSION='", '\''));
-        ("autotools", "./configure --prefix=/usr && make".to_string(), "make install".to_string())
-    } else if has("CMakeLists.txt") {
-        ("cmake", "cmake -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release && cmake --build build".to_string(), "cmake --install build".to_string())
-    } else if has("meson.build") {
-        v = v.or_else(|| grep_first(&path.join("meson.build"), "version: '", '\''));
-        ("meson", "meson setup build --prefix=/usr && meson compile -C build".to_string(), "meson install -C build".to_string())
-    } else if has("Makefile") || has("makefile") || has("GNUmakefile") {
-        ("make", "make".to_string(), "make install PREFIX=/usr".to_string())
-    } else if has("pyproject.toml") || has("setup.py") {
-        ("python", String::new(), "python3 -m pip install --no-deps --prefix=/usr --break-system-packages .".to_string())
-    } else if let Some(s) = ["install.sh", "setup.sh", "install", "INSTALL.sh"].iter().find(|s| path.join(s).is_file()) {
-        ("script", String::new(), format!("sh ./{s}"))
-    } else {
-        ("unknown", String::new(), String::new())
-    };
+    // Le projet dit lui-même comment le fabriquer (CMakeLists.txt, package.json, Cargo.toml…), sinon sa
+    // documentation (INSTALL, README…).
+    let (n, v) = split_name_version(&base);
+    let r = crate::recipe::detect(&path);
     Ok(CaptureGuess {
         path: path.to_string_lossy().into_owned(),
         workdir: path.to_string_lossy().into_owned(),
-        kind: kind.into(),
-        name: package_name(&n),
-        version: v.unwrap_or_else(|| "1.0".into()),
-        build,
-        install,
+        kind: r.kind,
+        name: package_name(r.name.as_deref().unwrap_or(&n)),
+        version: r.version.or(v).unwrap_or_else(|| "1.0".into()),
+        build: r.build,
+        install: r.install,
+        artifact: r.artifact,
+        missing: r.missing,
+        hints: r.hints,
+        system_hints: r.system_hints,
+        files: r.files,
     })
 }
 
@@ -445,6 +443,25 @@ pub fn build(workdir: &Path, cmd: &str, on_line: &(dyn Fn(String) + Send + Sync)
         bail!("err.capture_build: {code}");
     }
     Ok(())
+}
+
+/// Java (Gradle, Maven) : le .jar fabriqué, d'après un motif (« build/libs/*.jar »). Les .jar de sources,
+/// de documentation ou « plain » sont laissés ; parmi les autres, le plus gros (il contient souvent les
+/// bibliothèques du programme).
+pub fn find_artifact(workdir: &Path, pattern: &str) -> Result<PathBuf> {
+    let (dir, ext) = pattern.rsplit_once("/*").context("err.capture_no_jar")?;
+    let mut best: Option<(u64, PathBuf)> = None;
+    for e in std::fs::read_dir(workdir.join(dir)).context("err.capture_no_jar")?.flatten() {
+        let n = e.file_name().to_string_lossy().into_owned();
+        if !n.ends_with(ext) || ["-sources", "-javadoc", "-plain", "-tests"].iter().any(|x| n.contains(x)) || n.starts_with("original-") {
+            continue;
+        }
+        let size = e.metadata().map(|m| m.len()).unwrap_or(0);
+        if best.as_ref().is_none_or(|(s, _)| size > *s) {
+            best = Some((size, e.path()));
+        }
+    }
+    best.map(|(_, p)| p).context("err.capture_no_jar")
 }
 
 /// Script lancé en administrateur : copie superposée du système (overlayfs) dans un espace de

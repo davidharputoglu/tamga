@@ -814,5 +814,17 @@
   "err.sys_check_failed": "Il gestore dei pacchetti non ha accettato il repository dell'editore: non è stato cambiato nulla. Vedere i dettagli qui sotto.",
   "err.sys_failed": "La configurazione non è riuscita (codice {n}). Vedere i dettagli qui sotto.",
   "err.sys_depot_user": "Questo comando è avviato dal servizio del repository locale: sudo systemctl start tamga-depot.service",
-  "err.sys_managed": "Questo software è aggiornato dal sistema: i suoi aggiornamenti si installano con quelli del sistema ({n})."
+  "err.sys_managed": "Questo software è aggiornato dal sistema: i suoi aggiornamenti si installano con quelli del sistema ({n}).",
+  "capture.kind_node": "npm (Node.js)",
+  "capture.kind_electron": "Electron",
+  "capture.kind_rust": "Cargo (Rust)",
+  "capture.kind_go": "Go",
+  "capture.kind_qmake": "qmake (Qt)",
+  "capture.kind_scons": "SCons",
+  "capture.kind_gradle": "Gradle (Java)",
+  "capture.kind_maven": "Maven (Java)",
+  "capture.kind_docs": "secondo la documentazione",
+  "capture.docs_title": "Cosa dice la documentazione del progetto",
+  "warn.capture_missing_tools": "Strumenti mancanti per compilare questo programma: {n}. Installateli con il gestore dei pacchetti, poi riprovate.",
+  "err.capture_no_jar": "La compilazione non ha prodotto alcun file .jar."
 }

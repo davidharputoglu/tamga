@@ -176,6 +176,26 @@ async fn capture_guess(path: String) -> Result<tamga_core::capture::CaptureGuess
         .map_err(|e| e.to_string())?
 }
 
+/// Java (Gradle, Maven) : fabrique le programme et retourne le .jar obtenu (l'interface l'ouvre ensuite
+/// comme un .jar). Lignes de la fabrication envoyées à l'interface (« install-log »).
+#[tauri::command]
+async fn capture_build_artifact(workdir: String, build: String, pattern: String, app: tauri::AppHandle) -> Result<String, String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let wd = PathBuf::from(&workdir);
+        let a1 = app.clone();
+        let log = move |l: String| {
+            let _ = a1.emit("install-log", l);
+        };
+        let _ = app.emit("install-log", format!("$ {build}"));
+        tamga_core::capture::build(&wd, &build, &log).map_err(err_string)?;
+        let jar = tamga_core::capture::find_artifact(&wd, &pattern).map_err(err_string)?;
+        Ok(jar.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Installation capturée : préparation (en tant qu'utilisateur), puis installation dans la copie
 /// mise à l'écart (mot de passe demandé), puis paquet des fichiers nouveaux.
 #[tauri::command]
@@ -399,6 +419,7 @@ pub fn run() {
             folder_package,
             capture_guess,
             capture_run,
+            capture_build_artifact,
             settings_read,
             settings_write,
             settings_location,

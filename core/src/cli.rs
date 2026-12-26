@@ -523,6 +523,11 @@ fn run_inner(args: &[String]) -> Result<()> {
             // Installation capturée (comme checkinstall) : code source ou script .sh.
             let src = a.file.clone().context(USAGE)?;
             let g = crate::capture::guess(&src)?;
+            // --json : ce que TAMGA a compris du projet, sans rien lancer.
+            if a.json {
+                println!("{}", serde_json::to_string_pretty(&g)?);
+                return Ok(());
+            }
             let build = a.build_cmd.clone().unwrap_or(g.build.clone());
             let run = a.run_cmd.clone().unwrap_or(g.install.clone());
             let name = a.meta.name.clone().unwrap_or(g.name.clone());
@@ -530,9 +535,21 @@ fn run_inner(args: &[String]) -> Result<()> {
             eprintln!("{} {} ({})", name, version, g.kind);
             let wd = PathBuf::from(&g.workdir);
             let log = |l: String| eprintln!("{l}");
+            if !g.missing.is_empty() {
+                eprintln!("{} {}", warn_label(), say(&format!("warn.capture_missing_tools: {}", g.missing.join(", "))));
+            }
             if !build.trim().is_empty() {
                 eprintln!("→ préparation / build : {build}");
                 crate::capture::build(&wd, &build, &log)?;
+            }
+            // Java (Gradle, Maven) : le .jar fabriqué est un programme Java, que TAMGA sait empaqueter.
+            if let Some(pattern) = &g.artifact {
+                let jar = crate::capture::find_artifact(&wd, pattern)?;
+                eprintln!("→ programme Java / Java program : {}", jar.display());
+                let pkg = convert::load(&jar)?;
+                let to = a.to.unwrap_or_else(|| crate::multi::system_format(&sys).unwrap_or(Format::Deb));
+                let out = a.out.clone().unwrap_or_else(crate::installed::default_dir);
+                return convert_pkg(&a, &pkg, &jar, to, &sys, out);
             }
             eprintln!("→ installation capturée / captured install : {run}");
             let stage = crate::capture::run_capture(&wd, &run, crate::install::Elevation::Sudo, &log)?;

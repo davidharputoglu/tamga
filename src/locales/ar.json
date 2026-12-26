@@ -814,5 +814,17 @@
   "err.sys_check_failed": "لم يقبل مدير الحزم مستودع الناشر: لم يُغيَّر شيء. انظر التفاصيل أدناه.",
   "err.sys_failed": "فشل الإعداد (الرمز {n}). انظر التفاصيل أدناه.",
   "err.sys_depot_user": "تُشغّل هذا الأمرَ خدمةُ المستودع المحلي: sudo systemctl start tamga-depot.service",
-  "err.sys_managed": "يُحدَّث هذا البرنامج عبر النظام: تُثبَّت تحديثاته مع تحديثات النظام ({n})."
+  "err.sys_managed": "يُحدَّث هذا البرنامج عبر النظام: تُثبَّت تحديثاته مع تحديثات النظام ({n}).",
+  "capture.kind_node": "npm (Node.js)",
+  "capture.kind_electron": "Electron",
+  "capture.kind_rust": "Cargo (Rust)",
+  "capture.kind_go": "Go",
+  "capture.kind_qmake": "qmake (Qt)",
+  "capture.kind_scons": "SCons",
+  "capture.kind_gradle": "Gradle (Java)",
+  "capture.kind_maven": "Maven (Java)",
+  "capture.kind_docs": "حسب التوثيق",
+  "capture.docs_title": "ما يقوله توثيق المشروع",
+  "warn.capture_missing_tools": "أدوات ناقصة لبناء هذا البرنامج: {n}. ثبّتها بمدير الحزم ثم أعد المحاولة.",
+  "err.capture_no_jar": "لم ينتج البناء أي ملف ‎.jar."
 }

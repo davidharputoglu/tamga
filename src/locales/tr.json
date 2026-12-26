@@ -814,5 +814,17 @@
   "err.sys_check_failed": "Paket yöneticisi yayıncının deposunu kabul etmedi: hiçbir şey değiştirilmedi. Aşağıdaki ayrıntılara bakın.",
   "err.sys_failed": "Kurulum başarısız oldu (kod {n}). Aşağıdaki ayrıntılara bakın.",
   "err.sys_depot_user": "Bu komutu yerel depo hizmeti çalıştırır: sudo systemctl start tamga-depot.service",
-  "err.sys_managed": "Bu yazılım sistem tarafından güncelleniyor: güncellemeleri sisteminkilerle kurulur ({n})."
+  "err.sys_managed": "Bu yazılım sistem tarafından güncelleniyor: güncellemeleri sisteminkilerle kurulur ({n}).",
+  "capture.kind_node": "npm (Node.js)",
+  "capture.kind_electron": "Electron",
+  "capture.kind_rust": "Cargo (Rust)",
+  "capture.kind_go": "Go",
+  "capture.kind_qmake": "qmake (Qt)",
+  "capture.kind_scons": "SCons",
+  "capture.kind_gradle": "Gradle (Java)",
+  "capture.kind_maven": "Maven (Java)",
+  "capture.kind_docs": "belgelere göre",
+  "capture.docs_title": "Projenin belgelerinde yazanlar",
+  "warn.capture_missing_tools": "Bu programı derlemek için eksik araçlar: {n}. Paket yöneticisiyle kurun, sonra yeniden deneyin.",
+  "err.capture_no_jar": "Derleme hiçbir .jar dosyası üretmedi."
 }

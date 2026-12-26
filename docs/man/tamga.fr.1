@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-26" "TAMGA 0.1.11" "TAMGA en ligne de commande"
+.TH TAMGA 1 "2026-12-26" "TAMGA 0.1.12" "TAMGA en ligne de commande"
 .SH NOM
 tamga \- convertir les paquets Linux, faire des installateurs
 .SH SYNOPSIS
@@ -205,7 +205,7 @@ superjeu_2.1-1_amd64.deb (version lue dans le nom du dossier)
 .SS capture
 \fItamga capture <dossier de code source|script.sh> [--build "commande"] [--run "commande"] [--to <format>] [--name N] [--version V] [--out …]\fR
 .PP
-Installation capturée, comme checkinstall. La préparation (--build, par ex. ./configure --prefix=/usr && make) est lancée en tant que vous. L'installation (--run, par ex. make install ou sh ./install.sh) est lancée en administrateur dans une copie du système mise à l'écart (overlayfs) : rien n'est installé pour de vrai. TAMGA garde les fichiers NOUVEAUX qu'elle aurait posés et en fait un vrai paquet, qui s'installe et se désinstalle proprement. Les fichiers déjà présents sur le système (ex. /etc/hosts) ne sont jamais repris. TAMGA devine les commandes pour configure, CMake, Meson, Makefile, Python et install.sh.
+Installation capturée, comme checkinstall. La préparation (--build, par ex. ./configure --prefix=/usr && make) est lancée en tant que vous. L'installation (--run, par ex. make install ou sh ./install.sh) est lancée en administrateur dans une copie du système mise à l'écart (overlayfs) : rien n'est installé pour de vrai. TAMGA garde les fichiers NOUVEAUX qu'elle aurait posés et en fait un vrai paquet, qui s'installe et se désinstalle proprement. Les fichiers déjà présents sur le système (ex. /etc/hosts) ne sont jamais repris. TAMGA lit les fichiers du projet pour trouver les commandes, son nom et sa version : autotools (configure, configure.ac, autogen.sh), CMake, Meson, Makefile, Python (pyproject.toml, setup.py, requirements.txt), npm (package.json avec « bin »), Electron (electron-builder), Cargo (Rust), Go, qmake (Qt), SCons, install.sh ; Gradle et Maven fabriquent un .jar que TAMGA empaquette ensuite comme tout programme Java. Pour les autres projets, il reprend les commandes écrites dans INSTALL, README ou BUILDING (en suivant les « cd » entre elles). Il dit quels outils de fabrication manquent, et quels paquets du système la documentation demande.
 .TP
 .B --to <format>
 format à créer : deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
@@ -218,6 +218,9 @@ commande de préparation (lancée en tant que vous)
 .TP
 .B --run "…"
 commande d'installation (capturée)
+.TP
+.B --json
+seulement montrer ce que TAMGA a compris du projet (commandes, nom, version, outils manquants, documentation), sans rien lancer
 .PP
 Exemples :
 .TP
@@ -226,6 +229,9 @@ configure, make, puis make install capturé → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 un script d'installation « maison »
+.TP
+.B tamga capture ~/src/hexyl
+un programme Rust (Cargo.toml) : cargo build, puis ses programmes installés dans /usr/bin
 .SS port
 \fItamga port start | finish [--out E:\e] [--name N] [--exe X.exe] | list E:\e\fR
 .PP

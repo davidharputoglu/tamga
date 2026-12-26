@@ -100,7 +100,7 @@
         <button class="tool-btn win-ui" id="btn-open-winconvert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="home.win_convert">Convertir un paquet Linux (.deb, .rpm, AppImage…)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.11</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.12</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -600,6 +600,11 @@
             <label class="field wide"><span data-i18n="capture.install">2. Installation, lancée dans la copie mise à l'écart (mot de passe demandé)</span><input id="cap-install" class="mono" spellcheck="false">
               <small class="muted" data-i18n="capture.install_hint">Par exemple « make install » ou « sh ./install.sh ». Les fichiers déjà présents sur le système ne sont jamais repris.</small></label>
           </div>
+          <p class="small follow-err" id="cap-missing" hidden></p>
+          <details class="small cap-docs" id="cap-docs" hidden>
+            <summary data-i18n="capture.docs_title">Ce que dit la documentation du projet</summary>
+            <ul class="mono small" id="cap-docs-list"></ul>
+          </details>
         </div>
       </div>
       <div class="actions">
@@ -685,7 +690,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.11</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.12</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

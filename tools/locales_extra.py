@@ -4910,3 +4910,24 @@ SYSTEM_ERRORS = {
 for _key, _texts in list(SYSTEM.items()) + list(SYSTEM_ERRORS.items()):
     for _code, _text in _texts.items():
         EXTRA[_code][_key] = _text
+
+# Codes sources : plus de sortes de projets reconnues, documentation lue (0.1.12).
+SOURCES = {
+"capture.kind_node": {"fr":"npm (Node.js)","en":"npm (Node.js)","tr":"npm (Node.js)","ar":"npm (Node.js)","it":"npm (Node.js)","pt":"npm (Node.js)","es":"npm (Node.js)"},
+"capture.kind_electron": {"fr":"Electron","en":"Electron","tr":"Electron","ar":"Electron","it":"Electron","pt":"Electron","es":"Electron"},
+"capture.kind_rust": {"fr":"Cargo (Rust)","en":"Cargo (Rust)","tr":"Cargo (Rust)","ar":"Cargo (Rust)","it":"Cargo (Rust)","pt":"Cargo (Rust)","es":"Cargo (Rust)"},
+"capture.kind_go": {"fr":"Go","en":"Go","tr":"Go","ar":"Go","it":"Go","pt":"Go","es":"Go"},
+"capture.kind_qmake": {"fr":"qmake (Qt)","en":"qmake (Qt)","tr":"qmake (Qt)","ar":"qmake (Qt)","it":"qmake (Qt)","pt":"qmake (Qt)","es":"qmake (Qt)"},
+"capture.kind_scons": {"fr":"SCons","en":"SCons","tr":"SCons","ar":"SCons","it":"SCons","pt":"SCons","es":"SCons"},
+"capture.kind_gradle": {"fr":"Gradle (Java)","en":"Gradle (Java)","tr":"Gradle (Java)","ar":"Gradle (Java)","it":"Gradle (Java)","pt":"Gradle (Java)","es":"Gradle (Java)"},
+"capture.kind_maven": {"fr":"Maven (Java)","en":"Maven (Java)","tr":"Maven (Java)","ar":"Maven (Java)","it":"Maven (Java)","pt":"Maven (Java)","es":"Maven (Java)"},
+"capture.kind_docs": {"fr":"d'après la documentation","en":"from the documentation","tr":"belgelere göre","ar":"حسب التوثيق","it":"secondo la documentazione","pt":"segundo a documentação","es":"según la documentación"},
+"capture.docs_title": {"fr":"Ce que dit la documentation du projet","en":"What the project's documentation says","tr":"Projenin belgelerinde yazanlar","ar":"ما يقوله توثيق المشروع","it":"Cosa dice la documentazione del progetto","pt":"O que diz a documentação do projeto","es":"Lo que dice la documentación del proyecto"},
+}
+SOURCES_ERRORS = {
+"warn.capture_missing_tools": {"fr":"Outils manquants pour fabriquer ce programme : {n}. Installez-les avec le gestionnaire de paquets, puis recommencez.","en":"Tools missing to build this program: {n}. Install them with the package manager, then try again.","tr":"Bu programı derlemek için eksik araçlar: {n}. Paket yöneticisiyle kurun, sonra yeniden deneyin.","ar":"أدوات ناقصة لبناء هذا البرنامج: {n}. ثبّتها بمدير الحزم ثم أعد المحاولة.","it":"Strumenti mancanti per compilare questo programma: {n}. Installateli con il gestore dei pacchetti, poi riprovate.","pt":"Ferramentas em falta para compilar este programa: {n}. Instale-as com o gestor de pacotes e tente de novo.","es":"Faltan herramientas para compilar este programa: {n}. Instálelas con el gestor de paquetes y vuelva a intentarlo."},
+"err.capture_no_jar": {"fr":"La fabrication n'a produit aucun fichier .jar.","en":"The build produced no .jar file.","tr":"Derleme hiçbir .jar dosyası üretmedi.","ar":"لم ينتج البناء أي ملف \u200e.jar.","it":"La compilazione non ha prodotto alcun file .jar.","pt":"A compilação não produziu nenhum ficheiro .jar.","es":"La compilación no ha producido ningún archivo .jar."},
+}
+for _key, _texts in list(SOURCES.items()) + list(SOURCES_ERRORS.items()):
+    for _code, _text in _texts.items():
+        EXTRA[_code][_key] = _text

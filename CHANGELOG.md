@@ -3,6 +3,39 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.12] - 2026-12-26 — Codes sources : plus de projets reconnus
+
+### Ajouté
+- **Codes sources : TAMGA lit le projet** (« Faire un paquet d'un code source ou d'un .sh », ou
+  `tamga capture`) pour savoir comment le fabriquer et l'installer, son nom et sa version :
+  - en plus d'autotools (aussi `configure.ac` et `autogen.sh` sans `configure`), CMake, Meson, Makefile
+    (s'il a une cible `install`) et Python (`pyproject.toml`, `setup.py`, `requirements.txt`) :
+  - **npm** (`package.json` avec `bin`) : fabriqué puis installé dans `/usr/lib/node_modules`, ses commandes
+    dans `/usr/bin`, avec ses dépendances de production ;
+  - **Electron** (electron-builder) : programme dans `/opt`, commande, entrée du menu et icône ;
+  - **Cargo** (Rust) : `cargo build --release`, chaque programme (`[[bin]]`, `src/main.rs`, `src/bin/`)
+    dans `/usr/bin` ;
+  - **Go** : `go build` (programme à la racine ou dans `cmd/`) ;
+  - **qmake** (Qt 6 ou 5), **SCons** ;
+  - **Gradle** et **Maven** (Java) : TAMGA fabrique le .jar, puis l'empaquette comme tout programme Java ;
+  - le nom et la version viennent du projet (`project()` de CMake et de Meson, `AC_INIT`, `Cargo.toml`,
+    `package.json`, `go.mod`, `pom.xml`…), sinon du dernier tag git, sinon du nom du dossier.
+- **Documentation du projet** : TAMGA lit INSTALL, README, BUILDING… et y repère les commandes (blocs de
+  code, lignes « $ … »). Pour un projet qu'il ne reconnaît pas, il fabrique et installe avec ces commandes
+  en suivant les « cd » (« mkdir build && cd build && cmake .. && make », puis « cd build && make install »).
+  Les lignes qui installent des paquets du système (apt, dnf, pacman…) sont relevées à part. Dans la
+  fenêtre : « Ce que dit la documentation du projet ».
+- **Outils manquants** : TAMGA dit quels outils de fabrication manquent (cmake, cargo, go, npm, qmake…)
+  avant de commencer.
+- `tamga capture <dossier> --json` : ce que TAMGA a compris du projet, sans rien lancer.
+- Tests : recettes de chaque sorte de projet ; sur GitHub, des projets d'essai Rust, Go, npm, CMake, Maven
+  et un projet décrit seulement dans son README, puis de vrais projets (hexyl en Rust, fzf en Go, cowsay
+  en npm), fabriqués, empaquetés en .deb, installés et lancés.
+
+### Modifié
+- Python : `pip` est appelé avec `PIP_BREAK_SYSTEM_PACKAGES` (les anciennes versions de pip ne
+  connaissaient pas l'option `--break-system-packages`).
+
 ## [0.1.11] - 2026-12-26 — Mises à jour par le système
 
 ### Ajouté

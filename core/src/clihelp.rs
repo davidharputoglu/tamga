@@ -622,8 +622,14 @@ Captured installation, like checkinstall. The build command (--build, e.g. ./con
 ./install.sh) runs as administrator in a copy of the system set aside (overlayfs):
 nothing is really installed. TAMGA keeps the NEW files it would have added and makes a
 real package of them, which can be installed and removed cleanly. Files already on the
-system (e.g. /etc/hosts) are never taken. TAMGA guesses the commands for configure,
-CMake, Meson, Makefile, Python and install.sh.
+system (e.g. /etc/hosts) are never taken. TAMGA reads the project's own files to find
+the commands, its name and its version: autotools (configure, configure.ac, autogen.sh),
+CMake, Meson, Makefile, Python (pyproject.toml, setup.py, requirements.txt), npm
+(package.json with \"bin\"), Electron (electron-builder), Cargo (Rust), Go, qmake (Qt),
+SCons, install.sh; Gradle and Maven build a .jar that TAMGA then packages like any Java
+program. For other projects, it takes the commands written in INSTALL, README or
+BUILDING (following the \"cd\" between them). It says which build tools are missing, and
+which system packages the documentation asks for.
 
 Usage:
   tamga capture <source folder|script.sh> [--build \"command\"] [--run \"command\"]
@@ -638,12 +644,17 @@ Options:
       build command (run as you)
   --run \"…\"
       install command (captured)
+  --json
+      only show what TAMGA understood of the project (commands, name, version, missing
+      tools, documentation), without running anything
 
 Examples:
   tamga capture ~/src/hello-2.12.1
       configure, make, then make install captured → hello_2.12.1-1_amd64.deb
   tamga capture monappli-1.4-installer.sh --to rpm
       a home-made installer script
+  tamga capture ~/src/hexyl
+      a Rust program (Cargo.toml): cargo build, then its programs installed in /usr/bin
 
 Full guide: man tamga
 ", "tamga capture
@@ -654,8 +665,14 @@ install ou sh ./install.sh) est lancée en administrateur dans une copie du syst
 à l'écart (overlayfs) : rien n'est installé pour de vrai. TAMGA garde les fichiers
 NOUVEAUX qu'elle aurait posés et en fait un vrai paquet, qui s'installe et se
 désinstalle proprement. Les fichiers déjà présents sur le système (ex. /etc/hosts) ne
-sont jamais repris. TAMGA devine les commandes pour configure, CMake, Meson, Makefile,
-Python et install.sh.
+sont jamais repris. TAMGA lit les fichiers du projet pour trouver les commandes, son nom
+et sa version : autotools (configure, configure.ac, autogen.sh), CMake, Meson, Makefile,
+Python (pyproject.toml, setup.py, requirements.txt), npm (package.json avec « bin »),
+Electron (electron-builder), Cargo (Rust), Go, qmake (Qt), SCons, install.sh ; Gradle et
+Maven fabriquent un .jar que TAMGA empaquette ensuite comme tout programme Java. Pour
+les autres projets, il reprend les commandes écrites dans INSTALL, README ou BUILDING
+(en suivant les « cd » entre elles). Il dit quels outils de fabrication manquent, et
+quels paquets du système la documentation demande.
 
 Utilisation :
   tamga capture <dossier de code source|script.sh> [--build \"commande\"]
@@ -670,12 +687,18 @@ Options :
       commande de préparation (lancée en tant que vous)
   --run \"…\"
       commande d'installation (capturée)
+  --json
+      seulement montrer ce que TAMGA a compris du projet (commandes, nom, version,
+      outils manquants, documentation), sans rien lancer
 
 Exemples :
   tamga capture ~/src/hello-2.12.1
       configure, make, puis make install capturé → hello_2.12.1-1_amd64.deb
   tamga capture monappli-1.4-installer.sh --to rpm
       un script d'installation « maison »
+  tamga capture ~/src/hexyl
+      un programme Rust (Cargo.toml) : cargo build, puis ses programmes installés dans
+      /usr/bin
 
 Guide complet : man tamga
 ", "tamga capture
@@ -685,8 +708,14 @@ checkinstall gibi kaydedilmiş kurulum. Hazırlık komutu (--build, örn. ./conf
 ya da sh ./install.sh) sistemin kenara ayrılmış bir kopyasında (overlayfs) yönetici
 olarak çalışır: gerçekte hiçbir şey kurulmaz. TAMGA koyacağı YENİ dosyaları alır ve
 temizce kurulup kaldırılabilen gerçek bir paket yapar. Sistemde zaten bulunan dosyalar
-(örn. /etc/hosts) asla alınmaz. TAMGA configure, CMake, Meson, Makefile, Python ve
-install.sh için komutları tahmin eder.
+(örn. /etc/hosts) asla alınmaz. TAMGA komutları, adı ve sürümü bulmak için projenin
+kendi dosyalarını okur: autotools (configure, configure.ac, autogen.sh), CMake, Meson,
+Makefile, Python (pyproject.toml, setup.py, requirements.txt), npm (« bin » içeren
+package.json), Electron (electron-builder), Cargo (Rust), Go, qmake (Qt), SCons,
+install.sh; Gradle ve Maven bir .jar üretir, TAMGA onu her Java programı gibi paketler.
+Diğer projelerde INSTALL, README ya da BUILDING içinde yazan komutları alır
+(aralarındaki « cd »leri izleyerek). Hangi derleme araçlarının eksik olduğunu ve
+belgelerin hangi sistem paketlerini istediğini söyler.
 
 Kullanım:
   tamga capture <kaynak kod klasörü|betik.sh> [--build \"komut\"] [--run \"komut\"]
@@ -701,12 +730,18 @@ Seçenekler:
       hazırlık komutu (sizin adınıza)
   --run \"…\"
       kurulum komutu (kaydedilir)
+  --json
+      yalnızca TAMGA'nın projeden anladıklarını göster (komutlar, ad, sürüm, eksik
+      araçlar, belgeler), hiçbir şey çalıştırmadan
 
 Örnekler:
   tamga capture ~/src/hello-2.12.1
       configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
   tamga capture monappli-1.4-installer.sh --to rpm
       « ev yapımı » bir kurulum betiği
+  tamga capture ~/src/hexyl
+      bir Rust programı (Cargo.toml): cargo build, sonra programları /usr/bin içine
+      kurulur
 
 Tam kılavuz: man tamga
 "],

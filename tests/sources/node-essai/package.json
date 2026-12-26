@@ -1,0 +1,7 @@
+{
+  "name": "node-essai",
+  "version": "2.3.0",
+  "description": "Essai de TAMGA (programme npm)",
+  "bin": { "node-essai": "bin/node-essai.js" },
+  "files": ["bin"]
+}

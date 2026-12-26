@@ -1210,12 +1210,25 @@ async function chooseCapture(dir) {
   $("cap-version").value = g.version;
   $("cap-build").value = g.build;
   $("cap-install").value = g.install;
+  // Java : pas d'installation à capturer, le .jar fabriqué est repris par l'assistant Java.
+  $("cap-install").closest("label").hidden = !!g.artifact;
+  const miss = g.missing || [];
+  $("cap-missing").hidden = !miss.length;
+  $("cap-missing").textContent = miss.length ? t("warn.capture_missing_tools", { n: miss.map(x => x.split("|")[0]).join(", ") }) : "";
+  // Ce que disent INSTALL, README… : commandes, et paquets du système à installer d'abord.
+  const list = $("cap-docs-list");
+  list.innerHTML = "";
+  const docs = [...(g.system_hints || []), ...(g.hints || [])];
+  docs.slice(0, 30).forEach(h => list.appendChild(el("li", "", h.file + " : " + h.command)));
+  $("cap-docs").hidden = !docs.length;
   $("cap-form").hidden = false;
   syncCaptureGo();
 }
 
 function syncCaptureGo() {
-  $("cap-go").disabled = !capture.guess || !$("cap-install").value.trim() || !$("cap-name").value.trim();
+  const g = capture.guess;
+  const install = g && g.artifact ? $("cap-build").value.trim() : $("cap-install").value.trim();
+  $("cap-go").disabled = !g || !install || !$("cap-name").value.trim();
 }
 
 async function runCapture() {
@@ -1224,6 +1237,21 @@ async function runCapture() {
   $("busy-log").textContent = "";
   $("busy-log").hidden = false;
   busy("busy.capturing", $("cap-name").value.trim());
+  // Java : TAMGA fabrique le .jar, puis l'ouvre comme n'importe quel .jar (assistant Java).
+  if (g.artifact) {
+    try {
+      const jar = await invoke("capture_build_artifact", { workdir: g.workdir, build: $("cap-build").value.trim(), pattern: g.artifact });
+      $("busy-log").hidden = true;
+      stopBusy();
+      openFile(jar);
+    } catch (e) {
+      $("busy-log").hidden = true;
+      const log = $("busy-log").textContent.trim().split("\n").slice(-25).join("\n");
+      showError(e);
+      if (log) $("error-detail").textContent = ($("error-detail").textContent ? $("error-detail").textContent + "\n\n" : "") + log;
+    }
+    return;
+  }
   try {
     state.analysis = await invoke("capture_run", {
       workdir: g.workdir, build: $("cap-build").value.trim(), install: $("cap-install").value.trim(),

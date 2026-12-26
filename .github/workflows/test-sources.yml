@@ -1,0 +1,105 @@
+# Codes sources : TAMGA lit le projet (Cargo.toml, go.mod, package.json, CMakeLists.txt, pom.xml, README…),
+# le fabrique, capture son installation et en fait un paquet .deb, installé puis lancé.
+#  - petits projets d'essai (tests/sources) : Rust, Go, npm, CMake, Maven, et un projet qui n'a que son
+#    README pour dire comment le fabriquer ;
+#  - vrais projets : hexyl (Rust), fzf (Go), cowsay (npm).
+
+name: Test des codes sources
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [essai-sources]
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: TAMGA (outil en ligne de commande)
+        working-directory: core
+        run: |
+          cargo test --release --lib recipe
+          cargo build --release --bin tamga-cli
+          sudo install -m 755 target/release/tamga-cli /usr/local/bin/tamga
+      - name: Ce que TAMGA comprend de chaque projet
+        run: |
+          set -e
+          for d in tests/sources/*/; do
+            echo "== $d"
+            tamga capture "$d" --json | tee "/tmp/$(basename "$d").json" | head -n 20
+          done
+          grep -q '"kind": "rust"' /tmp/rust-essai.json
+          grep -q '"kind": "go"' /tmp/go-essai.json
+          grep -q '"kind": "node"' /tmp/node-essai.json
+          grep -q '"kind": "cmake"' /tmp/cmake-essai.json
+          grep -q '"kind": "maven"' /tmp/java-essai.json
+          grep -q '"kind": "docs"' /tmp/docs-essai.json
+          grep -q '"command": "apt install build-essential"' /tmp/docs-essai.json
+      - name: Petits projets d'essai → paquet .deb → installé → lancé
+        shell: bash
+        run: |
+          set -ex
+          essai() {
+            local d=$1 cmd=$2 want=$3
+            cp -r "tests/sources/$d" "/tmp/src-$d"
+            rm -rf "out/$d" && mkdir -p "out/$d"
+            tamga capture "/tmp/src-$d" --out "out/$d/"
+            ls -la "out/$d"
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "./$(ls out/$d/*.deb)"
+            "$cmd" | tee /tmp/sortie.txt
+            grep -Fx "$want" /tmp/sortie.txt
+          }
+          essai rust-essai rust-essai "rust-essai 1.2.0"
+          essai go-essai go-essai "go-essai 1.0"
+          essai node-essai node-essai "node-essai 2.3.0"
+          essai cmake-essai cmake-essai "cmake-essai 3.1.4"
+          essai docs-essai docs-essai "docs-essai 0.5"
+          # Rien n'a été installé pour de vrai pendant la capture : seulement par apt ensuite.
+          dpkg -S /usr/bin/docs-essai
+      - name: Java (Maven) → .jar → paquet → installé → lancé
+        shell: bash
+        run: |
+          set -ex
+          cp -r tests/sources/java-essai /tmp/src-java
+          mkdir -p out/java
+          tamga capture /tmp/src-java --out out/java/
+          ls -la out/java
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "./$(ls out/java/*.deb)"
+          p=$(dpkg-deb -f out/java/*.deb Package)
+          exe=$(dpkg -L "$p" | grep '^/usr/bin/' | head -n1)
+          "$exe" | tee /tmp/java.txt
+          grep -Fx "java-essai 1.1" /tmp/java.txt
+      - name: Vrais projets (hexyl, fzf, cowsay)
+        shell: bash
+        run: |
+          set -ex
+          vrai() {
+            local url=$1 dir=$2 cmd=$3
+            git clone --depth 1 "$url" "/tmp/$dir"
+            rm -rf "out/$dir" && mkdir -p "out/$dir"
+            tamga capture "/tmp/$dir" --json | head -n 12
+            tamga capture "/tmp/$dir" --out "out/$dir/"
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "./$(ls out/$dir/*.deb)"
+            eval "$cmd"
+          }
+          vrai https://github.com/sharkdp/hexyl hexyl 'hexyl --version | grep -i hexyl'
+          vrai https://github.com/junegunn/fzf fzf 'fzf --version'
+          vrai https://github.com/piuccio/cowsay cowsay 'cowsay "TAMGA" | grep -F TAMGA'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paquets-sources
+          path: out/
+          retention-days: 3

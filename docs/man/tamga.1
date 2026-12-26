@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-26" "TAMGA 0.1.11" "TAMGA command line"
+.TH TAMGA 1 "2026-12-26" "TAMGA 0.1.12" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -205,7 +205,7 @@ superjeu_2.1-1_amd64.deb (version read from the folder name)
 .SS capture
 \fItamga capture <source folder|script.sh> [--build "command"] [--run "command"] [--to <format>] [--name N] [--version V] [--out …]\fR
 .PP
-Captured installation, like checkinstall. The build command (--build, e.g. ./configure --prefix=/usr && make) runs as you. The install command (--run, e.g. make install or sh ./install.sh) runs as administrator in a copy of the system set aside (overlayfs): nothing is really installed. TAMGA keeps the NEW files it would have added and makes a real package of them, which can be installed and removed cleanly. Files already on the system (e.g. /etc/hosts) are never taken. TAMGA guesses the commands for configure, CMake, Meson, Makefile, Python and install.sh.
+Captured installation, like checkinstall. The build command (--build, e.g. ./configure --prefix=/usr && make) runs as you. The install command (--run, e.g. make install or sh ./install.sh) runs as administrator in a copy of the system set aside (overlayfs): nothing is really installed. TAMGA keeps the NEW files it would have added and makes a real package of them, which can be installed and removed cleanly. Files already on the system (e.g. /etc/hosts) are never taken. TAMGA reads the project's own files to find the commands, its name and its version: autotools (configure, configure.ac, autogen.sh), CMake, Meson, Makefile, Python (pyproject.toml, setup.py, requirements.txt), npm (package.json with "bin"), Electron (electron-builder), Cargo (Rust), Go, qmake (Qt), SCons, install.sh; Gradle and Maven build a .jar that TAMGA then packages like any Java program. For other projects, it takes the commands written in INSTALL, README or BUILDING (following the "cd" between them). It says which build tools are missing, and which system packages the documentation asks for.
 .TP
 .B --to <format>
 format to create: deb, rpm, arch, sh, appimage, snap, flatpak, slack, tar, slp
@@ -218,6 +218,9 @@ build command (run as you)
 .TP
 .B --run "…"
 install command (captured)
+.TP
+.B --json
+only show what TAMGA understood of the project (commands, name, version, missing tools, documentation), without running anything
 .PP
 Examples:
 .TP
@@ -226,6 +229,9 @@ configure, make, then make install captured → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 a home-made installer script
+.TP
+.B tamga capture ~/src/hexyl
+a Rust program (Cargo.toml): cargo build, then its programs installed in /usr/bin
 .SS port
 \fItamga port start | finish [--out E:\e] [--name N] [--exe X.exe] | list E:\e\fR
 .PP
