@@ -109,6 +109,10 @@ pub struct Followed {
     /// Erreur de la dernière vérification.
     #[serde(default)]
     pub error: Option<String>,
+    /// Confié au gestionnaire de mises à jour du système : ses mises à jour arrivent avec celles du
+    /// système (dépôt de l'éditeur, ou dépôt local de TAMGA), TAMGA ne les installe plus lui-même.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system: Option<crate::sysrepo::Mode>,
 }
 
 impl Followed {
@@ -145,8 +149,24 @@ fn state_path() -> PathBuf {
     dir().join("suivi.json")
 }
 
+/// Dossier des clés, quand ce n'est pas celui de l'utilisateur (le service du dépôt local les lit dans
+/// /etc/tamga/suivi).
+static KEY_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+pub fn use_key_dir(p: PathBuf) {
+    let _ = KEY_DIR.set(p);
+}
+
 fn key_path(id: &str) -> PathBuf {
-    dir().join("cles").join(format!("{id}.key"))
+    match KEY_DIR.get() {
+        Some(d) => d.join(format!("{id}.key")),
+        None => dir().join("cles").join(format!("{id}.key")),
+    }
+}
+
+/// Fichier de la clé de l'éditeur d'un logiciel suivi.
+pub fn key_file(id: &str) -> PathBuf {
+    key_path(id)
 }
 
 pub fn load() -> Follows {
@@ -184,6 +204,11 @@ pub fn store_key(id: &str, bytes: &[u8]) -> Result<Vec<KeyInfo>> {
     std::fs::create_dir_all(p.parent().unwrap())?;
     std::fs::write(&p, bytes)?;
     Ok(ring.info())
+}
+
+/// Clés de l'éditeur d'un logiciel suivi (aucune si elles n'ont pas été importées).
+pub fn keyring_of(f: &Followed) -> Result<Option<Keyring>> {
+    keyring(f)
 }
 
 fn keyring(f: &Followed) -> Result<Option<Keyring>> {
@@ -1189,7 +1214,7 @@ mod tests {
 
     #[test]
     fn update_available() {
-        let mut f = Followed { id: "x".into(), source: Source::Feed { url: "https://x/l.yml".into() }, key: false, installed: Some("1.0".into()), installed_mark: None, latest: None, checked: None, error: None };
+        let mut f = Followed { id: "x".into(), source: Source::Feed { url: "https://x/l.yml".into() }, key: false, installed: Some("1.0".into()), installed_mark: None, latest: None, checked: None, error: None, system: None };
         assert!(!f.update_available());
         f.latest = Some(Release { version: "1.1".into(), url: String::new(), file_name: String::new(), sha256: None, sha512: None, size: None, guarantee: Guarantee::Https, mark: None });
         assert!(f.update_available());

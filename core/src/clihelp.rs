@@ -909,11 +909,18 @@ checked with the key. The package is converted for this computer if needed, then
 installed. A background check (systemd user timer: 10 minutes after start-up, then every
 12 hours) sends a desktop notification when a new version is out; with the \"install
 automatically\" setting it also starts the installation (administrator password
-requested). The software stays a normal package of the system.
+requested). The software stays a normal package of the system. \"system <name>\" hands it
+over to the system's update manager (Software, Discover, Mint's Update Manager, apt,
+dnf, zypper, pacman): when the publisher's repository suits this system and their key
+was imported, TAMGA adds that repository to the system with the key; otherwise it keeps
+a local repository (/var/lib/tamga/depot) that an unprivileged system service (tamga-
+depot) fills with new versions, checked and converted. \"take-back <name>\" removes what
+TAMGA added; the software stays installed.
 
 Usage:
   tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] |
-      list [--json] | check [--install] [--notify] | install <name> | remove <name>
+      list [--json] | check [--install] [--notify] | install <name> | system [<name>] |
+      take-back <name> | remove <name>
 
 Options:
   --package NAME
@@ -936,6 +943,10 @@ Examples:
       latest release of a GitHub project
   tamga follow check
       look for new versions now
+  tamga follow system bat
+      its updates now come with the system's (dnf upgrade, Software…)
+  tamga follow take-back bat
+      TAMGA takes it back and removes what it added to the system
 
 Full guide: man tamga
 ", "tamga suivre
@@ -953,12 +964,18 @@ ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (min
 systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures)
 envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer
 automatiquement », elle lance aussi l'installation (mot de passe administrateur
-demandé). Le logiciel reste un paquet normal du système.
+demandé). Le logiciel reste un paquet normal du système. « systeme <nom> » le confie au
+gestionnaire de mises à jour du système (Logithèque, Discover, gestionnaire de mises à
+jour de Mint, apt, dnf, zypper, pacman) : quand le dépôt de l'éditeur est fait pour ce
+système et que sa clé a été importée, TAMGA ajoute ce dépôt au système avec la clé ;
+sinon il tient un dépôt local (/var/lib/tamga/depot) qu'un service système sans droits
+(tamga-depot) remplit avec les nouvelles versions, vérifiées et converties. « reprendre
+<nom> » enlève ce que TAMGA a ajouté ; le logiciel reste installé.
 
 Utilisation :
   tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM]
       [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> |
-      retirer <nom>
+      systeme [<nom>] | reprendre <nom> | retirer <nom>
 
 Options :
   --paquet NOM
@@ -982,6 +999,11 @@ Exemples :
       dernière version publiée d'un projet GitHub
   tamga suivre verifier
       chercher les nouvelles versions maintenant
+  tamga suivre systeme bat
+      ses mises à jour arrivent maintenant avec celles du système (dnf upgrade,
+      Logithèque…)
+  tamga suivre reprendre bat
+      TAMGA le reprend et enlève ce qu'il avait ajouté au système
 
 Guide complet : man tamga
 ", "tamga follow
@@ -998,11 +1020,18 @@ yayıncının imzaladığı bir .rpm paketi anahtarla doğrulanır. Paket gereki
 bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının
 systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir
 sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır
-(yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır.
+(yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır. « system
+<ad> » onu sistemin güncelleme yöneticisine devreder (Yazılım, Discover, Mint'in
+Güncelleme Yöneticisi, apt, dnf, zypper, pacman): yayıncının deposu bu sisteme uygunsa
+ve anahtarı içe aktarıldıysa TAMGA bu depoyu anahtarıyla sisteme ekler; değilse yeni
+sürümleri doğrulanıp dönüştürülerek yetkisiz bir sistem hizmetinin (tamga-depot)
+doldurduğu yerel bir depo (/var/lib/tamga/depot) tutar. « take-back <ad> » TAMGA'nın
+eklediklerini kaldırır; yazılım kurulu kalır.
 
 Kullanım:
   tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] |
-      list [--json] | check [--install] [--notify] | install <ad> | remove <ad>
+      list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] |
+      take-back <ad> | remove <ad>
 
 Seçenekler:
   --package AD
@@ -1025,6 +1054,10 @@ Seçenekler:
       bir GitHub projesinin son sürümü
   tamga follow check
       yeni sürümleri şimdi ara
+  tamga follow system bat
+      güncellemeleri artık sisteminkilerle gelir (dnf upgrade, Yazılım…)
+  tamga follow take-back bat
+      TAMGA onu geri alır ve sisteme eklediklerini kaldırır
 
 Tam kılavuz: man tamga
 "],

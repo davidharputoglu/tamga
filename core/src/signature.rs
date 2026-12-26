@@ -24,6 +24,21 @@ pub struct KeyInfo {
 }
 
 impl Keyring {
+    /// Les clés au format binaire, à la suite (fichier .gpg pour « Signed-By » d'APT).
+    pub fn to_binary(&self) -> Result<Vec<u8>> {
+        use pgp::ser::Serialize as _;
+        let mut out = Vec::new();
+        for k in &self.keys {
+            out.extend(k.to_bytes()?);
+        }
+        Ok(out)
+    }
+
+    /// Chaque clé en texte (« -----BEGIN PGP PUBLIC KEY BLOCK----- »), une par fichier pour rpm --import.
+    pub fn to_armored_each(&self) -> Result<Vec<String>> {
+        self.keys.iter().map(|k| Ok(k.to_armored_string(pgp::composed::ArmorOptions::default())?)).collect()
+    }
+
     /// Lit un trousseau : texte (« -----BEGIN PGP PUBLIC KEY BLOCK----- ») ou binaire (.gpg).
     pub fn parse(bytes: &[u8]) -> Result<Keyring> {
         let text_start = bytes.iter().position(|b| !b.is_ascii_whitespace()).unwrap_or(0);

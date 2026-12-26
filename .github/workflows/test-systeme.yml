@@ -1,0 +1,72 @@
+# « Mises à jour par le système » sur de vraies distributions (machines virtuelles) : un logiciel suivi
+# est confié au gestionnaire de paquets du système.
+#  - dépôt local : bat 0.24.0 installé par TAMGA, la 0.25.0 rangée par le service tamga-depot (vérifiée,
+#    convertie), puis installée par dnf, zypper, pacman ou apt ;
+#  - dépôt de l'éditeur : Google Chrome (Fedora, openSUSE), VS Code (Debian), ajouté avec sa clé, accepté
+#    par le gestionnaire, puis repris ;
+#  - reprendre : tout ce que TAMGA a ajouté disparaît, le logiciel reste installé.
+
+name: Test des mises à jour par le système
+
+on:
+  workflow_dispatch:
+    inputs:
+      distributions:
+        description: "Machines virtuelles (fedora, opensuse, arch, debian13)"
+        default: '["fedora", "opensuse", "arch", "debian13"]'
+
+permissions:
+  contents: read
+
+jobs:
+  outil:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+      - name: Listes des dépôts (apt, dnf, zypper, pacman) et scripts
+        working-directory: core
+        run: cargo test --release --lib sysrepo
+      - name: TAMGA (outil en ligne de commande)
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamga-cli
+          path: core/target/release/tamga-cli
+          retention-days: 3
+
+  distributions:
+    needs: outil
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: ${{ fromJSON(inputs.distributions) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tamga-cli
+          path: essai
+      - name: QEMU/KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils
+      - name: ${{ matrix.distro }} — confier au système, mettre à jour, reprendre
+        run: |
+          cp tests/suivi/systeme.sh essai/systeme.sh
+          bash tests/vm/vm.sh ${{ matrix.distro }} essai 'bash prepare.sh && bash systeme.sh'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: systeme-${{ matrix.distro }}
+          path: sortie-${{ matrix.distro }}/
+          retention-days: 7

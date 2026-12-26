@@ -431,6 +431,8 @@ pub fn run() {
             follow_check,
             follow_install,
             follow_remove,
+            follow_system,
+            follow_take_back,
             follow_set_auto,
             quit_app
         ])
@@ -757,12 +759,16 @@ struct FollowView {
     scheduled: bool,
     /// Logiciels dont une nouvelle version attend.
     updates: Vec<String>,
+    /// Logiciels confiés au gestionnaire de mises à jour du système, et ce qu'il est possible d'y confier.
+    system: tamga_core::sysrepo::Status,
 }
 
 fn follow_view() -> FollowView {
     let follows = tamga_core::follow::load();
-    let updates = follows.items.iter().filter(|f| f.update_available()).map(|f| f.id.clone()).collect();
-    FollowView { follows, scheduled: tamga_core::follow::scheduled(), updates }
+    // Les logiciels confiés au système sont mis à jour par lui.
+    let updates = follows.items.iter().filter(|f| f.system.is_none() && f.update_available()).map(|f| f.id.clone()).collect();
+    let system = tamga_core::sysrepo::status(&tamga_core::distro::SystemInfo::detect());
+    FollowView { follows, scheduled: tamga_core::follow::scheduled(), updates, system }
 }
 
 #[tauri::command]
@@ -795,7 +801,7 @@ async fn follow_add(input: String, package: Option<String>, key: Option<String>,
         if st.items.iter().any(|f| f.id == id) {
             anyhow::bail!("err.follow_exists: {id}");
         }
-        let mut f = follow::Followed { id: id.clone(), source: d.source, key: false, installed: installed.filter(|v| !v.is_empty()), installed_mark: None, latest: None, checked: None, error: None };
+        let mut f = follow::Followed { id: id.clone(), source: d.source, key: false, installed: installed.filter(|v| !v.is_empty()), installed_mark: None, latest: None, checked: None, error: None, system: None };
         let mut keys = Vec::new();
         if let Some(k) = key.as_deref().map(str::trim).filter(|k| !k.is_empty()).or(d.key_url.as_deref()) {
             let bytes = if k.starts_with("https://") {
@@ -850,7 +856,7 @@ async fn follow_check(state: State<'_, AppState>) -> Result<FollowView, String> 
     tauri::async_runtime::spawn_blocking(move || {
         let net = follow::Net::new();
         let mut st = follow::load();
-        for f in st.items.iter_mut() {
+        for f in st.items.iter_mut().filter(|f| f.system.is_none()) {
             follow::check(&net, f, &sys);
         }
         follow::save(&st).map_err(err_string)?;
@@ -871,6 +877,9 @@ async fn follow_install(id: String, app: tauri::AppHandle, state: State<'_, AppS
         let net = follow::Net::new();
         let mut st = follow::load();
         let f = st.items.iter_mut().find(|f| f.id == id).ok_or_else(|| format!("err.follow_unknown: {id}"))?;
+        if f.system.is_some() {
+            return Err(format!("err.sys_managed: {id}"));
+        }
         follow::check(&net, f, &sys);
         if let Some(e) = &f.error {
             return Err(e.clone());
@@ -891,18 +900,76 @@ async fn follow_install(id: String, app: tauri::AppHandle, state: State<'_, AppS
     .map_err(|e| e.to_string())?
 }
 
-/// Ne plus suivre un logiciel (il reste installé).
+/// Ne plus suivre un logiciel (il reste installé). Confié au système : TAMGA enlève d'abord ce qu'il
+/// y avait ajouté (mot de passe administrateur).
 #[tauri::command]
-fn follow_remove(id: String) -> Result<FollowView, String> {
+async fn follow_remove(id: String, app: tauri::AppHandle) -> Result<FollowView, String> {
     use tamga_core::follow;
-    let mut st = follow::load();
-    st.items.retain(|f| f.id != id);
-    let _ = std::fs::remove_file(follow::dir().join("cles").join(format!("{id}.key")));
-    follow::save(&st).map_err(err_string)?;
-    if st.items.is_empty() {
-        let _ = follow::schedule(false);
-    }
-    Ok(follow_view())
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut st = follow::load();
+        if st.items.iter().any(|f| f.id == id && f.system.is_some()) {
+            tamga_core::sysrepo::take_back(&id, tamga_core::install::Elevation::Pkexec, move |l| {
+                let _ = app.emit("install-log", l);
+            })
+            .map_err(err_string)?;
+        }
+        st.items.retain(|f| f.id != id);
+        let _ = std::fs::remove_file(follow::dir().join("cles").join(format!("{id}.key")));
+        follow::save(&st).map_err(err_string)?;
+        if st.items.is_empty() {
+            let _ = follow::schedule(false);
+        }
+        Ok(follow_view())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Confie un logiciel suivi au gestionnaire de mises à jour du système (mot de passe administrateur).
+/// Lignes affichées par les commandes envoyées à l'interface (« install-log »).
+#[tauri::command]
+async fn follow_system(id: String, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<FollowView, String> {
+    use tamga_core::follow;
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let net = follow::Net::new();
+        let mut st = follow::load();
+        let f = st.items.iter_mut().find(|f| f.id == id).ok_or_else(|| format!("err.follow_unknown: {id}"))?;
+        if f.system.is_none() {
+            let mode = tamga_core::sysrepo::handover(&net, f, &sys, tamga_core::install::Elevation::Pkexec, move |l| {
+                let _ = app.emit("install-log", l);
+            })
+            .map_err(err_string)?;
+            f.system = Some(mode);
+            follow::save(&st).map_err(err_string)?;
+        }
+        Ok(follow_view())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Reprend un logiciel confié au système : TAMGA enlève ce qu'il y avait ajouté et s'occupe de nouveau
+/// de ses mises à jour (le logiciel reste installé).
+#[tauri::command]
+async fn follow_take_back(id: String, app: tauri::AppHandle) -> Result<FollowView, String> {
+    use tamga_core::follow;
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut st = follow::load();
+        let f = st.items.iter_mut().find(|f| f.id == id).ok_or_else(|| format!("err.follow_unknown: {id}"))?;
+        tamga_core::sysrepo::take_back(&id, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = app.emit("install-log", l);
+        })
+        .map_err(err_string)?;
+        f.system = None;
+        follow::save(&st).map_err(err_string)?;
+        Ok(follow_view())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Réglage : installer les mises à jour automatiquement (sinon TAMGA prévient).

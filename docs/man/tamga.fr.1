@@ -272,9 +272,9 @@ ajoute libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb
 .B tamga repair monappli.rpm --install
 réparer, puis installer avec dnf ou zypper
 .SS suivre
-\fItamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | retirer <nom>\fR
+\fItamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | systeme [<nom>] | reprendre <nom> | retirer <nom>\fR
 .PP
-Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). La source peut être une ligne d'APT (« deb [signed-by=…] https://… stable main »), un fichier .repo (contenu ou adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de mises à jour d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège le téléchargement, et TAMGA le dit. Quand le dépôt lui-même n'est pas signé, un paquet .rpm signé par l'éditeur est vérifié avec la clé. Le paquet est converti pour cet ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un paquet normal du système.
+Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). La source peut être une ligne d'APT (« deb [signed-by=…] https://… stable main »), un fichier .repo (contenu ou adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de mises à jour d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège le téléchargement, et TAMGA le dit. Quand le dépôt lui-même n'est pas signé, un paquet .rpm signé par l'éditeur est vérifié avec la clé. Le paquet est converti pour cet ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un paquet normal du système. « systeme <nom> » le confie au gestionnaire de mises à jour du système (Logithèque, Discover, gestionnaire de mises à jour de Mint, apt, dnf, zypper, pacman) : quand le dépôt de l'éditeur est fait pour ce système et que sa clé a été importée, TAMGA ajoute ce dépôt au système avec la clé ; sinon il tient un dépôt local (/var/lib/tamga/depot) qu'un service système sans droits (tamga-depot) remplit avec les nouvelles versions, vérifiées et converties. « reprendre <nom> » enlève ce que TAMGA a ajouté ; le logiciel reste installé.
 .TP
 .B --paquet NOM
 paquet à suivre dans un dépôt APT ou RPM
@@ -304,6 +304,12 @@ dernière version publiée d'un projet GitHub
 .TP
 .B tamga suivre verifier
 chercher les nouvelles versions maintenant
+.TP
+.B tamga suivre systeme bat
+ses mises à jour arrivent maintenant avec celles du système (dnf upgrade, Logithèque…)
+.TP
+.B tamga suivre reprendre bat
+TAMGA le reprend et enlève ce qu'il avait ajouté au système
 .SS installer
 \fItamga installer <programme.jar> [--for deb,rpm,rpm-suse,arch,sh,tar,win-setup,win-portable] [--with-java] [--arch A] [--out dossier] [--title T] [--name N] [--version V] [--icon image.png] [--category C] [--license fichier] [--languages fr,en,tr] [--publisher P] [--summary S] [--url U]\fR
 .PP

@@ -57,6 +57,7 @@ pub mod slack;
 pub mod snap;
 pub mod slp;
 pub mod svr4;
+pub mod sysrepo;
 pub mod tarutil;
 pub mod terminal;
 pub mod tree;

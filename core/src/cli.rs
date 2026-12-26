@@ -978,7 +978,7 @@ fn follow_install(net: &crate::follow::Net, f: &mut crate::follow::Followed, sys
     Ok(())
 }
 
-/// tamga suivre ajouter|liste|verifier|installer|retirer …
+/// tamga suivre ajouter|liste|verifier|installer|systeme|reprendre|retirer|depot …
 fn follow_cmd(args: &[String]) -> Result<()> {
     use crate::follow;
     let sys = SystemInfo::detect();
@@ -1023,7 +1023,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             if st.items.iter().any(|f| f.id == id) {
                 bail!("err.follow_exists: {id}");
             }
-            let mut f = follow::Followed { id: id.clone(), source: d.source.clone(), key: false, installed: None, installed_mark: None, latest: None, checked: None, error: None };
+            let mut f = follow::Followed { id: id.clone(), source: d.source.clone(), key: false, installed: None, installed_mark: None, latest: None, checked: None, error: None, system: None };
             if let Some(k) = key.as_deref().or(d.key_url.as_deref()) {
                 let bytes = read_key(&net, k)?;
                 for ki in follow::store_key(&id, &bytes)? {
@@ -1066,13 +1066,26 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             }
             for f in &st.items {
                 let latest = f.latest.as_ref().map(|r| if r.version.is_empty() { r.file_name.clone() } else { r.version.clone() }).unwrap_or_else(|| "?".into());
-                println!("{}  installé/installed {}  disponible/available {}{}  — {}", f.id, f.installed.clone().unwrap_or_else(|| "—".into()), latest, if f.update_available() { "  ⬆" } else { "" }, f.source.describe());
+                let sys_note = match f.system {
+                    Some(crate::sysrepo::Mode::Native) => "  [système : dépôt de l'éditeur / system: publisher repository]",
+                    Some(crate::sysrepo::Mode::Local) => "  [système : dépôt local / system: local repository]",
+                    None => "",
+                };
+                println!(
+                    "{}  installé/installed {}  disponible/available {}{}  — {}{sys_note}",
+                    f.id,
+                    f.installed.clone().unwrap_or_else(|| "—".into()),
+                    latest,
+                    if f.update_available() && f.system.is_none() { "  ⬆" } else { "" },
+                    f.source.describe()
+                );
             }
             Ok(())
         }
         "verifier" | "vérifier" | "check" => {
             let mut updates = Vec::new();
-            for f in st.items.iter_mut().filter(|f| pos.len() < 2 || pos[1..].contains(&f.id)) {
+            // Les logiciels confiés au système sont mis à jour par lui.
+            for f in st.items.iter_mut().filter(|f| f.system.is_none() && (pos.len() < 2 || pos[1..].contains(&f.id))) {
                 let up = follow::check(&net, f, &sys);
                 match (&f.error, up) {
                     (Some(e), _) => eprintln!("{} : {}", f.id, say(e)),
@@ -1125,6 +1138,9 @@ fn follow_cmd(args: &[String]) -> Result<()> {
         "installer" | "install" | "mettre-a-jour" | "update" => {
             let id = pos.get(1).context("tamga suivre installer <nom>")?;
             let Some(f) = st.items.iter_mut().find(|f| &f.id == id) else { bail!("err.follow_unknown: {id}") };
+            if f.system.is_some() {
+                bail!("err.sys_managed: {id}");
+            }
             follow::check(&net, f, &sys);
             if let Some(e) = &f.error {
                 bail!("{e}");
@@ -1139,6 +1155,10 @@ fn follow_cmd(args: &[String]) -> Result<()> {
         }
         "retirer" | "remove" => {
             let id = pos.get(1).context("tamga suivre retirer <nom>")?;
+            // Confié au système : TAMGA enlève d'abord ce qu'il y avait ajouté.
+            if st.items.iter().any(|f| &f.id == id && f.system.is_some()) {
+                crate::sysrepo::take_back(id, elevation, |l| eprintln!("{l}"))?;
+            }
             let n = st.items.len();
             st.items.retain(|f| &f.id != id);
             if st.items.len() == n {
@@ -1152,6 +1172,75 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             eprintln!("Plus suivi / no longer followed : {id} (le logiciel reste installé / the software stays installed)");
             Ok(())
         }
-        a => bail!("action inconnue / unknown action : {a} (ajouter, liste, verifier, installer, retirer)"),
+        "systeme" | "système" | "system" => {
+            let Some(id) = pos.get(1) else {
+                // Sans nom : ce qui est confié au système.
+                let s = crate::sysrepo::status(&sys);
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&s)?);
+                    return Ok(());
+                }
+                eprintln!("Gestionnaire de paquets / package manager : {}", s.manager.map(|m| m.name()).unwrap_or("—"));
+                if s.entries.is_empty() {
+                    eprintln!("Aucun logiciel confié au système / nothing handed over to the system. tamga suivre systeme <nom>");
+                }
+                for e in &s.entries {
+                    let depot = s.depot.as_ref().and_then(|d| d.items.iter().find(|it| it.id == e.id));
+                    let detail = match (e.mode, depot) {
+                        (crate::sysrepo::Mode::Native, _) => match &e.existing {
+                            Some(p) => format!("dépôt de l'éditeur, déjà déclaré / publisher repository, already declared ({p})"),
+                            None => "dépôt de l'éditeur / publisher repository".to_string(),
+                        },
+                        (crate::sysrepo::Mode::Local, Some(it)) => match &it.error {
+                            Some(err) => format!("dépôt local / local repository : {}", explain(err)),
+                            None => format!("dépôt local / local repository : {}", it.version.clone().unwrap_or_else(|| "…".into())),
+                        },
+                        (crate::sysrepo::Mode::Local, None) => "dépôt local, en préparation / local repository, being prepared".to_string(),
+                    };
+                    println!("{}  {}", e.id, detail);
+                }
+                return Ok(());
+            };
+            let Some(f) = st.items.iter_mut().find(|f| &f.id == id) else { bail!("err.follow_unknown: {id}") };
+            if f.system.is_some() {
+                eprintln!("{id} : déjà confié au système / already handed over to the system");
+                return Ok(());
+            }
+            let mode = crate::sysrepo::handover(&net, f, &sys, elevation, |l| eprintln!("{l}"))?;
+            f.system = Some(mode);
+            follow::save(&st)?;
+            match mode {
+                crate::sysrepo::Mode::Native => eprintln!("{id} : confié au système (dépôt de l'éditeur) / handed over to the system (publisher repository)"),
+                crate::sysrepo::Mode::Local => {
+                    eprintln!("{id} : confié au système (dépôt local de TAMGA) / handed over to the system (TAMGA local repository)");
+                    if let Some(it) = crate::sysrepo::depot_state().and_then(|d| d.items.into_iter().find(|it| &it.id == id)) {
+                        match (&it.error, &it.version) {
+                            (Some(e), _) => eprintln!("  {}", explain(e)),
+                            (None, Some(v)) => eprintln!("  dans le dépôt / in the repository : {v}"),
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            eprintln!("Ses mises à jour arrivent maintenant avec celles du système / its updates now come with the system's.");
+            Ok(())
+        }
+        "reprendre" | "take-back" | "takeback" => {
+            let id = pos.get(1).context("tamga suivre reprendre <nom>")?;
+            let Some(f) = st.items.iter_mut().find(|f| &f.id == id) else { bail!("err.follow_unknown: {id}") };
+            crate::sysrepo::take_back(id, elevation, |l| eprintln!("{l}"))?;
+            f.system = None;
+            follow::save(&st)?;
+            eprintln!("{id} : repris par TAMGA / taken back by TAMGA (le logiciel reste installé / the software stays installed)");
+            Ok(())
+        }
+        // Lancé par le service tamga-depot (utilisateur tamga-depot) : remplit le dépôt local.
+        "depot" | "dépôt" => {
+            let st = crate::sysrepo::refresh(&net, &sys, &|l| println!("{l}"))?;
+            let errors = st.items.iter().filter(|it| it.error.is_some()).count();
+            println!("Dépôt local / local repository : {} logiciel(s), {} erreur(s)", st.items.len(), errors);
+            Ok(())
+        }
+        a => bail!("action inconnue / unknown action : {a} (ajouter, liste, verifier, installer, systeme, reprendre, retirer)"),
     }
 }

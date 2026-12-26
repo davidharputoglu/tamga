@@ -826,28 +826,57 @@ function renderFollow() {
   $("follow-count").textContent = items.length ? "(" + items.length + ")" : "";
   $("follow-bg").textContent = !items.length ? "" : t(v.scheduled ? "follow.background_on" : "follow.background_off");
   if (!items.length) box.appendChild(el("li", "muted", t("follow.empty")));
+  const sysv = v ? v.system : null;
   items.forEach(f => {
     const up = updates.includes(f.id);
     const li = el("li", "installed-item follow-item");
     const top = el("div", "installed-top");
     top.appendChild(el("span", "installed-name", f.id));
     if (f.latest) top.appendChild(guaranteeChip(f.latest.guarantee));
-    if (f.error) top.appendChild(el("span", "chip missing", t("follow.error")));
+    // Mis à jour par le système : il s'en occupe, TAMGA ne propose plus d'installer.
+    const depotItem = f.system && sysv && sysv.depot ? (sysv.depot.items || []).find(x => x.id === f.id) : null;
+    if (f.system) top.appendChild(el("span", "chip installed", t("follow.by_system")));
+    else if (f.error) top.appendChild(el("span", "chip missing", t("follow.error")));
     else if (up && f.installed) top.appendChild(el("span", "chip available", t("follow.new_version")));
     else if (f.installed) top.appendChild(el("span", "chip installed", t("follow.up_to_date")));
     li.appendChild(top);
     const latest = f.latest ? (f.latest.version || f.latest.file_name) : "";
     const line = [f.installed ? t("follow.installed_v", { v: f.installed }) : t("follow.not_installed")];
-    if (latest) line.push(t("follow.available_v", { v: latest }));
+    if (latest && !f.system) line.push(t("follow.available_v", { v: latest }));
     li.appendChild(el("div", "small muted", line.join(" · ")));
     li.appendChild(el("div", "small muted installed-sum mono", describeSource(f.source)));
-    if (f.error) li.appendChild(el("div", "small follow-err", followErr(f.error)));
+    if (f.system) {
+      const m = sysv && sysv.manager ? sysv.manager : "";
+      const entry = sysv ? (sysv.entries || []).find(x => x.id === f.id) : null;
+      let text;
+      if (f.system === "native") text = t(entry && entry.existing ? "follow.sys_existing" : "follow.sys_native", { m });
+      else text = depotItem && depotItem.version ? t("follow.sys_local", { v: depotItem.version }) : t("follow.sys_local_wait");
+      li.appendChild(el("div", "small muted", text));
+      if (depotItem && depotItem.error) li.appendChild(el("div", "small follow-err", followErr(depotItem.error)));
+    } else if (f.error) li.appendChild(el("div", "small follow-err", followErr(f.error)));
     const act = el("div", "follow-actions");
-    if (up || !f.installed) {
+    if (!f.system && (up || !f.installed)) {
       const b = el("button", "btn small primary", t(f.installed ? "follow.update" : "follow.install"));
       b.type = "button";
       b.disabled = follow.busy || !f.latest;
       b.addEventListener("click", () => installFollowed(f.id));
+      act.appendChild(b);
+    }
+    // Un seul bouton : les mises à jour passent par le système (seulement une fois le logiciel installé).
+    if (!f.system && f.installed && sysv && sysv.manager) {
+      const b = el("button", "btn small", t("follow.system"));
+      b.type = "button";
+      b.title = t("follow.system_hint");
+      b.disabled = follow.busy;
+      b.addEventListener("click", () => followSystemAction("follow_system", f.id));
+      act.appendChild(b);
+    }
+    if (f.system) {
+      const b = el("button", "btn small ghost", t("follow.take_back"));
+      b.type = "button";
+      b.title = t("follow.take_back_hint");
+      b.disabled = follow.busy;
+      b.addEventListener("click", () => followSystemAction("follow_take_back", f.id));
       act.appendChild(b);
     }
     const r = el("button", "btn small ghost", t("follow.remove"));
@@ -945,8 +974,45 @@ async function installFollowed(id) {
 }
 
 async function removeFollowed(id) {
+  const f = follow.view && follow.view.follows.items.find(x => x.id === id);
+  // Mis à jour par le système : TAMGA enlève d'abord ce qu'il y avait ajouté (mot de passe).
+  if (f && f.system) return followSystemAction("follow_remove", id);
   try { follow.view = await invoke("follow_remove", { id }); } catch (e) { toast(followErr(e), "warning"); }
   renderFollow();
+}
+
+/** « Mises à jour par le système », « Annuler » et « Retirer » d'un logiciel confié au système : mot de
+ *  passe administrateur, journal des commandes dans « Détails », puis une phrase simple. */
+async function followSystemAction(cmd, id) {
+  if (follow.busy) return;
+  follow.busy = true;
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("follow.sys_working", id);
+  let error = null;
+  try { follow.view = await invoke(cmd, { id }); } catch (e) { error = e; }
+  stopBusy();
+  $("busy-log").hidden = true;
+  follow.busy = false;
+  if (error) {
+    try { follow.view = await invoke("follow_list"); } catch (e) { /* liste inchangée */ }
+  }
+  show("screen-follow");
+  renderFollow();
+  const st = $("follow-status");
+  st.hidden = false;
+  if (error) {
+    st.className = "install-status bad";
+    st.textContent = followErr(error);
+    if (typeof Sons !== "undefined") Sons.play("error");
+    return;
+  }
+  st.className = "install-status ok";
+  if (cmd === "follow_system") st.textContent = t("follow.sys_done", { n: id });
+  else if (cmd === "follow_take_back") st.textContent = t("follow.sys_back_done", { n: id });
+  else st.textContent = "";
+  st.hidden = !st.textContent;
+  if (typeof Sons !== "undefined") Sons.play("ok");
 }
 
 async function syncFollowMode() {
