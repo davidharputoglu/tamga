@@ -1167,5 +1167,14 @@
   "err.disc_erase_confirm": "Tudo o que está neste disco será apagado.",
   "guide.discerase.t": "Apagar um disco regravável (RW)",
   "guide.discerase.w": "Um CD-RW, DVD±RW ou BD-RE esvaziado para voltar a ser gravado.",
-  "guide.discerase.h": "Ponha o disco, marque «Aceito apagar…» e depois «Apagar o disco»."
+  "guide.discerase.h": "Ponha o disco, marque «Aceito apagar…» e depois «Apagar o disco».",
+  "disc.close": "Fechar o disco",
+  "disc.close_hint": "Marcada: não será possível acrescentar mais nada, e o disco lê-se em todo o lado (leitores de sala, computadores antigos). Desmarcada: o disco fica aberto, para acrescentar ficheiros mais tarde com o TAMGA.",
+  "disc.way_append": "Acrescentar os ficheiros a este disco (os já gravados ficam)",
+  "disc.way_erase": "Apagar o disco e depois gravar (tudo o que contém perde-se)",
+  "disc.append_note": "Este disco ficou aberto: os ficheiros serão acrescentados, os já gravados ficam.",
+  "disc.media_open": "{k} aberto (podem acrescentar-se ficheiros)",
+  "err.disc_appendable": "Este disco já contém ficheiros e ficou aberto: podem acrescentar-se os novos.",
+  "err.disc_appendable_cli": "Acrescente --add para acrescentar os ficheiros (ou --erase para um disco regravável).",
+  "err.disc_iso_blank": "Para gravar uma imagem ISO é preciso um disco virgem: este disco já contém ficheiros."
 }

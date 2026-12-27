@@ -1,5 +1,5 @@
 # Graver et copier : image ISO d'un dossier, gravure de fichiers et de dossiers, gravure d'une image ISO,
-# effacement d'un disque réinscriptible.
+# effacement d'un disque réinscriptible, disque laissé ouvert puis fichiers ajoutés.
 # Linux : xorriso, installé par TAMGA (« --oui ») ; image montée et comparée au dossier ; gravure sur un
 # « disque » fichier (lecteur d'essai de xorriso : même chemin que sur un vrai graveur), disque non vide
 # refusé sans « --effacer », puis effacé et regravé.
@@ -115,6 +115,21 @@ jobs:
           cat deja.txt; grep -q "déjà vide\|already empty" deja.txt
           $T disque graver essai/autre.txt --graveur stdio:/tmp/disque.img
           $T disque effacer --graveur stdio:/tmp/disque.img --complet --oui
+      - name: Disque laissé ouvert (--ne-pas-cloturer), puis fichiers ajoutés (--ajouter)
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          $T disque effacer --graveur stdio:/tmp/disque.img --oui || true
+          $T disque graver "essai/Mes vacances à Metz" --graveur stdio:/tmp/disque.img --ne-pas-cloturer 2>&1 | tee ouvert.txt
+          grep -q "laissé ouvert\|left open" ouvert.txt
+          if $T disque graver essai/autre.txt --graveur stdio:/tmp/disque.img 2> choix.txt; then exit 1; fi
+          cat choix.txt; grep -q "ajouter\|--add" choix.txt
+          $T disc burn essai/autre.txt --drive stdio:/tmp/disque.img --add
+          sudo mount -o loop,ro /tmp/disque.img /mnt/iso
+          ls -la /mnt/iso
+          test -f /mnt/iso/autre.txt
+          diff -r "essai/Mes vacances à Metz" "/mnt/iso/Mes vacances à Metz"
+          sudo umount /mnt/iso
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch

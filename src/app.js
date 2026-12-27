@@ -3670,8 +3670,9 @@ disc.timer = null;
 
 /* Écrans qui gravent sur un disque : la partie « graveur » est la même pour tous. */
 const DISC_PANELS = {
-  burn: { prefix: "disc-burn", bytes: () => disc.burnInfo ? disc.burnInfo.bytes : 0, ready: () => !!(disc.burnInfo && disc.burnInfo.items.length), empty: "err.disc_nothing" },
-  isob: { prefix: "disc-isob", bytes: () => disc.isoFile ? disc.isoFile.bytes : 0, ready: () => !!disc.isoFile, empty: "err.disc_no_iso" },
+  burn: { prefix: "disc-burn", allow: ["append", "erase"], bytes: () => disc.burnInfo ? disc.burnInfo.bytes : 0, ready: () => !!(disc.burnInfo && disc.burnInfo.items.length), empty: "err.disc_nothing" },
+  // Une image se grave sur un disque vierge, ou réinscriptible effacé (pas d'ajout).
+  isob: { prefix: "disc-isob", allow: ["erase"], bytes: () => disc.isoFile ? disc.isoFile.bytes : 0, ready: () => !!disc.isoFile, empty: "err.disc_no_iso" },
   // Effacer : un disque réinscriptible qui n'est pas vide ; l'accord est toujours demandé.
   era: {
     prefix: "disc-era", bytes: () => 0, ready: () => true, empty: null,
@@ -3681,6 +3682,7 @@ const DISC_PANELS = {
 };
 disc.panel = "burn";
 disc.isoFile = null;
+disc.way = {};  // façon de graver choisie, par écran : « new », « append » ou « erase »
 
 function discBurnOpen(panel) {
   disc.panel = panel || "burn";
@@ -3705,14 +3707,26 @@ function renderDiscPanel() {
   else renderDiscBurn();
 }
 
-/** Même règle que dans TAMGA (disc::burn_problem) : pourquoi on ne peut pas graver maintenant. */
-function discProblem(m, bytes, erase) {
+/** Même règle que dans TAMGA (disc::burn_problem) : pourquoi on ne peut pas graver maintenant.
+ *  `way` : « new » (disque vierge), « append » (ajout à un disque resté ouvert), « erase » (effacé d'abord). */
+function discProblem(m, bytes, way) {
+  if (way === true) way = "erase";
+  if (!way) way = "new";
   if (!m) return "err.disc_no_media";
   if (!m.writable) return /ROM$/.test(m.kind) ? "err.disc_rom" : "err.disc_full";
-  if (!m.blank && !erase) return "err.disc_not_blank";
-  const room = m.blank ? (m.free || m.capacity) : (m.capacity || m.free);
+  let room;
+  if (m.blank) room = m.free || m.capacity;
+  else if (way === "append" && m.appendable) room = m.free;
+  else if (way === "erase" && m.erasable) room = m.capacity || m.free;
+  else return m.appendable ? "err.disc_appendable" : m.erasable ? "err.disc_not_blank" : "err.disc_full";
   if (room && bytes + bytes / 50 + 2 * 1024 * 1024 > room) return "err.disc_too_big";
   return null;
+}
+
+/** Façons possibles sur un disque qui n'est pas vierge (ajouter, effacer), parmi celles de l'écran. */
+function discWays(m, allow) {
+  if (!m || m.blank || !m.writable) return [];
+  return ["append", "erase"].filter(w => allow.includes(w) && (w === "append" ? m.appendable : m.erasable));
 }
 
 /** Le disque d'un graveur : lu précisément s'il l'a été, sinon ce que le système en dit. */
@@ -3727,6 +3741,7 @@ function discMediaText(d) {
   const m = discMedia(d);
   if (!m) return t("disc.media_none");
   if (m.blank) return t("disc.media_blank", { k: m.kind }) + (m.free ? " — " + t("disc.media_free", { s: fmtSize(m.free) }) : "");
+  if (m.appendable && !m.erasable) return t("disc.media_open", { k: m.kind }) + (m.free ? " — " + t("disc.media_free", { s: fmtSize(m.free) }) : "");
   if (m.writable) return t("disc.media_rw", { k: m.kind });
   return /ROM$/.test(m.kind) ? t("disc.media_rom", { k: m.kind }) : t("disc.media_done", { k: m.kind });
 }
@@ -3737,7 +3752,7 @@ async function discRefreshDrives() {
   disc.drives = list || [];
   const P = DISC_PANELS[disc.panel];
   const bytes = P.bytes();
-  const usable = (d, e) => !(P.problem ? P.problem(discMedia(d), e) : discProblem(discMedia(d), bytes, e));
+  const usable = (d, e) => P.problem ? !P.problem(discMedia(d), e) : discWays(discMedia(d), P.allow).concat(["new"]).some(w => (e || w === "new") && !discProblem(discMedia(d), bytes, w));
   const burners = disc.drives.filter(d => d.burner);
   if (!burners.some(d => d.id === disc.driveId)) {
     const pref = storageGet(DISC_DRIVE_KEY);
@@ -3783,9 +3798,21 @@ function renderDiscDrive(panel) {
   const bytes = P.bytes();
   const erase = $(px + "-erase").checked;
   const m = cur ? discMedia(cur) : null;
-  const problem = (e) => P.problem ? P.problem(m, e) : discProblem(m, bytes, e);
+  // Disque déjà gravé : ajouter (resté ouvert) et/ou effacer (réinscriptible).
+  const ways = P.problem ? [] : discWays(m, P.allow);
+  const both = ways.length === 2;
+  if ($(px + "-ways")) $(px + "-ways").hidden = !both;
+  if ($(px + "-append-note")) $(px + "-append-note").hidden = !(ways.length === 1 && ways[0] === "append");
+  let way = "new";
+  if (both) way = (document.querySelector("input[name='" + px + "-way']:checked") || {}).value || "append";
+  else if (ways[0] === "append") way = "append";
+  else if (ways[0] === "erase" && erase) way = "erase";
+  disc.way[panel] = way;
+  const problem = (e) => P.problem ? P.problem(m, e) : discProblem(m, bytes, e ? (both ? way : "erase") : way);
   let why = !disc.drives.length ? null : !cur ? "err.disc_no_drive" : problem(erase);
-  const needErase = !!cur && (P.confirm ? P.confirm(m) : problem(false) === "err.disc_not_blank");
+  // Une image ne s'ajoute pas à un disque resté ouvert : il faut un disque vierge.
+  if (panel === "isob" && why === "err.disc_appendable") why = "err.disc_iso_blank";
+  const needErase = !!cur && (P.confirm ? P.confirm(m) : (!both && ways[0] === "erase"));
   const warn = P.confirm ? "err.disc_erase_confirm" : "err.disc_not_blank";
   $(px + "-erase-row").hidden = !needErase;
   if (!P.ready()) why = why && why !== warn ? why : P.empty;
@@ -3859,9 +3886,10 @@ async function discRun(panel, command, args) {
   const P = DISC_PANELS[panel];
   const cur = disc.drives.find(d => d.id === disc.driveId);
   if (!cur || disc.running || !P.ready()) return;
-  const erase = $(P.prefix + "-erase").checked;
+  const way = disc.way[panel] || "new";
+  const erase = way === "erase";
   const m = discMedia(cur);
-  const willErase = erase && m && !m.blank;
+  const willErase = (panel === "era" || erase) && m && !m.blank;
   const missing = await invoke("disc_tools").catch(() => []);
   $("busy-log").textContent = "";
   $("busy-log").hidden = false;
@@ -3884,7 +3912,7 @@ async function discRun(panel, command, args) {
   try {
     if (missing.length) { await invoke("disc_tools_install"); }
     step(willErase || panel === "era" ? "disc.step_erase" : "disc.step_write");
-    await invoke(command, Object.assign({ id: cur.id, erase }, args));
+    await invoke(command, Object.assign({ id: cur.id, erase, way, close: $(P.prefix + "-close") ? $(P.prefix + "-close").checked : true }, args));
     ok = true;
     msg = t(panel === "era" ? "disc.erase_done" : "disc.burn_done");
     storageSet(DISC_DRIVE_KEY, cur.id);
@@ -4042,6 +4070,7 @@ function bind() {
     $(P.prefix + "-refresh").addEventListener("click", () => { disc.probes = {}; discRefreshDrives(); });
     $(P.prefix + "-drive").addEventListener("change", () => { disc.driveId = $(P.prefix + "-drive").value; storageSet(DISC_DRIVE_KEY, disc.driveId); discRefreshDrives(); });
     $(P.prefix + "-erase").addEventListener("change", renderDiscPanel);
+    document.querySelectorAll("input[name='" + P.prefix + "-way']").forEach(r => r.addEventListener("change", renderDiscPanel));
   });
   $("disc-burn-go").addEventListener("click", discBurn);
   $("btn-open-disc-isob").addEventListener("click", () => openDisc("isob"));

@@ -1167,5 +1167,14 @@
   "err.disc_erase_confirm": "Tutto ciò che c'è su questo disco sarà cancellato.",
   "guide.discerase.t": "Cancellare un disco riscrivibile (RW)",
   "guide.discerase.w": "Un CD-RW, DVD±RW o BD-RE svuotato per essere masterizzato di nuovo.",
-  "guide.discerase.h": "Inserite il disco, spuntate «Accetto di cancellare…», poi «Cancella il disco»."
+  "guide.discerase.h": "Inserite il disco, spuntate «Accetto di cancellare…», poi «Cancella il disco».",
+  "disc.close": "Chiudere il disco",
+  "disc.close_hint": "Spuntata: non si potrà più aggiungere niente, e il disco si legge ovunque (lettori da salotto, vecchi computer). Non spuntata: il disco resta aperto, per aggiungere file più tardi con TAMGA.",
+  "disc.way_append": "Aggiungere i file a questo disco (quelli già masterizzati restano)",
+  "disc.way_erase": "Cancellare il disco, poi masterizzare (tutto ciò che contiene va perso)",
+  "disc.append_note": "Questo disco è rimasto aperto: i file verranno aggiunti, quelli già masterizzati restano.",
+  "disc.media_open": "{k} rimasto aperto (si possono aggiungere file)",
+  "err.disc_appendable": "Questo disco contiene già dei file ed è rimasto aperto: si possono aggiungere i nuovi.",
+  "err.disc_appendable_cli": "Aggiungete --add per aggiungere i file (o --erase per un disco riscrivibile).",
+  "err.disc_iso_blank": "Per masterizzare un'immagine ISO serve un disco vergine: questo disco contiene già dei file."
 }

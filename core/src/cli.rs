@@ -1423,6 +1423,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
 fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
     let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);
+    let (mut append, mut close) = (false, true);
     let mut it = args.iter();
     while let Some(x) = it.next() {
         match x.as_str() {
@@ -1432,6 +1433,8 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "--graveur" | "--drive" => drive = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : graveur manquant / missing drive"))?),
             "--effacer" | "--erase" => erase = true,
             "--complet" | "--full" => full = true,
+            "--ajouter" | "--add" => append = true,
+            "--ne-pas-cloturer" | "--ne-pas-clôturer" | "--no-close" | "--laisser-ouvert" | "--leave-open" => close = false,
             "--verbose" | "-v" => {
                 let _ = crate::journal::enable(true, true);
             }
@@ -1456,8 +1459,18 @@ fn disc_cmd(args: &[String]) -> Result<()> {
         Some(m) => format!(
             "{} — {}{}",
             m.kind,
-            if m.blank { "vierge / blank" } else if m.writable { "réinscriptible, contient des fichiers / rewritable, holds files" } else { "ne peut pas être gravé / cannot be burned" },
-            m.free.filter(|_| m.blank).map(|f| format!(" — {} libres / free", crate::journal::size(f))).unwrap_or_default()
+            if m.blank {
+                "vierge / blank"
+            } else if m.appendable && !m.erasable {
+                "resté ouvert, on peut y ajouter (--ajouter) / left open, files can be added (--add)"
+            } else if m.writable {
+                "réinscriptible, contient des fichiers / rewritable, holds files"
+            } else if m.closed {
+                "déjà gravé et clôturé / already burned and closed"
+            } else {
+                "ne peut pas être gravé / cannot be burned"
+            },
+            m.free.filter(|_| m.blank || (m.appendable && !m.erasable)).map(|f| format!(" — {} libres / free", crate::journal::size(f))).unwrap_or_default()
         ),
     };
     match action {
@@ -1492,17 +1505,23 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             };
             let media = crate::disc::probe(&drive)?;
             eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
-            if let Some(k) = crate::disc::burn_problem(media.as_ref(), bytes, erase) {
+            let way = if erase { crate::disc::Way::Erase } else if append { crate::disc::Way::Append } else { crate::disc::Way::New };
+            if let Some(k) = crate::disc::burn_problem(media.as_ref(), bytes, way) {
                 if k == "err.disc_not_blank" {
                     eprintln!("{}", say(k));
                     bail!("err.disc_not_blank_cli");
+                }
+                if k == "err.disc_appendable" {
+                    eprintln!("{}", say(k));
+                    bail!("err.disc_appendable_cli");
                 }
                 bail!("{k}");
             }
             let label = label.unwrap_or_else(|| crate::disc::label_for(&items[0].file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
             eprintln!("{} fichier(s), {} → « {} »", files, crate::journal::size(bytes), crate::disc::clean_label(&label));
             let last = std::sync::Mutex::new((String::new(), 0u32));
-            crate::disc::burn_data(&drive, &items, &label, erase, &|stage, p| {
+            eprintln!("{}", if close { "Disque clôturé à la fin / disc closed at the end" } else { "Disque laissé ouvert / disc left open" });
+            crate::disc::burn_data(&drive, &items, &label, way, close, &|stage, p| {
                 let mut l = last.lock().unwrap();
                 if l.0 != stage || p >= l.1 + 10 || p == 100 {
                     *l = (stage.to_string(), p);
@@ -1565,7 +1584,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             };
             let media = crate::disc::probe(&drive)?;
             eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
-            if let Some(k) = crate::disc::burn_problem(media.as_ref(), size, erase) {
+            if let Some(k) = crate::disc::iso_problem(media.as_ref(), size, erase) {
                 if k == "err.disc_not_blank" {
                     eprintln!("{}", say(k));
                     bail!("err.disc_not_blank_cli");
@@ -1574,7 +1593,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             }
             eprintln!("{} ({})", iso.display(), crate::journal::size(size));
             let last = std::sync::Mutex::new((String::new(), 0u32));
-            crate::disc::burn_iso(&drive, &iso, erase, &|stage, p| {
+            crate::disc::burn_iso(&drive, &iso, erase, close, &|stage, p| {
                 let mut l = last.lock().unwrap();
                 if l.0 != stage || p >= l.1 + 10 || p == 100 {
                     *l = (stage.to_string(), p);

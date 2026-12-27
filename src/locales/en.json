@@ -1167,5 +1167,14 @@
   "err.disc_erase_confirm": "Everything on this disc will be erased.",
   "guide.discerase.t": "Erase a rewritable disc (RW)",
   "guide.discerase.w": "A CD-RW, DVD±RW or BD-RE emptied to be burned again.",
-  "guide.discerase.h": "Insert the disc, tick “I accept erasing…”, then “Erase the disc”."
+  "guide.discerase.h": "Insert the disc, tick “I accept erasing…”, then “Erase the disc”.",
+  "disc.close": "Close the disc",
+  "disc.close_hint": "Ticked: nothing more can be added, and the disc reads everywhere (home players, old computers). Unticked: the disc stays open, to add files later with TAMGA.",
+  "disc.way_append": "Add the files to this disc (those already burned stay)",
+  "disc.way_erase": "Erase the disc, then burn (everything on it is lost)",
+  "disc.append_note": "This disc was left open: the files will be added, those already burned stay.",
+  "disc.media_open": "{k} left open (files can be added)",
+  "err.disc_appendable": "This disc already holds files and was left open: the new ones can be added.",
+  "err.disc_appendable_cli": "Add --add to add the files (or --erase for a rewritable disc).",
+  "err.disc_iso_blank": "To burn an ISO image, a blank disc is needed: this disc already holds files."
 }

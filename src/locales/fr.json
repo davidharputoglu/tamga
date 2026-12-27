@@ -1136,7 +1136,7 @@
   "err.disc_no_drive": "Aucun graveur de CD, DVD ou Blu-ray n'est branché sur cet ordinateur.",
   "err.disc_no_media": "Il n'y a pas de disque dans le graveur : mettez un disque vierge.",
   "err.disc_rom": "Ce disque ne peut pas être gravé (disque du commerce) : mettez un disque vierge.",
-  "err.disc_full": "Ce disque est déjà gravé et fermé : mettez un disque vierge.",
+  "err.disc_full": "Ce disque est déjà gravé et clôturé : mettez un disque vierge.",
   "err.disc_not_blank": "Ce disque réinscriptible contient déjà des fichiers : ils seront effacés si vous le gravez.",
   "err.disc_not_blank_cli": "Ajoutez --effacer pour l'effacer et graver.",
   "err.disc_too_big": "Tout ne tient pas sur ce disque : enlevez des fichiers ou prenez un disque plus grand (DVD, Blu-ray).",
@@ -1167,5 +1167,14 @@
   "err.disc_erase_confirm": "Tout ce qu'il y a sur ce disque sera effacé.",
   "guide.discerase.t": "Effacer un disque réinscriptible (RW)",
   "guide.discerase.w": "Un CD-RW, DVD±RW ou BD-RE vidé pour être gravé à nouveau.",
-  "guide.discerase.h": "Mettez le disque, cochez « J'accepte d'effacer… », puis « Effacer le disque »."
+  "guide.discerase.h": "Mettez le disque, cochez « J'accepte d'effacer… », puis « Effacer le disque ».",
+  "disc.close": "Clôturer le disque",
+  "disc.close_hint": "Cochée : plus rien ne pourra y être ajouté, et le disque se lit partout (lecteurs de salon, vieux ordinateurs). Décochée : le disque reste ouvert, pour y ajouter des fichiers plus tard avec TAMGA.",
+  "disc.way_append": "Ajouter les fichiers à ce disque (ceux déjà gravés restent)",
+  "disc.way_erase": "Effacer le disque, puis graver (tout ce qu'il contient est perdu)",
+  "disc.append_note": "Ce disque est resté ouvert : les fichiers y seront ajoutés, ceux déjà gravés restent.",
+  "disc.media_open": "{k} resté ouvert (on peut y ajouter des fichiers)",
+  "err.disc_appendable": "Ce disque contient déjà des fichiers et il est resté ouvert : on peut y ajouter les nouveaux.",
+  "err.disc_appendable_cli": "Ajoutez --ajouter pour y ajouter les fichiers (ou --effacer pour un disque réinscriptible).",
+  "err.disc_iso_blank": "Pour graver une image ISO, il faut un disque vierge : ce disque contient déjà des fichiers."
 }

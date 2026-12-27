@@ -370,8 +370,14 @@ pub struct Media {
     pub blank: bool,
     /// Réinscriptible (RW, RE, RAM) : peut être effacé.
     pub erasable: bool,
-    /// Peut être gravé maintenant : vierge, ou réinscriptible (après effacement).
+    /// Peut être gravé maintenant : vierge, resté ouvert (on y ajoute), ou réinscriptible (effacé).
     pub writable: bool,
+    /// Déjà gravé mais resté ouvert : on peut y ajouter des fichiers.
+    #[serde(default)]
+    pub appendable: bool,
+    /// Clôturé : plus rien ne peut y être ajouté.
+    #[serde(default)]
+    pub closed: bool,
     /// Place libre (octets), si on la connaît.
     pub free: Option<u64>,
     /// Place une fois effacé (octets), si on la connaît.
@@ -414,14 +420,29 @@ fn kind_capacity(kind: &str) -> Option<u64> {
     MEDIA.iter().find(|(n, _)| *n == name).map(|(_, c)| *c)
 }
 
+#[cfg(test)]
 fn media_from(kind: &str, blank: bool, free: Option<u64>) -> Media {
+    media_state(kind, blank, false, false, free)
+}
+
+/// Disque réécrit sur place (DVD+RW, BD-RE, DVD-RAM, fichier d'essai) : toujours « ouvert ».
+fn overwriteable(kind: &str) -> bool {
+    let k = kind.to_ascii_uppercase();
+    k.starts_with("DVD+RW") || k == "BD-RE" || k == "DVD-RAM" || k == "FILE"
+}
+
+/// Disque : vierge, resté ouvert, clôturé.
+fn media_state(kind: &str, blank: bool, appendable: bool, closed: bool, free: Option<u64>) -> Media {
     let (family, erasable, recordable) = kind_info(kind);
+    let appendable = recordable && !blank && !closed && (appendable || overwriteable(kind));
     Media {
         kind: kind.to_string(),
         family: family.into(),
         blank,
         erasable,
-        writable: recordable && (blank || erasable),
+        writable: recordable && (blank || erasable || appendable),
+        appendable,
+        closed: closed && !blank,
         free,
         capacity: if erasable { kind_capacity(kind).or(free) } else { free },
     }
@@ -455,8 +476,8 @@ fn drive_from_udev(dev: &str, props: &str) -> Drive {
             ("CD", "CD-ROM"),
         ];
         let kind = KINDS.iter().find(|(k, _)| on(&format!("ID_CDROM_MEDIA_{k}"))).map(|(_, n)| *n).unwrap_or("?");
-        let blank = p.get("ID_CDROM_MEDIA_STATE").is_some_and(|s| *s == "blank");
-        Some(media_from(kind, blank, None))
+        let state = p.get("ID_CDROM_MEDIA_STATE").copied().unwrap_or("");
+        Some(media_state(kind, state == "blank", state == "appendable", state == "complete", None))
     } else {
         None
     };
@@ -535,12 +556,7 @@ fn media_from_xorriso(text: &str) -> Option<Media> {
     let status = field("Media status").unwrap_or_default();
     let blank = status.contains("is blank");
     let free = field("Media summary").and_then(|s| s.rsplit(',').next().map(|x| x.trim().trim_end_matches("free").trim().to_string())).and_then(|x| parse_size(&x));
-    let mut m = media_from(&kind, blank, free);
-    // Disque déjà gravé et fermé, non réinscriptible : plus rien à graver.
-    if status.contains("is closed") && !m.erasable {
-        m.writable = false;
-    }
-    Some(m)
+    Some(media_state(&kind, blank, status.contains("is appendable"), status.contains("is closed"), free))
 }
 
 /// Le disque d'un graveur, lu précisément (place libre comprise). Linux : xorriso (s'il est là).
@@ -560,17 +576,38 @@ pub fn probe(id: &str) -> Result<Option<Media>> {
     Ok(media_from_xorriso(&text))
 }
 
-/// Pourquoi on ne peut pas graver sur ce disque maintenant (None : on peut). `erase` : l'utilisateur
-/// accepte d'effacer un disque réinscriptible.
-pub fn burn_problem(m: Option<&Media>, bytes: u64, erase: bool) -> Option<&'static str> {
+/// Façon de graver sur un disque qui n'est pas vierge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, serde::Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Way {
+    /// Seulement sur un disque vierge.
+    #[default]
+    New,
+    /// Ajouter aux fichiers d'un disque resté ouvert (ils restent).
+    Append,
+    /// Effacer d'abord un disque réinscriptible (l'utilisateur est d'accord).
+    Erase,
+}
+
+/// Pourquoi on ne peut pas graver sur ce disque maintenant (None : on peut).
+pub fn burn_problem(m: Option<&Media>, bytes: u64, way: Way) -> Option<&'static str> {
     let Some(m) = m else { return Some("err.disc_no_media") };
     if !m.writable {
         return Some(if m.kind.ends_with("ROM") { "err.disc_rom" } else { "err.disc_full" });
     }
-    if !m.blank && !erase {
+    let room = if m.blank {
+        m.free.or(m.capacity)
+    } else if way == Way::Append && m.appendable {
+        m.free
+    } else if way == Way::Erase && m.erasable {
+        m.capacity.or(m.free)
+    } else if m.appendable {
+        return Some("err.disc_appendable");
+    } else if m.erasable {
         return Some("err.disc_not_blank");
-    }
-    let room = if m.blank { m.free.or(m.capacity) } else { m.capacity.or(m.free) };
+    } else {
+        return Some("err.disc_full");
+    };
     if let Some(room) = room {
         if bytes + bytes / 50 + 2 * 1024 * 1024 > room {
             return Some("err.disc_too_big");
@@ -585,8 +622,9 @@ pub fn pick_drive<'a>(drives: &'a [Drive], bytes: u64, preferred: Option<&str>) 
     let burners: Vec<&Drive> = drives.iter().filter(|d| d.burner).collect();
     burners
         .iter()
-        .find(|d| burn_problem(d.media.as_ref(), bytes, false).is_none())
-        .or_else(|| burners.iter().find(|d| burn_problem(d.media.as_ref(), bytes, true).is_none()))
+        .find(|d| burn_problem(d.media.as_ref(), bytes, Way::New).is_none())
+        .or_else(|| burners.iter().find(|d| burn_problem(d.media.as_ref(), bytes, Way::Append).is_none()))
+        .or_else(|| burners.iter().find(|d| burn_problem(d.media.as_ref(), bytes, Way::Erase).is_none()))
         .or_else(|| preferred.and_then(|p| burners.iter().find(|d| d.id == p)))
         .or_else(|| burners.first())
         .copied()
@@ -707,15 +745,24 @@ pub fn is_disc_image(path: &Path) -> bool {
 }
 
 /// Grave une image ISO telle quelle (distribution Linux, sauvegarde…). Le disque est éjecté à la fin.
-pub fn burn_iso(id: &str, iso: &Path, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+/// Une image se grave sur un disque vierge, ou sur un disque réinscriptible effacé (pas d'ajout).
+pub fn iso_problem(m: Option<&Media>, size: u64, erase: bool) -> Option<&'static str> {
+    match burn_problem(m, size, if erase { Way::Erase } else { Way::New }) {
+        Some("err.disc_appendable") => Some(if m.is_some_and(|m| m.erasable) { "err.disc_not_blank" } else { "err.disc_iso_blank" }),
+        p => p,
+    }
+}
+
+/// Grave une image ISO telle quelle. `close` : le disque est clôturé (plus rien ne pourra y être ajouté).
+pub fn burn_iso(id: &str, iso: &Path, erase: bool, close: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
     let size = std::fs::metadata(iso).map_err(|_| anyhow!("err.disc_missing_file: {}", iso.display()))?.len();
     if !is_disc_image(iso) {
         bail!("err.disc_not_iso");
     }
-    crate::vlog!("graveur", "gravure de l'image {} ({size} octets) sur {id}, effacer : {erase}", iso.display());
+    crate::vlog!("graveur", "gravure de l'image {} ({size} octets) sur {id}, effacer : {erase}, clôturer : {close}", iso.display());
     if cfg!(windows) {
         let drive = windows_drives().into_iter().find(|d| d.id == id).ok_or_else(|| anyhow!("err.disc_no_drive"))?;
-        if let Some(k) = burn_problem(drive.media.as_ref(), size, erase) {
+        if let Some(k) = iso_problem(drive.media.as_ref(), size, erase) {
             bail!("{k}");
         }
         let iso = canonical(iso).unwrap_or_else(|| iso.to_path_buf());
@@ -725,13 +772,15 @@ pub fn burn_iso(id: &str, iso: &Path, erase: bool, progress: &dyn Fn(&str, u32))
             .env("TAMGA_PATHS", "")
             .env("TAMGA_NAMES", "")
             .env("TAMGA_ISO", &iso)
+            .env("TAMGA_WAY", "new")
+            .env("TAMGA_CLOSE", if close { "1" } else { "0" })
             .env("TAMGA_ERASE", if erase && !drive.media.as_ref().is_some_and(|m| m.blank) { "1" } else { "0" });
         run_imapi(c, progress)?;
         progress("close", 100);
         return Ok(());
     }
     let media = probe(id)?;
-    if let Some(k) = burn_problem(media.as_ref(), size, erase) {
+    if let Some(k) = iso_problem(media.as_ref(), size, erase) {
         bail!("{k}");
     }
     let dev = format!("dev={id}");
@@ -739,6 +788,10 @@ pub fn burn_iso(id: &str, iso: &Path, erase: bool, progress: &dyn Fn(&str, u32))
     c.args(["-as", "cdrecord", "-v", &dev]);
     if erase || media.as_ref().is_some_and(|m| m.blank) {
         c.arg("blank=as_needed");
+    }
+    // Sans clôture : session laissée ouverte (« -multi » de cdrecord).
+    if !close {
+        c.arg("-multi");
     }
     c.arg("-eject").arg(iso);
     let closing = std::cell::Cell::new(false);
@@ -774,10 +827,31 @@ fn xorriso_error(text: &str) -> String {
     format!("{key}: {}", text.lines().rev().take(12).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"))
 }
 
-/// Grave des fichiers et des dossiers (disque de données : CD, DVD, Blu-ray). `erase` : efface d'abord un
-/// disque réinscriptible qui contient déjà des fichiers. `progress(étape, pourcentage)` : « erase »,
+/// Commande xorriso de la gravure de fichiers : nouveau disque (ou effacé), ou ajout à un disque resté
+/// ouvert (« -dev » relit ce qu'il contient et y ajoute une session) ; clôturé ou laissé ouvert.
+fn xorriso_burn_args(id: &str, items: &[PathBuf], label: &str, way: Way, blank: bool, close: bool) -> Vec<std::ffi::OsString> {
+    let mut a: Vec<std::ffi::OsString> = vec!["-abort_on".into(), "FAILURE".into()];
+    if way == Way::Append && !blank {
+        a.extend(["-dev".into(), id.into()]);
+    } else {
+        a.extend(["-outdev".into(), id.into()]);
+        if way == Way::Erase || blank {
+            a.extend(["-blank".into(), "as_needed".into()]);
+        }
+    }
+    a.extend(["-volid", label, "-joliet", "on", "-compliance", "joliet_long_names:iso_9660_level=3"].map(Into::into));
+    for (p, name) in disc_names(items) {
+        a.extend(["-map".into(), p.into_os_string(), format!("/{name}").into()]);
+    }
+    a.extend(["-close", if close { "on" } else { "off" }, "-commit_eject", "all"].map(Into::into));
+    a
+}
+
+/// Grave des fichiers et des dossiers (disque de données : CD, DVD, Blu-ray). `way` : disque vierge, ajout
+/// à un disque resté ouvert, ou effacement d'abord d'un disque réinscriptible. `close` : disque clôturé
+/// (plus rien ne pourra y être ajouté ; lisible partout). `progress(étape, pourcentage)` : « erase »,
 /// « write », « close ». Le disque est éjecté à la fin.
-pub fn burn_data(id: &str, items: &[PathBuf], label: &str, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+pub fn burn_data(id: &str, items: &[PathBuf], label: &str, way: Way, close: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
     if items.is_empty() {
         bail!("err.disc_nothing");
     }
@@ -788,24 +862,17 @@ pub fn burn_data(id: &str, items: &[PathBuf], label: &str, erase: bool, progress
     }
     let label = clean_label(label);
     let (bytes, _) = items_size(items);
-    crate::vlog!("graveur", "gravure de {} élément(s) ({} octets) sur {id}, nom {label}, effacer : {erase}", items.len(), bytes);
+    crate::vlog!("graveur", "gravure de {} élément(s) ({} octets) sur {id}, nom {label}, façon {way:?}, clôturer : {close}", items.len(), bytes);
     if cfg!(windows) {
-        return burn_data_windows(id, items, &label, erase, progress);
+        return burn_data_windows(id, items, &label, way, close, progress);
     }
     let media = probe(id)?;
-    if let Some(k) = burn_problem(media.as_ref(), bytes, erase) {
+    if let Some(k) = burn_problem(media.as_ref(), bytes, way) {
         bail!("{k}");
     }
+    let blank = media.as_ref().is_some_and(|m| m.blank);
     let mut c = Command::new("xorriso");
-    c.args(["-abort_on", "FAILURE", "-outdev", id]);
-    if erase || media.as_ref().is_some_and(|m| m.blank) {
-        c.args(["-blank", "as_needed"]);
-    }
-    c.args(["-volid", &label, "-joliet", "on", "-compliance", "joliet_long_names:iso_9660_level=3"]);
-    for (p, name) in disc_names(items) {
-        c.arg("-map").arg(&p).arg(format!("/{name}"));
-    }
-    c.args(["-commit_eject", "all"]);
+    c.args(xorriso_burn_args(id, items, &label, way, blank, close));
     let closing = std::cell::Cell::new(false);
     run_lines(c, &mut |l| {
         if let Some((stage, p)) = xorriso_write_percent(l) {
@@ -878,13 +945,14 @@ fn drives_from_json(text: &str) -> Vec<Drive> {
                 None
             } else {
                 let free = d["free"].as_u64();
-                let mut m = media_from(&kind, d["blank"].as_bool().unwrap_or(false), free);
+                let b = |k: &str| d[k].as_bool().unwrap_or(false);
+                let mut m = media_state(&kind, b("blank"), b("appendable"), b("closed"), free);
                 if let Some(t) = d["total"].as_u64().filter(|t| *t > 0) {
                     if m.erasable {
                         m.capacity = Some(t);
                     }
                 }
-                if d["closed"].as_bool().unwrap_or(false) && !m.erasable {
+                if b("protected") {
                     m.writable = false;
                 }
                 Some(m)
@@ -974,8 +1042,8 @@ public static class TamgaBurn {
     C(sub, "AddTree", path, false);
   }
 
-  public static void Run(string id, string label, string[] paths, string[] names, bool erase, string iso) {
-    InThread(() => Burn(id, label, paths, names, erase, iso));
+  public static void Run(string id, string label, string[] paths, string[] names, bool erase, string iso, bool append, bool close) {
+    InThread(() => Burn(id, label, paths, names, erase, iso, append, close));
   }
 
   /// Efface un disque réinscriptible (rapide, ou complet), puis l'éjecte.
@@ -1022,14 +1090,15 @@ public static class TamgaBurn {
     }
   }
 
-  static void Burn(string id, string label, string[] paths, string[] names, bool erase, string iso) {
+  static void Burn(string id, string label, string[] paths, string[] names, bool erase, string iso, bool append, bool close) {
     object r = New("IMAPI2.MsftDiscRecorder2");
     C(r, "InitializeDiscRecorder", id);
     bool overwrite = erase && !Erase(r, false);
     object f = New("IMAPI2.MsftDiscFormat2Data");
     S(f, "Recorder", r);
     S(f, "ClientName", "TAMGA");
-    S(f, "ForceMediaToBeClosed", true);
+    // Clôturé : plus rien ne pourra être ajouté ; sinon le disque reste ouvert.
+    S(f, "ForceMediaToBeClosed", close);
     // Disque réécrit sur place (DVD+RW, BD-RE, DVD-RAM) : l'ancien contenu est remplacé.
     if (overwrite) S(f, "ForceOverwrite", true);
     object stream;
@@ -1040,7 +1109,13 @@ public static class TamgaBurn {
       stream = st;
     } else {
       object fsi = New("IMAPI2FS.MsftFileSystemImage");
-      C(fsi, "ChooseImageDefaults", r);
+      if (append) {
+        // Disque resté ouvert : ce qu'il contient est repris, les nouveaux fichiers s'y ajoutent.
+        S(fsi, "MultisessionInterfaces", G(f, "MultisessionInterfaces"));
+        C(fsi, "ImportFileSystem");
+      } else {
+        C(fsi, "ChooseImageDefaults", r);
+      }
       S(fsi, "VolumeName", label);
       object root = G(fsi, "Root");
       for (int i = 0; i < paths.Length; i++) {
@@ -1074,7 +1149,7 @@ public static class TamgaBurn {
 $paths = @($env:TAMGA_PATHS -split "`n" | Where-Object { $_ -ne '' })
 $names = @($env:TAMGA_NAMES -split "`n" | Where-Object { $_ -ne '' })
 if ($env:TAMGA_MODE -eq 'erase') { [TamgaBurn]::EraseOnly($env:TAMGA_DRIVE, $env:TAMGA_FULL -eq '1') }
-else { [TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env:TAMGA_ERASE -eq '1', [string]$env:TAMGA_ISO) }
+else { [TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env:TAMGA_ERASE -eq '1', [string]$env:TAMGA_ISO, $env:TAMGA_WAY -eq 'append', $env:TAMGA_CLOSE -ne '0') }
 "#;
 
 /// Code d'erreur IMAPI2 → clé de message.
@@ -1094,12 +1169,14 @@ fn imapi_error(text: &str) -> String {
     format!("{key}: {}", text.lines().rev().take(12).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"))
 }
 
-fn burn_data_windows(id: &str, items: &[PathBuf], label: &str, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+fn burn_data_windows(id: &str, items: &[PathBuf], label: &str, way: Way, close: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
     let drive = windows_drives().into_iter().find(|d| d.id == id).ok_or_else(|| anyhow!("err.disc_no_drive"))?;
     let (bytes, _) = items_size(items);
-    if let Some(k) = burn_problem(drive.media.as_ref(), bytes, erase) {
+    if let Some(k) = burn_problem(drive.media.as_ref(), bytes, way) {
         bail!("{k}");
     }
+    let blank = drive.media.as_ref().is_some_and(|m| m.blank);
+    let erase = way == Way::Erase && !blank;
     let names = disc_names(items);
     let paths: Vec<String> = names.iter().map(|(p, _)| canonical(p).unwrap_or_else(|| p.clone()).to_string_lossy().into_owned()).collect();
     let mut c = powershell(BURN_PS1);
@@ -1107,7 +1184,9 @@ fn burn_data_windows(id: &str, items: &[PathBuf], label: &str, erase: bool, prog
         .env("TAMGA_LABEL", label)
         .env("TAMGA_PATHS", paths.join("\n"))
         .env("TAMGA_NAMES", names.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join("\n"))
-        .env("TAMGA_ERASE", if erase && !drive.media.as_ref().is_some_and(|m| m.blank) { "1" } else { "0" });
+        .env("TAMGA_WAY", if way == Way::Append && !blank { "append" } else { "new" })
+        .env("TAMGA_CLOSE", if close { "1" } else { "0" })
+        .env("TAMGA_ERASE", if erase { "1" } else { "0" });
     run_imapi(c, progress)
 }
 
@@ -1196,15 +1275,28 @@ mod tests {
         assert_eq!(d.name, "HL-DT-ST DVD-ROM DH16NS10");
         let m = d.media.unwrap();
         assert_eq!((m.kind.as_str(), m.writable), ("DVD-ROM", false));
-        assert_eq!(burn_problem(Some(&m), 10, true), Some("err.disc_rom"));
+        assert_eq!(burn_problem(Some(&m), 10, Way::Erase), Some("err.disc_rom"));
         let d = drive_from_udev("/dev/sr0", "ID_CDROM=1\nID_CDROM_CD_RW=1\nID_CDROM_MEDIA=1\nID_CDROM_MEDIA_CD_RW=1\nID_CDROM_MEDIA_STATE=complete\n");
         let m = d.media.unwrap();
         assert!(m.erasable && m.writable && !m.blank);
-        assert_eq!(burn_problem(Some(&m), 10, false), Some("err.disc_not_blank"));
-        assert_eq!(burn_problem(Some(&m), 10, true), None);
-        assert_eq!(burn_problem(Some(&m), 800_000_000, true), Some("err.disc_too_big"));
+        assert_eq!(burn_problem(Some(&m), 10, Way::New), Some("err.disc_not_blank"));
+        assert_eq!(burn_problem(Some(&m), 10, Way::Erase), None);
+        assert_eq!(burn_problem(Some(&m), 800_000_000, Way::Erase), Some("err.disc_too_big"));
+        // CD-RW clôturé : on ne peut plus y ajouter, seulement l'effacer.
+        assert!(m.closed && !m.appendable);
+        assert_eq!(burn_problem(Some(&m), 10, Way::Append), Some("err.disc_not_blank"));
+        // DVD-R resté ouvert : on y ajoute ; DVD-R clôturé : plein.
+        let open = drive_from_udev("/dev/sr0", "ID_CDROM=1\nID_CDROM_DVD_R=1\nID_CDROM_MEDIA=1\nID_CDROM_MEDIA_DVD_R=1\nID_CDROM_MEDIA_STATE=appendable\n").media.unwrap();
+        assert!(open.appendable && open.writable && !open.erasable);
+        assert_eq!(burn_problem(Some(&open), 10, Way::New), Some("err.disc_appendable"));
+        assert_eq!(burn_problem(Some(&open), 10, Way::Append), None);
+        assert_eq!(burn_problem(Some(&open), 10, Way::Erase), Some("err.disc_appendable"));
+        let shut = drive_from_udev("/dev/sr0", "ID_CDROM=1\nID_CDROM_DVD_R=1\nID_CDROM_MEDIA=1\nID_CDROM_MEDIA_DVD_R=1\nID_CDROM_MEDIA_STATE=complete\n").media.unwrap();
+        assert!(shut.closed && !shut.writable);
+        assert_eq!(burn_problem(Some(&shut), 10, Way::Append), Some("err.disc_full"));
+        assert_eq!(iso_problem(Some(&open), 10, false), Some("err.disc_iso_blank"));
         assert_eq!(drive_from_udev("/dev/sr0", "ID_CDROM=1\nID_CDROM_BD_RE=1\n").media, None);
-        assert_eq!(burn_problem(None, 1, false), Some("err.disc_no_media"));
+        assert_eq!(burn_problem(None, 1, Way::New), Some("err.disc_no_media"));
         // Effacer : seulement un disque réinscriptible qui n'est pas vide.
         assert_eq!(erase_problem(None), Some("err.disc_no_media"));
         assert_eq!(erase_problem(Some(&media_from("DVD-R", false, None))), Some("err.disc_not_rw"));
@@ -1221,7 +1313,10 @@ mod tests {
         let closed = "Media current: CD-R\nMedia status : is written , is closed\nMedia summary: 1 session, 1000 data blocks, 2000k data, 0 free\n";
         let m = media_from_xorriso(closed).unwrap();
         assert!(!m.writable);
-        assert_eq!(burn_problem(Some(&m), 1, true), Some("err.disc_full"));
+        assert_eq!(burn_problem(Some(&m), 1, Way::Erase), Some("err.disc_full"));
+        let open = media_from_xorriso("Media current: DVD+R\nMedia status : is written , is appendable\nMedia summary: 1 session, 10 data blocks, 20k data, 4000m free\n").unwrap();
+        assert!(open.appendable && !open.closed);
+        assert_eq!(burn_problem(Some(&open), 1, Way::Append), None);
         assert_eq!(media_from_xorriso("Media current: BD-R sequential recording\nMedia status : is blank\n").unwrap().family, "bd");
         assert_eq!(media_from_xorriso("Media current: DVD+R/DL\nMedia status : is blank\n").unwrap().kind, "DVD+R DL");
         assert_eq!(media_from_xorriso("Media current: is not present\n"), None);
@@ -1237,6 +1332,12 @@ mod tests {
         assert_eq!(xorriso_mb_percent("xorriso : UPDATE :    6 of   57 MB written (fifo  0%) [buf  50%]"), Some(10));
         assert_eq!(xorriso_mb_percent("xorriso : UPDATE :   57 of   57 MB written"), Some(100));
         assert_eq!(xorriso_mb_percent("Beginning to write data track."), None);
+        // Commande : nouveau disque clôturé ; ajout laissé ouvert.
+        let s = |a: Vec<std::ffi::OsString>| a.iter().map(|x| x.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ");
+        let new = s(xorriso_burn_args("/dev/sr0", &[PathBuf::from("/a/photos")], "X", Way::New, true, true));
+        assert!(new.contains("-outdev /dev/sr0 -blank as_needed") && new.ends_with("-close on -commit_eject all") && new.contains("-map /a/photos /photos"), "{new}");
+        let add = s(xorriso_burn_args("/dev/sr0", &[PathBuf::from("/a/x.txt")], "X", Way::Append, false, false));
+        assert!(add.contains("-dev /dev/sr0") && !add.contains("-blank") && add.contains("-close off"), "{add}");
         let n = disc_names(&[PathBuf::from("/a/photos"), PathBuf::from("/b/photos"), PathBuf::from("/c/x.txt"), PathBuf::from("/d/X.txt")]);
         let names: Vec<&str> = n.iter().map(|(_, s)| s.as_str()).collect();
         assert_eq!(names, vec!["photos", "photos (2)", "x.txt", "X (2).txt"]);
@@ -1275,13 +1376,20 @@ mod tests {
         let m = probe(&id).unwrap().unwrap();
         assert!(m.blank && m.writable, "{m:?}");
         let seen = std::sync::Mutex::new(Vec::new());
-        burn_data(&id, &[src.clone(), f.clone()], "Essai", false, &|s, p| seen.lock().unwrap().push((s.to_string(), p))).unwrap();
+        burn_data(&id, &[src.clone(), f.clone()], "Essai", Way::New, false, &|s, p| seen.lock().unwrap().push((s.to_string(), p))).unwrap();
         assert!(seen.lock().unwrap().iter().any(|(s, _)| s == "close"));
         let m = probe(&id).unwrap().unwrap();
         assert!(!m.blank);
-        let err = burn_data(&id, &[f.clone()], "Deux", false, &|_, _| {}).unwrap_err().to_string();
-        assert!(err.starts_with("err.disc_not_blank"), "{err}");
-        burn_data(&id, &[f.clone()], "Deux", true, &|_, _| {}).unwrap();
+        let err = burn_data(&id, &[f.clone()], "Deux", Way::New, true, &|_, _| {}).unwrap_err().to_string();
+        assert!(err.starts_with("err.disc_appendable"), "{err}");
+        // Disque resté ouvert : un fichier ajouté, les autres restent.
+        let g = d.path().join("ajout.txt");
+        std::fs::write(&g, b"ajout").unwrap();
+        burn_data(&id, &[g.clone()], "Essai", Way::Append, true, &|_, _| {}).unwrap();
+        let list = Command::new("xorriso").args(["-indev", &id, "-find", "/"]).output().unwrap();
+        let text = String::from_utf8_lossy(&list.stdout).to_string();
+        assert!(text.contains("'/ajout.txt'") && text.contains("'/Photos/a.txt'") && text.contains("'/note.txt'"), "{text}");
+        burn_data(&id, &[f.clone()], "Deux", Way::Erase, true, &|_, _| {}).unwrap();
         let list = Command::new("xorriso").args(["-indev", &id, "-pvd_info", "-find", "/"]).output().unwrap();
         let text = String::from_utf8_lossy(&list.stdout).to_string() + &String::from_utf8_lossy(&list.stderr);
         assert!(text.contains("'/note.txt'") && !text.contains("/Photos"), "{text}");
@@ -1291,10 +1399,10 @@ mod tests {
         make_iso(&src, &iso, "IMAGE", &|_| {}).unwrap();
         assert!(is_disc_image(&iso));
         assert!(!is_disc_image(&f));
-        assert!(burn_iso(&id, &f, true, &|_, _| {}).unwrap_err().to_string().starts_with("err.disc_not_iso"));
-        assert!(burn_iso(&id, &iso, false, &|_, _| {}).unwrap_err().to_string().starts_with("err.disc_not_blank"));
+        assert!(burn_iso(&id, &f, true, true, &|_, _| {}).unwrap_err().to_string().starts_with("err.disc_not_iso"));
+        assert!(burn_iso(&id, &iso, false, true, &|_, _| {}).unwrap_err().to_string().starts_with("err.disc_not_blank"));
         let seen = std::sync::Mutex::new(Vec::new());
-        burn_iso(&id, &iso, true, &|s, p| seen.lock().unwrap().push((s.to_string(), p))).unwrap();
+        burn_iso(&id, &iso, true, true, &|s, p| seen.lock().unwrap().push((s.to_string(), p))).unwrap();
         let written = std::fs::read(&img).unwrap();
         let wanted = std::fs::read(&iso).unwrap();
         assert_eq!(&written[..wanted.len()], &wanted[..], "l'image n'a pas été gravée telle quelle");

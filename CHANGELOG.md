@@ -3,6 +3,35 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.32] - 2026-12-27 — Clôturer le disque, ou le laisser ouvert pour y ajouter des fichiers
+
+### Ajouté
+- **Case « Clôturer le disque »** (cochée de base) sur « Graver des fichiers » et « Graver une image ISO »,
+  Linux et Windows :
+  - cochée : plus rien ne pourra être ajouté, et le disque se lit partout (lecteurs de salon, vieux
+    ordinateurs) ;
+  - décochée : le disque reste ouvert, pour y ajouter des fichiers plus tard.
+- **Ajouter des fichiers à un disque resté ouvert** : TAMGA le reconnaît (« DVD-R resté ouvert (on peut y
+  ajouter des fichiers) — 3,9 Go libres ») et dit que les fichiers y seront ajoutés, ceux déjà gravés restant.
+  Pour un disque réinscriptible resté ouvert, deux choix : **« Ajouter les fichiers à ce disque »** (proposé
+  d'avance) ou **« Effacer le disque, puis graver »**. Linux : xorriso relit le disque et y ajoute une
+  session ; Windows : IMAPI2 reprend ce qu'il contient (ImportFileSystem) et y ajoute les fichiers.
+- Phrases claires : disque déjà gravé et clôturé, image ISO qui demande un disque vierge.
+- En ligne de commande : `--ne-pas-cloturer` (`--no-close`) et `--ajouter` (`--add`) pour
+  `tamga disque graver`, `--ne-pas-cloturer` pour `graver-iso` ; `tamga disque lecteurs` montre les disques
+  restés ouverts.
+
+### Corrigé
+- Linux : les disques gravés par TAMGA restaient ouverts sans que ce soit dit (Windows, lui, les clôturait) :
+  maintenant ils sont clôturés, sauf si l'on décoche la case.
+
+### Tests
+- Lecture des disques ouverts ou clôturés (udev, xorriso, IMAPI2), façon de graver (vierge, ajout,
+  effacement), commande de gravure (« -dev » pour ajouter, « -close on/off »).
+- Linux (GitHub et sur Ubuntu) : disque d'essai laissé ouvert, gravure suivante refusée sans `--ajouter`,
+  fichier ajouté, disque monté : anciens et nouveaux fichiers présents. Dans la fenêtre : case décochée,
+  gravure, puis choix « Ajouter… » proposé d'avance et fichier ajouté.
+
 ## [0.1.31] - 2026-12-27 — Effacer un disque réinscriptible
 
 ### Ajouté

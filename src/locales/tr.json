@@ -1167,5 +1167,14 @@
   "err.disc_erase_confirm": "Bu diskteki her şey silinecek.",
   "guide.discerase.t": "Yeniden yazılabilir bir diski sil (RW)",
   "guide.discerase.w": "Yeniden yazılmak üzere boşaltılan bir CD-RW, DVD±RW ya da BD-RE.",
-  "guide.discerase.h": "Diski takın, « …silinmesini kabul ediyorum » kutusunu işaretleyin, sonra « Diski sil »."
+  "guide.discerase.h": "Diski takın, « …silinmesini kabul ediyorum » kutusunu işaretleyin, sonra « Diski sil ».",
+  "disc.close": "Diski kapat",
+  "disc.close_hint": "İşaretli: artık hiçbir şey eklenemez ve disk her yerde okunur (ev oynatıcıları, eski bilgisayarlar). İşaretsiz: disk açık kalır, daha sonra TAMGA ile dosya eklemek için.",
+  "disc.way_append": "Dosyaları bu diske ekle (zaten yazılmış olanlar kalır)",
+  "disc.way_erase": "Diski sil, sonra yaz (içindeki her şey kaybolur)",
+  "disc.append_note": "Bu disk açık bırakılmış: dosyalar eklenecek, zaten yazılmış olanlar kalır.",
+  "disc.media_open": "açık bırakılmış {k} (dosya eklenebilir)",
+  "err.disc_appendable": "Bu diskte zaten dosyalar var ve açık bırakılmış: yeniler eklenebilir.",
+  "err.disc_appendable_cli": "Dosyaları eklemek için --add ekleyin (yeniden yazılabilir disk için --erase).",
+  "err.disc_iso_blank": "Bir ISO kalıbını yazmak için boş bir disk gerekir: bu diskte zaten dosyalar var."
 }

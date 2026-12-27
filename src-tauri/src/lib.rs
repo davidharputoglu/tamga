@@ -679,11 +679,11 @@ async fn disc_items(paths: Vec<String>) -> serde_json::Value {
 
 /// Grave des fichiers et des dossiers. Avancement : « disc-burn » ({ stage, pct }).
 #[tauri::command]
-async fn disc_burn(id: String, paths: Vec<String>, label: String, erase: bool, app: tauri::AppHandle) -> Result<(), String> {
+async fn disc_burn(id: String, paths: Vec<String>, label: String, way: tamga_core::disc::Way, close: bool, app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Emitter;
     tauri::async_runtime::spawn_blocking(move || {
         let items: Vec<std::path::PathBuf> = paths.iter().map(std::path::PathBuf::from).collect();
-        tamga_core::disc::burn_data(&id, &items, &label, erase, &|stage, pct| {
+        tamga_core::disc::burn_data(&id, &items, &label, way, close, &|stage, pct| {
             let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
         })
         .map_err(err_string)
@@ -694,10 +694,10 @@ async fn disc_burn(id: String, paths: Vec<String>, label: String, erase: bool, a
 
 /// Grave une image ISO telle quelle. Avancement : « disc-burn » ({ stage, pct }).
 #[tauri::command]
-async fn disc_burn_iso(id: String, iso: String, erase: bool, app: tauri::AppHandle) -> Result<(), String> {
+async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Emitter;
     tauri::async_runtime::spawn_blocking(move || {
-        tamga_core::disc::burn_iso(&id, std::path::Path::new(&iso), erase, &|stage, pct| {
+        tamga_core::disc::burn_iso(&id, std::path::Path::new(&iso), erase, close, &|stage, pct| {
             let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
         })
         .map_err(err_string)
