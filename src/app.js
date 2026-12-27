@@ -1744,6 +1744,7 @@ const GUIDE = [
   { id: "winprog", level: "expert", os: "both", open: "btn-open-winprog" },
   { id: "winconvert", level: "expert", os: "win", open: "btn-open-winconvert" },
   { id: "buildfolder", level: "expert", os: "linux", open: "btn-open-build-folder" },
+  { id: "disciso", level: "easy", os: "both", open: "btn-open-disc-iso" },
   { id: "options", level: "expert", os: "both", open: null },
   { id: "cli", level: "expert", os: "both", open: null }
 ];
@@ -3538,6 +3539,117 @@ function onWizardItem(item) {
   renderWizardResults();
 }
 
+/* --- Graver et copier : image ISO d'un dossier (puis CD, DVD, Blu-ray, clés USB) ------------ */
+const disc = { iso: null, out: "", running: false, lastFile: "" };
+
+function openDisc(panel) {
+  document.querySelectorAll("#screen-disc .disc-panel").forEach(p => { p.hidden = p.id !== "disc-" + panel; });
+  if (panel === "iso" && !disc.running) {
+    disc.iso = null;
+    $("disc-iso-info").hidden = true;
+    $("disc-iso-status").hidden = true;
+    $("disc-iso-open").hidden = true;
+  }
+  show("screen-disc");
+}
+
+async function discPickIsoFolder() {
+  const d = await TAURI.dialog.open({ directory: true, multiple: false, title: t("disc.pick_title") });
+  if (!d) return;
+  try {
+    disc.iso = await invoke("disc_folder_info", { path: typeof d === "string" ? d : d.path });
+  } catch (e) {
+    disc.iso = null;
+    $("disc-iso-info").hidden = true;
+    discStatus("disc-iso-status", errText(e), false);
+    return;
+  }
+  disc.out = disc.iso.out;
+  $("disc-iso-label").value = disc.iso.label;
+  $("disc-iso-status").hidden = true;
+  $("disc-iso-open").hidden = true;
+  renderDiscIso();
+}
+
+function renderDiscIso() {
+  const i = disc.iso;
+  if (!i) return;
+  $("disc-iso-info").hidden = false;
+  $("disc-iso-name").textContent = i.name;
+  $("disc-iso-stats").textContent = i.path + " — " + t("progfolder.stats", { n: i.files, size: fmtSize(i.bytes) });
+  $("disc-iso-fits").textContent = t("disc.fits_" + (i.fits || "none"));
+  $("disc-iso-where").textContent = t("disc.where", { f: disc.out });
+  $("disc-iso-go").disabled = disc.running;
+}
+
+function discStatus(id, text, ok) {
+  const st = $(id);
+  st.textContent = text;
+  st.className = "install-status " + (ok ? "ok" : "bad");
+  st.hidden = !text;
+}
+
+async function discIsoWhere() {
+  if (!disc.iso) return;
+  try {
+    const f = await TAURI.dialog.save({ title: t("disc.iso_go"), defaultPath: disc.out, filters: [{ name: "ISO", extensions: ["iso"] }] });
+    if (!f) return;
+    disc.out = /\.iso$/i.test(f) ? f : f + ".iso";
+    renderDiscIso();
+  } catch (e) { console.error(e); }
+}
+
+/** Installe l'outil de gravure s'il manque (Linux, un mot de passe), en montrant l'étape. */
+async function discEnsureTools(ol) {
+  const missing = await invoke("disc_tools");
+  if (!missing.length) return;
+  ol.children[0].className = "now";
+  await invoke("disc_tools_install");
+}
+
+async function discMakeIso() {
+  const i = disc.iso;
+  if (!i || disc.running) return;
+  const missing = await invoke("disc_tools").catch(() => []);
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("disc.busy_iso", i.name);
+  const ol = $("busy-steps");
+  ol.innerHTML = "";
+  (missing.length ? ["disc.step_tools", "disc.step_iso"] : ["disc.step_iso"]).forEach((k, n) => ol.appendChild(el("li", n ? "" : "now", t(k))));
+  ol.hidden = false;
+  disc.running = true;
+  let un = null;
+  if (TAURI && TAURI.event) un = await TAURI.event.listen("disc-progress", ev => { $("busy-file").textContent = i.name + " — " + ev.payload + " %"; });
+  let ok = false, msg = "";
+  try {
+    if (missing.length) {
+      await discEnsureTools(ol);
+      ol.children[0].className = "done";
+      ol.children[1].className = "now";
+    }
+    const r = await invoke("disc_make_iso", { dir: i.path, out: disc.out, label: $("disc-iso-label").value.trim() || i.label });
+    ok = true;
+    disc.lastFile = r.path;
+    msg = t("disc.iso_done", { f: baseName(r.path), s: fmtSize(r.size) }) + " " + t("disc.fits_" + (r.fits || "none"));
+  } catch (e) { msg = errText(e); }
+  if (un) un();
+  disc.running = false;
+  const log = $("busy-log").textContent.trim().split("\n").slice(-15).join("\n");
+  stopBusy();
+  $("busy-log").hidden = true;
+  openDisc("iso");
+  // Même dossier gardé : on peut en refaire une image (sous un nouveau nom) sans le rechoisir.
+  if (ok) {
+    disc.iso = await invoke("disc_folder_info", { path: i.path }).catch(() => i);
+    disc.out = disc.iso.out;
+  }
+  renderDiscIso();
+  discStatus("disc-iso-status", msg + (!ok && log ? "\n\n" + log : ""), ok);
+  $("disc-iso-open").hidden = !ok;
+  if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
+}
+
 // ---------------------------------------------------------------- démarrage
 function goHome() {
   stopBusy();
@@ -3660,6 +3772,12 @@ function bind() {
   $("wq-create").addEventListener("click", runWizard);
   $("wq-install").addEventListener("click", wizardQuickInstall);
   $("wq-more").addEventListener("click", showWizardExpert);
+  $("btn-open-disc-iso").addEventListener("click", () => openDisc("iso"));
+  $("disc-iso-pick").addEventListener("click", discPickIsoFolder);
+  $("disc-iso-where-btn").addEventListener("click", discIsoWhere);
+  $("disc-iso-go").addEventListener("click", discMakeIso);
+  $("disc-iso-label").addEventListener("change", () => { $("disc-iso-label").value = ($("disc-iso-label").value || "").toUpperCase().replace(/[^A-Z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32); });
+  $("disc-iso-open").addEventListener("click", () => { if (disc.lastFile && TAURI && TAURI.opener) TAURI.opener.revealItemInDir(disc.lastFile).catch(err => console.error(err)); });
   $("wq-nojava").addEventListener("click", () => {
     $("wiz-java-system").checked = true;
     $("wq-nojava").hidden = true;
@@ -3853,6 +3971,7 @@ function bind() {
     if (!$("screen-deps").hidden) renderDeps();
     if (wizard.info && !$("screen-wizard").hidden) { fillCategories(); renderWizard(); }
     if (progfolder.info && !$("screen-progfolder").hidden) renderProgFolderQuick();
+    if (disc.iso && !$("screen-disc").hidden) renderDiscIso();
     if ($("batch-format").options.length) {
       const keep = [$("batch-format").value, $("batch-distro").value];
       $("batch-format").innerHTML = "";

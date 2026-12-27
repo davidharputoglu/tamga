@@ -601,6 +601,9 @@ fn tool_package(t: &str, m: Manager) -> Option<String> {
         "nasm" => ("nasm", "nasm", "nasm"),
         "perl" => ("perl", "perl", "perl"),
         "patch" => ("patch", "patch", "patch"),
+        // Graveur : xorriso (images ISO, CD, DVD, Blu-ray) ; Arch le range dans libisoburn.
+        "xorriso" => ("xorriso", "xorriso", "libisoburn"),
+        "cdrskin" => ("cdrskin", "cdrskin", "libburn"),
         _ => return match m {
             // dnf et zypper savent installer « le paquet qui fournit /usr/bin/x ».
             Manager::Dnf | Manager::Zypper => Some(format!("/usr/bin/{t}")),

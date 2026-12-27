@@ -1038,6 +1038,92 @@ Seçenekler:
 
 Tam kılavuz: man tamga
 "],
+        "disque" | "disc" => ["tamga disc
+
+Burn and copy (the French words also work: \"tamga disque\", \"--nom\"…). \"iso\" makes an ISO
+image of a folder: one .iso file holding the whole folder, to burn later, put on a USB
+drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3
+(files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if
+missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA
+says the smallest disc the image fits on (CD, DVD, Blu-ray…).
+
+Usage:
+  tamga disc iso <folder> [--name NAME] [--out FILE.iso] [--yes]
+
+Options:
+  --name NAME
+      name of the disc (capitals, digits and _, 32 at most); without it: from the
+      folder's name
+  --out FILE.iso
+      where to save the image; without it: next to the folder
+  --yes
+      install xorriso without asking if it is missing (Linux)
+
+Examples:
+  tamga disc iso ~/Pictures/Holidays
+      Holidays.iso next to the folder
+  tamga disc iso ./site --name MY_SITE --out /tmp/site.iso
+      chosen name and place
+
+Full guide: man tamga
+", "tamga disque
+
+Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso
+» fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à
+graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le
+dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock
+Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660
+et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image
+tient (CD, DVD, Blu-ray…).
+
+Utilisation :
+  tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
+
+Options :
+  --nom NOM
+      nom du disque (majuscules, chiffres et _, 32 au plus) ; sans lui : d'après le nom
+      du dossier
+  --out FICHIER.iso
+      où ranger l'image ; sans lui : à côté du dossier
+  --oui
+      installer xorriso sans demander s'il manque (Linux)
+
+Exemples :
+  tamga disque iso ~/Images/Vacances
+      Vacances.iso à côté du dossier
+  tamga disque iso ./site --nom MON_SITE --out /tmp/site.iso
+      nom et emplacement choisis
+
+Guide complet : man tamga
+", "tamga disc
+
+Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso
+» bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası;
+daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör
+değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet;
+xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile
+gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-
+ray…).
+
+Kullanım:
+  tamga disc iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
+
+Seçenekler:
+  --name AD
+      diskin adı (büyük harfler, rakamlar ve _, en çok 32); verilmezse klasörün adından
+  --out DOSYA.iso
+      kalıbın kaydedileceği yer; verilmezse klasörün yanına
+  --yes
+      eksikse xorriso'yu sormadan kur (Linux)
+
+Örnekler:
+  tamga disc iso ~/Pictures/Holidays
+      klasörün yanında Holidays.iso
+  tamga disc iso ./site --name MY_SITE --out /tmp/site.iso
+      seçilen ad ve yer
+
+Tam kılavuz: man tamga
+"],
         "suivre" | "follow" => ["tamga follow
 
 Follows software its publisher only releases for some distributions (the French words
@@ -1458,4 +1544,4 @@ Tam kılavuz: man tamga
 }
 
 /// Commandes qui ont une aide.
-pub const COMMANDS: &[&str] = &["convert", "analyze", "deps", "install", "installed", "repack", "folder", "capture", "port", "repair", "appimages", "suivre", "installer", "windows", "jar", "system", "update"];
+pub const COMMANDS: &[&str] = &["convert", "analyze", "deps", "install", "installed", "repack", "folder", "capture", "port", "repair", "appimages", "disque", "suivre", "installer", "windows", "jar", "system", "update"];

@@ -3,6 +3,42 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.28] - 2026-12-27 — Graver et copier : faire une image ISO d'un dossier
+
+### Ajouté
+- **Nouvelle famille « Graver et copier »** sur l'accueil (Linux et Windows). Première fonction :
+  **« Faire une image ISO d'un dossier »** — un seul fichier .iso qui contient tout le dossier, à graver plus
+  tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle. Le dossier n'est pas modifié.
+  - Un bouton « Choisir un dossier… », puis TAMGA dit le nombre de fichiers, la taille et **sur quel disque
+    l'image tiendra** (CD 700 Mo, DVD 4,7 Go, DVD double couche, Blu-ray 25, 50 ou 100 Go) ;
+  - le **nom du disque** est proposé d'après le nom du dossier (« Mes vacances à Metz » → MES_VACANCES_A_METZ :
+    lettres sans accents, chiffres et « _ », ce que tous les ordinateurs savent lire) ;
+  - l'image est rangée à côté du dossier, sans jamais écraser un fichier (« nom (2).iso »), ou ailleurs avec
+    « Changer… » ; elle ne peut pas être rangée dans le dossier qu'elle copie ;
+  - **Linux** : image faite par **xorriso** (ISO 9660 niveau 3 pour les fichiers de plus de 4 Go, Rock Ridge
+    pour les noms, droits et liens de Linux, Joliet pour les noms longs sous Windows). S'il manque, TAMGA
+    l'installe d'abord (une étape de plus, un mot de passe) ;
+  - **Windows** : image faite par **IMAPI2**, qui fait partie de Windows (ISO 9660 et UDF), rien à installer ;
+  - avancement en pourcentage, puis « ✓ Image ISO créée » et « Ouvrir le dossier ».
+- En ligne de commande : `tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]` (en anglais
+  `tamga disc iso … --name … --yes`), aide en 3 langues (`tamga help disque`, `man tamga`, docs/CLI.md).
+- Guide : « Faire une image ISO d'un dossier ».
+
+### Modifié
+- `tamga --help` cite aussi `appimages` et `disque`.
+
+### Retiré
+- La rubrique « Prévu pour plus tard » du CHANGELOG, périmée : le « PortableApps personnel » qu'elle
+  annonçait existe depuis la 0.1.10 (TamgaPort).
+
+### Tests
+- Linux (GitHub) : xorriso retiré, TAMGA l'installe tout seul (`--oui`), fait l'image d'un dossier avec
+  accents, noms longs, sous-dossiers, gros fichier et lien ; image montée et comparée au dossier, nom du disque
+  vérifié ; nom et emplacement choisis ; refus d'une image rangée dans le dossier copié et d'un dossier vide.
+- Windows (GitHub) : image faite avec IMAPI2, montée (`Mount-DiskImage`), contenu, tailles, empreinte du gros
+  fichier et nom du disque comparés.
+- Sur Ubuntu, dans la fenêtre : choix du dossier, image faite, nom suivant proposé (« Mes photos (2).iso »).
+
 ## [0.1.27] - 2026-12-27 — « Le lancer » juste après l'installation
 
 ### Ajouté
@@ -649,17 +685,6 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 - Écran d'accueil : les outils sont présentés en tuiles.
 - Runes turciques : la liste des mots proposés en bas a été retirée ; le style reste celui d'Akbuzat.
 - `tamga --help` est plus court : la liste des commandes, puis `tamga help <commande>` pour le détail.
-
-## [Prévu pour plus tard]
-
-### À venir
-- **Rendre n'importe quel logiciel portable**, une sorte de PortableApps.com personnel :
-  **capture de l'installation** (TAMGA note l'état de Windows avant et après l'installation du logiciel, et
-  relève les fichiers du programme, le registre, les dossiers AppData et ProgramData), **lanceur pour clé USB**
-  (tout est remis en place au lancement, les réglages restent sur la clé, le PC est laissé propre) et
-  **menu sur la clé** qui liste les logiciels portables et les lance d'un clic.
-  Limite : les logiciels qui ont besoin d'un pilote, d'un service Windows ou d'une activation liée au PC
-  ne pourront toujours pas être rendus portables.
 
 ## [0.1.1] - 2026-12-08 — Vrais paramètres, runes d'Akbuzat
 

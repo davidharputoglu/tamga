@@ -596,6 +596,53 @@ async fn quick_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Res
     .map_err(|e| e.to_string())?
 }
 
+/* ---------------------------------------------------------------- graver et copier */
+
+/// Dossier à mettre dans une image ISO : taille, nom du disque proposé, disque où il tient, fichier proposé.
+#[tauri::command]
+async fn disc_folder_info(path: String) -> Result<tamga_core::disc::FolderInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::disc::folder_info(Path::new(&path)).map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Outils de gravure qui manquent (Linux : xorriso).
+#[tauri::command]
+fn disc_tools() -> Vec<String> {
+    tamga_core::disc::tools_missing().into_iter().map(String::from).collect()
+}
+
+/// Installe les outils de gravure qui manquent (un mot de passe). Lignes : « install-log ».
+#[tauri::command]
+async fn disc_tools_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let a2 = app.clone();
+        tamga_core::disc::install_tools(&sys, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Fait l'image ISO d'un dossier. Avancement : « disc-progress » (pourcentage).
+#[tauri::command]
+async fn disc_make_iso(dir: String, out: String, label: String, app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        let size = tamga_core::disc::make_iso(Path::new(&dir), Path::new(&out), &label, &|p| {
+            let _ = app.emit("disc-progress", p);
+        })
+        .map_err(err_string)?;
+        Ok(serde_json::json!({ "path": out, "size": size, "fits": tamga_core::disc::fits(size) }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// « Le lancer » : programme qui vient d'être installé, lancé depuis son entrée du menu (seulement une
 /// entrée du menu du système).
 #[tauri::command]
@@ -731,6 +778,10 @@ pub fn run() {
             install_package,
             quick_install,
             launch_installed,
+            disc_folder_info,
+            disc_tools,
+            disc_tools_install,
+            disc_make_iso,
             clear_cache,
             follow_list,
             follow_add,

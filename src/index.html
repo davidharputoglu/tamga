@@ -110,7 +110,11 @@
         <button class="tool-btn win-ui" id="btn-open-winconvert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="home.win_convert">Convertir un paquet Linux (.deb, .rpm, AppImage…)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.27</span></p>
+      <h4 class="tools-title" data-i18n="home.group_disc">Graver et copier</h4>
+      <div class="home-tools">
+        <button class="tool-btn" id="btn-open-disc-iso" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9"/></svg><span data-i18n="home.disc_iso">Faire une image ISO d'un dossier</span></button>
+      </div>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.28</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -634,6 +638,28 @@
       </div>
     </section>
 
+    <!-- Graver et copier : images ISO (puis CD, DVD, Blu-ray, clés USB). -->
+    <section class="screen" id="screen-disc" hidden>
+      <div class="card quick-card disc-panel" id="disc-iso" hidden>
+        <h3 data-i18n="home.disc_iso">Faire une image ISO d'un dossier</h3>
+        <p class="small muted" data-i18n="disc.iso_intro"></p>
+        <div class="quick-actions"><button class="btn" id="disc-iso-pick" type="button" data-i18n="disc.choose_folder">Choisir un dossier…</button></div>
+        <div id="disc-iso-info" hidden>
+          <p class="quick-pkg"><strong id="disc-iso-name"></strong><br><span class="small muted" id="disc-iso-stats"></span></p>
+          <p class="small" id="disc-iso-fits"></p>
+          <label class="field disc-label"><span data-i18n="disc.label">Nom du disque</span><input id="disc-iso-label" spellcheck="false" maxlength="32">
+            <small class="muted" data-i18n="disc.label_hint"></small></label>
+          <p class="small"><span id="disc-iso-where"></span> <button class="link-btn" id="disc-iso-where-btn" type="button" data-i18n="disc.where_change">Changer…</button></p>
+          <div class="quick-actions"><button class="btn primary" id="disc-iso-go" type="button" data-i18n="disc.iso_go">Faire l'image ISO</button></div>
+        </div>
+        <p class="install-status" id="disc-iso-status" hidden></p>
+        <div class="quick-actions"><button class="btn small" id="disc-iso-open" type="button" data-i18n="action.open_folder" hidden>Ouvrir le dossier</button></div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
+      </div>
+    </section>
+
     <section class="screen" id="screen-guide" hidden>
       <div class="card">
         <h3 data-i18n="guide.title">Guide de TAMGA</h3>
@@ -849,7 +875,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.27</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.28</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

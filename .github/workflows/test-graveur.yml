@@ -1,0 +1,123 @@
+# Graver et copier : image ISO d'un dossier, faite par TAMGA puis relue.
+# Linux : xorriso, installé par TAMGA (« --oui »), image montée et comparée au dossier.
+# Windows : IMAPI2 (fait partie de Windows), image montée (Mount-DiskImage) et comparée au dossier.
+
+name: Test du graveur
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [essai-graveur]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+      - name: TAMGA (outil en ligne de commande)
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - name: Dossier d'essai (noms longs, accents, sous-dossiers, gros fichier)
+        run: |
+          mkdir -p "essai/Mes vacances à Metz/photos/été 2026"
+          cd "essai/Mes vacances à Metz"
+          echo bonjour > lisez-moi.txt
+          head -c 30000000 /dev/urandom > photos/gros-fichier.bin
+          echo x > "photos/été 2026/un nom de fichier assez long pour dépasser les vieilles limites des CD.txt"
+          ln -s lisez-moi.txt lien.txt
+      - name: Sans xorriso, TAMGA l'installe (--oui)
+        run: |
+          set -x
+          sudo apt-get remove -y -qq xorriso >/dev/null 2>&1 || true
+          ! command -v xorriso
+          T=$PWD/core/target/release/tamga-cli
+          $T disque iso "essai/Mes vacances à Metz" --oui 2>&1 | tee sortie.txt
+          command -v xorriso
+          grep -q "nom du disque / disc name : MES_VACANCES_A_METZ" sortie.txt
+          grep -q "tient sur / fits on : CD" sortie.txt
+          test -s "essai/Mes vacances à Metz.iso"
+      - name: Image relue (montée) et comparée au dossier
+        run: |
+          set -x
+          sudo mkdir -p /mnt/iso
+          sudo mount -o loop,ro "essai/Mes vacances à Metz.iso" /mnt/iso
+          diff -r "essai/Mes vacances à Metz" /mnt/iso
+          test -L /mnt/iso/lien.txt
+          blkid -o value -s LABEL "essai/Mes vacances à Metz.iso" | grep -qx MES_VACANCES_A_METZ
+          sudo umount /mnt/iso
+      - name: Nom et emplacement choisis ; image refusée dans le dossier copié ; dossier vide
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          $T disc iso "essai/Mes vacances à Metz" --name "Mon disque" --out /tmp/autre.iso
+          blkid -o value -s LABEL /tmp/autre.iso | grep -qx MON_DISQUE
+          if $T disque iso "essai/Mes vacances à Metz" --out "essai/Mes vacances à Metz/x.iso" 2> refus.txt; then exit 1; fi
+          cat refus.txt; grep -q "dossier qu'elle copie\|folder it copies" refus.txt
+          mkdir vide
+          if $T disque iso vide 2> vide.txt; then exit 1; fi
+          cat vide.txt
+      - name: Tests unitaires
+        working-directory: core
+        run: cargo test --release --lib -- disc launch
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: tamga-graveur-windows
+          workspaces: core -> target
+      - name: TAMGA (outil en ligne de commande) pour Windows
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - name: Image ISO d'un dossier (IMAPI2) puis montée et comparée
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          $src = "$PWD\essai\Mes vacances à Metz"
+          New-Item -ItemType Directory -Force "$src\photos\été 2026" | Out-Null
+          Set-Content "$src\lisez-moi.txt" "bonjour"
+          $bytes = New-Object byte[] 30000000; (New-Object Random 7).NextBytes($bytes)
+          [IO.File]::WriteAllBytes("$src\photos\gros-fichier.bin", $bytes)
+          Set-Content "$src\photos\été 2026\un nom de fichier assez long pour dépasser les vieilles limites des CD.txt" "x"
+          & $T disque iso $src 2>&1 | Tee-Object sortie.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $iso = "$PWD\essai\Mes vacances à Metz.iso"
+          if (-not (Test-Path $iso)) { "image absente"; exit 1 }
+          "image : $((Get-Item $iso).Length) octets"
+          $img = Mount-DiskImage -ImagePath $iso -PassThru
+          $vol = $img | Get-Volume
+          "volume : $($vol.FileSystemLabel) ($($vol.FileSystem)) $($vol.DriveLetter):"
+          if ($vol.FileSystemLabel -ne 'MES_VACANCES_A_METZ') { "nom du disque inattendu"; exit 1 }
+          $root = "$($vol.DriveLetter):\"
+          $a = Get-ChildItem $src -Recurse -File | ForEach-Object { $_.FullName.Substring($src.Length + 1) + ' ' + $_.Length } | Sort-Object
+          $b = Get-ChildItem $root -Recurse -File | ForEach-Object { $_.FullName.Substring($root.Length) + ' ' + $_.Length } | Sort-Object
+          $a; "---"; $b
+          if (Compare-Object $a $b) { "contenu différent"; exit 1 }
+          if ((Get-FileHash "$src\photos\gros-fichier.bin").Hash -ne (Get-FileHash "${root}photos\gros-fichier.bin").Hash) { "gros fichier différent"; exit 1 }
+          Dismount-DiskImage -ImagePath $iso | Out-Null
+      - name: Refus (image dans le dossier copié, dossier vide)
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          & $T disque iso "$PWD\essai\Mes vacances à Metz" --out "$PWD\essai\Mes vacances à Metz\x.iso"
+          if ($LASTEXITCODE -eq 0) { exit 1 }
+          New-Item -ItemType Directory -Force vide | Out-Null
+          & $T disque iso "$PWD\vide"
+          if ($LASTEXITCODE -eq 0) { exit 1 }
+          exit 0
+      - name: Tests unitaires
+        working-directory: core
+        run: cargo test --release --lib -- disc

@@ -21,6 +21,7 @@ Everything TAMGA does in its window can also be done in a terminal, with the `ta
 | [`tamga port`](#port-en) | Windows only. |
 | [`tamga repair`](#repair-en) | Repairs a package that forgot some of its dependencies ("reparer" also works): its program uses a library, but the package does not ask for it, so the program does not start (for example a .deb that needs libasound2 without declaring it). |
 | [`tamga appimages`](#appimages-en) | Updates your AppImages (the French words also work: "liste", "verifier", "maj"…). |
+| [`tamga disc`](#disque-en) | Burn and copy (the French words also work: "tamga disque", "--nom"…). |
 | [`tamga follow`](#suivre-en) | Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). |
 | [`tamga installer`](#installer-en) | Builds all the installers of a Java program at once: Linux packages, Windows setup.exe and portable version. |
 | [`tamga windows`](#windows-en) | Makes a Windows installer (setup.exe: 7 languages, license, shortcuts, uninstaller in Windows "Apps") and a portable version from a Windows program (.exe or its folder). |
@@ -283,6 +284,28 @@ tamga appimages update    # update all of them (the old versions are kept aside)
 tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases    # tell TAMGA where an AppImage's updates appear
 ```
 
+<a id="disque-en"></a>
+#### `tamga disc`
+
+Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…).
+
+```
+tamga disc iso <folder> [--name NAME] [--out FILE.iso] [--yes]
+```
+
+| Options | |
+|---|---|
+| `--name NAME` | name of the disc (capitals, digits and _, 32 at most); without it: from the folder's name |
+| `--out FILE.iso` | where to save the image; without it: next to the folder |
+| `--yes` | install xorriso without asking if it is missing (Linux) |
+
+Examples:
+
+```sh
+tamga disc iso ~/Pictures/Holidays    # Holidays.iso next to the folder
+tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # chosen name and place
+```
+
 <a id="suivre-en"></a>
 #### `tamga follow`
 
@@ -420,6 +443,7 @@ Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, av
 | [`tamga port`](#port-fr) | Windows seulement. |
 | [`tamga repair`](#repair-fr) | Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) : son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas (par exemple un .deb qui a besoin de libasound2 sans le dire). |
 | [`tamga appimages`](#appimages-fr) | Met à jour vos AppImage (les mots anglais marchent aussi : « list », « check », « update »…). |
+| [`tamga disque`](#disque-fr) | Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). |
 | [`tamga suivre`](#suivre-fr) | Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). |
 | [`tamga installer`](#installer-fr) | Crée d'un coup tous les installateurs d'un programme Java : paquets Linux, setup.exe et version portable pour Windows. |
 | [`tamga windows`](#windows-fr) | Fait un installateur Windows (setup.exe : 7 langues, licence, raccourcis, désinstallation dans « Applications ») et une version portable à partir d'un programme Windows (.exe ou son dossier). |
@@ -682,6 +706,28 @@ tamga appimages maj    # toutes les mettre à jour (les anciennes versions sont 
 tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases    # dire à TAMGA où paraissent les mises à jour d'une AppImage
 ```
 
+<a id="disque-fr"></a>
+#### `tamga disque`
+
+Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…).
+
+```
+tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
+```
+
+| Options | |
+|---|---|
+| `--nom NOM` | nom du disque (majuscules, chiffres et _, 32 au plus) ; sans lui : d'après le nom du dossier |
+| `--out FICHIER.iso` | où ranger l'image ; sans lui : à côté du dossier |
+| `--oui` | installer xorriso sans demander s'il manque (Linux) |
+
+Exemples :
+
+```sh
+tamga disque iso ~/Images/Vacances    # Vacances.iso à côté du dossier
+tamga disque iso ./site --nom MON_SITE --out /tmp/site.iso    # nom et emplacement choisis
+```
+
 <a id="suivre-fr"></a>
 #### `tamga suivre`
 
@@ -819,6 +865,7 @@ TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla 
 | [`tamga port`](#port-tr) | Yalnızca Windows. |
 | [`tamga repair`](#repair-tr) | Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı, paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç duyup bunu belirtmeyen bir .deb). |
 | [`tamga appimages`](#appimages-tr) | AppImage'larınızı günceller (Fransızca sözcükler de çalışır: « liste », « verifier », « maj »…). |
+| [`tamga disc`](#disque-tr) | Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). |
 | [`tamga follow`](#suivre-tr) | Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). |
 | [`tamga installer`](#installer-tr) | Bir Java programının tüm yükleyicilerini tek seferde yapar: Linux paketleri, Windows setup.exe'si ve taşınabilir sürüm. |
 | [`tamga windows`](#windows-tr) | Bir Windows programından (.exe ya da klasörü) bir Windows yükleyicisi (setup.exe: 7 dil, lisans, kısayollar, « Uygulamalar »da kaldırıcı) ve taşınabilir bir sürüm yapar. |
@@ -1079,6 +1126,28 @@ tamga appimages [list | check | update [DOSYA…] | restore DOSYA | remove-old D
 tamga appimages check    # hangi AppImage'ların yeni sürümü var
 tamga appimages update    # hepsini güncelle (eski sürümler bir kenarda saklanır)
 tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases    # TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle
+```
+
+<a id="disque-tr"></a>
+#### `tamga disc`
+
+Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…).
+
+```
+tamga disc iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
+```
+
+| Seçenekler | |
+|---|---|
+| `--name AD` | diskin adı (büyük harfler, rakamlar ve _, en çok 32); verilmezse klasörün adından |
+| `--out DOSYA.iso` | kalıbın kaydedileceği yer; verilmezse klasörün yanına |
+| `--yes` | eksikse xorriso'yu sormadan kur (Linux) |
+
+Örnekler:
+
+```sh
+tamga disc iso ~/Pictures/Holidays    # klasörün yanında Holidays.iso
+tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # seçilen ad ve yer
 ```
 
 <a id="suivre-tr"></a>

@@ -24,6 +24,8 @@ Utilisation / Usage : tamga <commande> [options]
   repair     répare un paquet : ajoute les dépendances oubliées (reparer) / add a package's missing dependencies
   port       Windows : rend un programme portable, sur une clé USB (TamgaPort) / make a program portable
   suivre     suit un logiciel et installe ses mises à jour (follow) / follow software and its updates
+  appimages  met à jour vos AppImage / update your AppImages
+  disque     graver et copier : image ISO d'un dossier (disc) / burn and copy: ISO image of a folder
   installer  tous les installateurs d'un programme Java / all installers of a Java program
   windows    installateur Windows (setup.exe) et version portable / Windows installer and portable version
   jar        récupère le programme Java d'un paquet / extract the Java program of a package
@@ -56,7 +58,7 @@ fn help_lang() -> String {
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "appimages" | "port" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "appimages" | "disque" | "disc" | "port" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -394,6 +396,14 @@ fn run_inner(args: &[String]) -> Result<()> {
             return Ok(());
         }
         return follow_cmd(&args[1..]);
+    }
+    // « tamga disque … » / « tamga disc … » : graver et copier.
+    if let Some(c @ ("disque" | "disc")) = args.first().map(String::as_str) {
+        if args.iter().any(|x| x == "--help" || x == "-h") {
+            print!("{}", crate::clihelp::help(c, &help_lang()).unwrap_or_else(|| USAGE.to_string()));
+            return Ok(());
+        }
+        return disc_cmd(&args[1..]);
     }
     // « tamga appimages … » : mettre à jour ses AppImage.
     if let Some(c @ "appimages") = args.first().map(String::as_str) {
@@ -1409,6 +1419,62 @@ fn follow_cmd(args: &[String]) -> Result<()> {
 }
 
 /// tamga appimages [liste|verifier|maj [FICHIER…]|ancienne FICHIER|corbeille FICHIER|source FICHIER ADRESSE|dossier CHEMIN]
+/// « tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui] ».
+fn disc_cmd(args: &[String]) -> Result<()> {
+    let mut pos: Vec<String> = Vec::new();
+    let (mut label, mut out, mut yes) = (None::<String>, None::<PathBuf>, false);
+    let mut it = args.iter();
+    while let Some(x) = it.next() {
+        match x.as_str() {
+            "--nom" | "--name" => label = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : nom manquant / missing name"))?),
+            "--out" | "-o" => out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier manquant / missing file"))?)),
+            "--oui" | "--yes" | "-y" => yes = true,
+            "--verbose" | "-v" => {
+                let _ = crate::journal::enable(true, true);
+            }
+            o if o.starts_with('-') && o.len() > 1 => bail!("option inconnue / unknown option : {o}"),
+            _ => pos.push(x.clone()),
+        }
+    }
+    let action = pos.first().map(String::as_str).unwrap_or("");
+    match action {
+        "iso" => {
+            let Some(dir) = pos.get(1) else { bail!("tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso]") };
+            let info = crate::disc::folder_info(std::path::Path::new(dir))?;
+            let out = out.unwrap_or_else(|| PathBuf::from(&info.out));
+            let label = label.unwrap_or_else(|| info.label.clone());
+            if !crate::disc::tools_missing().is_empty() {
+                let sys = SystemInfo::detect();
+                eprintln!("{}", say("err.disc_need_xorriso"));
+                if !ask_yes("Installer xorriso / install xorriso ?", yes)? {
+                    bail!("err.disc_need_xorriso");
+                }
+                crate::disc::install_tools(&sys, crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
+            }
+            eprintln!("{} : {} fichier(s), {} → {}", info.name, info.files, crate::journal::size(info.bytes), out.display());
+            let last = std::sync::atomic::AtomicU32::new(0);
+            let size = crate::disc::make_iso(std::path::Path::new(&info.path), &out, &label, &|p| {
+                if p >= last.load(std::sync::atomic::Ordering::Relaxed) + 10 || p == 100 {
+                    last.store(p, std::sync::atomic::Ordering::Relaxed);
+                    eprintln!("  {p} %");
+                }
+            })?;
+            println!("{}", out.display());
+            let fits = crate::disc::fits(size).map(|m| m.to_uppercase().replace("_DL", " double couche / dual layer").replace("_XL", " XL")).unwrap_or_else(|| "—".into());
+            eprintln!("Image ISO / ISO image : {} ({}) — nom du disque / disc name : {} — tient sur / fits on : {}", out.display(), crate::journal::size(size), crate::disc::clean_label(&label), fits);
+            Ok(())
+        }
+        _ => {
+            print!("{}", crate::clihelp::help("disque", &help_lang()).unwrap_or_else(|| USAGE.to_string()));
+            if action.is_empty() {
+                Ok(())
+            } else {
+                bail!("action inconnue / unknown action : {action}")
+            }
+        }
+    }
+}
+
 fn appimages_cmd(args: &[String]) -> Result<()> {
     use crate::appimageupdate as au;
     let mut pos: Vec<String> = Vec::new();

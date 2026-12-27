@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.27" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.28" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -301,6 +301,27 @@ hepsini güncelle (eski sürümler bir kenarda saklanır)
 .TP
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle
+.SS disc
+\fItamga disc iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]\fR
+.PP
+Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…).
+.TP
+.B --name AD
+diskin adı (büyük harfler, rakamlar ve _, en çok 32); verilmezse klasörün adından
+.TP
+.B --out DOSYA.iso
+kalıbın kaydedileceği yer; verilmezse klasörün yanına
+.TP
+.B --yes
+eksikse xorriso'yu sormadan kur (Linux)
+.PP
+Örnekler:
+.TP
+.B tamga disc iso ~/Pictures/Holidays
+klasörün yanında Holidays.iso
+.TP
+.B tamga disc iso ./site --name MY_SITE --out /tmp/site.iso
+seçilen ad ve yer
 .SS follow
 \fItamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--code] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] | take-back <ad> | remove <ad>\fR
 .PP
