@@ -1071,5 +1071,7 @@
   "bq.what": "TAMGA gerekirse onları sisteminiz için hazırlar ({h}), sonra hepsini birlikte kurar — tek parola.",
   "bq.install": "Bu bilgisayara kur",
   "bq.convert": "Başka bir sistem için dönüştür…",
-  "bq.convert_hint": "« Başka bir sistem için dönüştür »: bir biçim (.deb, .rpm, AppImage…), klasör ve seçenekleri seçin."
+  "bq.convert_hint": "« Başka bir sistem için dönüştür »: bir biçim (.deb, .rpm, AppImage…), klasör ve seçenekleri seçin.",
+  "home.group_install": "Kur ve güncel tut",
+  "home.group_make": "Paket ve kurulum dosyası oluştur"
 }

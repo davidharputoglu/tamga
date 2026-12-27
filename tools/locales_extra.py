@@ -5327,3 +5327,12 @@ _B24 = {
 for _key, _vals in _B24.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.25 : accueil en deux familles d'outils.
+_H25 = {
+"home.group_install": ("Installer et garder à jour","Install and keep up to date","Kur ve güncel tut","التثبيت والتحديث","Installare e tenere aggiornato","Instalar e manter atualizado","Instalar y mantener al día"),
+"home.group_make": ("Créer des paquets et des installateurs","Make packages and installers","Paket ve kurulum dosyası oluştur","إنشاء الحزم والمُثبِّتات","Creare pacchetti e programmi di installazione","Criar pacotes e instaladores","Crear paquetes e instaladores"),
+}
+for _key, _vals in _H25.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

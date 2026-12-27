@@ -90,14 +90,18 @@
         <p class="drop-formats win-ui" data-i18n="dropzone.linux_win">ou un paquet Linux (.deb, .rpm, Arch, AppImage…) à convertir</p>
       </div>
       <p class="guide-hint small"><button class="link-btn" id="btn-guide-home" type="button" data-i18n="guide.home_hint">Nouveau ? Le guide explique chaque fonction, simplement.</button></p>
-      <!-- Outils : chaque bouton ouvre un écran -->
-      <div class="home-tools">
+      <!-- Outils : chaque bouton ouvre un écran. Deux familles : installer, créer. -->
+      <h4 class="tools-title linux-ui" data-i18n="home.group_install">Installer et garder à jour</h4>
+      <div class="home-tools linux-ui">
         <button class="tool-btn linux-ui" id="btn-open-follow" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M12 8v6M9 11l3 3 3-3"/></svg><span data-i18n="home.follow">Suivre un logiciel (installation et mises à jour)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-appimages" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M8.5 17.5h7"/></svg><span data-i18n="home.appimages">Mettre à jour mes AppImage</span></button>
-        <button class="tool-btn linux-ui" id="btn-open-installed" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span data-i18n="home.installed">Refaire le fichier d'un logiciel installé</span></button>
         <button class="tool-btn linux-ui" id="btn-open-multi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></svg><span data-i18n="home.multi">Installer plusieurs paquets d'un coup</span></button>
-        <button class="tool-btn linux-ui" id="btn-open-progfolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="home.progfolder">Faire un paquet du dossier d'un programme</span></button>
         <button class="tool-btn linux-ui" id="btn-open-capture" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span data-i18n="home.source">Installer un programme depuis son code source</span></button>
+      </div>
+      <h4 class="tools-title" data-i18n="home.group_make">Créer des paquets et des installateurs</h4>
+      <div class="home-tools">
+        <button class="tool-btn linux-ui" id="btn-open-installed" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span data-i18n="home.installed">Refaire le fichier d'un logiciel installé</span></button>
+        <button class="tool-btn linux-ui" id="btn-open-progfolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="home.progfolder">Faire un paquet du dossier d'un programme</span></button>
         <button class="tool-btn win-ui" id="btn-open-wininstalled" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span data-i18n="home.wininstalled">Refaire l'installateur d'un programme installé</span></button>
         <button class="tool-btn win-ui" id="btn-open-port" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8v6H8z"/><path d="M6 8h12v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M10 5h1M13 5h1"/></svg><span data-i18n="home.port">Rendre un programme portable (sur une clé USB)</span></button>
         <button class="tool-btn win-ui" id="btn-open-winfolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="home.winfolder">Choisir le dossier d'un programme</span></button>
@@ -106,7 +110,7 @@
         <button class="tool-btn win-ui" id="btn-open-winconvert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="home.win_convert">Convertir un paquet Linux (.deb, .rpm, AppImage…)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.24</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.25</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -843,7 +847,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.24</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.25</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

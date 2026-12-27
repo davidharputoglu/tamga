@@ -1071,5 +1071,7 @@
   "bq.what": "O TAMGA prepara-os para o seu sistema ({h}) se for preciso e depois instala-os todos juntos — uma só palavra-passe.",
   "bq.install": "Instalá-los neste computador",
   "bq.convert": "Convertê-los para outro sistema…",
-  "bq.convert_hint": "«Convertê-los para outro sistema»: escolha um formato (.deb, .rpm, AppImage…), a pasta e as opções."
+  "bq.convert_hint": "«Convertê-los para outro sistema»: escolha um formato (.deb, .rpm, AppImage…), a pasta e as opções.",
+  "home.group_install": "Instalar e manter atualizado",
+  "home.group_make": "Criar pacotes e instaladores"
 }

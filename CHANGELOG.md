@@ -3,6 +3,22 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.25] - 2026-12-27 — Accueil : les outils rangés en deux familles
+
+### Modifié
+- **Accueil plus clair** : sous la zone où l'on glisse un fichier, les boutons sont rangés en deux familles,
+  chacune avec son titre :
+  - **« Installer et garder à jour »** (Linux) : suivre un logiciel, mettre à jour mes AppImage, installer
+    plusieurs paquets d'un coup, installer un programme depuis son code source ;
+  - **« Créer des paquets et des installateurs »** : refaire le fichier d'un logiciel installé, paquet du
+    dossier d'un programme, installateurs Java et Windows, dossier de construction (et, sous Windows,
+    programme portable et conversion d'un paquet Linux).
+- Titres dans les 7 langues.
+
+### Corrigé
+- « Faire un paquet du dossier d'un programme » : la phrase de la version simple suit maintenant un changement
+  de langue fait pendant que l'écran est ouvert.
+
 ## [0.1.24] - 2026-12-27 — Plusieurs fichiers glissés d'un coup : « Les installer sur cet ordinateur »
 
 ### Modifié

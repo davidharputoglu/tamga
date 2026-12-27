@@ -278,7 +278,12 @@ h1 {
 /* Outils de l'accueil */
 .home-tools {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px;
-  max-width: 920px; margin: 18px auto 0;
+  max-width: 920px; margin: 8px auto 0;
+}
+/* Titre d'une famille d'outils (« Installer et garder à jour », « Créer des paquets… ») */
+.tools-title {
+  max-width: 920px; margin: 20px auto 0; padding: 0 2px;
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-doux);
 }
 .tool-btn {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 52px;

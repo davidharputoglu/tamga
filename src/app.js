@@ -3809,6 +3809,7 @@ function bind() {
     }
     if (!$("screen-deps").hidden) renderDeps();
     if (wizard.info && !$("screen-wizard").hidden) { fillCategories(); renderWizard(); }
+    if (progfolder.info && !$("screen-progfolder").hidden) renderProgFolderQuick();
     if ($("batch-format").options.length) {
       const keep = [$("batch-format").value, $("batch-distro").value];
       $("batch-format").innerHTML = "";
