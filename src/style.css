@@ -59,18 +59,21 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
 .brand-logo { width: 30px; height: 30px; border-radius: 8px; }
 .brand-name { font-weight: 700; letter-spacing: 0.25em; color: var(--turquoise); }
-.topbar-right { display: flex; align-items: center; gap: 10px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.topbar { gap: 12px; }
+/* Système : tout le texte reste visible (sur deux lignes si la place manque). */
 .sys-badge {
   font-size: 0.8rem;
+  line-height: 1.35;
   color: var(--texte-doux);
   border: 1px solid var(--ligne);
-  border-radius: 999px;
+  border-radius: 12px;
   padding: 3px 10px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 340px;
+  min-width: 0;
+  text-align: center;
 }
+.sys-badge .sys-part { display: inline-block; }
+.sys-badge .sys-part + .sys-part::before { content: "·"; margin: 0 6px; }
 .icon-btn {
   width: 34px; height: 34px;
   display: grid; place-items: center;
@@ -865,3 +868,23 @@ dialog.machines-dialog { width: min(1060px, calc(100vw - 32px)); height: min(820
 .cap-docs summary { cursor: pointer; color: var(--turquoise); font-weight: 600; }
 .cap-docs ul { margin: 6px 0 0; padding-left: 18px; max-height: 14em; overflow: auto; }
 .cap-docs li { margin: 2px 0; word-break: break-all; }
+
+/* --- Journal affiché dans TAMGA (mode verbeux, sans terminal) */
+.journal-panel {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 34vh; z-index: 40;
+  display: flex; flex-direction: column;
+  background: var(--fond-2); border-top: 1px solid var(--turquoise-ligne);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+}
+.journal-panel.big { height: 72vh; }
+.journal-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--ligne); }
+.journal-head small { flex: 1 1 200px; }
+.journal-actions { display: flex; gap: 6px; margin-left: auto; }
+.journal-empty { padding: 10px 14px 0; font-size: 0.88rem; }
+.journal-text {
+  flex: 1; overflow: auto; margin: 0; padding: 8px 14px 12px;
+  font: 12px/1.45 "JetBrains Mono", "DejaVu Sans Mono", "Cascadia Mono", Consolas, monospace;
+  white-space: pre-wrap; word-break: break-word; color: var(--texte); user-select: text;
+}
+body.with-journal main { padding-bottom: 36vh; }
+body.with-journal.journal-big main { padding-bottom: 74vh; }

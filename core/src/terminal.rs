@@ -82,6 +82,36 @@ fn windows_exe(id: &str) -> Option<std::path::PathBuf> {
     }
 }
 
+/// Terminaux qui existent aussi en AppImage (fichier « Hyper-3.4.1.AppImage » rangé dans
+/// ~/Applications, Téléchargements… : pas dans le PATH).
+const APPIMAGE_TERMINALS: &[&str] = &["hyper", "wezterm", "ghostty", "kitty", "alacritty"];
+
+/// Où se trouve un terminal connu : nom (dans le PATH) ou chemin, et s'il s'agit d'une AppImage.
+fn locate(k: &Known) -> Option<(String, bool)> {
+    if crate::distro::which(k.bin).is_some() {
+        return Some((k.bin.to_string(), false));
+    }
+    // Hyper (paquet .rpm ou .deb) s'installe dans /opt/Hyper.
+    let extra: &[&str] = if k.id == "hyper" { &["/opt/Hyper/hyper"] } else { &[] };
+    if let Some(p) = extra.iter().find(|p| std::path::Path::new(p).is_file()) {
+        return Some((p.to_string(), false));
+    }
+    if APPIMAGE_TERMINALS.contains(&k.id) {
+        if let Some(p) = crate::appimages::find_named(k.id) {
+            return Some((p.to_string_lossy().into_owned(), true));
+        }
+    }
+    None
+}
+
+/// Nom affiché d'un terminal connu (« Hyper (AppImage) »).
+fn shown_label(k: &Known, found: Option<&(String, bool)>) -> String {
+    match found {
+        Some((_, true)) => format!("{} (AppImage)", k.label),
+        _ => k.label.to_string(),
+    }
+}
+
 /// Terminaux installés.
 pub fn available() -> Vec<TerminalInfo> {
     if cfg!(windows) {
@@ -93,18 +123,14 @@ pub fn available() -> Vec<TerminalInfo> {
     }
     KNOWN
         .iter()
-        .filter(|k| known_path(k).is_some())
-        .map(|k| TerminalInfo { id: k.id.into(), label: k.label.into() })
+        .filter_map(|k| locate(k).map(|f| TerminalInfo { id: k.id.into(), label: shown_label(k, Some(&f)) }))
         .collect()
 }
 
-/// Programme d'un terminal connu s'il est installé (dans le PATH, ou à son emplacement habituel).
+/// Programme d'un terminal connu s'il est installé (dans le PATH, à son emplacement habituel, ou
+/// en AppImage).
 fn known_path(k: &Known) -> Option<String> {
-    crate::distro::which(k.bin).or_else(|| {
-        // Hyper (paquet .rpm ou .deb) s'installe dans /opt/Hyper.
-        let extra: &[&str] = if k.id == "hyper" { &["/opt/Hyper/hyper"] } else { &[] };
-        extra.iter().find(|p| std::path::Path::new(p).is_file()).map(|p| p.to_string())
-    })
+    locate(k).map(|(p, _)| p)
 }
 
 /// Un terminal connu de TAMGA, installé ou non sur cette machine.
@@ -125,7 +151,10 @@ pub fn all() -> Vec<TerminalChoice> {
     }
     let mut v: Vec<TerminalChoice> = KNOWN
         .iter()
-        .map(|k| TerminalChoice { id: k.id.into(), label: k.label.into(), installed: known_path(k).is_some() })
+        .map(|k| {
+            let f = locate(k);
+            TerminalChoice { id: k.id.into(), label: shown_label(k, f.as_ref()), installed: f.is_some() }
+        })
         .collect();
     v.sort_by_key(|c| !c.installed);
     v
@@ -160,9 +189,10 @@ pub fn auto() -> Option<TerminalInfo> {
     };
     let order = prefs.iter().copied().chain(["xdg-terminal-exec", "x-terminal-emulator"]).chain(KNOWN.iter().map(|k| k.id));
     for id in order {
-        if let Some(k) = KNOWN.iter().find(|k| k.id == id) {
-            if known_path(k).is_some() {
-                return Some(TerminalInfo { id: k.id.into(), label: k.label.into() });
+        // Hyper n'est jamais choisi tout seul : il ne sait pas lancer la commande du journal.
+        if let Some(k) = KNOWN.iter().find(|k| k.id == id && k.style != Style::Folder) {
+            if let Some(f) = locate(k) {
+                return Some(TerminalInfo { id: k.id.into(), label: shown_label(k, Some(&f)) });
             }
         }
     }
@@ -196,7 +226,7 @@ fn argv(id: &str, custom: Option<&str>, cmd: &str) -> Result<Vec<String>> {
         return Ok(vec!["sh".into(), "-c".into(), line]);
     }
     let k = KNOWN.iter().find(|k| k.id == id).ok_or_else(|| anyhow::anyhow!("err.terminal_unknown"))?;
-    let mut v: Vec<String> = vec![k.bin.into()];
+    let mut v: Vec<String> = vec![known_path(k).unwrap_or_else(|| k.bin.to_string())];
     v.extend(k.pre.iter().map(|s| s.to_string()));
     match k.style {
         Style::DashDash => v.extend(["--".into(), "sh".into(), "-c".into(), cmd.into()]),
@@ -226,13 +256,13 @@ pub struct Opened {
     pub typed: Option<String>,
 }
 
-/// Commande à taper pour suivre le journal, depuis son dossier.
+/// Commande à coller pour suivre le journal (chemin complet : le terminal peut s'ouvrir ailleurs
+/// que dans le dossier du journal).
 fn typed_command(journal: &str) -> String {
-    let file = std::path::Path::new(journal).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| "journal.log".into());
     if cfg!(windows) {
-        format!("powershell -NoProfile -Command \"Get-Content -Encoding UTF8 -Tail 200 -Wait {file}\"")
+        format!("powershell -NoProfile -Command \"Get-Content -Encoding UTF8 -Tail 200 -Wait -LiteralPath '{}'\"", journal.replace('\'', "''"))
     } else {
-        format!("tail -n 200 -F {file}")
+        format!("tail -n 200 -F {}", sh_quote(journal))
     }
 }
 
@@ -251,8 +281,14 @@ pub fn open(id: &str, custom: Option<&str>, journal: &str) -> Result<Opened> {
     } else if id == "custom" {
         ("custom".to_string(), custom.unwrap_or("").to_string())
     } else {
-        (id.to_string(), KNOWN.iter().find(|k| k.id == id).map(|k| k.label.to_string()).unwrap_or_default())
+        (id.to_string(), KNOWN.iter().find(|k| k.id == id).map(|k| shown_label(k, locate(k).as_ref())).unwrap_or_default())
     };
+    // Terminal en AppImage, téléchargé sans être rendu exécutable.
+    if let Some((p, true)) = KNOWN.iter().find(|k| k.id == id).and_then(locate) {
+        if let Err(e) = crate::appimages::make_executable(std::path::Path::new(&p)) {
+            crate::vlog!("terminal", "{p} : {e}");
+        }
+    }
     let folder = KNOWN.iter().find(|k| k.id == id).filter(|k| k.style == Style::Folder);
     let v = match folder {
         Some(k) => vec![known_path(k).unwrap_or_else(|| k.bin.to_string()), journal_dir(journal)],
@@ -349,7 +385,7 @@ mod tests {
         assert!(argv("hyper", None, "X").is_err());
         assert_eq!(journal_dir("/home/a/.cache/tamga/journal.log"), "/home/a/.cache/tamga");
         if !cfg!(windows) {
-            assert_eq!(typed_command("/home/a/.cache/tamga/journal.log"), "tail -n 200 -F journal.log");
+            assert_eq!(typed_command("/home/a b/.cache/tamga/journal.log"), "tail -n 200 -F '/home/a b/.cache/tamga/journal.log'");
         }
     }
 }

@@ -100,7 +100,7 @@
         <button class="tool-btn win-ui" id="btn-open-winconvert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="home.win_convert">Convertir un paquet Linux (.deb, .rpm, AppImage…)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.13</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.14</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -694,7 +694,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.13</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.14</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>
@@ -866,10 +866,10 @@
           <h3 data-i18n="settings.sec_advanced">Avancé</h3>
           <label class="set-row set-check">
             <input type="checkbox" id="set-verbose">
-            <span class="set-label"><span data-i18n="settings.verbose">Mode verbeux</span><small data-i18n="settings.verbose_hint"></small></span>
+            <span class="set-label"><span data-i18n="settings.verbose">Mode verbeux</span><small data-i18n="settings.verbose_hint2"></small></span>
           </label>
           <div class="set-row">
-            <label class="set-label" for="set-terminal"><span data-i18n="settings.terminal">Terminal</span><small data-i18n="settings.terminal_hint">Terminal qui affiche le journal du mode verbeux.</small></label>
+            <label class="set-label" for="set-terminal"><span data-i18n="settings.journal_where">Afficher le journal</span><small data-i18n="settings.terminal_hint2">Où afficher le journal : dans TAMGA (le plus simple), ou dans un terminal.</small></label>
             <div class="set-ctl">
               <select id="set-terminal"></select>
               <div id="set-custom-row" hidden>
@@ -880,7 +880,7 @@
           </div>
           <div class="set-row">
             <div class="set-label"><span data-i18n="settings.journal_label">Journal</span><small class="settings-journal" id="set-journal"></small></div>
-            <div class="set-ctl"><button class="btn ghost small" id="btn-open-terminal" type="button" data-i18n="settings.open">Ouvrir le terminal</button></div>
+            <div class="set-ctl"><button class="btn ghost small" id="btn-open-terminal" type="button" data-i18n="settings.open_journal">Afficher le journal</button></div>
           </div>
           <div class="set-row">
             <div class="set-label"><span data-i18n="settings.file">Fichier des paramètres</span><small data-i18n="settings.file_hint">Tous vos réglages y sont enregistrés ; ils restent après une mise à jour ou une réinstallation.</small></div>
@@ -947,5 +947,20 @@
   <script src="machines.js"></script>
   <script src="sounds.js"></script>
   <script src="app.js"></script>
+
+  <!-- Journal du mode verbeux, affiché dans TAMGA (sans terminal) -->
+  <aside class="journal-panel" id="journal-panel" aria-labelledby="journal-title" hidden>
+    <div class="journal-head">
+      <strong id="journal-title" data-i18n="journal.title">Journal de TAMGA</strong>
+      <small class="muted" data-i18n="journal.hint">Tout ce que fait TAMGA, en direct. Utile pour comprendre un problème.</small>
+      <span class="journal-actions">
+        <button class="btn ghost small" id="btn-journal-copy" type="button" data-i18n="journal.copy">Copier</button>
+        <button class="btn ghost small" id="btn-journal-size" type="button" data-i18n="journal.bigger">Agrandir</button>
+        <button class="btn ghost small" id="btn-journal-close" type="button" data-i18n="journal.close">Fermer</button>
+      </span>
+    </div>
+    <p class="journal-empty muted" id="journal-empty"></p>
+    <pre class="journal-text" id="journal-text" tabindex="0"></pre>
+  </aside>
 </body>
 </html>

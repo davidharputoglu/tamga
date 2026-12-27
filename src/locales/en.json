@@ -829,5 +829,22 @@
   "err.capture_no_jar": "The build produced no .jar file.",
   "capture.install_needs": "First install what is missing to build the program (administrator password):",
   "err.capture_build_needs": "The build failed: {n} is missing. Tick “First install what is missing” and try again.",
-  "err.builddeps_failed": "Installing the build tools failed (code {n})."
+  "err.builddeps_failed": "Installing the build tools failed (code {n}).",
+  "home.system_pkg": "{ext} packages",
+  "settings.verbose_hint2": "Shows live everything TAMGA does: files read, commands run, addresses contacted, decisions. Useful to understand a problem. The log is also saved to a file.",
+  "settings.journal_where": "Show the log",
+  "settings.terminal_hint2": "Where to show the log: inside TAMGA (simplest), or in a terminal.",
+  "settings.terminal_tamga": "Inside TAMGA (no terminal)",
+  "settings.open_journal": "Show the log",
+  "settings.opened_paste": "{name} is open. It cannot run a command by itself: the command is copied, paste it into {name} (Ctrl+Shift+V) then press Enter.",
+  "settings.opened_paste_nocopy": "{name} is open. It cannot run a command by itself: type “{cmd}” in it then press Enter.",
+  "journal.title": "TAMGA log",
+  "journal.hint": "Everything TAMGA does, live. Useful to understand a problem.",
+  "journal.copy": "Copy",
+  "journal.copied": "Log copied: you can paste it into a message.",
+  "journal.bigger": "Enlarge",
+  "journal.smaller": "Shrink",
+  "journal.close": "Close",
+  "journal.empty": "Nothing yet: everything TAMGA does will show here.",
+  "journal.off": "Verbose mode is off: turn it on in Settings › Advanced to fill the log."
 }

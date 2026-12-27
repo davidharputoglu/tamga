@@ -829,5 +829,22 @@
   "err.capture_no_jar": "La fabrication n'a produit aucun fichier .jar.",
   "capture.install_needs": "Installer d'abord ce qui manque pour fabriquer le programme (mot de passe administrateur) :",
   "err.capture_build_needs": "La fabrication a échoué : il manque {n}. Cochez « Installer d'abord ce qui manque » et recommencez.",
-  "err.builddeps_failed": "L'installation des outils de fabrication a échoué (code {n})."
+  "err.builddeps_failed": "L'installation des outils de fabrication a échoué (code {n}).",
+  "home.system_pkg": "paquets {ext}",
+  "settings.verbose_hint2": "Affiche en direct tout ce que fait TAMGA : fichiers lus, commandes lancées, adresses contactées, décisions. Utile pour comprendre un problème. Le journal est aussi enregistré dans un fichier.",
+  "settings.journal_where": "Afficher le journal",
+  "settings.terminal_hint2": "Où afficher le journal : dans TAMGA (le plus simple), ou dans un terminal.",
+  "settings.terminal_tamga": "Dans TAMGA (sans terminal)",
+  "settings.open_journal": "Afficher le journal",
+  "settings.opened_paste": "{name} est ouvert. Il ne sait pas lancer une commande tout seul : la commande est copiée, collez-la dans {name} (Ctrl+Maj+V) puis appuyez sur Entrée.",
+  "settings.opened_paste_nocopy": "{name} est ouvert. Il ne sait pas lancer une commande tout seul : tapez-y « {cmd} » puis appuyez sur Entrée.",
+  "journal.title": "Journal de TAMGA",
+  "journal.hint": "Tout ce que fait TAMGA, en direct. Utile pour comprendre un problème.",
+  "journal.copy": "Copier",
+  "journal.copied": "Journal copié : vous pouvez le coller dans un message.",
+  "journal.bigger": "Agrandir",
+  "journal.smaller": "Réduire",
+  "journal.close": "Fermer",
+  "journal.empty": "Rien pour l'instant : chaque chose que fait TAMGA s'affichera ici.",
+  "journal.off": "Le mode verbeux est désactivé : activez-le dans Paramètres › Avancé pour remplir le journal."
 }

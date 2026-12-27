@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1.13-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.14-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -48,6 +48,17 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 
 Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
+
+### What's new in 0.1.14
+
+- **The system label is shown in full** at the top of the window (“This system: Fedora Linux 45 (Workstation
+  Edition) · Fedora family — .rpm packages”), on two lines when the window is narrow.
+- **Verbose mode: the log shows inside TAMGA**, in a panel at the bottom of the window (Copy, Enlarge,
+  Close): no terminal is needed any more. It is the default choice; a terminal can still be chosen.
+- **Terminals installed as AppImages are found** (Hyper, WezTerm, Ghostty, kitty, Alacritty) in
+  ~/Applications — or the folder chosen in AppImageLauncher — Downloads, Desktop, ~/.local/bin… With Hyper,
+  which cannot run a command by itself, TAMGA opens it and copies the command: paste it (Ctrl+Shift+V) and
+  press Enter. A custom command written for Hyper (“hyper -e {cmd}”) is replaced by Hyper itself.
 
 ### What's new in 0.1.13
 
@@ -225,8 +236,9 @@ Smart Linux package converter, like Alien but with a graphical interface: **.deb
 - **Settings** (**⚙ Settings** button at the top, or **Ctrl+,**): language, dark or light theme, interface
   size, rune words, save folder, updates, verbose mode. They are kept in a real file
   (`~/.config/tamga/settings.json`, `%APPDATA%\tamga\settings.json` on Windows) that survives updates.
-- **Verbose mode** (Settings): everything TAMGA does is shown live in a terminal of your choice (the full list of
-  known terminals is shown, Hyper included; Windows: PowerShell, Windows Terminal or Hyper) and saved in
+- **Verbose mode** (Settings): everything TAMGA does is shown live, **inside TAMGA** (a panel at the bottom
+  of the window, no terminal needed) or in a terminal of your choice (the full list of known terminals is
+  shown, Hyper included, also as an AppImage; Windows: PowerShell, Windows Terminal or Hyper), and saved in
   `~/.cache/tamga/journal.log`.
 - **Java programs (.jar)**: a .jar becomes a real Linux package — command in `/usr/bin`, menu entry and
   icons for programs with windows, Java declared as a dependency with the right name for each distribution.
@@ -293,15 +305,15 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1.13-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.13-1.x86_64.rpm` |
-| `TAMGA_0.1.13_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.13_amd64.deb` |
-| `TAMGA_0.1.13_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.13_amd64.AppImage && ./TAMGA_0.1.13_amd64.AppImage` |
-| `tamga-0.1.13-x86_64.sh` | all distributions | `sh tamga-0.1.13-x86_64.sh` |
-| `tamga-0.1.13-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.14-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.14-1.x86_64.rpm` |
+| `TAMGA_0.1.14_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.14_amd64.deb` |
+| `TAMGA_0.1.14_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.14_amd64.AppImage && ./TAMGA_0.1.14_amd64.AppImage` |
+| `tamga-0.1.14-x86_64.sh` | all distributions | `sh tamga-0.1.14-x86_64.sh` |
+| `tamga-0.1.14-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1.13_arm64.deb`, `TAMGA-0.1.13-1.aarch64.rpm`, `TAMGA_0.1.13_aarch64.AppImage`, `tamga-0.1.13-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1.13_armhf.deb`, `TAMGA-0.1.13-1.armhfp.rpm`, `tamga-0.1.13-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.14_arm64.deb`, `TAMGA-0.1.14-1.aarch64.rpm`, `TAMGA_0.1.14_aarch64.AppImage`, `tamga-0.1.14-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.14_armhf.deb`, `TAMGA-0.1.14-1.armhfp.rpm`, `tamga-0.1.14-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -313,8 +325,8 @@ Arch, AppImage, Snap…) to install them on a Linux computer: a warning explains
 
 | File | What it is |
 |---|---|
-| `tamga-0.1.13-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1.13-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.14-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.14-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -333,9 +345,9 @@ or check now, in Settings → **Updates**. Versions installed before this featur
   acceleration that causes it. If the window is still empty, start it with
   `WEBKIT_DISABLE_COMPOSITING_MODE=1 tamga` and tell us about your computer in an issue.
 - **“Windows protected your PC”**: the files are not signed yet — **More info** → **Run anyway**.
-- **See everything TAMGA does**: Settings → **Verbose mode** (the log opens in a terminal, or in PowerShell
-  on Windows); in a terminal, `tamga convert … --verbose`. With **Hyper**, which cannot run a command sent by
-  another program, TAMGA opens it in the log folder and copies the command: paste it and press Enter.
+- **See everything TAMGA does**: Settings → **Verbose mode** (the log shows at the bottom of TAMGA, or in a
+  terminal); in a terminal, `tamga convert … --verbose`. With **Hyper**, which cannot run a command sent by
+  another program, TAMGA opens it and copies the command: paste it (Ctrl+Shift+V) and press Enter.
 - **Settings**: they are in `~/.config/tamga/settings.json` (Windows: `%APPDATA%\tamga\settings.json`);
   Settings → **Advanced** shows the file and can **reset** everything.
 
@@ -365,7 +377,7 @@ Turkish), also shown by `man tamga` once TAMGA is installed.
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1.13 && git push origin v0.1.13`.
+2. or by pushing a version tag: `git tag v0.1.14 && git push origin v0.1.14`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -405,7 +417,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.13-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.14-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -417,6 +429,7 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   src/update.rs                             TAMGA updating itself (GitHub Releases, latest.json)
   src/prefs.rs                              settings file (settings.json)
   src/terminal.rs                           terminals for the verbose mode (Hyper included)
+  src/appimages.rs                          AppImages on this computer (AppImageLauncher's folder, ~/Applications…)
   src/deps.rs, mapping.rs, distro.rs        dependency translation
   src/java.rs, winprog.rs, winpack.rs       Java programs, Windows programs, setup.exe / portable
   src/appimage.rs                           reading and writing AppImages
@@ -455,6 +468,18 @@ The runes use the Noto Sans Old Turkic font, under the
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
+
+### Nouveautés de la 0.1.14
+
+- **Le texte du système s'affiche en entier** en haut de la fenêtre (« Ce système : Fedora Linux 45
+  (Workstation Edition) · famille Fedora — paquets .rpm »), sur deux lignes si la fenêtre est étroite.
+- **Mode verbeux : le journal s'affiche dans TAMGA**, dans un panneau en bas de la fenêtre (Copier, Agrandir,
+  Fermer) : plus besoin de terminal. C'est le choix par défaut ; un terminal peut toujours être choisi.
+- **Les terminaux installés en AppImage sont trouvés** (Hyper, WezTerm, Ghostty, kitty, Alacritty) dans
+  ~/Applications — ou le dossier choisi dans AppImageLauncher —, Téléchargements, Bureau, ~/.local/bin… Avec
+  Hyper, qui ne sait pas lancer une commande tout seul, TAMGA l'ouvre et copie la commande : collez-la
+  (Ctrl+Maj+V) et appuyez sur Entrée. Une commande écrite à la main pour Hyper (« hyper -e {cmd} ») est
+  remplacée par Hyper lui-même.
 
 ### Nouveautés de la 0.1.13
 
@@ -644,9 +669,10 @@ dépendances pour chaque distribution.
 - **Paramètres** (bouton **⚙ Paramètres** en haut, ou **Ctrl+,**) : langue, thème sombre ou clair, taille de
   l'interface, mots en runes, dossier d'enregistrement, mises à jour, mode verbeux. Ils sont gardés dans un vrai
   fichier (`~/.config/tamga/settings.json`, `%APPDATA%\tamga\settings.json` sous Windows) qui reste après une mise à jour.
-- **Mode verbeux** (Paramètres) : tout ce que fait TAMGA s'affiche en direct dans le terminal de votre choix
-  (la liste complète des terminaux connus est proposée, Hyper compris ; sous Windows : PowerShell, Windows
-  Terminal ou Hyper) et s'enregistre dans `~/.cache/tamga/journal.log`.
+- **Mode verbeux** (Paramètres) : tout ce que fait TAMGA s'affiche en direct, **dans TAMGA** (un panneau en
+  bas de la fenêtre, sans terminal) ou dans le terminal de votre choix (la liste complète des terminaux connus
+  est proposée, Hyper compris, aussi en AppImage ; sous Windows : PowerShell, Windows Terminal ou Hyper), et
+  s'enregistre dans `~/.cache/tamga/journal.log`.
 - **Programmes Java (.jar)** : un .jar devient un vrai paquet Linux — commande dans `/usr/bin`, entrée de
   menu et icônes pour les programmes à fenêtres, Java déclaré en dépendance avec le bon nom pour chaque
   distribution. Option **Inclure Java** : TAMGA ajoute Java (Eclipse Temurin, téléchargé depuis adoptium.net
@@ -717,15 +743,15 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1.13-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.13-1.x86_64.rpm` |
-| `TAMGA_0.1.13_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.13_amd64.deb` |
-| `TAMGA_0.1.13_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.13_amd64.AppImage && ./TAMGA_0.1.13_amd64.AppImage` |
-| `tamga-0.1.13-x86_64.sh` | toutes distributions | `sh tamga-0.1.13-x86_64.sh` |
-| `tamga-0.1.13-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.14-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.14-1.x86_64.rpm` |
+| `TAMGA_0.1.14_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.14_amd64.deb` |
+| `TAMGA_0.1.14_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.14_amd64.AppImage && ./TAMGA_0.1.14_amd64.AppImage` |
+| `tamga-0.1.14-x86_64.sh` | toutes distributions | `sh tamga-0.1.14-x86_64.sh` |
+| `tamga-0.1.14-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.13_arm64.deb`, `TAMGA-0.1.13-1.aarch64.rpm`, `TAMGA_0.1.13_aarch64.AppImage`, `tamga-0.1.13-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1.13_armhf.deb`, `TAMGA-0.1.13-1.armhfp.rpm`, `tamga-0.1.13-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.14_arm64.deb`, `TAMGA-0.1.14-1.aarch64.rpm`, `TAMGA_0.1.14_aarch64.AppImage`, `tamga-0.1.14-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.14_armhf.deb`, `TAMGA-0.1.14-1.armhfp.rpm`, `tamga-0.1.14-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -737,8 +763,8 @@ explique ce qui ne peut se faire que là-bas (installer le paquet, le dossier de
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1.13-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1.13-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.14-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.14-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -760,10 +786,10 @@ mettent à jour une fois à la main.
   `WEBKIT_DISABLE_COMPOSITING_MODE=1 tamga` et décrivez votre ordinateur dans une « issue ».
 - **« Windows a protégé votre ordinateur »** : les fichiers ne sont pas encore signés —
   **Informations complémentaires** → **Exécuter quand même**.
-- **Voir tout ce que fait TAMGA** : Paramètres → **Mode verbeux** (le journal s'ouvre dans un terminal, ou
-  dans PowerShell sous Windows) ; en mode texte, `tamga convert … --verbose`. Avec **Hyper**, qui ne sait pas
-  lancer une commande envoyée par un autre programme, TAMGA l'ouvre dans le dossier du journal et copie la
-  commande : collez-la et appuyez sur Entrée.
+- **Voir tout ce que fait TAMGA** : Paramètres → **Mode verbeux** (le journal s'affiche en bas de TAMGA, ou
+  dans un terminal) ; en mode texte, `tamga convert … --verbose`. Avec **Hyper**, qui ne sait pas lancer une
+  commande envoyée par un autre programme, TAMGA l'ouvre et copie la commande : collez-la (Ctrl+Maj+V) et
+  appuyez sur Entrée.
 - **Paramètres** : ils sont dans `~/.config/tamga/settings.json` (Windows : `%APPDATA%\tamga\settings.json`) ;
   Paramètres → **Avancé** montre le fichier et peut tout **réinitialiser**.
 
@@ -793,7 +819,7 @@ Toutes les commandes, options et exemples sont expliqués dans le **[guide de la
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1.13 && git push origin v0.1.13`.
+2. ou en poussant une étiquette de version : `git tag v0.1.14 && git push origin v0.1.14`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -834,7 +860,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.13-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.14-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -846,6 +872,7 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   src/update.rs                             mise à jour de TAMGA (GitHub Releases, latest.json)
   src/prefs.rs                              fichier des paramètres (settings.json)
   src/terminal.rs                           terminaux du mode verbeux (Hyper compris)
+  src/appimages.rs                          AppImage de cet ordinateur (dossier d'AppImageLauncher, ~/Applications…)
   src/deps.rs, mapping.rs, distro.rs        traduction des dépendances
   src/java.rs, winprog.rs, winpack.rs       programmes Java, programmes Windows, setup.exe / portable
   src/appimage.rs                           lecture et création des AppImage
@@ -884,6 +911,17 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
+
+### 0.1.14 sürümündeki yenilikler
+
+- **Sistem yazısı pencerenin üstünde tam olarak gösterilir** (« Bu sistem: Fedora Linux 45 (Workstation
+  Edition) · Fedora ailesi — .rpm paketleri »), pencere darsa iki satırda.
+- **Ayrıntılı mod: günlük TAMGA'nın içinde gösterilir**, pencerenin altındaki bir panelde (Kopyala, Büyüt,
+  Kapat): artık uçbirim gerekmez. Varsayılan seçim budur; yine de bir uçbirim seçilebilir.
+- **AppImage olarak kurulmuş uçbirimler bulunur** (Hyper, WezTerm, Ghostty, kitty, Alacritty): ~/Applications
+  — ya da AppImageLauncher'da seçilen klasör —, İndirilenler, Masaüstü, ~/.local/bin… Kendi başına komut
+  çalıştıramayan Hyper'ı TAMGA açar ve komutu kopyalar: yapıştırın (Ctrl+Shift+V) ve Enter'a basın. Hyper
+  için elle yazılmış bir komut (« hyper -e {cmd} ») Hyper'ın kendisiyle değiştirilir.
 
 ### 0.1.13 sürümündeki yenilikler
 
@@ -1065,8 +1103,9 @@ bağımlılık çevirisiyle.
 - **Ayarlar** (üstteki **⚙ Ayarlar** düğmesi ya da **Ctrl+,**): dil, koyu ya da açık tema, arayüz boyutu,
   run sözcükleri, kayıt klasörü, güncellemeler, ayrıntılı mod. Güncellemeden sonra da kalan gerçek bir dosyada
   saklanır (`~/.config/tamga/settings.json`, Windows'ta `%APPDATA%\tamga\settings.json`).
-- **Ayrıntılı mod** (Ayarlar): TAMGA'nın yaptığı her şey seçtiğiniz uçbirimde canlı gösterilir (bilinen
-  terminallerin tam listesi sunulur, Hyper dahil; Windows'ta PowerShell, Windows Terminal ya da Hyper) ve
+- **Ayrıntılı mod** (Ayarlar): TAMGA'nın yaptığı her şey canlı gösterilir, **TAMGA'nın içinde** (pencerenin
+  altında bir panel, uçbirim gerekmez) ya da seçtiğiniz uçbirimde (bilinen terminallerin tam listesi sunulur,
+  Hyper dahil, AppImage olarak da; Windows'ta PowerShell, Windows Terminal ya da Hyper), ve
   `~/.cache/tamga/journal.log` dosyasına kaydedilir.
 - **Java programları (.jar)**: bir .jar gerçek bir Linux paketine dönüşür — `/usr/bin` içinde komut,
   pencereli programlar için menü girdisi ve simgeler, her dağıtım için doğru adla Java bağımlılığı.
@@ -1136,15 +1175,15 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1.13-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.13-1.x86_64.rpm` |
-| `TAMGA_0.1.13_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.13_amd64.deb` |
-| `TAMGA_0.1.13_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.13_amd64.AppImage && ./TAMGA_0.1.13_amd64.AppImage` |
-| `tamga-0.1.13-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.13-x86_64.sh` |
-| `tamga-0.1.13-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.14-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.14-1.x86_64.rpm` |
+| `TAMGA_0.1.14_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.14_amd64.deb` |
+| `TAMGA_0.1.14_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.14_amd64.AppImage && ./TAMGA_0.1.14_amd64.AppImage` |
+| `tamga-0.1.14-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.14-x86_64.sh` |
+| `tamga-0.1.14-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1.13_arm64.deb`, `TAMGA-0.1.13-1.aarch64.rpm`, `TAMGA_0.1.13_aarch64.AppImage`, `tamga-0.1.13-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1.13_armhf.deb`, `TAMGA-0.1.13-1.armhfp.rpm`, `tamga-0.1.13-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.14_arm64.deb`, `TAMGA-0.1.14-1.aarch64.rpm`, `TAMGA_0.1.14_aarch64.AppImage`, `tamga-0.1.14-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.14_armhf.deb`, `TAMGA-0.1.14-1.armhfp.rpm`, `tamga-0.1.14-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -1156,8 +1195,8 @@ yapılabilenleri (paketi kurmak, yapım klasörü, Flatpak…) açıklar.
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1.13-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1.13-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.14-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.14-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -1177,9 +1216,9 @@ elle güncellenmelidir.
   zaten kapatır. Pencere hâlâ boşsa onu `WEBKIT_DISABLE_COMPOSITING_MODE=1 tamga` ile başlatın ve
   bilgisayarınızı bir « issue » içinde anlatın.
 - **« Windows bilgisayarınızı korudu »**: dosyalar henüz imzalı değil — **Ek bilgi** → **Yine de çalıştır**.
-- **TAMGA'nın yaptığı her şeyi görmek**: Ayarlar → **Ayrıntılı mod** (günlük bir terminalde, Windows'ta
-  PowerShell'de açılır); komut satırında `tamga convert … --verbose`. Başka bir programın gönderdiği komutu
-  çalıştıramayan **Hyper** ile TAMGA onu günlük klasöründe açar ve komutu kopyalar: yapıştırıp Enter'a basın.
+- **TAMGA'nın yaptığı her şeyi görmek**: Ayarlar → **Ayrıntılı mod** (günlük TAMGA'nın altında ya da bir
+  terminalde gösterilir); komut satırında `tamga convert … --verbose`. Başka bir programın gönderdiği komutu
+  çalıştıramayan **Hyper** ile TAMGA onu açar ve komutu kopyalar: yapıştırın (Ctrl+Shift+V) ve Enter'a basın.
 - **Ayarlar**: `~/.config/tamga/settings.json` dosyasındadır (Windows: `%APPDATA%\tamga\settings.json`);
   Ayarlar → **Gelişmiş** dosyayı gösterir ve her şeyi **sıfırlayabilir**.
 
@@ -1209,7 +1248,7 @@ Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de g�
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1.13 && git push origin v0.1.13`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.14 && git push origin v0.1.14`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -1249,7 +1288,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.13-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.14-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 
@@ -1261,6 +1300,7 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   src/update.rs                             TAMGA'nın kendini güncellemesi (GitHub Releases, latest.json)
   src/prefs.rs                              ayarlar dosyası (settings.json)
   src/terminal.rs                           ayrıntılı mod terminalleri (Hyper dahil)
+  src/appimages.rs                          bu bilgisayardaki AppImage'lar (AppImageLauncher klasörü, ~/Applications…)
   src/deps.rs, mapping.rs, distro.rs        bağımlılık çevirisi
   src/java.rs, winprog.rs, winpack.rs       Java programları, Windows programları, setup.exe / taşınabilir
   src/appimage.rs                           AppImage okuma ve oluşturma

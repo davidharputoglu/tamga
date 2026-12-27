@@ -829,5 +829,22 @@
   "err.capture_no_jar": "Derleme hiçbir .jar dosyası üretmedi.",
   "capture.install_needs": "Önce programı derlemek için eksik olanları kur (yönetici parolası):",
   "err.capture_build_needs": "Derleme başarısız oldu: {n} eksik. « Önce eksik olanları kur » kutusunu işaretleyip yeniden deneyin.",
-  "err.builddeps_failed": "Derleme araçlarının kurulumu başarısız oldu (kod {n})."
+  "err.builddeps_failed": "Derleme araçlarının kurulumu başarısız oldu (kod {n}).",
+  "home.system_pkg": "{ext} paketleri",
+  "settings.verbose_hint2": "TAMGA'nın yaptığı her şeyi canlı gösterir: okunan dosyalar, çalıştırılan komutlar, bağlanılan adresler, kararlar. Bir sorunu anlamak için yararlıdır. Günlük ayrıca bir dosyaya kaydedilir.",
+  "settings.journal_where": "Günlüğü göster",
+  "settings.terminal_hint2": "Günlüğün nerede gösterileceği: TAMGA'nın içinde (en kolayı) ya da bir uçbirimde.",
+  "settings.terminal_tamga": "TAMGA'nın içinde (uçbirimsiz)",
+  "settings.open_journal": "Günlüğü göster",
+  "settings.opened_paste": "{name} açıldı. Kendi başına komut çalıştıramaz: komut kopyalandı, {name} içine yapıştırın (Ctrl+Shift+V) ve Enter'a basın.",
+  "settings.opened_paste_nocopy": "{name} açıldı. Kendi başına komut çalıştıramaz: içine « {cmd} » yazıp Enter'a basın.",
+  "journal.title": "TAMGA günlüğü",
+  "journal.hint": "TAMGA'nın yaptığı her şey, canlı. Bir sorunu anlamak için yararlı.",
+  "journal.copy": "Kopyala",
+  "journal.copied": "Günlük kopyalandı: bir iletiye yapıştırabilirsiniz.",
+  "journal.bigger": "Büyüt",
+  "journal.smaller": "Küçült",
+  "journal.close": "Kapat",
+  "journal.empty": "Şimdilik bir şey yok: TAMGA'nın yaptığı her şey burada görünecek.",
+  "journal.off": "Ayrıntılı mod kapalı: günlüğü doldurmak için Ayarlar › Gelişmiş bölümünden açın."
 }

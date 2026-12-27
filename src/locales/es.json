@@ -829,5 +829,22 @@
   "err.capture_no_jar": "La compilación no ha producido ningún archivo .jar.",
   "capture.install_needs": "Instalar primero lo que falta para compilar el programa (contraseña de administrador):",
   "err.capture_build_needs": "La compilación ha fallado: falta {n}. Marque « Instalar primero lo que falta » y vuelva a intentarlo.",
-  "err.builddeps_failed": "La instalación de las herramientas de compilación ha fallado (código {n})."
+  "err.builddeps_failed": "La instalación de las herramientas de compilación ha fallado (código {n}).",
+  "home.system_pkg": "paquetes {ext}",
+  "settings.verbose_hint2": "Muestra en directo todo lo que hace TAMGA: archivos leídos, órdenes ejecutadas, direcciones contactadas, decisiones. Útil para entender un problema. El registro también se guarda en un archivo.",
+  "settings.journal_where": "Mostrar el registro",
+  "settings.terminal_hint2": "Dónde mostrar el registro: dentro de TAMGA (lo más sencillo) o en un terminal.",
+  "settings.terminal_tamga": "Dentro de TAMGA (sin terminal)",
+  "settings.open_journal": "Mostrar el registro",
+  "settings.opened_paste": "{name} está abierto. No sabe ejecutar una orden por sí solo: la orden está copiada, péguela en {name} (Ctrl+Mayús+V) y pulse Intro.",
+  "settings.opened_paste_nocopy": "{name} está abierto. No sabe ejecutar una orden por sí solo: escriba « {cmd} » y pulse Intro.",
+  "journal.title": "Registro de TAMGA",
+  "journal.hint": "Todo lo que hace TAMGA, en directo. Útil para entender un problema.",
+  "journal.copy": "Copiar",
+  "journal.copied": "Registro copiado: puede pegarlo en un mensaje.",
+  "journal.bigger": "Ampliar",
+  "journal.smaller": "Reducir",
+  "journal.close": "Cerrar",
+  "journal.empty": "Nada por ahora: todo lo que haga TAMGA aparecerá aquí.",
+  "journal.off": "El modo detallado está desactivado: actívelo en Ajustes › Avanzado para llenar el registro."
 }

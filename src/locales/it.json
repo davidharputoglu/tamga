@@ -829,5 +829,22 @@
   "err.capture_no_jar": "La compilazione non ha prodotto alcun file .jar.",
   "capture.install_needs": "Installare prima ciò che manca per compilare il programma (password di amministratore):",
   "err.capture_build_needs": "La compilazione non è riuscita: manca {n}. Spuntate « Installare prima ciò che manca » e riprovate.",
-  "err.builddeps_failed": "L'installazione degli strumenti di compilazione non è riuscita (codice {n})."
+  "err.builddeps_failed": "L'installazione degli strumenti di compilazione non è riuscita (codice {n}).",
+  "home.system_pkg": "pacchetti {ext}",
+  "settings.verbose_hint2": "Mostra in diretta tutto ciò che fa TAMGA: file letti, comandi eseguiti, indirizzi contattati, decisioni. Utile per capire un problema. Il registro è salvato anche in un file.",
+  "settings.journal_where": "Mostrare il registro",
+  "settings.terminal_hint2": "Dove mostrare il registro: dentro TAMGA (più semplice) o in un terminale.",
+  "settings.terminal_tamga": "Dentro TAMGA (senza terminale)",
+  "settings.open_journal": "Mostra il registro",
+  "settings.opened_paste": "{name} è aperto. Non sa eseguire un comando da solo: il comando è copiato, incollatelo in {name} (Ctrl+Maiusc+V) e premete Invio.",
+  "settings.opened_paste_nocopy": "{name} è aperto. Non sa eseguire un comando da solo: digitate « {cmd} » e premete Invio.",
+  "journal.title": "Registro di TAMGA",
+  "journal.hint": "Tutto ciò che fa TAMGA, in diretta. Utile per capire un problema.",
+  "journal.copy": "Copia",
+  "journal.copied": "Registro copiato: potete incollarlo in un messaggio.",
+  "journal.bigger": "Ingrandisci",
+  "journal.smaller": "Riduci",
+  "journal.close": "Chiudi",
+  "journal.empty": "Ancora niente: tutto ciò che fa TAMGA apparirà qui.",
+  "journal.off": "La modalità dettagliata è disattivata: attivatela in Impostazioni › Avanzate per riempire il registro."
 }

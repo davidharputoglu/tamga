@@ -321,7 +321,8 @@ const settings = {
   set runeAnimation(v) { storageSet("tamga-rune-anim", v ? "1" : "0"); },
   get verbose() { return storageGet("tamga-verbose") === "1"; },
   set verbose(v) { storageSet("tamga-verbose", v ? "1" : "0"); },
-  get terminal() { return storageGet("tamga-terminal") || "auto"; },
+  // Où afficher le journal : « tamga » (dans TAMGA, par défaut), « auto », un terminal, « custom ».
+  get terminal() { return storageGet("tamga-terminal") || "tamga"; },
   set terminal(v) { storageSet("tamga-terminal", v); },
   get custom() { return storageGet("tamga-terminal-custom") || ""; },
   set custom(v) { storageSet("tamga-terminal-custom", v); },
@@ -368,6 +369,7 @@ function fillTerminals() {
     o.value = value; o.textContent = label; o.disabled = !!disabled;
     parent.appendChild(o);
   };
+  add(sel, "tamga", t("settings.terminal_tamga"));
   add(sel, "auto", tl.auto ? t("settings.terminal_auto", { name: tl.auto.label }) : t("settings.terminal_auto_none"));
   // Liste complète : les terminaux installés, puis ceux que TAMGA connaît mais qui manquent ici.
   const all = tl.all && tl.all.length ? tl.all : tl.available.map(x => Object.assign({ installed: true }, x));
@@ -381,11 +383,19 @@ function fillTerminals() {
   group(t("settings.terminal_installed"), all.filter(x => x.installed), false);
   group(t("settings.terminal_others"), all.filter(x => !x.installed), true);
   if (!onWindows()) add(sel, "custom", t("settings.terminal_custom"));
-  sel.value = Array.from(sel.options).some(o => o.value === settings.terminal && !o.disabled) ? settings.terminal : "auto";
+  // « hyper -e {cmd} » écrit à la main : Hyper est maintenant reconnu (même en AppImage).
+  if (settings.terminal === "custom" && /^\s*hyper\b/i.test(settings.custom) && all.some(x => x.id === "hyper" && x.installed)) settings.terminal = "hyper";
+  sel.value = Array.from(sel.options).some(o => o.value === settings.terminal && !o.disabled) ? settings.terminal : "tamga";
   $("set-custom-row").hidden = sel.value !== "custom";
 }
 
+// Le journal s'affiche dans TAMGA quand c'est le choix fait, ou quand aucun terminal n'est trouvé.
+function journalInTamga() {
+  return settings.terminal === "tamga" || (settings.terminal === "auto" && settings.terminals && !settings.terminals.auto);
+}
+
 async function openTerminal(quiet) {
+  if (journalInTamga()) { showJournal(); return; }
   try {
     const r = await invoke("open_terminal", { terminal: settings.terminal, custom: settings.custom || null });
     const name = r && typeof r === "object" ? r.name : String(r);
@@ -393,7 +403,7 @@ async function openTerminal(quiet) {
       // Hyper : il s'ouvre dans le dossier du journal ; la commande est copiée, il reste à la coller.
       let copied = false;
       try { await navigator.clipboard.writeText(r.typed); copied = true; } catch (e) { copied = false; }
-      const msg = t(copied ? "settings.opened_type_copied" : "settings.opened_type", { name, cmd: r.typed });
+      const msg = t(copied ? "settings.opened_paste" : "settings.opened_paste_nocopy", { name, cmd: r.typed });
       settingsMsg(msg);
       if (quiet) toast(msg);
     } else if (!quiet) settingsMsg(t("settings.opened", { name }));
@@ -409,7 +419,61 @@ async function applyVerbose(openTerm) {
     settings.journal = r.journal;
     $("set-journal").textContent = r.journal;
     if (settings.verbose && openTerm) await openTerminal(true);
+    if (!settings.verbose) hideJournal();
   } catch (e) { console.error(e); }
+}
+
+// ---------------------------------------------------------------- journal dans TAMGA
+// Le journal du mode verbeux, affiché en bas de la fenêtre : aucun terminal n'est nécessaire.
+const journalView = { timer: null, next: null };
+
+function journalEmptyText() {
+  const pre = $("journal-text");
+  const empty = !pre.textContent;
+  $("journal-empty").hidden = !empty;
+  if (empty) $("journal-empty").textContent = t(settings.verbose ? "journal.empty" : "journal.off");
+}
+
+async function pollJournal() {
+  try {
+    const c = await invoke("journal_read", { from: journalView.next });
+    const pre = $("journal-text");
+    const atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 40;
+    if (c.reset) pre.textContent = "";
+    if (c.text) {
+      let txt = pre.textContent + c.text;
+      // Au plus ~300 000 caractères affichés : les plus anciennes lignes s'en vont.
+      if (txt.length > 400000) txt = txt.slice(-300000).replace(/^[^\n]*\n/, "");
+      pre.textContent = txt;
+    }
+    journalView.next = c.next;
+    if (atBottom || c.reset) pre.scrollTop = pre.scrollHeight;
+    journalEmptyText();
+  } catch (e) { console.error(e); }
+}
+
+function showJournal() {
+  if (!TAURI) return;
+  $("journal-panel").hidden = false;
+  document.body.classList.add("with-journal");
+  journalEmptyText();
+  if (journalView.timer) return;
+  journalView.next = null;
+  pollJournal();
+  journalView.timer = setInterval(pollJournal, 800);
+}
+
+function hideJournal() {
+  $("journal-panel").hidden = true;
+  document.body.classList.remove("with-journal", "journal-big");
+  if (journalView.timer) clearInterval(journalView.timer);
+  journalView.timer = null;
+}
+
+function toggleJournalSize() {
+  const big = $("journal-panel").classList.toggle("big");
+  document.body.classList.toggle("journal-big", big);
+  $("btn-journal-size").textContent = t(big ? "journal.smaller" : "journal.bigger");
 }
 
 // ---------------------------------------------------------------- apparence
@@ -1089,11 +1153,26 @@ function onWindows() {
 }
 
 function systemLabel() {
+  return systemParts().join(" · ");
+}
+
+// Morceaux du texte du système : nom, famille (et le format de ses paquets).
+function systemParts() {
   const s = state.sys;
-  if (!s) return "";
-  if (s.os === "windows") return "Windows · " + s.arch;
+  if (!s) return [];
+  if (s.os === "windows") return ["Windows", s.arch];
+  const ext = { debian: ".deb", fedora: ".rpm", suse: ".rpm", arch: ".pkg.tar.zst" }[s.family];
   const fam = s.family ? t("family." + s.family) : t("home.system_unknown");
-  return (s.name || s.id || "Linux") + " · " + fam;
+  return [s.name || s.id || "Linux", ext ? fam + " — " + t("home.system_pkg", { ext }) : fam];
+}
+
+// Badge du système : tout le texte est visible (sur deux lignes si la place manque).
+function renderSysBadge() {
+  const b = $("sys-badge");
+  const parts = systemParts();
+  b.innerHTML = "";
+  parts.forEach((p, i) => b.appendChild(el("span", "sys-part", i === 0 ? t("home.system") + " : " + p : p)));
+  b.title = t("home.system") + " : " + parts.join(" · ");
 }
 
 async function loadSystem() {
@@ -1101,8 +1180,7 @@ async function loadSystem() {
     state.sys = await invoke("system_info");
     document.body.classList.toggle("os-windows", onWindows());
     const b = $("sys-badge");
-    b.textContent = t("home.system") + " : " + systemLabel();
-    b.title = b.textContent;
+    renderSysBadge();
     b.hidden = false;
   } catch (e) { console.error(e); }
 }
@@ -2860,7 +2938,17 @@ function bind() {
   $("btn-machines-close").addEventListener("click", () => $("machines").close());
   $("machines-search").addEventListener("input", () => { machinePicker.open = null; renderMachinePicker(); });
   document.querySelectorAll("input[name='wiz-java']").forEach(r => r.addEventListener("change", renderWizardMachine));
-  $("btn-open-terminal").addEventListener("click", () => openTerminal(false));
+  $("btn-open-terminal").addEventListener("click", () => {
+    // Journal dans TAMGA : la fenêtre des paramètres se ferme pour le laisser voir.
+    if (journalInTamga()) { $("settings").close(); showJournal(); return; }
+    openTerminal(false);
+  });
+  $("btn-journal-close").addEventListener("click", hideJournal);
+  $("btn-journal-size").addEventListener("click", toggleJournalSize);
+  $("btn-journal-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("journal-text").textContent); toast(t("journal.copied")); }
+    catch (e) { toast(errText(e), "warning"); }
+  });
   // Mots en runes (rubrique Runes des Paramètres) : chaque changement est enregistré aussitôt.
   $("runes-input").addEventListener("input", renderRuneDialog);
   const addTyped = () => {
@@ -2901,7 +2989,11 @@ function bind() {
   // Textes générés en JS : à refaire au changement de langue.
   onLangChange(() => {
     if (state.sys) {
-      $("sys-badge").textContent = t("home.system") + " : " + systemLabel();
+      renderSysBadge();
+    }
+    if (!$("journal-panel").hidden) {
+      journalEmptyText();
+      $("btn-journal-size").textContent = t($("journal-panel").classList.contains("big") ? "journal.smaller" : "journal.bigger");
     }
     if (!$("screen-busy").hidden && $("busy-title").dataset.key) $("busy-title").textContent = t($("busy-title").dataset.key);
     const stage = document.querySelector(".rune-stage");

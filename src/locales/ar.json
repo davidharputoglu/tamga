@@ -829,5 +829,22 @@
   "err.capture_no_jar": "لم ينتج البناء أي ملف ‎.jar.",
   "capture.install_needs": "ثبّت أولًا ما ينقص لبناء البرنامج (كلمة مرور المسؤول):",
   "err.capture_build_needs": "فشل البناء: ينقص {n}. فعّل «ثبّت أولًا ما ينقص» وأعد المحاولة.",
-  "err.builddeps_failed": "فشل تثبيت أدوات البناء (الرمز {n})."
+  "err.builddeps_failed": "فشل تثبيت أدوات البناء (الرمز {n}).",
+  "home.system_pkg": "حزم {ext}",
+  "settings.verbose_hint2": "يعرض مباشرةً كل ما يفعله TAMGA: الملفات المقروءة والأوامر المنفَّذة والعناوين المتصَل بها والقرارات. مفيد لفهم مشكلة. ويُحفظ السجل أيضًا في ملف.",
+  "settings.journal_where": "عرض السجل",
+  "settings.terminal_hint2": "مكان عرض السجل: داخل TAMGA (الأسهل)، أو في طرفية.",
+  "settings.terminal_tamga": "داخل TAMGA (بلا طرفية)",
+  "settings.open_journal": "عرض السجل",
+  "settings.opened_paste": "{name} مفتوح. لا يستطيع تشغيل أمر بنفسه: نُسخ الأمر، الصقه في {name} (Ctrl+Shift+V) ثم اضغط Enter.",
+  "settings.opened_paste_nocopy": "{name} مفتوح. لا يستطيع تشغيل أمر بنفسه: اكتب فيه «{cmd}» ثم اضغط Enter.",
+  "journal.title": "سجل TAMGA",
+  "journal.hint": "كل ما يفعله TAMGA، مباشرةً. مفيد لفهم مشكلة.",
+  "journal.copy": "نسخ",
+  "journal.copied": "نُسخ السجل: يمكنك لصقه في رسالة.",
+  "journal.bigger": "تكبير",
+  "journal.smaller": "تصغير",
+  "journal.close": "إغلاق",
+  "journal.empty": "لا شيء بعد: سيظهر هنا كل ما يفعله TAMGA.",
+  "journal.off": "الوضع المفصَّل معطَّل: فعّله من الإعدادات › متقدم لملء السجل."
 }

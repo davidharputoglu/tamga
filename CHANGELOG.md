@@ -3,6 +3,29 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.14] - 2026-12-27 — Système en entier, journal dans TAMGA, terminaux en AppImage
+
+### Ajouté
+- **Journal du mode verbeux affiché dans TAMGA** : un panneau en bas de la fenêtre suit le journal en direct
+  (Copier, Agrandir/Réduire, Fermer), sans terminal. C'est le nouveau choix par défaut (« Dans TAMGA (sans
+  terminal) ») ; il sert aussi quand « Automatique » ne trouve aucun terminal. Le bouton des Paramètres
+  devient « Afficher le journal ».
+- **Terminaux en AppImage** : Hyper, WezTerm, Ghostty, kitty et Alacritty sont aussi trouvés quand ce sont des
+  AppImage rangées dans les dossiers habituels : le dossier d'AppImageLauncher (et ses « dossiers à
+  surveiller », lus dans `~/.config/appimagelauncher.cfg`), `~/Applications`, `~/AppImages`, Téléchargements,
+  Bureau, `~/.local/bin`, `~/bin`, `/opt`. Dans la liste : « Hyper (AppImage) ». Une AppImage non
+  exécutable est rendue exécutable avant d'être lancée.
+- Module `appimages` : dossiers où l'on range des AppImage et AppImage qui s'y trouvent (servira à leur mise à
+  jour).
+
+### Modifié
+- **Texte du système en entier** en haut de la fenêtre, avec le format des paquets (« famille Fedora —
+  paquets .rpm ») ; sur deux lignes si la place manque, au lieu d'être coupé par « … ».
+- **Hyper** : la commande à coller contient le chemin complet du journal (elle marche quel que soit le
+  dossier où Hyper s'ouvre) ; le message dit de la coller avec Ctrl+Maj+V. « Automatique » ne choisit plus
+  Hyper, qui ne sait pas lancer une commande tout seul. Une commande personnalisée « hyper … » est remplacée
+  par Hyper quand il est trouvé.
+
 ## [0.1.13] - 2026-12-27 — Codes sources : outils et bibliothèques manquants installés
 
 ### Ajouté

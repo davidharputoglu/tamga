@@ -470,6 +470,7 @@ pub fn run() {
             set_verbose,
             list_terminals,
             open_terminal,
+            journal_read,
             system_info,
             analyze,
             resolve_deps,
@@ -705,7 +706,7 @@ struct Terminals {
 }
 
 #[tauri::command]
-fn list_terminals() -> Terminals {
+async fn list_terminals() -> Terminals {
     Terminals { auto: tamga_core::terminal::auto(), available: tamga_core::terminal::available(), all: tamga_core::terminal::all() }
 }
 
@@ -720,6 +721,12 @@ fn open_terminal(terminal: String, custom: Option<String>) -> Result<tamga_core:
         let _ = std::fs::write(&journal, b"");
     }
     tamga_core::terminal::open(&terminal, custom.as_deref(), &journal.to_string_lossy()).map_err(err_string)
+}
+
+/// Journal affiché dans TAMGA (sans terminal) : les lignes écrites depuis `from`.
+#[tauri::command]
+fn journal_read(from: Option<u64>) -> tamga_core::journal::Chunk {
+    tamga_core::journal::read_from(&tamga_core::journal::path(), from)
 }
 
 /// Mode texte : `tamga convert paquet.deb --to rpm` (sans fenêtre).
