@@ -1155,5 +1155,17 @@
   "err.disc_not_iso": "Este ficheiro não é uma imagem de disco (ISO).",
   "guide.discisob.t": "Gravar uma imagem ISO num disco",
   "guide.discisob.w": "Uma imagem ISO (uma distribuição Linux, uma cópia de segurança) torna-se um disco que instala ou arranca o sistema.",
-  "guide.discisob.h": "Arraste o ficheiro .iso para o TAMGA (ou «Escolher uma imagem ISO…»), ponha um disco virgem e depois «Gravar»."
+  "guide.discisob.h": "Arraste o ficheiro .iso para o TAMGA (ou «Escolher uma imagem ISO…»), ponha um disco virgem e depois «Gravar».",
+  "home.disc_erase": "Apagar um disco regravável (RW)",
+  "disc.erase_intro": "Um CD-RW, um DVD±RW ou um BD-RE pode ser esvaziado para voltar a ser gravado. Tudo o que contém é apagado; no fim, o disco é ejetado.",
+  "disc.erase_full": "Apagamento completo",
+  "disc.erase_full_hint": "Mais demorado: cada parte do disco é reescrita. Útil para um disco que dá problemas.",
+  "disc.erase_go": "Apagar o disco",
+  "disc.erase_done": "✓ Disco apagado e ejetado: está pronto para ser gravado.",
+  "err.disc_not_rw": "Este disco não é regravável (não é «RW»): não pode ser apagado.",
+  "err.disc_already_blank": "Este disco já está vazio.",
+  "err.disc_erase_confirm": "Tudo o que está neste disco será apagado.",
+  "guide.discerase.t": "Apagar um disco regravável (RW)",
+  "guide.discerase.w": "Um CD-RW, DVD±RW ou BD-RE esvaziado para voltar a ser gravado.",
+  "guide.discerase.h": "Ponha o disco, marque «Aceito apagar…» e depois «Apagar o disco»."
 }

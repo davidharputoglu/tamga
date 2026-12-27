@@ -964,4 +964,4 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 #screen-disc .disc-drive { margin: 10px 0; }
 #screen-disc .disc-drive .field { max-width: 620px; margin: 0; }
 #screen-disc .disc-drive select { width: 100%; }
-#screen-disc #disc-burn-why, #screen-disc #disc-isob-why { margin: 8px 0; }
+#screen-disc #disc-burn-why, #screen-disc #disc-isob-why, #screen-disc #disc-era-why { margin: 8px 0; }

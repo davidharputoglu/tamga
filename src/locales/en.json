@@ -1155,5 +1155,17 @@
   "err.disc_not_iso": "This file is not a disc image (ISO).",
   "guide.discisob.t": "Burn an ISO image to a disc",
   "guide.discisob.w": "An ISO image (a Linux distribution, a backup) becomes a disc that installs or starts the system.",
-  "guide.discisob.h": "Drop the .iso file on TAMGA (or “Choose an ISO image…”), insert a blank disc, then “Burn”."
+  "guide.discisob.h": "Drop the .iso file on TAMGA (or “Choose an ISO image…”), insert a blank disc, then “Burn”.",
+  "home.disc_erase": "Erase a rewritable disc (RW)",
+  "disc.erase_intro": "A CD-RW, DVD±RW or BD-RE can be emptied to be burned again. Everything on it is erased; the disc is ejected at the end.",
+  "disc.erase_full": "Full erase",
+  "disc.erase_full_hint": "Longer: every part of the disc is rewritten. Useful for a disc that causes trouble.",
+  "disc.erase_go": "Erase the disc",
+  "disc.erase_done": "✓ Disc erased and ejected: it is ready to be burned.",
+  "err.disc_not_rw": "This disc is not rewritable (not “RW”): it cannot be erased.",
+  "err.disc_already_blank": "This disc is already empty.",
+  "err.disc_erase_confirm": "Everything on this disc will be erased.",
+  "guide.discerase.t": "Erase a rewritable disc (RW)",
+  "guide.discerase.w": "A CD-RW, DVD±RW or BD-RE emptied to be burned again.",
+  "guide.discerase.h": "Insert the disc, tick “I accept erasing…”, then “Erase the disc”."
 }

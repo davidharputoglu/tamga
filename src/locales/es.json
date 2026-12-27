@@ -1155,5 +1155,17 @@
   "err.disc_not_iso": "Este archivo no es una imagen de disco (ISO).",
   "guide.discisob.t": "Grabar una imagen ISO en un disco",
   "guide.discisob.w": "Una imagen ISO (una distribución Linux, una copia de seguridad) se convierte en un disco que instala o arranca el sistema.",
-  "guide.discisob.h": "Arrastre el archivo .iso a TAMGA (o «Elegir una imagen ISO…»), introduzca un disco virgen y luego «Grabar»."
+  "guide.discisob.h": "Arrastre el archivo .iso a TAMGA (o «Elegir una imagen ISO…»), introduzca un disco virgen y luego «Grabar».",
+  "home.disc_erase": "Borrar un disco regrabable (RW)",
+  "disc.erase_intro": "Un CD-RW, un DVD±RW o un BD-RE puede vaciarse para volver a grabarlo. Todo lo que contiene se borra; al final, el disco se expulsa.",
+  "disc.erase_full": "Borrado completo",
+  "disc.erase_full_hint": "Más largo: se reescribe cada parte del disco. Útil para un disco que da problemas.",
+  "disc.erase_go": "Borrar el disco",
+  "disc.erase_done": "✓ Disco borrado y expulsado: está listo para grabarse.",
+  "err.disc_not_rw": "Este disco no es regrabable (no es «RW»): no se puede borrar.",
+  "err.disc_already_blank": "Este disco ya está vacío.",
+  "err.disc_erase_confirm": "Todo lo que hay en este disco se borrará.",
+  "guide.discerase.t": "Borrar un disco regrabable (RW)",
+  "guide.discerase.w": "Un CD-RW, DVD±RW o BD-RE vaciado para volver a grabarlo.",
+  "guide.discerase.h": "Introduzca el disco, marque «Acepto borrar…» y luego «Borrar el disco»."
 }

@@ -1155,5 +1155,17 @@
   "err.disc_not_iso": "Bu dosya bir disk kalıbı (ISO) değil.",
   "guide.discisob.t": "Bir ISO kalıbını diske yaz",
   "guide.discisob.w": "Bir ISO kalıbı (bir Linux dağıtımı, bir yedek) sistemi kuran ya da başlatan bir diske dönüşür.",
-  "guide.discisob.h": ".iso dosyasını TAMGA'ya bırakın (ya da « Bir ISO kalıbı seç… »), boş bir disk takın, sonra « Yaz »."
+  "guide.discisob.h": ".iso dosyasını TAMGA'ya bırakın (ya da « Bir ISO kalıbı seç… »), boş bir disk takın, sonra « Yaz ».",
+  "home.disc_erase": "Yeniden yazılabilir bir diski sil (RW)",
+  "disc.erase_intro": "Bir CD-RW, DVD±RW ya da BD-RE yeniden yazılmak üzere boşaltılabilir. İçindeki her şey silinir; sonunda disk çıkarılır.",
+  "disc.erase_full": "Tam silme",
+  "disc.erase_full_hint": "Daha uzun: diskin her bölümü yeniden yazılır. Sorun çıkaran bir disk için yararlıdır.",
+  "disc.erase_go": "Diski sil",
+  "disc.erase_done": "✓ Disk silindi ve çıkarıldı: yazılmaya hazır.",
+  "err.disc_not_rw": "Bu disk yeniden yazılabilir değil (« RW » değil): silinemez.",
+  "err.disc_already_blank": "Bu disk zaten boş.",
+  "err.disc_erase_confirm": "Bu diskteki her şey silinecek.",
+  "guide.discerase.t": "Yeniden yazılabilir bir diski sil (RW)",
+  "guide.discerase.w": "Yeniden yazılmak üzere boşaltılan bir CD-RW, DVD±RW ya da BD-RE.",
+  "guide.discerase.h": "Diski takın, « …silinmesini kabul ediyorum » kutusunu işaretleyin, sonra « Diski sil »."
 }

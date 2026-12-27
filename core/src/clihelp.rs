@@ -1050,12 +1050,14 @@ and Blu-ray burners and the disc in each. \"burn\" burns files and folders to a 
 (CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA
 takes the burner holding a blank disc. A rewritable disc that already holds files is
 only erased with --erase. \"burn-iso\" burns an ISO image as it is (a Linux distribution,
-a backup…), for example to install a system from the disc.
+a backup…), for example to install a system from the disc. \"erase\" empties a rewritable
+disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every sector (longer, for a
+disc that causes trouble).
 
 Usage:
   tamga disc drives | burn <files or folders…> [--drive ID] [--name NAME] [--erase]
-      [--yes] | burn-iso <image.iso> [--drive ID] [--erase] [--yes] | iso <folder>
-      [--name NAME] [--out FILE.iso] [--yes]
+      [--yes] | burn-iso <image.iso> [--drive ID] [--erase] [--yes] | erase [--drive ID]
+      [--full] [--yes] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]
 
 Options:
   --name NAME
@@ -1067,14 +1069,18 @@ Options:
       with burn: the burner (as shown by \"drives\": /dev/sr0 on Linux)
   --erase
       with burn: erase a rewritable disc that already holds files
+  --full
+      with erase: full erase (every sector)
   --yes
-      install xorriso without asking if it is missing (Linux)
+      do not ask (erase without asking; install xorriso if it is missing on Linux)
 
 Examples:
   tamga disc burn ~/Pictures/Holidays ~/Documents/letter.pdf
       a folder and a file burned to the blank disc
   tamga disc burn-iso debian-13.2.0-amd64-netinst.iso
       a Linux installation disc
+  tamga disc erase
+      empty the rewritable disc in the burner
   tamga disc drives
       the burners and their discs
   tamga disc iso ~/Pictures/Holidays
@@ -1097,12 +1103,15 @@ disque de chacun. « graver » grave des fichiers et des dossiers sur un disque 
 TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient
 déjà des fichiers n'est effacé qu'avec --effacer. « graver-iso » grave une image ISO
 telle quelle (une distribution Linux, une sauvegarde…), par exemple pour installer un
-système depuis le disque.
+système depuis le disque. « effacer » vide un disque réinscriptible (CD-RW, DVD±RW, BD-
+RE) pour le réutiliser ; --complet réécrit chaque secteur (plus long, pour un disque qui
+pose problème).
 
 Utilisation :
   tamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM]
       [--effacer] [--oui] | graver-iso <image.iso> [--graveur ID] [--effacer] [--oui] |
-      iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
+      effacer [--graveur ID] [--complet] [--oui] | iso <dossier> [--nom NOM]
+      [--out FICHIER.iso] [--oui]
 
 Options :
   --nom NOM
@@ -1114,14 +1123,19 @@ Options :
       avec graver : le graveur (comme le montre « lecteurs » : /dev/sr0 sous Linux)
   --effacer
       avec graver : effacer un disque réinscriptible qui contient déjà des fichiers
+  --complet
+      avec effacer : effacement complet (chaque secteur)
   --oui
-      installer xorriso sans demander s'il manque (Linux)
+      ne rien demander (effacer sans demander ; installer xorriso s'il manque, sous
+      Linux)
 
 Exemples :
   tamga disque graver ~/Images/Vacances ~/Documents/lettre.pdf
       un dossier et un fichier gravés sur le disque vierge
   tamga disque graver-iso debian-13.2.0-amd64-netinst.iso
       un disque d'installation de Linux
+  tamga disque effacer
+      vider le disque réinscriptible du graveur
   tamga disque lecteurs
       les graveurs et leurs disques
   tamga disque iso ~/Images/Vacances
@@ -1143,12 +1157,15 @@ burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (
 Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı
 seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir. «
 burn-iso » bir ISO kalıbını olduğu gibi yazar (bir Linux dağıtımı, bir yedek…), örneğin
-diskten bir sistem kurmak için.
+diskten bir sistem kurmak için. « erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW,
+BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha uzun,
+sorun çıkaran bir disk için).
 
 Kullanım:
   tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD]
-      [--erase] [--yes] | burn-iso <kalıp.iso> [--drive KİMLİK] [--erase] [--yes] | iso
-      <klasör> [--name AD] [--out DOSYA.iso] [--yes]
+      [--erase] [--yes] | burn-iso <kalıp.iso> [--drive KİMLİK] [--erase] [--yes] |
+      erase [--drive KİMLİK] [--full] [--yes] | iso <klasör> [--name AD]
+      [--out DOSYA.iso] [--yes]
 
 Seçenekler:
   --name AD
@@ -1159,14 +1176,18 @@ Seçenekler:
       burn ile: yazıcı (« drives » çıktısındaki gibi: Linux'ta /dev/sr0)
   --erase
       burn ile: zaten dosya içeren yeniden yazılabilir bir diski sil
+  --full
+      erase ile: tam silme (her sektör)
   --yes
-      eksikse xorriso'yu sormadan kur (Linux)
+      sormadan yap (sormadan sil; Linux'ta eksikse xorriso'yu kur)
 
 Örnekler:
   tamga disc burn ~/Pictures/Holidays ~/Documents/letter.pdf
       bir klasör ve bir dosya boş diske yazılır
   tamga disc burn-iso debian-13.2.0-amd64-netinst.iso
       bir Linux kurulum diski
+  tamga disc erase
+      yazıcıdaki yeniden yazılabilir diski boşalt
   tamga disc drives
       yazıcılar ve diskleri
   tamga disc iso ~/Pictures/Holidays

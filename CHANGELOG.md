@@ -3,6 +3,31 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.31] - 2026-12-27 — Effacer un disque réinscriptible
+
+### Ajouté
+- **« Effacer un disque réinscriptible (RW) »** (famille « Graver et copier », Linux et Windows) : un CD-RW,
+  DVD±RW, BD-RE ou DVD-RAM est vidé pour être gravé à nouveau, puis éjecté. Le graveur qui contient un disque
+  réinscriptible non vide est proposé d'avance ; une phrase prévient (« Tout ce qu'il y a sur ce disque sera
+  effacé ») et « Effacer le disque » n'est possible qu'après « J'accepte d'effacer… ». Case « Effacement
+  complet » : chaque partie du disque est réécrite (plus long, pour un disque qui pose problème).
+- Phrases claires : disque non réinscriptible (« pas RW »), disque déjà vide, pas de disque.
+- En ligne de commande : `tamga disque effacer [--graveur ID] [--complet] [--oui]` (en anglais
+  `tamga disc erase --drive --full --yes`) ; sans `--oui`, TAMGA demande avant d'effacer.
+- Guide : « Effacer un disque réinscriptible (RW) ».
+
+### Modifié
+- Windows : un DVD+RW, BD-RE ou DVD-RAM que Windows ne sait pas « effacer » est réécrit sur place quand on
+  accepte de remplacer son contenu (gravure de fichiers ou d'une image) ; l'effacement montre son avancement.
+
+### Corrigé
+- Windows : un disque « protégé en écriture » était pris pour un disque clôturé (mauvais indicateur d'IMAPI2).
+
+### Tests
+- Linux (GitHub) : disque d'essai effacé (redevient vierge), refus quand il est déjà vide, effacement complet.
+- Windows (GitHub) : programme d'effacement lancé jusqu'au graveur absent.
+- Sur Ubuntu, dans la fenêtre : accord demandé, disque d'essai effacé, puis « Ce disque est déjà vide. ».
+
 ## [0.1.30] - 2026-12-27 — Graver une image ISO sur un disque
 
 ### Ajouté

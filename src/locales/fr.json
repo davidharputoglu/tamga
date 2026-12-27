@@ -1155,5 +1155,17 @@
   "err.disc_not_iso": "Ce fichier n'est pas une image de disque (ISO).",
   "guide.discisob.t": "Graver une image ISO sur un disque",
   "guide.discisob.w": "Une image ISO (une distribution Linux, une sauvegarde) devient un disque qui installe ou démarre le système.",
-  "guide.discisob.h": "Glissez le fichier .iso sur TAMGA (ou « Choisir une image ISO… »), mettez un disque vierge, puis « Graver »."
+  "guide.discisob.h": "Glissez le fichier .iso sur TAMGA (ou « Choisir une image ISO… »), mettez un disque vierge, puis « Graver ».",
+  "home.disc_erase": "Effacer un disque réinscriptible (RW)",
+  "disc.erase_intro": "Un CD-RW, un DVD±RW ou un BD-RE peut être vidé pour être gravé à nouveau. Tout ce qu'il contient est effacé ; le disque est éjecté à la fin.",
+  "disc.erase_full": "Effacement complet",
+  "disc.erase_full_hint": "Plus long : chaque partie du disque est réécrite. Utile pour un disque qui pose problème.",
+  "disc.erase_go": "Effacer le disque",
+  "disc.erase_done": "✓ Disque effacé et éjecté : il est prêt à être gravé.",
+  "err.disc_not_rw": "Ce disque n'est pas réinscriptible (pas « RW ») : il ne peut pas être effacé.",
+  "err.disc_already_blank": "Ce disque est déjà vide.",
+  "err.disc_erase_confirm": "Tout ce qu'il y a sur ce disque sera effacé.",
+  "guide.discerase.t": "Effacer un disque réinscriptible (RW)",
+  "guide.discerase.w": "Un CD-RW, DVD±RW ou BD-RE vidé pour être gravé à nouveau.",
+  "guide.discerase.h": "Mettez le disque, cochez « J'accepte d'effacer… », puis « Effacer le disque »."
 }

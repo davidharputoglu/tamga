@@ -1747,6 +1747,7 @@ const GUIDE = [
   { id: "discburn", level: "easy", os: "both", open: "btn-open-disc-burn" },
   { id: "discisob", level: "easy", os: "both", open: "btn-open-disc-isob" },
   { id: "disciso", level: "easy", os: "both", open: "btn-open-disc-iso" },
+  { id: "discerase", level: "easy", os: "both", open: "btn-open-disc-era" },
   { id: "options", level: "expert", os: "both", open: null },
   { id: "cli", level: "expert", os: "both", open: null }
 ];
@@ -3551,7 +3552,7 @@ const disc = { iso: null, out: "", running: false, lastFile: "" };
 
 function openDisc(panel) {
   document.querySelectorAll("#screen-disc .disc-panel").forEach(p => { p.hidden = p.id !== "disc-" + panel; });
-  if (panel === "burn" || panel === "isob") discBurnOpen(panel);
+  if (panel === "burn" || panel === "isob" || panel === "era") discBurnOpen(panel);
   if (panel === "iso" && !disc.running) {
     disc.iso = null;
     $("disc-iso-info").hidden = true;
@@ -3671,6 +3672,12 @@ disc.timer = null;
 const DISC_PANELS = {
   burn: { prefix: "disc-burn", bytes: () => disc.burnInfo ? disc.burnInfo.bytes : 0, ready: () => !!(disc.burnInfo && disc.burnInfo.items.length), empty: "err.disc_nothing" },
   isob: { prefix: "disc-isob", bytes: () => disc.isoFile ? disc.isoFile.bytes : 0, ready: () => !!disc.isoFile, empty: "err.disc_no_iso" },
+  // Effacer : un disque réinscriptible qui n'est pas vide ; l'accord est toujours demandé.
+  era: {
+    prefix: "disc-era", bytes: () => 0, ready: () => true, empty: null,
+    problem: (m, ok) => !m ? "err.disc_no_media" : !m.erasable ? "err.disc_not_rw" : m.blank ? "err.disc_already_blank" : ok ? null : "err.disc_erase_confirm",
+    confirm: m => !!m && m.erasable && !m.blank,
+  },
 };
 disc.panel = "burn";
 disc.isoFile = null;
@@ -3693,7 +3700,9 @@ function discBurnOpen(panel) {
 }
 
 function renderDiscPanel() {
-  if (disc.panel === "isob") renderDiscIsob(); else renderDiscBurn();
+  if (disc.panel === "isob") renderDiscIsob();
+  else if (disc.panel === "era") renderDiscDrive("era");
+  else renderDiscBurn();
 }
 
 /** Même règle que dans TAMGA (disc::burn_problem) : pourquoi on ne peut pas graver maintenant. */
@@ -3726,12 +3735,14 @@ async function discRefreshDrives() {
   let list = [];
   try { list = await invoke("disc_drives"); } catch (e) { console.error(e); }
   disc.drives = list || [];
-  const bytes = DISC_PANELS[disc.panel].bytes();
+  const P = DISC_PANELS[disc.panel];
+  const bytes = P.bytes();
+  const usable = (d, e) => !(P.problem ? P.problem(discMedia(d), e) : discProblem(discMedia(d), bytes, e));
   const burners = disc.drives.filter(d => d.burner);
   if (!burners.some(d => d.id === disc.driveId)) {
     const pref = storageGet(DISC_DRIVE_KEY);
-    const pick = burners.find(d => !discProblem(discMedia(d), bytes, false))
-      || burners.find(d => !discProblem(discMedia(d), bytes, true))
+    const pick = burners.find(d => usable(d, false))
+      || burners.find(d => usable(d, true))
       || burners.find(d => d.id === pref) || burners[0];
     disc.driveId = pick ? pick.id : "";
   }
@@ -3771,12 +3782,17 @@ function renderDiscDrive(panel) {
     : disc.drives.length === 1 ? t("disc.drive") + " : " + disc.drives[0].name + " — " + discMediaText(disc.drives[0]) : "";
   const bytes = P.bytes();
   const erase = $(px + "-erase").checked;
-  let why = !disc.drives.length ? null : !cur ? "err.disc_no_drive" : discProblem(discMedia(cur), bytes, erase);
-  const needErase = !!cur && discProblem(discMedia(cur), bytes, false) === "err.disc_not_blank";
+  const m = cur ? discMedia(cur) : null;
+  const problem = (e) => P.problem ? P.problem(m, e) : discProblem(m, bytes, e);
+  let why = !disc.drives.length ? null : !cur ? "err.disc_no_drive" : problem(erase);
+  const needErase = !!cur && (P.confirm ? P.confirm(m) : problem(false) === "err.disc_not_blank");
+  const warn = P.confirm ? "err.disc_erase_confirm" : "err.disc_not_blank";
   $(px + "-erase-row").hidden = !needErase;
-  if (!P.ready()) why = why && why !== "err.disc_not_blank" ? why : P.empty;
+  if (!P.ready()) why = why && why !== warn ? why : P.empty;
+  if (why === warn) why = null;
   $(px + "-why").hidden = !why && !needErase;
-  $(px + "-why").textContent = why ? t(why) : needErase ? t("err.disc_not_blank") : "";
+  $(px + "-why").textContent = why ? t(why) : needErase ? t(warn) : "";
+  if (needErase && !erase) why = warn;
   $(px + "-go").disabled = disc.running || !cur || !!why || !P.ready();
 }
 
@@ -3850,7 +3866,8 @@ async function discRun(panel, command, args) {
   $("busy-log").textContent = "";
   $("busy-log").hidden = false;
   busy("disc.busy_burn", cur.name);
-  const keys = (missing.length ? ["disc.step_tools"] : []).concat(willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"]);
+  const keys = panel === "era" ? (missing.length ? ["disc.step_tools"] : []).concat(["disc.step_erase"])
+    : (missing.length ? ["disc.step_tools"] : []).concat(willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"]);
   const ol = $("busy-steps");
   ol.innerHTML = "";
   keys.forEach((k, n) => { const li = el("li", n ? "" : "now", t(k)); li.dataset.key = k; ol.appendChild(li); });
@@ -3866,10 +3883,10 @@ async function discRun(panel, command, args) {
   let ok = false, msg = "";
   try {
     if (missing.length) { await invoke("disc_tools_install"); }
-    step(willErase ? "disc.step_erase" : "disc.step_write");
+    step(willErase || panel === "era" ? "disc.step_erase" : "disc.step_write");
     await invoke(command, Object.assign({ id: cur.id, erase }, args));
     ok = true;
-    msg = t("disc.burn_done");
+    msg = t(panel === "era" ? "disc.erase_done" : "disc.burn_done");
     storageSet(DISC_DRIVE_KEY, cur.id);
   } catch (e) { msg = errText(e); }
   if (un) un();
@@ -3885,6 +3902,10 @@ async function discRun(panel, command, args) {
 
 function discBurn() {
   return discRun("burn", "disc_burn", { paths: disc.burnItems, label: $("disc-burn-label").value.trim() || (disc.burnInfo && disc.burnInfo.label) || "TAMGA" });
+}
+
+function discErase() {
+  return discRun("era", "disc_erase", { full: $("disc-era-full").checked });
 }
 
 function discIsoBurn() {
@@ -4024,6 +4045,8 @@ function bind() {
   });
   $("disc-burn-go").addEventListener("click", discBurn);
   $("btn-open-disc-isob").addEventListener("click", () => openDisc("isob"));
+  $("btn-open-disc-era").addEventListener("click", () => openDisc("era"));
+  $("disc-era-go").addEventListener("click", discErase);
   $("disc-isob-pick").addEventListener("click", discPickIso);
   $("disc-isob-go").addEventListener("click", discIsoBurn);
   $("disc-burn-label").addEventListener("input", () => { $("disc-burn-label").dataset.edited = "1"; });
@@ -4227,7 +4250,7 @@ function bind() {
     if (wizard.info && !$("screen-wizard").hidden) { fillCategories(); renderWizard(); }
     if (progfolder.info && !$("screen-progfolder").hidden) renderProgFolderQuick();
     if (disc.iso && !$("screen-disc").hidden) renderDiscIso();
-    if (!$("screen-disc").hidden && (!$("disc-burn").hidden || !$("disc-isob").hidden)) renderDiscPanel();
+    if (!$("screen-disc").hidden && (!$("disc-burn").hidden || !$("disc-isob").hidden || !$("disc-era").hidden)) renderDiscPanel();
     if ($("batch-format").options.length) {
       const keep = [$("batch-format").value, $("batch-distro").value];
       $("batch-format").innerHTML = "";

@@ -1,4 +1,5 @@
-# Graver et copier : image ISO d'un dossier, gravure de fichiers et de dossiers, gravure d'une image ISO.
+# Graver et copier : image ISO d'un dossier, gravure de fichiers et de dossiers, gravure d'une image ISO,
+# effacement d'un disque réinscriptible.
 # Linux : xorriso, installé par TAMGA (« --oui ») ; image montée et comparée au dossier ; gravure sur un
 # « disque » fichier (lecteur d'essai de xorriso : même chemin que sur un vrai graveur), disque non vide
 # refusé sans « --effacer », puis effacé et regravé.
@@ -103,6 +104,17 @@ jobs:
           cmp -n "$(stat -c%s /tmp/image.iso)" /tmp/image.iso /tmp/disque.img
           if $T disque graver-iso essai/autre.txt --graveur stdio:/tmp/disque.img --effacer 2> pasiso.txt; then exit 1; fi
           cat pasiso.txt
+      - name: Effacer le disque d'essai, puis refus quand il est déjà vide
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          $T disque effacer --graveur stdio:/tmp/disque.img --oui
+          TAMGA_DISC_TEST=stdio:/tmp/disque.img $T disque lecteurs 2>&1 | tee vide.txt
+          grep -q "vierge / blank" vide.txt
+          if $T disc erase --drive stdio:/tmp/disque.img --yes 2> deja.txt; then exit 1; fi
+          cat deja.txt; grep -q "déjà vide\|already empty" deja.txt
+          $T disque graver essai/autre.txt --graveur stdio:/tmp/disque.img
+          $T disque effacer --graveur stdio:/tmp/disque.img --complet --oui
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -184,6 +196,11 @@ jobs:
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2> burn2.txt
           Get-Content burn2.txt
           if (-not (Select-String -Path burn2.txt -Pattern 'TAMGA-ERR 0x')) { "gravure d'image : le programme n'a pas tourné"; exit 1 }
+          $env:TAMGA_MODE = 'erase'; $env:TAMGA_FULL = '0'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2> erase.txt
+          Get-Content erase.txt
+          if (-not (Select-String -Path erase.txt -Pattern 'TAMGA-ERR 0x')) { "effacement : le programme n'a pas tourné"; exit 1 }
+          Remove-Item Env:TAMGA_MODE
           & $T disque graver-iso "$PWD\essai\Mes vacances à Metz\lisez-moi.txt"
           if ($LASTEXITCODE -eq 0) { "un fichier texte n'est pas une image"; exit 1 }
           exit 0

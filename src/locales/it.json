@@ -1155,5 +1155,17 @@
   "err.disc_not_iso": "Questo file non è un'immagine di disco (ISO).",
   "guide.discisob.t": "Masterizzare un'immagine ISO su disco",
   "guide.discisob.w": "Un'immagine ISO (una distribuzione Linux, un backup) diventa un disco che installa o avvia il sistema.",
-  "guide.discisob.h": "Trascinate il file .iso su TAMGA (o «Scegli un'immagine ISO…»), inserite un disco vergine, poi «Masterizza»."
+  "guide.discisob.h": "Trascinate il file .iso su TAMGA (o «Scegli un'immagine ISO…»), inserite un disco vergine, poi «Masterizza».",
+  "home.disc_erase": "Cancellare un disco riscrivibile (RW)",
+  "disc.erase_intro": "Un CD-RW, un DVD±RW o un BD-RE può essere svuotato per essere masterizzato di nuovo. Tutto ciò che contiene viene cancellato; alla fine il disco viene espulso.",
+  "disc.erase_full": "Cancellazione completa",
+  "disc.erase_full_hint": "Più lungo: ogni parte del disco viene riscritta. Utile per un disco che dà problemi.",
+  "disc.erase_go": "Cancella il disco",
+  "disc.erase_done": "✓ Disco cancellato ed espulso: è pronto per essere masterizzato.",
+  "err.disc_not_rw": "Questo disco non è riscrivibile (non «RW»): non può essere cancellato.",
+  "err.disc_already_blank": "Questo disco è già vuoto.",
+  "err.disc_erase_confirm": "Tutto ciò che c'è su questo disco sarà cancellato.",
+  "guide.discerase.t": "Cancellare un disco riscrivibile (RW)",
+  "guide.discerase.w": "Un CD-RW, DVD±RW o BD-RE svuotato per essere masterizzato di nuovo.",
+  "guide.discerase.h": "Inserite il disco, spuntate «Accetto di cancellare…», poi «Cancella il disco»."
 }

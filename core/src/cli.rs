@@ -1422,7 +1422,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
 /// « tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui] ».
 fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
-    let (mut label, mut out, mut yes, mut drive, mut erase) = (None::<String>, None::<PathBuf>, false, None::<String>, false);
+    let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);
     let mut it = args.iter();
     while let Some(x) = it.next() {
         match x.as_str() {
@@ -1431,6 +1431,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "--oui" | "--yes" | "-y" => yes = true,
             "--graveur" | "--drive" => drive = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : graveur manquant / missing drive"))?),
             "--effacer" | "--erase" => erase = true,
+            "--complet" | "--full" => full = true,
             "--verbose" | "-v" => {
                 let _ = crate::journal::enable(true, true);
             }
@@ -1510,6 +1511,39 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 }
             })?;
             eprintln!("Gravé, disque éjecté / burned, disc ejected.");
+            Ok(())
+        }
+        "effacer" | "erase" => {
+            ensure_tools(yes)?;
+            let drive = match drive {
+                Some(d) => d,
+                None => {
+                    let list = crate::disc::drives();
+                    let burners: Vec<&crate::disc::Drive> = list.iter().filter(|d| d.burner).collect();
+                    burners
+                        .iter()
+                        .find(|d| crate::disc::erase_problem(d.media.as_ref()).is_none())
+                        .or_else(|| burners.first())
+                        .map(|d| d.id.clone())
+                        .ok_or_else(|| anyhow::anyhow!("err.disc_no_drive"))?
+                }
+            };
+            let media = crate::disc::probe(&drive)?;
+            eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
+            if let Some(k) = crate::disc::erase_problem(media.as_ref()) {
+                bail!("{k}");
+            }
+            if !ask_yes("Tout effacer sur ce disque / erase everything on this disc ?", yes)? {
+                bail!("err.install_cancelled");
+            }
+            let last = std::sync::atomic::AtomicU32::new(0);
+            crate::disc::erase(&drive, full, &|_, p| {
+                if p >= last.load(std::sync::atomic::Ordering::Relaxed) + 10 || p == 100 {
+                    last.store(p, std::sync::atomic::Ordering::Relaxed);
+                    eprintln!("  effacement / erasing {p} %");
+                }
+            })?;
+            eprintln!("Effacé, disque éjecté / erased, disc ejected.");
             Ok(())
         }
         "graver-iso" | "burn-iso" => {

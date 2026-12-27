@@ -650,6 +650,48 @@ fn xorriso_mb_percent(line: &str) -> Option<u32> {
     (total > 0.0).then(|| (done * 100.0 / total).clamp(0.0, 100.0) as u32)
 }
 
+/// Pourquoi on ne peut pas effacer ce disque (None : on peut).
+pub fn erase_problem(m: Option<&Media>) -> Option<&'static str> {
+    let Some(m) = m else { return Some("err.disc_no_media") };
+    if !m.erasable {
+        return Some("err.disc_not_rw");
+    }
+    if m.blank {
+        return Some("err.disc_already_blank");
+    }
+    None
+}
+
+/// Efface un disque réinscriptible (CD-RW, DVD±RW, BD-RE, DVD-RAM), rapidement ou complètement (plus
+/// long : chaque secteur est réécrit), puis l'éjecte. `progress(« erase », pourcentage)`.
+pub fn erase(id: &str, full: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    crate::vlog!("graveur", "effacement de {id} (complet : {full})");
+    if cfg!(windows) {
+        let drive = windows_drives().into_iter().find(|d| d.id == id).ok_or_else(|| anyhow!("err.disc_no_drive"))?;
+        if let Some(k) = erase_problem(drive.media.as_ref()) {
+            bail!("{k}");
+        }
+        let mut c = powershell(BURN_PS1);
+        c.env("TAMGA_MODE", "erase").env("TAMGA_DRIVE", id).env("TAMGA_FULL", if full { "1" } else { "0" });
+        run_imapi(c, progress)?;
+        progress("erase", 100);
+        return Ok(());
+    }
+    if let Some(k) = erase_problem(probe(id)?.as_ref()) {
+        bail!("{k}");
+    }
+    let mut c = Command::new("xorriso");
+    c.args(["-abort_on", "FAILURE", "-outdev", id, "-blank", if full { "all" } else { "as_needed" }, "-eject", "all"]);
+    run_lines(c, &mut |l| {
+        if let Some((_, p)) = xorriso_write_percent(l) {
+            progress("erase", p.min(99));
+        }
+    })
+    .map_err(|e| anyhow!(xorriso_error(&e)))?;
+    progress("erase", 100);
+    Ok(())
+}
+
 /// Une image de disque (ISO 9660 ou UDF), d'après ses premiers secteurs.
 pub fn is_disc_image(path: &Path) -> bool {
     use std::io::{Read, Seek, SeekFrom};
@@ -789,7 +831,7 @@ try { $dm = New-Object -ComObject IMAPI2.MsftDiscMaster2 } catch { '[]'; exit 0 
 foreach ($id in $dm) {
   $r = New-Object -ComObject IMAPI2.MsftDiscRecorder2
   $r.InitializeDiscRecorder($id)
-  $d = [ordered]@{ id = $id; name = (($r.VendorId + ' ' + $r.ProductId) -replace '\s+', ' ').Trim(); place = (@($r.VolumePathNames) -join ' ').TrimEnd('\'); burner = $false; kind = ''; blank = $false; free = 0; total = 0; closed = $false }
+  $d = [ordered]@{ id = $id; name = (($r.VendorId + ' ' + $r.ProductId) -replace '\s+', ' ').Trim(); place = (@($r.VolumePathNames) -join ' ').TrimEnd('\'); burner = $false; kind = ''; blank = $false; free = 0; total = 0; closed = $false; appendable = $false; protected = $false }
   try {
     $f = New-Object -ComObject IMAPI2.MsftDiscFormat2Data
     $d.burner = [bool]$f.IsRecorderSupported($r)
@@ -799,7 +841,10 @@ foreach ($id in $dm) {
     $d.blank = [bool]$f.MediaHeuristicallyBlank
     $d.free = [long]$f.FreeSectorsOnMedia * 2048
     $d.total = [long]$f.TotalSectorsOnMedia * 2048
-    $d.closed = (([int]$f.CurrentMediaStatus) -band 0x2000) -ne 0
+    $st = [int]$f.CurrentMediaStatus
+    $d.closed = ($st -band 0x4000) -ne 0
+    $d.appendable = ($st -band 0x4) -ne 0
+    $d.protected = ($st -band 0x2000) -ne 0
   } catch { }
   $out += [pscustomobject]$d
 }
@@ -896,6 +941,21 @@ public class TamgaSink : DDiscFormat2DataEvents {
   }
 }
 
+[ComImport, Guid("2735413A-7F64-5B0F-8F00-5D77AFBE261E"), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
+public interface DDiscFormat2EraseEvents {
+  [DispId(0x200)] void Update([In, MarshalAs(UnmanagedType.IDispatch)] object sender, int elapsedSeconds, int estimatedTotalSeconds);
+}
+
+[ClassInterface(ClassInterfaceType.None)]
+public class TamgaEraseSink : DDiscFormat2EraseEvents {
+  int last = -1;
+  public void Update(object sender, int elapsed, int total) {
+    if (total <= 0) return;
+    int pct = Math.Min(99, elapsed * 100 / total);
+    if (pct != last) { last = pct; Console.Error.WriteLine("TAMGA-PCT erase " + pct); }
+  }
+}
+
 public static class TamgaBurn {
   [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
   static extern void SHCreateStreamOnFileEx(string file, uint mode, uint attr, bool create, IntPtr template, out IStream stream);
@@ -915,8 +975,43 @@ public static class TamgaBurn {
   }
 
   public static void Run(string id, string label, string[] paths, string[] names, bool erase, string iso) {
+    InThread(() => Burn(id, label, paths, names, erase, iso));
+  }
+
+  /// Efface un disque réinscriptible (rapide, ou complet), puis l'éjecte.
+  public static void EraseOnly(string id, bool full) {
+    InThread(() => {
+      object r = New("IMAPI2.MsftDiscRecorder2");
+      C(r, "InitializeDiscRecorder", id);
+      Erase(r, full);
+      try { C(r, "EjectMedia"); } catch { }
+    });
+  }
+
+  /// Efface avec IMAPI2 ; faux si Windows ne sait pas effacer ce disque (DVD+RW, BD-RE : réécrits sur place).
+  static bool Erase(object r, bool full) {
+    object e = New("IMAPI2.MsftDiscFormat2Erase");
+    S(e, "Recorder", r);
+    if (!(bool)C(e, "IsCurrentMediaSupported", r)) return false;
+    Console.Error.WriteLine("TAMGA-STEP erase");
+    S(e, "ClientName", "TAMGA");
+    S(e, "FullErase", full);
+    int cookie = 0;
+    IConnectionPoint cp = null;
+    try {
+      IConnectionPointContainer cpc = (IConnectionPointContainer)e;
+      Guid g = typeof(DDiscFormat2EraseEvents).GUID;
+      cpc.FindConnectionPoint(ref g, out cp);
+      cp.Advise(new TamgaEraseSink(), out cookie);
+    } catch { cp = null; }
+    C(e, "EraseMedia");
+    if (cp != null) { try { cp.Unadvise(cookie); } catch { } }
+    return true;
+  }
+
+  static void InThread(Action a) {
     Exception err = null;
-    Thread t = new Thread(() => { try { Burn(id, label, paths, names, erase, iso); } catch (Exception e) { err = e; } });
+    Thread t = new Thread(() => { try { a(); } catch (Exception e) { err = e; } });
     t.SetApartmentState(ApartmentState.MTA);
     t.Start();
     t.Join();
@@ -930,18 +1025,13 @@ public static class TamgaBurn {
   static void Burn(string id, string label, string[] paths, string[] names, bool erase, string iso) {
     object r = New("IMAPI2.MsftDiscRecorder2");
     C(r, "InitializeDiscRecorder", id);
-    if (erase) {
-      Console.Error.WriteLine("TAMGA-STEP erase");
-      object e = New("IMAPI2.MsftDiscFormat2Erase");
-      S(e, "Recorder", r);
-      S(e, "ClientName", "TAMGA");
-      S(e, "FullErase", false);
-      C(e, "EraseMedia");
-    }
+    bool overwrite = erase && !Erase(r, false);
     object f = New("IMAPI2.MsftDiscFormat2Data");
     S(f, "Recorder", r);
     S(f, "ClientName", "TAMGA");
     S(f, "ForceMediaToBeClosed", true);
+    // Disque réécrit sur place (DVD+RW, BD-RE, DVD-RAM) : l'ancien contenu est remplacé.
+    if (overwrite) S(f, "ForceOverwrite", true);
     object stream;
     if (!String.IsNullOrEmpty(iso)) {
       // Image ISO gravée telle quelle.
@@ -983,7 +1073,8 @@ public static class TamgaBurn {
 '@
 $paths = @($env:TAMGA_PATHS -split "`n" | Where-Object { $_ -ne '' })
 $names = @($env:TAMGA_NAMES -split "`n" | Where-Object { $_ -ne '' })
-[TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env:TAMGA_ERASE -eq '1', [string]$env:TAMGA_ISO)
+if ($env:TAMGA_MODE -eq 'erase') { [TamgaBurn]::EraseOnly($env:TAMGA_DRIVE, $env:TAMGA_FULL -eq '1') }
+else { [TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env:TAMGA_ERASE -eq '1', [string]$env:TAMGA_ISO) }
 "#;
 
 /// Code d'erreur IMAPI2 → clé de message.
@@ -1114,6 +1205,11 @@ mod tests {
         assert_eq!(burn_problem(Some(&m), 800_000_000, true), Some("err.disc_too_big"));
         assert_eq!(drive_from_udev("/dev/sr0", "ID_CDROM=1\nID_CDROM_BD_RE=1\n").media, None);
         assert_eq!(burn_problem(None, 1, false), Some("err.disc_no_media"));
+        // Effacer : seulement un disque réinscriptible qui n'est pas vide.
+        assert_eq!(erase_problem(None), Some("err.disc_no_media"));
+        assert_eq!(erase_problem(Some(&media_from("DVD-R", false, None))), Some("err.disc_not_rw"));
+        assert_eq!(erase_problem(Some(&media_from("CD-RW", true, None))), Some("err.disc_already_blank"));
+        assert_eq!(erase_problem(Some(&media_from("BD-RE", false, None))), None);
     }
 
     #[test]
@@ -1203,6 +1299,10 @@ mod tests {
         let wanted = std::fs::read(&iso).unwrap();
         assert_eq!(&written[..wanted.len()], &wanted[..], "l'image n'a pas été gravée telle quelle");
         assert!(seen.lock().unwrap().iter().any(|(s, _)| s == "close"));
+        // Effacer : le disque redevient vierge ; un disque vide n'est pas effacé deux fois.
+        erase(&id, false, &|_, _| {}).unwrap();
+        assert!(probe(&id).unwrap().unwrap().blank);
+        assert_eq!(erase(&id, false, &|_, _| {}).unwrap_err().to_string(), "err.disc_already_blank");
     }
 
     /// Avec xorriso (Linux) : une vraie image, relue.
