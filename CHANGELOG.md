@@ -3,6 +3,28 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.22] - 2026-12-27 — Assistant « Créer un installateur » simplifié (Java et Windows)
+
+### Modifié
+- **Assistant pour un programme Java (.jar) ou Windows (.exe) simplifié** : une seule question, « Que
+  voulez-vous faire avec ce programme ? », son nom et ce que TAMGA a compris (programme à fenêtres, Java
+  nécessaire, version), la liste de ce qui sera créé en mots simples (« .deb — Debian, Ubuntu, Linux Mint »),
+  si Java est inclus, et où les fichiers seront rangés. Puis :
+  - **« L'installer sur cet ordinateur »** (programme Java, sous Linux) : TAMGA en fait le paquet de cet
+    ordinateur et l'installe — un seul mot de passe ; le paquet est gardé ;
+  - **« Créer l'installateur »** : fabrique les fichiers ; le résultat s'affiche dans la même carte, avec
+    « Ouvrir le dossier » ;
+  - **« Choisir les détails… »** : l'assistant complet d'avant (nom, éditeur, icône, Java, fichiers à créer,
+    langues de Windows, dossier).
+- Java ne peut pas être téléchargé (pas d'internet…) : le bouton « Utiliser le Java de l'ordinateur »
+  réessaie en un clic.
+- Guide : « Créer un installateur pour un programme Java (.jar) » et « … Windows (.exe) » suivent ce nouvel
+  écran.
+
+### Tests
+- Sur Ubuntu : un .jar installé en un clic (paquet .deb fabriqué puis installé par apt) ; Java impossible à
+  télécharger → « Utiliser le Java de l'ordinateur » → installé ; « Créer l'installateur » → « ✓ Créé ».
+
 ## [0.1.21] - 2026-12-27 — Signatures : celles publiées sur GitHub et celles des AppImage
 
 ### Ajouté

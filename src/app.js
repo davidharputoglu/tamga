@@ -2970,6 +2970,7 @@ async function openWinWizard(path, mainExe) {
     }
     stopBusy();
     wizard.mode = "win";
+    wizardQuickReset();
     wizard.path = path;
     wizard.exePath = path;
     wizard.info = info;
@@ -3009,6 +3010,7 @@ async function openWizard(path) {
     stopBusy();
     if (wizard.mode !== "jar") $("wiz-targets").innerHTML = "";
     wizard.mode = "jar";
+    wizardQuickReset();
     wizard.path = path;
     wizard.info = info;
     wizard.iconPath = "";
@@ -3150,6 +3152,141 @@ function renderWizard() {
   syncWinOptions();
   renderWizardResults();
   syncWizardGo();
+  renderWizardQuick();
+}
+
+/* --- Version simple de l'assistant : ce qui sera créé, « L'installer sur cet ordinateur » (programme
+   Java sous Linux), « Créer l'installateur », et « Choisir les détails… » qui montre tout. ---------- */
+function wizardQuickOn() { return $("screen-wizard").classList.contains("quick-only"); }
+
+function wizardQuickReset() {
+  $("screen-wizard").classList.add("quick-only");
+  $("wq-status").hidden = true;
+  $("wq-open-out").hidden = true;
+  $("wq-nojava").hidden = true;
+  wizard.quickInstalling = false;
+  wizard.progress = "";
+}
+
+/** Paquet de cet ordinateur dans l'assistant (« deb », « rpm », « rpm-suse », « arch »), sinon null. */
+function wizardNativeTarget() {
+  const fam = state.sys && state.sys.family;
+  return { debian: "deb", fedora: "rpm", suse: "rpm-suse", arch: "arch" }[fam] || null;
+}
+
+function renderWizardQuick() {
+  const info = wizard.info;
+  if (!info) return;
+  const win = wizard.mode === "win";
+  const winOnly = win || onWindows();
+  $("wq-icon").src = info.icon || "assets/logo.png";
+  $("wq-name").textContent = $("wiz-title").value.trim() || info.title || baseName(wizard.path);
+  $("wq-version").textContent = "";
+  $("wq-chips").innerHTML = $("wiz-chips").innerHTML;
+  const targets = wizardTargets();
+  const ul = $("wq-list");
+  ul.innerHTML = "";
+  targets.forEach(id => {
+    const tg = WIZ_TARGETS.find(x => x.id === id);
+    if (!tg) return;
+    const li = el("li");
+    li.append(el("span", "mono", tg.ext), document.createTextNode(" — " + t(tg.desc)));
+    ul.appendChild(li);
+  });
+  if (!targets.length) ul.appendChild(el("li", "", t("wq.none")));
+  const java = win ? "" : winOnly ? t("wizard.win_java_note") : t($("wiz-java-include").checked ? "wq.java_included" : "wq.java_system", { n: info.min_version });
+  $("wq-java").textContent = java;
+  $("wq-java").hidden = !java;
+  $("wq-where").textContent = t("wq.where", { d: wizard.outDir });
+  $("wq-install").hidden = winOnly || !wizardNativeTarget() || !NATIVE_FORMAT[state.sys.family];
+  $("wq-install").disabled = wizard.running || !$("wiz-title").value.trim();
+  $("wq-create").textContent = t(targets.length > 1 ? "wizard.go" : "wq.create_one");
+  $("wq-create").className = "btn" + ($("wq-install").hidden ? " primary" : "");
+  $("wq-create").disabled = $("wiz-go").disabled;
+  $("wq-more").disabled = wizard.running;
+}
+
+/** Ce qui se passe pendant et après « Créer l'installateur », en mots simples. */
+function renderWizardQuickStatus() {
+  if (wizard.quickInstalling || !wizardQuickOn()) return;
+  const st = $("wq-status");
+  if (!wizard.items.length) { st.hidden = true; $("wq-open-out").hidden = true; return; }
+  const ext = id => (WIZ_TARGETS.find(x => x.id === id) || { ext: id }).ext;
+  const running = wizard.items.filter(it => it.running);
+  const done = wizard.items.filter(it => it.result);
+  const bad = wizard.items.filter(it => it.error);
+  const lines = [];
+  if (running.length) {
+    lines.push(t("wq.creating", { f: running.map(it => ext(it.target)).join(", ") }));
+    if (wizard.progress) lines.push(wizard.progress);
+  }
+  done.forEach(it => lines.push(t("wq.created", { f: baseName(it.result.path), s: fmtSize(it.result.size) })));
+  bad.forEach(it => lines.push("✗ " + ext(it.target) + " : " + errText(it.error)));
+  st.textContent = lines.join("\n");
+  st.style.whiteSpace = "pre-wrap";
+  st.className = "install-status" + (running.length ? "" : bad.length ? " bad" : " ok");
+  st.hidden = false;
+  $("wq-open-out").hidden = wizard.running || !done.length;
+  // Java n'a pas pu être téléchargé : proposer celui de l'ordinateur, en un clic.
+  $("wq-nojava").hidden = !bad.some(it => String(it.error).startsWith("err.jre_unavailable")) || !$("wiz-java-include").checked;
+  renderWizardQuick();
+}
+
+function showWizardExpert() {
+  $("screen-wizard").classList.remove("quick-only");
+  renderWizardResults();
+  const c = document.querySelector("#screen-wizard .wiz-expert");
+  if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/** Programme Java sous Linux : TAMGA en fait le paquet de cet ordinateur (Java inclus) et l'installe —
+ *  un seul mot de passe. Le paquet est gardé dans le dossier de destination. */
+async function wizardQuickInstall() {
+  if (wizard.running || wizard.mode !== "jar") return;
+  const target = wizardNativeTarget();
+  const format = NATIVE_FORMAT[state.sys && state.sys.family];
+  if (!target || !format) return;
+  const title = $("wiz-title").value.trim() || wizard.info.title;
+  const cmd = $("wiz-id").value.trim() || wizard.info.id;
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("quick.busy", title);
+  const ol = $("busy-steps");
+  ol.innerHTML = "";
+  ["quick.step_package", "quick.step_install"].forEach((k, i) => { const li = el("li", i ? "" : "now", t(k)); ol.appendChild(li); });
+  ol.hidden = false;
+  wizard.running = true;
+  wizard.quickInstalling = true;
+  wizard.items = [];
+  let ok = false, msg = "", file = "", noJava = false;
+  try {
+    const items = await invoke("build_installers", { path: wizard.path, choices: wizardChoices(), javaBundle: $("wiz-java-include").checked, targets: [target], outDir: wizard.outDir });
+    const made = (items || []).find(x => x.result);
+    if (!made) throw ((items || [])[0] || {}).error || "err.generic";
+    file = made.result.path;
+    ol.children[0].className = "done";
+    ol.children[1].className = "now";
+    $("busy-file").textContent = "";
+    const r = await invoke("install_package", { path: file, format });
+    ok = r.code === 0;
+    msg = ok ? t("quick.done", { n: title, p: cmd }) + " " + t("quick.kept", { f: file }) : t("install.failed");
+  } catch (e) { msg = errText(e); noJava = String(e).startsWith("err.jre_unavailable"); }
+  wizard.running = false;
+  wizard.quickInstalling = false;
+  const log = $("busy-log").textContent.trim().split("\n").slice(-20).join("\n");
+  stopBusy();
+  $("busy-log").hidden = true;
+  show("screen-wizard");
+  const st = $("wq-status");
+  st.textContent = msg + (!ok && log ? "\n\n" + log : "");
+  st.className = "install-status " + (ok ? "ok" : "bad");
+  st.style.whiteSpace = "pre-wrap";
+  st.hidden = false;
+  wizard.lastFile = file;
+  $("wq-open-out").hidden = !file;
+  $("wq-nojava").hidden = !noJava;
+  renderWizardQuick();
+  if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
 }
 
 /** Options Windows visibles seulement si un installateur Windows est coché. */
@@ -3173,6 +3310,9 @@ function wizardTargets() {
 function syncWizardGo() {
   const noLang = wizardTargets().includes("win-setup") && !$("wiz-langs").querySelector("input:checked");
   $("wiz-go").disabled = wizard.running || !wizardTargets().length || !$("wiz-title").value.trim() || noLang;
+  $("wq-create").disabled = $("wiz-go").disabled;
+  $("wq-install").disabled = wizard.running || !$("wiz-title").value.trim();
+  $("wq-more").disabled = wizard.running;
 }
 
 function renderWizardResults() {
@@ -3199,6 +3339,7 @@ function renderWizardResults() {
   });
   ul.hidden = !wizard.items.length;
   $("wiz-open-out").hidden = wizard.running || !wizard.items.some(it => it.result);
+  renderWizardQuickStatus();
 }
 
 async function wizardIcon(choose) {
@@ -3221,13 +3362,11 @@ async function wizardIcon(choose) {
   } catch (e) { toast(errText(e), "warning"); }
 }
 
-async function runWizard() {
-  if (wizard.running) return;
-  const targets = wizardTargets();
-  if (!targets.length) return;
+/** Ce que l'utilisateur a rempli dans l'assistant (vide = ce que TAMGA a trouvé). */
+function wizardChoices() {
   const v = id => $(id).value.trim();
   const desc = v("wiz-description");
-  const choices = {
+  return {
     id: v("wiz-id") || null,
     title: v("wiz-title") || null,
     version: v("wiz-version") || null,
@@ -3242,7 +3381,15 @@ async function runWizard() {
     license_path: wizard.license || null,
     machine: wizard.machine && $("wiz-java-include").checked ? wizard.machine.opt.arch : null
   };
+}
+
+async function runWizard() {
+  if (wizard.running) return;
+  const targets = wizardTargets();
+  if (!targets.length) return;
+  const choices = wizardChoices();
   wizard.running = true;
+  wizard.progress = "";
   if (typeof Sons !== "undefined") Sons.play("start");
   wizard.items = targets.map(target => ({ target, running: true }));
   renderWizardResults();
@@ -3388,6 +3535,21 @@ function bind() {
   $("wiz-icon-choose").addEventListener("click", () => wizardIcon(true));
   $("wiz-icon-auto").addEventListener("click", () => wizardIcon(false));
   $("wiz-go").addEventListener("click", runWizard);
+  $("wq-create").addEventListener("click", runWizard);
+  $("wq-install").addEventListener("click", wizardQuickInstall);
+  $("wq-more").addEventListener("click", showWizardExpert);
+  $("wq-nojava").addEventListener("click", () => {
+    $("wiz-java-system").checked = true;
+    $("wq-nojava").hidden = true;
+    $("wq-status").hidden = true;
+    wizard.items = [];
+    renderWizard();
+  });
+  $("wq-open-out").addEventListener("click", () => {
+    const it = wizard.items.find(x => x.result);
+    const f = it ? it.result.path : wizard.lastFile;
+    if (f && TAURI && TAURI.opener) TAURI.opener.revealItemInDir(f).catch(err => console.error(err));
+  });
   $("wiz-license-btn").addEventListener("click", async () => {
     try {
       const f = await TAURI.dialog.open({ multiple: false, directory: false, filters: [{ name: "Texte", extensions: ["txt", "md", "rtf", "text", "licence", "license"] }, { name: "*", extensions: ["*"] }] });
@@ -3607,6 +3769,8 @@ async function start() {
     if (!$("screen-busy").hidden) $("busy-file").textContent = t(p.key) + " " + (p.detail || "");
     if (batch.running && batch.current) { batch.current.detail = t(p.key) + " " + (p.detail || ""); renderBatch(); }
     if (wizard.running) {
+      wizard.progress = t(p.key) + " " + (p.detail || "");
+      renderWizardQuickStatus();
       const it = wizard.items.find(x => x.running);
       const li = it && $("wiz-results").children[wizard.items.indexOf(it)];
       const d = li && li.querySelector(".b-detail");

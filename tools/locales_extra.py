@@ -5247,3 +5247,35 @@ _S = {
 for _key, _vals in _S.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.22 : assistant « Créer un installateur » (Java, Windows) en version simple.
+_W22 = {
+"wq.title": ("Que voulez-vous faire avec ce programme ?","What do you want to do with this program?","Bu programla ne yapmak istiyorsunuz?","ماذا تريد أن تفعل بهذا البرنامج؟","Che cosa volete fare con questo programma?","O que quer fazer com este programa?","¿Qué quiere hacer con este programa?"),
+"wq.will_make": ("TAMGA va créer :","TAMGA will make:","TAMGA şunları oluşturacak:","سيُنشئ TAMGA:","TAMGA creerà:","O TAMGA vai criar:","TAMGA va a crear:"),
+"wq.none": ("Rien : choisissez au moins un fichier dans « Choisir les détails… ».","Nothing: choose at least one file in “Choose the details…”.","Hiçbir şey: « Ayrıntıları seç… » içinde en az bir dosya seçin.","لا شيء: اختر ملفًا واحدًا على الأقل في «اختيار التفاصيل…».","Niente: scegliete almeno un file in «Scegli i dettagli…».","Nada: escolha pelo menos um ficheiro em «Escolher os detalhes…».","Nada: elija al menos un archivo en «Elegir los detalles…»."),
+"wq.java_included": ("Java est inclus : le programme marchera même sur un ordinateur sans Java.","Java is included: the program will work even on a computer without Java.","Java dahil: program Java olmayan bir bilgisayarda bile çalışır.","Java مُضمَّن: سيعمل البرنامج حتى على حاسوب لا يحتوي على Java.","Java è incluso: il programma funzionerà anche su un computer senza Java.","O Java está incluído: o programa vai funcionar mesmo num computador sem Java.","Java está incluido: el programa funcionará incluso en un ordenador sin Java."),
+"wq.java_system": ("Java n'est pas inclus : Java {n} ou plus récent sera installé avec lui, si besoin.","Java is not included: Java {n} or newer will be installed with it if needed.","Java dahil değil: gerekirse Java {n} ya da daha yenisi onunla birlikte kurulur.","Java غير مُضمَّن: سيُثبَّت Java {n} أو أحدث معه عند الحاجة.","Java non è incluso: Java {n} o più recente verrà installato con esso, se serve.","O Java não está incluído: o Java {n} ou mais recente será instalado com ele, se for preciso.","Java no está incluido: Java {n} o más reciente se instalará con él si hace falta."),
+"wq.where": ("Rangé dans : {d}","Saved in: {d}","Kaydedileceği yer: {d}","يُحفَظ في: {d}","Salvato in: {d}","Guardado em: {d}","Se guarda en: {d}"),
+"wq.create_one": ("Créer l'installateur","Create the installer","Kurulum dosyasını oluştur","إنشاء المُثبِّت","Crea il programma di installazione","Criar o instalador","Crear el instalador"),
+"wq.more": ("Choisir les détails…","Choose the details…","Ayrıntıları seç…","اختيار التفاصيل…","Scegli i dettagli…","Escolher os detalhes…","Elegir los detalles…"),
+"wq.more_hint": ("« Choisir les détails » : nom, éditeur, icône, Java, fichiers à créer et dossier.","“Choose the details”: name, publisher, icon, Java, files to make and folder.","« Ayrıntıları seç »: ad, yayıncı, simge, Java, oluşturulacak dosyalar ve klasör.","«اختيار التفاصيل»: الاسم والناشر والأيقونة وJava والملفات المطلوب إنشاؤها والمجلد.","«Scegli i dettagli»: nome, editore, icona, Java, file da creare e cartella.","«Escolher os detalhes»: nome, editor, ícone, Java, ficheiros a criar e pasta.","«Elegir los detalles»: nombre, editor, icono, Java, archivos que crear y carpeta."),
+"wq.creating": ("Création en cours : {f}…","Creating: {f}…","Oluşturuluyor: {f}…","جارٍ الإنشاء: {f}…","Creazione in corso: {f}…","A criar: {f}…","Creando: {f}…"),
+"wq.created": ("✓ Créé : {f} ({s})","✓ Created: {f} ({s})","✓ Oluşturuldu: {f} ({s})","✓ أُنشئ: {f} ({s})","✓ Creato: {f} ({s})","✓ Criado: {f} ({s})","✓ Creado: {f} ({s})"),
+"guide.java.h": ("Choisissez le .jar (ou glissez-le sur TAMGA) : TAMGA dit ce qu'il va créer. « L'installer sur cet ordinateur » l'installe tout de suite (Linux) ; « Créer l'installateur » fait le fichier à donner ; « Choisir les détails… » pour le nom, l'icône, Java et les autres systèmes.",
+ "Choose the .jar (or drop it on TAMGA): TAMGA says what it will make. “Install it on this computer” installs it right away (Linux); “Create the installer” makes the file to give away; “Choose the details…” for the name, icon, Java and other systems.",
+ ".jar dosyasını seçin (ya da TAMGA'ya bırakın): TAMGA ne oluşturacağını söyler. « Bu bilgisayara kur » onu hemen kurar (Linux); « Kurulum dosyasını oluştur » verilecek dosyayı yapar; ad, simge, Java ve diğer sistemler için « Ayrıntıları seç… ».",
+ "اختر ملف ‎.jar (أو اسحبه إلى TAMGA): يقول TAMGA ما سيُنشئه. «تثبيتها على هذا الحاسوب» يثبّته فورًا (Linux)؛ «إنشاء المُثبِّت» يصنع الملف لتوزيعه؛ «اختيار التفاصيل…» للاسم والأيقونة وJava والأنظمة الأخرى.",
+ "Scegliete il .jar (o trascinatelo su TAMGA): TAMGA dice che cosa creerà. «Installarlo su questo computer» lo installa subito (Linux); «Crea il programma di installazione» crea il file da distribuire; «Scegli i dettagli…» per nome, icona, Java e altri sistemi.",
+ "Escolha o .jar (ou arraste-o para o TAMGA): o TAMGA diz o que vai criar. «Instalá-lo neste computador» instala-o já (Linux); «Criar o instalador» faz o ficheiro para distribuir; «Escolher os detalhes…» para o nome, o ícone, o Java e os outros sistemas.",
+ "Elija el .jar (o arrástrelo a TAMGA): TAMGA dice lo que va a crear. «Instalarlo en este ordenador» lo instala enseguida (Linux); «Crear el instalador» hace el archivo para repartir; «Elegir los detalles…» para el nombre, el icono, Java y los demás sistemas."),
+"guide.winprog.h": ("Choisissez le dossier ou le .exe du programme : TAMGA dit ce qu'il va créer (setup.exe et version portable). « Créer les installateurs », c'est tout ; « Choisir les détails… » pour le nom, l'éditeur, l'icône et les langues.",
+ "Choose the program's folder or .exe: TAMGA says what it will make (setup.exe and portable version). “Create the installers” and that's it; “Choose the details…” for the name, publisher, icon and languages.",
+ "Programın klasörünü ya da .exe dosyasını seçin: TAMGA ne oluşturacağını söyler (setup.exe ve taşınabilir sürüm). « Kurulum dosyalarını oluştur », hepsi bu; ad, yayıncı, simge ve diller için « Ayrıntıları seç… ».",
+ "اختر مجلد البرنامج أو ملف ‎.exe: يقول TAMGA ما سيُنشئه (setup.exe ونسخة محمولة). «إنشاء المُثبِّتات» وهذا كل شيء؛ «اختيار التفاصيل…» للاسم والناشر والأيقونة واللغات.",
+ "Scegliete la cartella o il .exe del programma: TAMGA dice che cosa creerà (setup.exe e versione portatile). «Crea i programmi di installazione» e basta; «Scegli i dettagli…» per nome, editore, icona e lingue.",
+ "Escolha a pasta ou o .exe do programa: o TAMGA diz o que vai criar (setup.exe e versão portátil). «Criar os instaladores» e pronto; «Escolher os detalhes…» para o nome, o editor, o ícone e as línguas.",
+ "Elija la carpeta o el .exe del programa: TAMGA dice lo que va a crear (setup.exe y versión portátil). «Crear los instaladores» y listo; «Elegir los detalles…» para el nombre, el editor, el icono y los idiomas."),
+}
+for _key, _vals in _W22.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text
