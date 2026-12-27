@@ -826,5 +826,8 @@
   "capture.kind_docs": "from the documentation",
   "capture.docs_title": "What the project's documentation says",
   "warn.capture_missing_tools": "Tools missing to build this program: {n}. Install them with the package manager, then try again.",
-  "err.capture_no_jar": "The build produced no .jar file."
+  "err.capture_no_jar": "The build produced no .jar file.",
+  "capture.install_needs": "First install what is missing to build the program (administrator password):",
+  "err.capture_build_needs": "The build failed: {n} is missing. Tick “First install what is missing” and try again.",
+  "err.builddeps_failed": "Installing the build tools failed (code {n})."
 }

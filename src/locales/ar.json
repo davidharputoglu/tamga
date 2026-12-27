@@ -826,5 +826,8 @@
   "capture.kind_docs": "حسب التوثيق",
   "capture.docs_title": "ما يقوله توثيق المشروع",
   "warn.capture_missing_tools": "أدوات ناقصة لبناء هذا البرنامج: {n}. ثبّتها بمدير الحزم ثم أعد المحاولة.",
-  "err.capture_no_jar": "لم ينتج البناء أي ملف ‎.jar."
+  "err.capture_no_jar": "لم ينتج البناء أي ملف ‎.jar.",
+  "capture.install_needs": "ثبّت أولًا ما ينقص لبناء البرنامج (كلمة مرور المسؤول):",
+  "err.capture_build_needs": "فشل البناء: ينقص {n}. فعّل «ثبّت أولًا ما ينقص» وأعد المحاولة.",
+  "err.builddeps_failed": "فشل تثبيت أدوات البناء (الرمز {n})."
 }

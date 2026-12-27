@@ -3,6 +3,34 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.13] - 2026-12-27 — Codes sources : outils et bibliothèques manquants installés
+
+### Ajouté
+- **Ce qui manque pour fabriquer est trouvé et installé** (« Faire un paquet d'un code source ou d'un .sh »,
+  ou `tamga capture --yes`) :
+  - avant de commencer, TAMGA lit ce que le projet demande : `debian/control` (apt), le fichier `.spec`
+    (dnf, zypper), `PKGBUILD` (pacman), `find_package()` et `pkg_check_modules()` de CMake, `dependency()`
+    de Meson, `PKG_CHECK_MODULES` de `configure.ac`, et les lignes d'installation de la documentation ;
+  - pendant la fabrication, il lit les erreurs (« No package 'gtk+-3.0' found », « fatal error: SDL.h »,
+    « cannot find -lImlib2 », « cmake: command not found », module Meson ou CMake introuvable, bibliothèque
+    système d'une crate Rust…), installe ce qui manque et recommence (trois fois au plus) ;
+  - chaque besoin est traduit en paquet du système : capacités `pkgconfig()` et `cmake()` (dnf, zypper),
+    recherche du fichier dans les paquets (`apt-file`, `dnf repoquery`, `zypper search`, `pacman -F`) ;
+    sur openSUSE, dont les dépôts n'ont pas toujours la liste complète des fichiers, le nom est deviné
+    (« ncurses.h » → `pkgconfig(ncurses)`, `ncurses-devel`…) ;
+  - tout s'installe en une fois, avec **un seul mot de passe administrateur** ; dans la fenêtre : la case
+    « Installer d'abord ce qui manque », avec la liste de ce qui manque ;
+  - les modules Python demandés (`requirements.txt`, `pyproject.toml`) deviennent des dépendances du paquet
+    (`python3dist()`, `python3-x`, `python-x`).
+- **c99 et c89** (Makefile « .POSIX: ») : sur les systèmes qui n'ont pas ces commandes (openSUSE), le
+  compilateur C du système les remplace le temps de la fabrication.
+
+### Tests
+- Sur GitHub, dans des machines virtuelles Fedora, openSUSE, Arch et Debian 13 : des projets d'essai (CMake +
+  zlib, Meson + glib, Makefile qui demande ncurses sans le dire) et un vrai projet, **nsxiv** (Imlib2, X11,
+  Xft, libexif), partent d'un système sans outils ni bibliothèques ; TAMGA installe ce qui manque, fabrique,
+  fait le paquet, qui est installé par le gestionnaire du système puis lancé.
+
 ## [0.1.12] - 2026-12-26 — Codes sources : plus de projets reconnus
 
 ### Ajouté

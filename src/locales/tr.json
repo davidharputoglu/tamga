@@ -826,5 +826,8 @@
   "capture.kind_docs": "belgelere göre",
   "capture.docs_title": "Projenin belgelerinde yazanlar",
   "warn.capture_missing_tools": "Bu programı derlemek için eksik araçlar: {n}. Paket yöneticisiyle kurun, sonra yeniden deneyin.",
-  "err.capture_no_jar": "Derleme hiçbir .jar dosyası üretmedi."
+  "err.capture_no_jar": "Derleme hiçbir .jar dosyası üretmedi.",
+  "capture.install_needs": "Önce programı derlemek için eksik olanları kur (yönetici parolası):",
+  "err.capture_build_needs": "Derleme başarısız oldu: {n} eksik. « Önce eksik olanları kur » kutusunu işaretleyip yeniden deneyin.",
+  "err.builddeps_failed": "Derleme araçlarının kurulumu başarısız oldu (kod {n})."
 }

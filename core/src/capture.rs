@@ -353,6 +353,10 @@ pub struct CaptureGuess {
     pub system_hints: Vec<crate::recipe::Hint>,
     /// Fichiers du projet lus.
     pub files: Vec<String>,
+    /// Outils et bibliothèques qu'il faut pour fabriquer le programme et qui manquent ici.
+    pub needs: Vec<crate::builddeps::Wanted>,
+    /// Python : modules demandés (requirements.txt, pyproject.toml), dépendances du paquet.
+    pub python_requires: Vec<String>,
 }
 
 /// Devine les commandes pour un dossier de code source ou un script .sh.
@@ -376,6 +380,8 @@ pub fn guess(path: &Path) -> Result<CaptureGuess> {
             hints: Vec::new(),
             system_hints: Vec::new(),
             files: Vec::new(),
+            needs: Vec::new(),
+            python_requires: Vec::new(),
         });
     }
     if !path.is_dir() {
@@ -385,6 +391,10 @@ pub fn guess(path: &Path) -> Result<CaptureGuess> {
     // documentation (INSTALL, README…).
     let (n, v) = split_name_version(&base);
     let r = crate::recipe::detect(&path);
+    // Outils et bibliothèques nécessaires qui manquent sur cet ordinateur.
+    let needs = crate::sysrepo::Manager::detect(&crate::distro::SystemInfo::detect())
+        .map(|m| crate::builddeps::missing(&crate::builddeps::from_project(&path, &r, m), m))
+        .unwrap_or_default();
     Ok(CaptureGuess {
         path: path.to_string_lossy().into_owned(),
         workdir: path.to_string_lossy().into_owned(),
@@ -398,6 +408,8 @@ pub fn guess(path: &Path) -> Result<CaptureGuess> {
         hints: r.hints,
         system_hints: r.system_hints,
         files: r.files,
+        needs,
+        python_requires: r.python_requires,
     })
 }
 
@@ -433,16 +445,151 @@ pub fn run_logged(argv: &[String], cwd: &Path, on_line: &(dyn Fn(String) + Send 
     Ok(child.wait()?.code().unwrap_or(-1))
 }
 
+/// « c99 » et « c89 » (les compilateurs C de POSIX) manquent sur certains systèmes (openSUSE), alors
+/// que make les appelle pour les Makefile marqués « .POSIX: » (nsxiv…). Le temps de la fabrication, ils
+/// sont remplacés par le compilateur C du système.
+fn with_posix_cc(cmd: &str) -> String {
+    let missing: Vec<&str> = ["c99", "c89"].into_iter().filter(|c| which(c).is_none()).collect();
+    let Some(cc) = ["cc", "gcc", "clang"].into_iter().find(|c| which(c).is_some()) else {
+        return cmd.to_string();
+    };
+    if missing.is_empty() {
+        return cmd.to_string();
+    }
+    let dir = std::env::temp_dir().join(format!("tamga-c99-{}", std::process::id()));
+    if std::fs::create_dir_all(&dir).is_err() {
+        return cmd.to_string();
+    }
+    for c in &missing {
+        let f = dir.join(c);
+        let std = if *c == "c89" { "c89" } else { "c99" };
+        if std::fs::write(&f, format!("#!/bin/sh\n# TAMGA : {c} absent de ce système.\nexec {cc} -std={std} \"$@\"\n")).is_err() {
+            return cmd.to_string();
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o755));
+        }
+    }
+    format!("PATH=\"$PATH:{}\"; export PATH\n{cmd}", dir.display())
+}
+
 /// Préparation (compilation) en tant qu'utilisateur.
 pub fn build(workdir: &Path, cmd: &str, on_line: &(dyn Fn(String) + Send + Sync)) -> Result<()> {
     if cmd.trim().is_empty() {
         return Ok(());
     }
-    let code = run_logged(&["sh".into(), "-c".into(), cmd.to_string()], workdir, on_line)?;
+    let code = run_logged(&["sh".into(), "-c".into(), with_posix_cc(cmd)], workdir, on_line)?;
     if code != 0 {
         bail!("err.capture_build: {code}");
     }
     Ok(())
+}
+
+/// Fabrique ; quand la fabrication échoue parce qu'il manque un outil ou une bibliothèque (« No package
+/// 'gtk+-3.0' found », « fatal error: SDL.h »…), l'installe et recommence (trois fois au plus). Sans
+/// `install_missing`, l'erreur dit ce qui manque (« err.capture_build_needs: gtk+-3.0, SDL2/SDL.h »).
+pub fn build_with_deps(workdir: &Path, cmd: &str, install_missing: bool, elevation: crate::install::Elevation, on_line: &(dyn Fn(String) + Send + Sync)) -> Result<()> {
+    use crate::builddeps::{self, Need};
+    if cmd.trim().is_empty() {
+        return Ok(());
+    }
+    let manager = crate::sysrepo::Manager::detect(&crate::distro::SystemInfo::detect());
+    let mut tried: Vec<Need> = Vec::new();
+    for round in 0..4 {
+        let log = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+        let l2 = log.clone();
+        let tee = move |l: String| {
+            if let Ok(mut g) = l2.lock() {
+                if g.len() < 4 * 1024 * 1024 {
+                    g.push_str(&l);
+                    g.push('\n');
+                }
+            }
+            on_line(l);
+        };
+        let code = run_logged(&["sh".into(), "-c".into(), with_posix_cc(cmd)], workdir, &tee)?;
+        if code == 0 {
+            return Ok(());
+        }
+        let text = log.lock().map(|g| g.clone()).unwrap_or_default();
+        let Some(m) = manager else { bail!("err.capture_build: {code}") };
+        let needs: Vec<Need> = builddeps::from_log(&text).into_iter().map(|w| w.need).filter(|n| !tried.contains(n) && !builddeps::satisfied(n, m)).collect();
+        // Rien de reconnaissable à installer (ou déjà essayé) : l'erreur de la fabrication.
+        if needs.is_empty() || round == 3 {
+            bail!("err.capture_build: {code}");
+        }
+        if !install_missing {
+            bail!("err.capture_build_needs: {}", needs.iter().map(|n| n.label()).collect::<Vec<_>>().join(", "));
+        }
+        on_line(format!("TAMGA: {}", needs.iter().map(|n| n.label()).collect::<Vec<_>>().join(", ")));
+        // Configuration ratée gardée par CMake ou Meson : recommencée de zéro.
+        for (marker, dir) in [("build/CMakeCache.txt", None), ("build/meson-private", Some("build"))] {
+            if workdir.join(marker).exists() {
+                match dir {
+                    Some(d) => {
+                        let _ = std::fs::remove_dir_all(workdir.join(d));
+                    }
+                    None => {
+                        let _ = std::fs::remove_file(workdir.join(marker));
+                    }
+                }
+            }
+        }
+        // Lignes de l'installation, affichées une fois celle-ci finie.
+        let lines = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let l3 = lines.clone();
+        builddeps::install(&needs, m, elevation, move |l| {
+            if let Ok(mut g) = l3.lock() {
+                g.push(l);
+            }
+        })?;
+        for l in lines.lock().map(|g| g.clone()).unwrap_or_default() {
+            on_line(l);
+        }
+        tried.extend(needs);
+    }
+    bail!("err.capture_build: 1")
+}
+
+/// Python : modules demandés par le projet → paquets de ce système, à déclarer comme dépendances du
+/// paquet (pip les a laissés de côté : `--no-deps`). dnf et zypper connaissent « python3dist(nom) ».
+pub fn python_depends(reqs: &[String], sys: &crate::distro::SystemInfo) -> Vec<crate::model::Dependency> {
+    use crate::model::Family;
+    let norm = |s: &str| s.to_lowercase().replace(['_', '.'], "-");
+    reqs.iter()
+        .filter_map(|r| {
+            let n = norm(r);
+            let name = match sys.family? {
+                Family::Fedora | Family::Suse => format!("python3dist({n})"),
+                Family::Debian => match n.as_str() {
+                    "pyyaml" => "python3-yaml".into(),
+                    "pillow" => "python3-pil".into(),
+                    "beautifulsoup4" => "python3-bs4".into(),
+                    "scikit-learn" => "python3-sklearn".into(),
+                    "opencv-python" | "opencv-python-headless" => "python3-opencv".into(),
+                    "pygobject" => "python3-gi".into(),
+                    "dbus-python" => "python3-dbus".into(),
+                    "python-dateutil" => "python3-dateutil".into(),
+                    "pyqt5" => "python3-pyqt5".into(),
+                    "pyqt6" => "python3-pyqt6".into(),
+                    _ => format!("python3-{}", n.trim_start_matches("python-")),
+                },
+                Family::Arch => match n.as_str() {
+                    "pyyaml" => "python-yaml".into(),
+                    "pygobject" => "python-gobject".into(),
+                    "dbus-python" => "python-dbus".into(),
+                    "pyqt5" => "python-pyqt5".into(),
+                    "pyqt6" => "python-pyqt6".into(),
+                    "opencv-python" | "opencv-python-headless" => "python-opencv".into(),
+                    _ => format!("python-{}", n.trim_start_matches("python-")),
+                },
+                Family::Generic => return None,
+            };
+            Some(crate::model::Dependency::simple(&name))
+        })
+        .collect()
 }
 
 /// Java (Gradle, Maven) : le .jar fabriqué, d'après un motif (« build/libs/*.jar »). Les .jar de sources,

@@ -826,5 +826,8 @@
   "capture.kind_docs": "secondo la documentazione",
   "capture.docs_title": "Cosa dice la documentazione del progetto",
   "warn.capture_missing_tools": "Strumenti mancanti per compilare questo programma: {n}. Installateli con il gestore dei pacchetti, poi riprovate.",
-  "err.capture_no_jar": "La compilazione non ha prodotto alcun file .jar."
+  "err.capture_no_jar": "La compilazione non ha prodotto alcun file .jar.",
+  "capture.install_needs": "Installare prima ciò che manca per compilare il programma (password di amministratore):",
+  "err.capture_build_needs": "La compilazione non è riuscita: manca {n}. Spuntate « Installare prima ciò che manca » e riprovate.",
+  "err.builddeps_failed": "L'installazione degli strumenti di compilazione non è riuscita (codice {n})."
 }

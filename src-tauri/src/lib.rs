@@ -188,7 +188,7 @@ async fn capture_build_artifact(workdir: String, build: String, pattern: String,
             let _ = a1.emit("install-log", l);
         };
         let _ = app.emit("install-log", format!("$ {build}"));
-        tamga_core::capture::build(&wd, &build, &log).map_err(err_string)?;
+        tamga_core::capture::build_with_deps(&wd, &build, true, tamga_core::install::Elevation::Pkexec, &log).map_err(err_string)?;
         let jar = tamga_core::capture::find_artifact(&wd, &pattern).map_err(err_string)?;
         Ok(jar.to_string_lossy().into_owned())
     })
@@ -199,25 +199,57 @@ async fn capture_build_artifact(workdir: String, build: String, pattern: String,
 /// Installation capturée : préparation (en tant qu'utilisateur), puis installation dans la copie
 /// mise à l'écart (mot de passe demandé), puis paquet des fichiers nouveaux.
 #[tauri::command]
-async fn capture_run(workdir: String, build: String, install: String, name: String, version: String, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Analysis, String> {
+async fn capture_run(
+    workdir: String,
+    build: String,
+    install: String,
+    name: String,
+    version: String,
+    install_needs: Option<bool>,
+    needs: Option<Vec<tamga_core::builddeps::Need>>,
+    python_requires: Option<Vec<String>>,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Analysis, String> {
     use tauri::Emitter;
     *state.session.lock().unwrap() = None;
+    let sys = system(&state);
     tamga_core::vlog!("interface", "installation capturée dans {workdir} : {build} / {install}");
+    let install_needs = install_needs.unwrap_or(true);
     let pkg = tauri::async_runtime::spawn_blocking(move || -> Result<Package, String> {
         let wd = PathBuf::from(&workdir);
         let a1 = app.clone();
         let log = move |l: String| {
             let _ = a1.emit("install-log", l);
         };
+        // Outils et bibliothèques qui manquent : installés d'abord (mot de passe administrateur).
+        let needs = needs.unwrap_or_default();
+        if install_needs && !needs.is_empty() {
+            if let Some(m) = tamga_core::sysrepo::Manager::detect(&sys) {
+                let a2 = app.clone();
+                let _ = app.emit("install-log", format!("# {}", needs.iter().map(|n| n.label()).collect::<Vec<_>>().join(", ")));
+                tamga_core::builddeps::install(&needs, m, tamga_core::install::Elevation::Pkexec, move |l| {
+                    let _ = a2.emit("install-log", l);
+                })
+                .map_err(err_string)?;
+            }
+        }
         if !build.trim().is_empty() {
             let _ = app.emit("install-log", format!("$ {build}"));
-            tamga_core::capture::build(&wd, &build, &log).map_err(err_string)?;
+            tamga_core::capture::build_with_deps(&wd, &build, install_needs, tamga_core::install::Elevation::Pkexec, &log).map_err(err_string)?;
         }
         let _ = app.emit("install-log", format!("# {install}"));
         let stage = tamga_core::capture::run_capture(&wd, &install, tamga_core::install::Elevation::Pkexec, &log).map_err(err_string)?;
         let pkg = tamga_core::capture::collect(&stage, &wd, &name, &version);
         tamga_core::capture::cleanup(&stage);
-        pkg.map_err(err_string)
+        let mut pkg = pkg.map_err(err_string)?;
+        // Python : les modules demandés par le projet deviennent des dépendances du paquet.
+        let reqs = python_requires.unwrap_or_default();
+        if !reqs.is_empty() {
+            pkg.meta.depends.extend(tamga_core::capture::python_depends(&reqs, &sys));
+            pkg.meta.dep_family = sys.family;
+        }
+        Ok(pkg)
     })
     .await
     .map_err(|e| e.to_string())??;

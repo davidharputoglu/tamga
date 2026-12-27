@@ -534,7 +534,7 @@ pub fn detect(dir: &Path) -> Recipe {
             r.kind = "make".into();
             r.build = "make".into();
             r.install = "make install PREFIX=/usr prefix=/usr".into();
-            r.tools = tools(&["make"]);
+            r.tools = tools(&["make", "cc"]);
         }
     }
     // Version : celle du dernier tag git, si le projet n'en dit rien (« v0.56.3 » → « 0.56.3 »).

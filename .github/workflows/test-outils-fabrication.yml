@@ -1,0 +1,73 @@
+# Codes sources qui ont besoin d'outils et de bibliothèques absents (compilateur, cmake, meson, zlib, glib,
+# ncurses, Imlib2…), sur de vraies distributions (machines virtuelles) : TAMGA les trouve dans le projet ou
+# dans l'erreur de la fabrication, les installe, fabrique, empaquette ; le paquet est installé par le
+# gestionnaire du système et le programme lancé.
+
+name: Test des outils de fabrication
+
+on:
+  workflow_dispatch:
+    inputs:
+      distributions:
+        description: "Machines virtuelles (fedora, opensuse, arch, debian13)"
+        default: '["fedora", "opensuse", "arch", "debian13"]'
+  push:
+    branches: [essai-sources]
+
+permissions:
+  contents: read
+
+jobs:
+  outil:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+      - name: Besoins lus dans les projets et dans les erreurs
+        working-directory: core
+        run: cargo test --release --lib -- builddeps recipe
+      - name: TAMGA (outil en ligne de commande)
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamga-cli
+          path: core/target/release/tamga-cli
+          retention-days: 3
+
+  distributions:
+    needs: outil
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: ${{ fromJSON(inputs.distributions || '["fedora", "opensuse", "arch", "debian13"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tamga-cli
+          path: essai
+      - name: QEMU/KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils
+      - name: ${{ matrix.distro }} — outils et bibliothèques trouvés, installés, programme fabriqué
+        run: |
+          cp tests/sources/vm.sh essai/sources.sh
+          mkdir -p essai/sources
+          cp -r tests/sources/deps-cmake tests/sources/deps-meson tests/sources/deps-header essai/sources/
+          bash tests/vm/vm.sh ${{ matrix.distro }} essai 'bash prepare.sh && bash sources.sh'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fabrication-${{ matrix.distro }}
+          path: sortie-${{ matrix.distro }}/
+          retention-days: 7

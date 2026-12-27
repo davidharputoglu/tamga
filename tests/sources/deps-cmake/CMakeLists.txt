@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.10)
+project(deps-cmake VERSION 1.0 LANGUAGES C)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(Z REQUIRED zlib)
+add_executable(deps-cmake main.c)
+target_include_directories(deps-cmake PRIVATE ${Z_INCLUDE_DIRS})
+target_link_libraries(deps-cmake ${Z_LIBRARIES})
+install(TARGETS deps-cmake DESTINATION bin)

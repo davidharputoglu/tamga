@@ -826,5 +826,8 @@
   "capture.kind_docs": "d'après la documentation",
   "capture.docs_title": "Ce que dit la documentation du projet",
   "warn.capture_missing_tools": "Outils manquants pour fabriquer ce programme : {n}. Installez-les avec le gestionnaire de paquets, puis recommencez.",
-  "err.capture_no_jar": "La fabrication n'a produit aucun fichier .jar."
+  "err.capture_no_jar": "La fabrication n'a produit aucun fichier .jar.",
+  "capture.install_needs": "Installer d'abord ce qui manque pour fabriquer le programme (mot de passe administrateur) :",
+  "err.capture_build_needs": "La fabrication a échoué : il manque {n}. Cochez « Installer d'abord ce qui manque » et recommencez.",
+  "err.builddeps_failed": "L'installation des outils de fabrication a échoué (code {n})."
 }

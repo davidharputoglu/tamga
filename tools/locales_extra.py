@@ -4931,3 +4931,15 @@ SOURCES_ERRORS = {
 for _key, _texts in list(SOURCES.items()) + list(SOURCES_ERRORS.items()):
     for _code, _text in _texts.items():
         EXTRA[_code][_key] = _text
+
+# Outils et bibliothèques pour fabriquer un code source (0.1.13).
+BUILDDEPS = {
+"capture.install_needs": {"fr":"Installer d'abord ce qui manque pour fabriquer le programme (mot de passe administrateur) :","en":"First install what is missing to build the program (administrator password):","tr":"Önce programı derlemek için eksik olanları kur (yönetici parolası):","ar":"ثبّت أولًا ما ينقص لبناء البرنامج (كلمة مرور المسؤول):","it":"Installare prima ciò che manca per compilare il programma (password di amministratore):","pt":"Instalar primeiro o que falta para compilar o programa (palavra-passe de administrador):","es":"Instalar primero lo que falta para compilar el programa (contraseña de administrador):"},
+}
+BUILDDEPS_ERRORS = {
+"err.capture_build_needs": {"fr":"La fabrication a échoué : il manque {n}. Cochez « Installer d'abord ce qui manque » et recommencez.","en":"The build failed: {n} is missing. Tick “First install what is missing” and try again.","tr":"Derleme başarısız oldu: {n} eksik. « Önce eksik olanları kur » kutusunu işaretleyip yeniden deneyin.","ar":"فشل البناء: ينقص {n}. فعّل «ثبّت أولًا ما ينقص» وأعد المحاولة.","it":"La compilazione non è riuscita: manca {n}. Spuntate « Installare prima ciò che manca » e riprovate.","pt":"A compilação falhou: falta {n}. Marque « Instalar primeiro o que falta » e tente de novo.","es":"La compilación ha fallado: falta {n}. Marque « Instalar primero lo que falta » y vuelva a intentarlo."},
+"err.builddeps_failed": {"fr":"L'installation des outils de fabrication a échoué (code {n}).","en":"Installing the build tools failed (code {n}).","tr":"Derleme araçlarının kurulumu başarısız oldu (kod {n}).","ar":"فشل تثبيت أدوات البناء (الرمز {n}).","it":"L'installazione degli strumenti di compilazione non è riuscita (codice {n}).","pt":"A instalação das ferramentas de compilação falhou (código {n}).","es":"La instalación de las herramientas de compilación ha fallado (código {n})."},
+}
+for _key, _texts in list(BUILDDEPS.items()) + list(BUILDDEPS_ERRORS.items()):
+    for _code, _text in _texts.items():
+        EXTRA[_code][_key] = _text

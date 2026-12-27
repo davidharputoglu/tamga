@@ -535,12 +535,27 @@ fn run_inner(args: &[String]) -> Result<()> {
             eprintln!("{} {} ({})", name, version, g.kind);
             let wd = PathBuf::from(&g.workdir);
             let log = |l: String| eprintln!("{l}");
-            if !g.missing.is_empty() {
-                eprintln!("{} {}", warn_label(), say(&format!("warn.capture_missing_tools: {}", g.missing.join(", "))));
+            // Outils et bibliothèques qui manquent : installés d'abord (sur demande, ou avec --yes).
+            let mut install_missing = a.yes;
+            if !g.needs.is_empty() {
+                eprintln!("À installer d'abord / to install first :");
+                for w in &g.needs {
+                    eprintln!("  {}  ({})", w.need.label(), w.from);
+                }
+                install_missing = ask_yes("Les installer / install them ?", a.yes)?;
+                if install_missing {
+                    if let Some(m) = crate::sysrepo::Manager::detect(&sys) {
+                        let needs: Vec<crate::builddeps::Need> = g.needs.iter().map(|w| w.need.clone()).collect();
+                        let left = crate::builddeps::install(&needs, m, crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
+                        if !left.is_empty() {
+                            eprintln!("{} {}", warn_label(), say(&format!("warn.capture_missing_tools: {}", left.iter().map(|n| n.label()).collect::<Vec<_>>().join(", "))));
+                        }
+                    }
+                }
             }
             if !build.trim().is_empty() {
                 eprintln!("→ préparation / build : {build}");
-                crate::capture::build(&wd, &build, &log)?;
+                crate::capture::build_with_deps(&wd, &build, install_missing, crate::install::Elevation::Sudo, &log)?;
             }
             // Java (Gradle, Maven) : le .jar fabriqué est un programme Java, que TAMGA sait empaqueter.
             if let Some(pattern) = &g.artifact {
@@ -555,7 +570,12 @@ fn run_inner(args: &[String]) -> Result<()> {
             let stage = crate::capture::run_capture(&wd, &run, crate::install::Elevation::Sudo, &log)?;
             let pkg = crate::capture::collect(&stage, &wd, &name, &version);
             crate::capture::cleanup(&stage);
-            let pkg = pkg?;
+            let mut pkg = pkg?;
+            // Python : les modules demandés par le projet deviennent des dépendances du paquet.
+            if g.kind == "python" && !g.python_requires.is_empty() {
+                pkg.meta.depends.extend(crate::capture::python_depends(&g.python_requires, &sys));
+                pkg.meta.dep_family = sys.family;
+            }
             for w in &pkg.warnings {
                 eprintln!("{} {}", warn_label(), say(w));
             }

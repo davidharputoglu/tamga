@@ -1212,9 +1212,12 @@ async function chooseCapture(dir) {
   $("cap-install").value = g.install;
   // Java : pas d'installation à capturer, le .jar fabriqué est repris par l'assistant Java.
   $("cap-install").closest("label").hidden = !!g.artifact;
-  const miss = g.missing || [];
-  $("cap-missing").hidden = !miss.length;
-  $("cap-missing").textContent = miss.length ? t("warn.capture_missing_tools", { n: miss.map(x => x.split("|")[0]).join(", ") }) : "";
+  // Outils et bibliothèques qui manquent : TAMGA les installe d'abord (case cochée).
+  const needs = g.needs || [];
+  $("cap-needs").hidden = !needs.length;
+  $("cap-needs-list").textContent = needs.map(w => needLabel(w.need)).join(", ");
+  $("cap-install-needs").checked = true;
+  $("cap-missing").hidden = true;
   // Ce que disent INSTALL, README… : commandes, et paquets du système à installer d'abord.
   const list = $("cap-docs-list");
   list.innerHTML = "";
@@ -1223,6 +1226,15 @@ async function chooseCapture(dir) {
   $("cap-docs").hidden = !docs.length;
   $("cap-form").hidden = false;
   syncCaptureGo();
+}
+
+/** Un besoin de fabrication, en court : « gtk+-3.0 », « cmake », « Qt6 (CMake) ». */
+function needLabel(n) {
+  if (!n) return "";
+  if (n.type === "tool") return String(n.name).split("|")[0];
+  if (n.type === "cmake") return n.name + " (CMake)";
+  if (n.type === "library") return "lib" + n.name;
+  return n.name;
 }
 
 function syncCaptureGo() {
@@ -1255,7 +1267,9 @@ async function runCapture() {
   try {
     state.analysis = await invoke("capture_run", {
       workdir: g.workdir, build: $("cap-build").value.trim(), install: $("cap-install").value.trim(),
-      name: $("cap-name").value.trim(), version: $("cap-version").value.trim()
+      name: $("cap-name").value.trim(), version: $("cap-version").value.trim(),
+      installNeeds: $("cap-install-needs").checked, needs: (g.needs || []).map(w => w.need),
+      pythonRequires: g.kind === "python" ? (g.python_requires || []) : []
     });
     $("busy-log").hidden = true;
     state.target = null; state.targetChosen = false; state.extraDeps = [];
