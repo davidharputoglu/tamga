@@ -1147,5 +1147,13 @@
   "err.disc_busy": "La grabadora está ocupada por otro programa: ciérrelo y vuelva a intentarlo.",
   "guide.discburn.t": "Grabar archivos en un CD, DVD o Blu-ray",
   "guide.discburn.w": "Archivos y carpetas grabados en un disco que todos los ordenadores pueden leer.",
-  "guide.discburn.h": "Introduzca un disco virgen, añada los archivos y luego «Grabar». Con varias grabadoras, TAMGA propone la que tiene un disco virgen."
+  "guide.discburn.h": "Introduzca un disco virgen, añada los archivos y luego «Grabar». Con varias grabadoras, TAMGA propone la que tiene un disco virgen.",
+  "home.disc_isob": "Grabar una imagen ISO en un disco",
+  "disc.isob_intro": "Una imagen ISO (por ejemplo una distribución Linux descargada) se graba tal cual: el disco permite luego instalar o arrancar el sistema. Al final, el disco se expulsa.",
+  "disc.isob_pick": "Elegir una imagen ISO…",
+  "err.disc_no_iso": "Elija la imagen ISO que grabar.",
+  "err.disc_not_iso": "Este archivo no es una imagen de disco (ISO).",
+  "guide.discisob.t": "Grabar una imagen ISO en un disco",
+  "guide.discisob.w": "Una imagen ISO (una distribución Linux, una copia de seguridad) se convierte en un disco que instala o arranca el sistema.",
+  "guide.discisob.h": "Arrastre el archivo .iso a TAMGA (o «Elegir una imagen ISO…»), introduzca un disco virgen y luego «Grabar»."
 }

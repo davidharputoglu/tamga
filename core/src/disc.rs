@@ -638,6 +638,83 @@ fn xorriso_write_percent(line: &str) -> Option<(&'static str, u32)> {
     Some((stage, pct.clamp(0.0, 100.0) as u32))
 }
 
+/// « xorriso : UPDATE :    6 of   57 MB written (fifo… » (gravure d'une image) → 10.
+fn xorriso_mb_percent(line: &str) -> Option<u32> {
+    let i = line.find(" MB written")?;
+    let w: Vec<&str> = line[..i].split_whitespace().collect();
+    let n = w.len();
+    if n < 3 || w[n - 2] != "of" {
+        return None;
+    }
+    let (done, total) = (w[n - 3].parse::<f64>().ok()?, w[n - 1].parse::<f64>().ok()?);
+    (total > 0.0).then(|| (done * 100.0 / total).clamp(0.0, 100.0) as u32)
+}
+
+/// Une image de disque (ISO 9660 ou UDF), d'après ses premiers secteurs.
+pub fn is_disc_image(path: &Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut f) = std::fs::File::open(path) else { return false };
+    let mut buf = vec![0u8; 2048 * 8];
+    if f.seek(SeekFrom::Start(16 * 2048)).is_err() || f.read_exact(&mut buf).is_err() {
+        return false;
+    }
+    (0..8).any(|i| {
+        let id = &buf[i * 2048 + 1..i * 2048 + 6];
+        id == b"CD001" || id == b"BEA01" || id == b"NSR02" || id == b"NSR03"
+    })
+}
+
+/// Grave une image ISO telle quelle (distribution Linux, sauvegarde…). Le disque est éjecté à la fin.
+pub fn burn_iso(id: &str, iso: &Path, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    let size = std::fs::metadata(iso).map_err(|_| anyhow!("err.disc_missing_file: {}", iso.display()))?.len();
+    if !is_disc_image(iso) {
+        bail!("err.disc_not_iso");
+    }
+    crate::vlog!("graveur", "gravure de l'image {} ({size} octets) sur {id}, effacer : {erase}", iso.display());
+    if cfg!(windows) {
+        let drive = windows_drives().into_iter().find(|d| d.id == id).ok_or_else(|| anyhow!("err.disc_no_drive"))?;
+        if let Some(k) = burn_problem(drive.media.as_ref(), size, erase) {
+            bail!("{k}");
+        }
+        let iso = canonical(iso).unwrap_or_else(|| iso.to_path_buf());
+        let mut c = powershell(BURN_PS1);
+        c.env("TAMGA_DRIVE", id)
+            .env("TAMGA_LABEL", "")
+            .env("TAMGA_PATHS", "")
+            .env("TAMGA_NAMES", "")
+            .env("TAMGA_ISO", &iso)
+            .env("TAMGA_ERASE", if erase && !drive.media.as_ref().is_some_and(|m| m.blank) { "1" } else { "0" });
+        run_imapi(c, progress)?;
+        progress("close", 100);
+        return Ok(());
+    }
+    let media = probe(id)?;
+    if let Some(k) = burn_problem(media.as_ref(), size, erase) {
+        bail!("{k}");
+    }
+    let dev = format!("dev={id}");
+    let mut c = Command::new("xorriso");
+    c.args(["-as", "cdrecord", "-v", &dev]);
+    if erase || media.as_ref().is_some_and(|m| m.blank) {
+        c.arg("blank=as_needed");
+    }
+    c.arg("-eject").arg(iso);
+    let closing = std::cell::Cell::new(false);
+    run_lines(c, &mut |l| {
+        if let Some(p) = xorriso_mb_percent(l) {
+            progress("write", p.min(99));
+        } else if let Some((stage, p)) = xorriso_write_percent(l) {
+            progress(stage, p.min(99));
+        } else if (l.contains("Thank you for being patient") || l.contains("Closing") || l.contains("Fixating")) && !closing.get() {
+            closing.set(true);
+            progress("close", 100);
+        }
+    })
+    .map_err(|e| anyhow!(xorriso_error(&e)))?;
+    progress("close", 100);
+    Ok(())
+}
+
 /// Erreur de xorriso → clé de message.
 fn xorriso_error(text: &str) -> String {
     let t = text.to_lowercase();
@@ -837,9 +914,9 @@ public static class TamgaBurn {
     C(sub, "AddTree", path, false);
   }
 
-  public static void Run(string id, string label, string[] paths, string[] names, bool erase) {
+  public static void Run(string id, string label, string[] paths, string[] names, bool erase, string iso) {
     Exception err = null;
-    Thread t = new Thread(() => { try { Burn(id, label, paths, names, erase); } catch (Exception e) { err = e; } });
+    Thread t = new Thread(() => { try { Burn(id, label, paths, names, erase, iso); } catch (Exception e) { err = e; } });
     t.SetApartmentState(ApartmentState.MTA);
     t.Start();
     t.Join();
@@ -850,7 +927,7 @@ public static class TamgaBurn {
     }
   }
 
-  static void Burn(string id, string label, string[] paths, string[] names, bool erase) {
+  static void Burn(string id, string label, string[] paths, string[] names, bool erase, string iso) {
     object r = New("IMAPI2.MsftDiscRecorder2");
     C(r, "InitializeDiscRecorder", id);
     if (erase) {
@@ -865,21 +942,29 @@ public static class TamgaBurn {
     S(f, "Recorder", r);
     S(f, "ClientName", "TAMGA");
     S(f, "ForceMediaToBeClosed", true);
-    object fsi = New("IMAPI2FS.MsftFileSystemImage");
-    C(fsi, "ChooseImageDefaults", r);
-    S(fsi, "VolumeName", label);
-    object root = G(fsi, "Root");
-    for (int i = 0; i < paths.Length; i++) {
-      if (System.IO.Directory.Exists(paths[i])) {
-        AddFolder(root, paths[i], names[i]);
-      } else {
-        IStream st;
-        SHCreateStreamOnFileEx(paths[i], 0x20 /* STGM_SHARE_DENY_WRITE */, 0, false, IntPtr.Zero, out st);
-        C(root, "AddFile", names[i], st);
+    object stream;
+    if (!String.IsNullOrEmpty(iso)) {
+      // Image ISO gravée telle quelle.
+      IStream st;
+      SHCreateStreamOnFileEx(iso, 0x20 /* STGM_SHARE_DENY_WRITE */, 0, false, IntPtr.Zero, out st);
+      stream = st;
+    } else {
+      object fsi = New("IMAPI2FS.MsftFileSystemImage");
+      C(fsi, "ChooseImageDefaults", r);
+      S(fsi, "VolumeName", label);
+      object root = G(fsi, "Root");
+      for (int i = 0; i < paths.Length; i++) {
+        if (System.IO.Directory.Exists(paths[i])) {
+          AddFolder(root, paths[i], names[i]);
+        } else {
+          IStream st;
+          SHCreateStreamOnFileEx(paths[i], 0x20 /* STGM_SHARE_DENY_WRITE */, 0, false, IntPtr.Zero, out st);
+          C(root, "AddFile", names[i], st);
+        }
       }
+      object res = C(fsi, "CreateResultImage");
+      stream = G(res, "ImageStream");
     }
-    object res = C(fsi, "CreateResultImage");
-    object stream = G(res, "ImageStream");
     int cookie = 0;
     IConnectionPoint cp = null;
     try {
@@ -898,7 +983,7 @@ public static class TamgaBurn {
 '@
 $paths = @($env:TAMGA_PATHS -split "`n" | Where-Object { $_ -ne '' })
 $names = @($env:TAMGA_NAMES -split "`n" | Where-Object { $_ -ne '' })
-[TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env:TAMGA_ERASE -eq '1')
+[TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env:TAMGA_ERASE -eq '1', [string]$env:TAMGA_ISO)
 "#;
 
 /// Code d'erreur IMAPI2 → clé de message.
@@ -932,6 +1017,11 @@ fn burn_data_windows(id: &str, items: &[PathBuf], label: &str, erase: bool, prog
         .env("TAMGA_PATHS", paths.join("\n"))
         .env("TAMGA_NAMES", names.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join("\n"))
         .env("TAMGA_ERASE", if erase && !drive.media.as_ref().is_some_and(|m| m.blank) { "1" } else { "0" });
+    run_imapi(c, progress)
+}
+
+/// Lance le programme de gravure IMAPI2 et suit son avancement.
+fn run_imapi(c: Command, progress: &dyn Fn(&str, u32)) -> Result<()> {
     run_lines(c, &mut |l| {
         let l = l.trim();
         if let Some(rest) = l.strip_prefix("TAMGA-PCT ") {
@@ -1048,6 +1138,9 @@ mod tests {
         assert_eq!(xorriso_write_percent("xorriso : UPDATE : Writing:      93648s   63.8%   fifo  84%  buf  50%  285.3xD"), Some(("write", 63)));
         assert_eq!(xorriso_write_percent("xorriso : UPDATE : Blanking  ( 12.3% done in 5 seconds )"), Some(("erase", 12)));
         assert_eq!(xorriso_write_percent("Added to ISO image"), None);
+        assert_eq!(xorriso_mb_percent("xorriso : UPDATE :    6 of   57 MB written (fifo  0%) [buf  50%]"), Some(10));
+        assert_eq!(xorriso_mb_percent("xorriso : UPDATE :   57 of   57 MB written"), Some(100));
+        assert_eq!(xorriso_mb_percent("Beginning to write data track."), None);
         let n = disc_names(&[PathBuf::from("/a/photos"), PathBuf::from("/b/photos"), PathBuf::from("/c/x.txt"), PathBuf::from("/d/X.txt")]);
         let names: Vec<&str> = n.iter().map(|(_, s)| s.as_str()).collect();
         assert_eq!(names, vec!["photos", "photos (2)", "x.txt", "X (2).txt"]);
@@ -1097,6 +1190,19 @@ mod tests {
         let text = String::from_utf8_lossy(&list.stdout).to_string() + &String::from_utf8_lossy(&list.stderr);
         assert!(text.contains("'/note.txt'") && !text.contains("/Photos"), "{text}");
         assert!(text.contains("DEUX"), "{text}");
+        // Image ISO gravée telle quelle (disque non vide : accord d'effacement demandé).
+        let iso = d.path().join("image.iso");
+        make_iso(&src, &iso, "IMAGE", &|_| {}).unwrap();
+        assert!(is_disc_image(&iso));
+        assert!(!is_disc_image(&f));
+        assert!(burn_iso(&id, &f, true, &|_, _| {}).unwrap_err().to_string().starts_with("err.disc_not_iso"));
+        assert!(burn_iso(&id, &iso, false, &|_, _| {}).unwrap_err().to_string().starts_with("err.disc_not_blank"));
+        let seen = std::sync::Mutex::new(Vec::new());
+        burn_iso(&id, &iso, true, &|s, p| seen.lock().unwrap().push((s.to_string(), p))).unwrap();
+        let written = std::fs::read(&img).unwrap();
+        let wanted = std::fs::read(&iso).unwrap();
+        assert_eq!(&written[..wanted.len()], &wanted[..], "l'image n'a pas été gravée telle quelle");
+        assert!(seen.lock().unwrap().iter().any(|(s, _)| s == "close"));
     }
 
     /// Avec xorriso (Linux) : une vraie image, relue.

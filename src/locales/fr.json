@@ -1147,5 +1147,13 @@
   "err.disc_busy": "Le graveur est occupé par un autre programme : fermez-le, puis réessayez.",
   "guide.discburn.t": "Graver des fichiers sur un CD, DVD ou Blu-ray",
   "guide.discburn.w": "Des fichiers et des dossiers gravés sur un disque que tous les ordinateurs savent lire.",
-  "guide.discburn.h": "Mettez un disque vierge, ajoutez les fichiers, puis « Graver ». Avec plusieurs graveurs, TAMGA propose celui qui a un disque vierge."
+  "guide.discburn.h": "Mettez un disque vierge, ajoutez les fichiers, puis « Graver ». Avec plusieurs graveurs, TAMGA propose celui qui a un disque vierge.",
+  "home.disc_isob": "Graver une image ISO sur un disque",
+  "disc.isob_intro": "Une image ISO (par exemple une distribution Linux téléchargée) est gravée telle quelle : le disque permet ensuite d'installer ou de démarrer le système. Le disque est éjecté à la fin.",
+  "disc.isob_pick": "Choisir une image ISO…",
+  "err.disc_no_iso": "Choisissez l'image ISO à graver.",
+  "err.disc_not_iso": "Ce fichier n'est pas une image de disque (ISO).",
+  "guide.discisob.t": "Graver une image ISO sur un disque",
+  "guide.discisob.w": "Une image ISO (une distribution Linux, une sauvegarde) devient un disque qui installe ou démarre le système.",
+  "guide.discisob.h": "Glissez le fichier .iso sur TAMGA (ou « Choisir une image ISO… »), mettez un disque vierge, puis « Graver »."
 }

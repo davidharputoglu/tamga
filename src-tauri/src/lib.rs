@@ -692,6 +692,20 @@ async fn disc_burn(id: String, paths: Vec<String>, label: String, erase: bool, a
     .map_err(|e| e.to_string())?
 }
 
+/// Grave une image ISO telle quelle. Avancement : « disc-burn » ({ stage, pct }).
+#[tauri::command]
+async fn disc_burn_iso(id: String, iso: String, erase: bool, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::disc::burn_iso(&id, std::path::Path::new(&iso), erase, &|stage, pct| {
+            let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// « Le lancer » : programme qui vient d'être installé, lancé depuis son entrée du menu (seulement une
 /// entrée du menu du système).
 #[tauri::command]
@@ -835,6 +849,7 @@ pub fn run() {
             disc_probe,
             disc_items,
             disc_burn,
+            disc_burn_iso,
             clear_cache,
             follow_list,
             follow_add,

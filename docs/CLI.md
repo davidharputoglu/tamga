@@ -287,10 +287,10 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 <a id="disque-en"></a>
 #### `tamga disc`
 
-Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…). "drives" lists the CD, DVD and Blu-ray burners and the disc in each. "burn" burns files and folders to a data disc (CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA takes the burner holding a blank disc. A rewritable disc that already holds files is only erased with --erase.
+Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…). "drives" lists the CD, DVD and Blu-ray burners and the disc in each. "burn" burns files and folders to a data disc (CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA takes the burner holding a blank disc. A rewritable disc that already holds files is only erased with --erase. "burn-iso" burns an ISO image as it is (a Linux distribution, a backup…), for example to install a system from the disc.
 
 ```
-tamga disc drives | burn <files or folders…> [--drive ID] [--name NAME] [--erase] [--yes] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]
+tamga disc drives | burn <files or folders…> [--drive ID] [--name NAME] [--erase] [--yes] | burn-iso <image.iso> [--drive ID] [--erase] [--yes] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]
 ```
 
 | Options | |
@@ -305,6 +305,7 @@ Examples:
 
 ```sh
 tamga disc burn ~/Pictures/Holidays ~/Documents/letter.pdf    # a folder and a file burned to the blank disc
+tamga disc burn-iso debian-13.2.0-amd64-netinst.iso    # a Linux installation disc
 tamga disc drives    # the burners and their discs
 tamga disc iso ~/Pictures/Holidays    # Holidays.iso next to the folder
 tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # chosen name and place
@@ -713,10 +714,10 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 <a id="disque-fr"></a>
 #### `tamga disque`
 
-Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données (CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur, TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient déjà des fichiers n'est effacé qu'avec --effacer.
+Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données (CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur, TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient déjà des fichiers n'est effacé qu'avec --effacer. « graver-iso » grave une image ISO telle quelle (une distribution Linux, une sauvegarde…), par exemple pour installer un système depuis le disque.
 
 ```
-tamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--effacer] [--oui] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
+tamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--effacer] [--oui] | graver-iso <image.iso> [--graveur ID] [--effacer] [--oui] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
 ```
 
 | Options | |
@@ -731,6 +732,7 @@ Exemples :
 
 ```sh
 tamga disque graver ~/Images/Vacances ~/Documents/lettre.pdf    # un dossier et un fichier gravés sur le disque vierge
+tamga disque graver-iso debian-13.2.0-amd64-netinst.iso    # un disque d'installation de Linux
 tamga disque lecteurs    # les graveurs et leurs disques
 tamga disque iso ~/Images/Vacances    # Vacances.iso à côté du dossier
 tamga disque iso ./site --nom MON_SITE --out /tmp/site.iso    # nom et emplacement choisis
@@ -1139,10 +1141,10 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 <a id="disque-tr"></a>
 #### `tamga disc`
 
-Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. « burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD, Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir.
+Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. « burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD, Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir. « burn-iso » bir ISO kalıbını olduğu gibi yazar (bir Linux dağıtımı, bir yedek…), örneğin diskten bir sistem kurmak için.
 
 ```
-tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD] [--erase] [--yes] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
+tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD] [--erase] [--yes] | burn-iso <kalıp.iso> [--drive KİMLİK] [--erase] [--yes] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
 ```
 
 | Seçenekler | |
@@ -1157,6 +1159,7 @@ tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--na
 
 ```sh
 tamga disc burn ~/Pictures/Holidays ~/Documents/letter.pdf    # bir klasör ve bir dosya boş diske yazılır
+tamga disc burn-iso debian-13.2.0-amd64-netinst.iso    # bir Linux kurulum diski
 tamga disc drives    # yazıcılar ve diskleri
 tamga disc iso ~/Pictures/Holidays    # klasörün yanında Holidays.iso
 tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # seçilen ad ve yer

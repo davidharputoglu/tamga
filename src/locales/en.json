@@ -1147,5 +1147,13 @@
   "err.disc_busy": "The burner is busy with another program: close it, then try again.",
   "guide.discburn.t": "Burn files to a CD, DVD or Blu-ray",
   "guide.discburn.w": "Files and folders burned to a disc every computer can read.",
-  "guide.discburn.h": "Insert a blank disc, add the files, then “Burn”. With several burners, TAMGA proposes the one holding a blank disc."
+  "guide.discburn.h": "Insert a blank disc, add the files, then “Burn”. With several burners, TAMGA proposes the one holding a blank disc.",
+  "home.disc_isob": "Burn an ISO image to a disc",
+  "disc.isob_intro": "An ISO image (a downloaded Linux distribution, for example) is burned as it is: the disc can then install or start the system. The disc is ejected at the end.",
+  "disc.isob_pick": "Choose an ISO image…",
+  "err.disc_no_iso": "Choose the ISO image to burn.",
+  "err.disc_not_iso": "This file is not a disc image (ISO).",
+  "guide.discisob.t": "Burn an ISO image to a disc",
+  "guide.discisob.w": "An ISO image (a Linux distribution, a backup) becomes a disc that installs or starts the system.",
+  "guide.discisob.h": "Drop the .iso file on TAMGA (or “Choose an ISO image…”), insert a blank disc, then “Burn”."
 }

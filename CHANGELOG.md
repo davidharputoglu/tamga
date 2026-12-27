@@ -3,6 +3,33 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.30] - 2026-12-27 — Graver une image ISO sur un disque
+
+### Ajouté
+- **« Graver une image ISO sur un disque »** (famille « Graver et copier », Linux et Windows) : une image ISO
+  (distribution Linux téléchargée, sauvegarde…) est gravée telle quelle, pour installer ou démarrer un système
+  depuis le disque. « Choisir une image ISO… » — ou **glisser le fichier .iso sur TAMGA**, qui ouvre directement
+  cet écran — puis le même choix du graveur que pour les fichiers (proposé d'avance, liste si plusieurs, disque
+  lu, accord pour effacer un disque réinscriptible), et « Graver ». Disque éjecté à la fin.
+- Un fichier qui n'est pas une image de disque (ISO 9660 ou UDF) est refusé en une phrase.
+- Linux : xorriso (mode cdrecord), avancement en pourcentage. Windows : IMAPI2, l'image lue directement dans
+  le fichier.
+- En ligne de commande : `tamga disque graver-iso <image.iso> [--graveur ID] [--effacer] [--oui]` (en anglais
+  `tamga disc burn-iso`), aide en 3 langues.
+- Guide : « Graver une image ISO sur un disque ».
+
+### Modifié
+- Écrans de gravure : la partie « graveur » (choix, disque, effacement, raison qui empêche de graver) est la
+  même pour tous.
+
+### Tests
+- Linux (GitHub) : image faite par TAMGA puis gravée sur le disque d'essai, comparée octet par octet ; disque
+  non vide refusé sans `--effacer` ; fichier texte refusé.
+- Windows (GitHub) : programme de gravure lancé avec une image ISO jusqu'au graveur absent ; fichier texte
+  refusé.
+- Sur Ubuntu, dans la fenêtre : .iso glissé sur TAMGA → écran de gravure, accord d'effacement, image gravée
+  sur le disque d'essai et identique.
+
 ## [0.1.29] - 2026-12-27 — Graver des fichiers et des dossiers sur un CD, DVD ou Blu-ray
 
 ### Ajouté

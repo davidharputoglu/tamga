@@ -1512,6 +1512,45 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             eprintln!("Gravé, disque éjecté / burned, disc ejected.");
             Ok(())
         }
+        "graver-iso" | "burn-iso" => {
+            let Some(iso) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque graver-iso <image.iso> [--graveur ID] [--effacer] [--oui]") };
+            if !iso.is_file() {
+                bail!("err.disc_missing_file: {}", iso.display());
+            }
+            if !crate::disc::is_disc_image(&iso) {
+                bail!("err.disc_not_iso");
+            }
+            ensure_tools(yes)?;
+            let size = std::fs::metadata(&iso)?.len();
+            let drive = match drive {
+                Some(d) => d,
+                None => {
+                    let list = crate::disc::drives();
+                    crate::disc::pick_drive(&list, size, None).map(|d| d.id.clone()).ok_or_else(|| anyhow::anyhow!("err.disc_no_drive"))?
+                }
+            };
+            let media = crate::disc::probe(&drive)?;
+            eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
+            if let Some(k) = crate::disc::burn_problem(media.as_ref(), size, erase) {
+                if k == "err.disc_not_blank" {
+                    eprintln!("{}", say(k));
+                    bail!("err.disc_not_blank_cli");
+                }
+                bail!("{k}");
+            }
+            eprintln!("{} ({})", iso.display(), crate::journal::size(size));
+            let last = std::sync::Mutex::new((String::new(), 0u32));
+            crate::disc::burn_iso(&drive, &iso, erase, &|stage, p| {
+                let mut l = last.lock().unwrap();
+                if l.0 != stage || p >= l.1 + 10 || p == 100 {
+                    *l = (stage.to_string(), p);
+                    let what = match stage { "erase" => "effacement / erasing", "close" => "fermeture du disque / closing the disc", _ => "gravure / burning" };
+                    eprintln!("  {what} {p} %");
+                }
+            })?;
+            eprintln!("Gravé, disque éjecté / burned, disc ejected.");
+            Ok(())
+        }
         "iso" => {
             let Some(dir) = pos.get(1) else { bail!("tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso]") };
             let info = crate::disc::folder_info(std::path::Path::new(dir))?;

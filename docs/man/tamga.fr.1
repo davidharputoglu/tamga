@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.29" "TAMGA en ligne de commande"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.30" "TAMGA en ligne de commande"
 .SH NOM
 tamga \- convertir les paquets Linux, faire des installateurs
 .SH SYNOPSIS
@@ -302,9 +302,9 @@ toutes les mettre à jour (les anciennes versions sont gardées de côté)
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 dire à TAMGA où paraissent les mises à jour d'une AppImage
 .SS disque
-\fItamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--effacer] [--oui] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]\fR
+\fItamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--effacer] [--oui] | graver-iso <image.iso> [--graveur ID] [--effacer] [--oui] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]\fR
 .PP
-Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données (CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur, TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient déjà des fichiers n'est effacé qu'avec --effacer.
+Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données (CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur, TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient déjà des fichiers n'est effacé qu'avec --effacer. « graver-iso » grave une image ISO telle quelle (une distribution Linux, une sauvegarde…), par exemple pour installer un système depuis le disque.
 .TP
 .B --nom NOM
 nom du disque (majuscules, chiffres et _, 32 au plus) ; sans lui : d'après le nom du dossier
@@ -325,6 +325,9 @@ Exemples :
 .TP
 .B tamga disque graver ~/Images/Vacances ~/Documents/lettre.pdf
 un dossier et un fichier gravés sur le disque vierge
+.TP
+.B tamga disque graver-iso debian-13.2.0-amd64-netinst.iso
+un disque d'installation de Linux
 .TP
 .B tamga disque lecteurs
 les graveurs et leurs disques

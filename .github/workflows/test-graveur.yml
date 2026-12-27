@@ -1,4 +1,4 @@
-# Graver et copier : image ISO d'un dossier, gravure de fichiers et de dossiers.
+# Graver et copier : image ISO d'un dossier, gravure de fichiers et de dossiers, gravure d'une image ISO.
 # Linux : xorriso, installé par TAMGA (« --oui ») ; image montée et comparée au dossier ; gravure sur un
 # « disque » fichier (lecteur d'essai de xorriso : même chemin que sur un vrai graveur), disque non vide
 # refusé sans « --effacer », puis effacé et regravé.
@@ -92,6 +92,17 @@ jobs:
           test -f /mnt/iso/autre.txt && ! test -e "/mnt/iso/Mes vacances à Metz"
           blkid -o value -s LABEL /tmp/disque.img | grep -qx DEUX
           sudo umount /mnt/iso
+      - name: Graver une image ISO telle quelle (disque d'essai), refus d'un fichier qui n'est pas une image
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          $T disque iso "essai/Mes vacances à Metz" --out /tmp/image.iso
+          if $T disque graver-iso /tmp/image.iso --graveur stdio:/tmp/disque.img 2> refus2.txt; then exit 1; fi
+          grep -q "effacer\|erase" refus2.txt
+          $T disc burn-iso /tmp/image.iso --drive stdio:/tmp/disque.img --erase
+          cmp -n "$(stat -c%s /tmp/image.iso)" /tmp/image.iso /tmp/disque.img
+          if $T disque graver-iso essai/autre.txt --graveur stdio:/tmp/disque.img --effacer 2> pasiso.txt; then exit 1; fi
+          cat pasiso.txt
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -167,6 +178,14 @@ jobs:
           if ($LASTEXITCODE -eq 0) { "la gravure sans graveur aurait dû échouer"; exit 1 }
           if (-not (Select-String -Path burn.txt -Pattern 'TAMGA-ERR 0x')) { "le programme de gravure n'a pas tourné jusqu'au graveur"; exit 1 }
           if (Select-String -Path burn.txt -Pattern 'error CS|Add-Type') { "C# non compilé"; exit 1 }
+          # Image ISO : même programme, flux lu dans le fichier.
+          & $T disque iso "$PWD\essai\Mes vacances à Metz" --out "$PWD\image.iso"
+          $env:TAMGA_ISO = "$PWD\image.iso"; $env:TAMGA_PATHS = ''; $env:TAMGA_NAMES = ''
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2> burn2.txt
+          Get-Content burn2.txt
+          if (-not (Select-String -Path burn2.txt -Pattern 'TAMGA-ERR 0x')) { "gravure d'image : le programme n'a pas tourné"; exit 1 }
+          & $T disque graver-iso "$PWD\essai\Mes vacances à Metz\lisez-moi.txt"
+          if ($LASTEXITCODE -eq 0) { "un fichier texte n'est pas une image"; exit 1 }
           exit 0
       - name: Tests unitaires
         working-directory: core

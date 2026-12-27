@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.29" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.30" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -302,9 +302,9 @@ hepsini güncelle (eski sürümler bir kenarda saklanır)
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle
 .SS disc
-\fItamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD] [--erase] [--yes] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]\fR
+\fItamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD] [--erase] [--yes] | burn-iso <kalıp.iso> [--drive KİMLİK] [--erase] [--yes] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]\fR
 .PP
-Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. « burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD, Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir.
+Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. « burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD, Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir. « burn-iso » bir ISO kalıbını olduğu gibi yazar (bir Linux dağıtımı, bir yedek…), örneğin diskten bir sistem kurmak için.
 .TP
 .B --name AD
 diskin adı (büyük harfler, rakamlar ve _, en çok 32); verilmezse klasörün adından
@@ -325,6 +325,9 @@ eksikse xorriso'yu sormadan kur (Linux)
 .TP
 .B tamga disc burn ~/Pictures/Holidays ~/Documents/letter.pdf
 bir klasör ve bir dosya boş diske yazılır
+.TP
+.B tamga disc burn-iso debian-13.2.0-amd64-netinst.iso
+bir Linux kurulum diski
 .TP
 .B tamga disc drives
 yazıcılar ve diskleri
