@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1.28-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.29-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -48,6 +48,13 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 
 Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
+
+### What's new in 0.1.29
+
+- **“Burn files to a CD, DVD or Blu-ray”** (Linux and Windows): add files and folders, TAMGA says if they fit,
+  picks the burner holding a blank disc (with several burners, a list shows each one and its disc), and burns
+  a disc every computer can read, then ejects it. A rewritable disc that holds files is erased only if you
+  agree. Command line: `tamga disc drives`, `tamga disc burn <files…>`.
 
 ### What's new in 0.1.28
 
@@ -418,15 +425,15 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1.28-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.28-1.x86_64.rpm` |
-| `TAMGA_0.1.28_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.28_amd64.deb` |
-| `TAMGA_0.1.28_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.28_amd64.AppImage && ./TAMGA_0.1.28_amd64.AppImage` |
-| `tamga-0.1.28-x86_64.sh` | all distributions | `sh tamga-0.1.28-x86_64.sh` |
-| `tamga-0.1.28-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.29-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.29-1.x86_64.rpm` |
+| `TAMGA_0.1.29_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.29_amd64.deb` |
+| `TAMGA_0.1.29_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.29_amd64.AppImage && ./TAMGA_0.1.29_amd64.AppImage` |
+| `tamga-0.1.29-x86_64.sh` | all distributions | `sh tamga-0.1.29-x86_64.sh` |
+| `tamga-0.1.29-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1.28_arm64.deb`, `TAMGA-0.1.28-1.aarch64.rpm`, `TAMGA_0.1.28_aarch64.AppImage`, `tamga-0.1.28-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1.28_armhf.deb`, `TAMGA-0.1.28-1.armhfp.rpm`, `tamga-0.1.28-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.29_arm64.deb`, `TAMGA-0.1.29-1.aarch64.rpm`, `TAMGA_0.1.29_aarch64.AppImage`, `tamga-0.1.29-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.29_armhf.deb`, `TAMGA-0.1.29-1.armhfp.rpm`, `tamga-0.1.29-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -438,8 +445,8 @@ Arch, AppImage, Snap…) to install them on a Linux computer: a warning explains
 
 | File | What it is |
 |---|---|
-| `tamga-0.1.28-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1.28-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.29-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.29-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -490,7 +497,7 @@ Turkish), also shown by `man tamga` once TAMGA is installed.
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1.28 && git push origin v0.1.28`.
+2. or by pushing a version tag: `git tag v0.1.29 && git push origin v0.1.29`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -530,7 +537,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.28-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.29-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -555,7 +562,7 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   src/sourcefetch.rs                        source code from a link (GitHub, GitLab, Codeberg, archive, git)
   src/rootsession.rs                        administrator session: one password for every step
   src/launch.rs                             “Start it”: a program just installed, from its menu entry
-  src/disc.rs                               burn and copy: ISO images (xorriso on Linux, IMAPI2 on Windows)
+  src/disc.rs                               burn and copy: ISO images, data discs, burners (xorriso on Linux, IMAPI2 on Windows)
   src/port.rs                               TamgaPort: capture of a Windows installation → USB drive
   src/follow.rs, sysrepo.rs                 followed software; updates by the system (local repository)
   src/cli.rs, clihelp.rs                    command line, help for each command (tools/cli_docs.py)
@@ -586,6 +593,14 @@ The runes use the Noto Sans Old Turkic font, under the
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
+
+### Nouveautés de la 0.1.29
+
+- **« Graver des fichiers sur un CD, DVD ou Blu-ray »** (Linux et Windows) : on ajoute des fichiers et des
+  dossiers, TAMGA dit s'ils tiennent, prend le graveur qui a un disque vierge (avec plusieurs graveurs, une liste
+  montre chacun et son disque) et grave un disque que tous les ordinateurs savent lire, puis l'éjecte. Un disque
+  réinscriptible qui contient des fichiers n'est effacé que si l'on est d'accord. En ligne de commande :
+  `tamga disque lecteurs`, `tamga disque graver <fichiers…>`.
 
 ### Nouveautés de la 0.1.28
 
@@ -981,15 +996,15 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1.28-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.28-1.x86_64.rpm` |
-| `TAMGA_0.1.28_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.28_amd64.deb` |
-| `TAMGA_0.1.28_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.28_amd64.AppImage && ./TAMGA_0.1.28_amd64.AppImage` |
-| `tamga-0.1.28-x86_64.sh` | toutes distributions | `sh tamga-0.1.28-x86_64.sh` |
-| `tamga-0.1.28-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.29-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.29-1.x86_64.rpm` |
+| `TAMGA_0.1.29_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.29_amd64.deb` |
+| `TAMGA_0.1.29_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.29_amd64.AppImage && ./TAMGA_0.1.29_amd64.AppImage` |
+| `tamga-0.1.29-x86_64.sh` | toutes distributions | `sh tamga-0.1.29-x86_64.sh` |
+| `tamga-0.1.29-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.28_arm64.deb`, `TAMGA-0.1.28-1.aarch64.rpm`, `TAMGA_0.1.28_aarch64.AppImage`, `tamga-0.1.28-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1.28_armhf.deb`, `TAMGA-0.1.28-1.armhfp.rpm`, `tamga-0.1.28-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.29_arm64.deb`, `TAMGA-0.1.29-1.aarch64.rpm`, `TAMGA_0.1.29_aarch64.AppImage`, `tamga-0.1.29-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.29_armhf.deb`, `TAMGA-0.1.29-1.armhfp.rpm`, `tamga-0.1.29-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -1001,8 +1016,8 @@ explique ce qui ne peut se faire que là-bas (installer le paquet, le dossier de
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1.28-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1.28-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.29-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.29-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -1057,7 +1072,7 @@ Toutes les commandes, options et exemples sont expliqués dans le **[guide de la
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1.28 && git push origin v0.1.28`.
+2. ou en poussant une étiquette de version : `git tag v0.1.29 && git push origin v0.1.29`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -1098,7 +1113,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.28-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.29-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -1123,7 +1138,7 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   src/sourcefetch.rs                        code source depuis un lien (GitHub, GitLab, Codeberg, archive, git)
   src/rootsession.rs                        session administrateur : un seul mot de passe pour toutes les étapes
   src/launch.rs                             « Le lancer » : programme qui vient d'être installé, depuis son entrée du menu
-  src/disc.rs                               graver et copier : images ISO (xorriso sous Linux, IMAPI2 sous Windows)
+  src/disc.rs                               graver et copier : images ISO, disques de données, graveurs (xorriso sous Linux, IMAPI2 sous Windows)
   src/port.rs                               TamgaPort : capture d'une installation Windows → clé USB
   src/follow.rs, sysrepo.rs                 logiciels suivis ; mises à jour par le système (dépôt local)
   src/cli.rs, clihelp.rs                    ligne de commande, aide de chaque commande (tools/cli_docs.py)
@@ -1154,6 +1169,14 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
+
+### 0.1.29 sürümündeki yenilikler
+
+- **« Dosyaları CD, DVD ya da Blu-ray'e yaz »** (Linux ve Windows): dosya ve klasörler eklenir, TAMGA sığıp
+  sığmadıklarını söyler, boş disk olan yazıcıyı seçer (birden çok yazıcı varsa bir liste her birini ve diskini
+  gösterir) ve her bilgisayarın okuyabileceği bir disk yazar, sonra diski çıkarır. Dosya içeren yeniden
+  yazılabilir bir disk yalnızca onay verilirse silinir. Komut satırı: `tamga disc drives`, `tamga disc burn
+  <dosyalar…>`.
 
 ### 0.1.28 sürümündeki yenilikler
 
@@ -1531,15 +1554,15 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1.28-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.28-1.x86_64.rpm` |
-| `TAMGA_0.1.28_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.28_amd64.deb` |
-| `TAMGA_0.1.28_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.28_amd64.AppImage && ./TAMGA_0.1.28_amd64.AppImage` |
-| `tamga-0.1.28-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.28-x86_64.sh` |
-| `tamga-0.1.28-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.29-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.29-1.x86_64.rpm` |
+| `TAMGA_0.1.29_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.29_amd64.deb` |
+| `TAMGA_0.1.29_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.29_amd64.AppImage && ./TAMGA_0.1.29_amd64.AppImage` |
+| `tamga-0.1.29-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.29-x86_64.sh` |
+| `tamga-0.1.29-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1.28_arm64.deb`, `TAMGA-0.1.28-1.aarch64.rpm`, `TAMGA_0.1.28_aarch64.AppImage`, `tamga-0.1.28-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1.28_armhf.deb`, `TAMGA-0.1.28-1.armhfp.rpm`, `tamga-0.1.28-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.29_arm64.deb`, `TAMGA-0.1.29-1.aarch64.rpm`, `TAMGA_0.1.29_aarch64.AppImage`, `tamga-0.1.29-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.29_armhf.deb`, `TAMGA-0.1.29-1.armhfp.rpm`, `tamga-0.1.29-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -1551,8 +1574,8 @@ yapılabilenleri (paketi kurmak, yapım klasörü, Flatpak…) açıklar.
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1.28-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1.28-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.29-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.29-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -1604,7 +1627,7 @@ Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de g�
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1.28 && git push origin v0.1.28`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.29 && git push origin v0.1.29`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -1644,7 +1667,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.28-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.29-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 
@@ -1669,7 +1692,7 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   src/sourcefetch.rs                        bağlantıdan kaynak kod (GitHub, GitLab, Codeberg, arşiv, git)
   src/rootsession.rs                        yönetici oturumu: tüm adımlar için tek parola
   src/launch.rs                             « Başlat »: yeni kurulan program, menü girdisinden
-  src/disc.rs                               yazma ve kopyalama: ISO kalıpları (Linux'ta xorriso, Windows'ta IMAPI2)
+  src/disc.rs                               yazma ve kopyalama: ISO kalıpları, veri diskleri, yazıcılar (Linux'ta xorriso, Windows'ta IMAPI2)
   src/port.rs                               TamgaPort: Windows kurulumunun kaydı → USB bellek
   src/follow.rs, sysrepo.rs                 izlenen yazılımlar; güncellemeler sistemden (yerel depo)
   src/cli.rs, clihelp.rs                    komut satırı, her komutun yardımı (tools/cli_docs.py)

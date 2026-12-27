@@ -643,6 +643,55 @@ async fn disc_make_iso(dir: String, out: String, label: String, app: tauri::AppH
     .map_err(|e| e.to_string())?
 }
 
+/// Graveurs et lecteurs de cet ordinateur (rapide : on peut le demander souvent).
+#[tauri::command]
+async fn disc_drives() -> Vec<tamga_core::disc::Drive> {
+    tauri::async_runtime::spawn_blocking(tamga_core::disc::drives).await.unwrap_or_default()
+}
+
+/// Le disque d'un graveur, lu précisément (place libre). Linux : seulement si xorriso est là.
+#[tauri::command]
+async fn disc_probe(id: String) -> Result<Option<tamga_core::disc::Media>, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::disc::probe(&id).map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Fichiers et dossiers choisis : taille de chacun, total, nom du disque proposé.
+#[tauri::command]
+async fn disc_items(paths: Vec<String>) -> serde_json::Value {
+    tauri::async_runtime::spawn_blocking(move || {
+        let items: Vec<serde_json::Value> = paths
+            .iter()
+            .map(|p| {
+                let path = std::path::PathBuf::from(p);
+                let (bytes, files) = tamga_core::disc::items_size(std::slice::from_ref(&path));
+                serde_json::json!({ "path": p, "name": path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.clone()), "dir": path.is_dir(), "bytes": bytes, "files": files })
+            })
+            .collect();
+        let bytes: u64 = items.iter().filter_map(|i| i["bytes"].as_u64()).sum();
+        let label = items.first().and_then(|i| i["name"].as_str()).map(tamga_core::disc::label_for).unwrap_or_default();
+        serde_json::json!({ "items": items, "bytes": bytes, "label": label, "fits": tamga_core::disc::fits(bytes) })
+    })
+    .await
+    .unwrap_or(serde_json::Value::Null)
+}
+
+/// Grave des fichiers et des dossiers. Avancement : « disc-burn » ({ stage, pct }).
+#[tauri::command]
+async fn disc_burn(id: String, paths: Vec<String>, label: String, erase: bool, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        let items: Vec<std::path::PathBuf> = paths.iter().map(std::path::PathBuf::from).collect();
+        tamga_core::disc::burn_data(&id, &items, &label, erase, &|stage, pct| {
+            let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// « Le lancer » : programme qui vient d'être installé, lancé depuis son entrée du menu (seulement une
 /// entrée du menu du système).
 #[tauri::command]
@@ -782,6 +831,10 @@ pub fn run() {
             disc_tools,
             disc_tools_install,
             disc_make_iso,
+            disc_drives,
+            disc_probe,
+            disc_items,
+            disc_burn,
             clear_cache,
             follow_list,
             follow_add,

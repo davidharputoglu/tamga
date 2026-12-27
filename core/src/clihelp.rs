@@ -1045,10 +1045,15 @@ image of a folder: one .iso file holding the whole folder, to burn later, put on
 drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3
 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if
 missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA
-says the smallest disc the image fits on (CD, DVD, Blu-ray…).
+says the smallest disc the image fits on (CD, DVD, Blu-ray…). \"drives\" lists the CD, DVD
+and Blu-ray burners and the disc in each. \"burn\" burns files and folders to a data disc
+(CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA
+takes the burner holding a blank disc. A rewritable disc that already holds files is
+only erased with --erase.
 
 Usage:
-  tamga disc iso <folder> [--name NAME] [--out FILE.iso] [--yes]
+  tamga disc drives | burn <files or folders…> [--drive ID] [--name NAME] [--erase]
+      [--yes] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]
 
 Options:
   --name NAME
@@ -1056,10 +1061,18 @@ Options:
       folder's name
   --out FILE.iso
       where to save the image; without it: next to the folder
+  --drive ID
+      with burn: the burner (as shown by \"drives\": /dev/sr0 on Linux)
+  --erase
+      with burn: erase a rewritable disc that already holds files
   --yes
       install xorriso without asking if it is missing (Linux)
 
 Examples:
+  tamga disc burn ~/Pictures/Holidays ~/Documents/letter.pdf
+      a folder and a file burned to the blank disc
+  tamga disc drives
+      the burners and their discs
   tamga disc iso ~/Pictures/Holidays
       Holidays.iso next to the folder
   tamga disc iso ./site --name MY_SITE --out /tmp/site.iso
@@ -1074,10 +1087,15 @@ graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtu
 dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock
 Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660
 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image
-tient (CD, DVD, Blu-ray…).
+tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le
+disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données
+(CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur,
+TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient
+déjà des fichiers n'est effacé qu'avec --effacer.
 
 Utilisation :
-  tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
+  tamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM]
+      [--effacer] [--oui] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
 
 Options :
   --nom NOM
@@ -1085,10 +1103,18 @@ Options :
       du dossier
   --out FICHIER.iso
       où ranger l'image ; sans lui : à côté du dossier
+  --graveur ID
+      avec graver : le graveur (comme le montre « lecteurs » : /dev/sr0 sous Linux)
+  --effacer
+      avec graver : effacer un disque réinscriptible qui contient déjà des fichiers
   --oui
       installer xorriso sans demander s'il manque (Linux)
 
 Exemples :
+  tamga disque graver ~/Images/Vacances ~/Documents/lettre.pdf
+      un dossier et un fichier gravés sur le disque vierge
+  tamga disque lecteurs
+      les graveurs et leurs disques
   tamga disque iso ~/Images/Vacances
       Vacances.iso à côté du dossier
   tamga disque iso ./site --nom MON_SITE --out /tmp/site.iso
@@ -1103,20 +1129,32 @@ daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Kl
 değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet;
 xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile
 gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-
-ray…).
+ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. «
+burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD,
+Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı
+seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir.
 
 Kullanım:
-  tamga disc iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
+  tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD]
+      [--erase] [--yes] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
 
 Seçenekler:
   --name AD
       diskin adı (büyük harfler, rakamlar ve _, en çok 32); verilmezse klasörün adından
   --out DOSYA.iso
       kalıbın kaydedileceği yer; verilmezse klasörün yanına
+  --drive KİMLİK
+      burn ile: yazıcı (« drives » çıktısındaki gibi: Linux'ta /dev/sr0)
+  --erase
+      burn ile: zaten dosya içeren yeniden yazılabilir bir diski sil
   --yes
       eksikse xorriso'yu sormadan kur (Linux)
 
 Örnekler:
+  tamga disc burn ~/Pictures/Holidays ~/Documents/letter.pdf
+      bir klasör ve bir dosya boş diske yazılır
+  tamga disc drives
+      yazıcılar ve diskleri
   tamga disc iso ~/Pictures/Holidays
       klasörün yanında Holidays.iso
   tamga disc iso ./site --name MY_SITE --out /tmp/site.iso

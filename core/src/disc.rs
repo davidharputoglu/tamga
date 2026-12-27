@@ -344,6 +344,610 @@ fn make_iso_windows(dir: &Path, out: &Path, label: &str, progress: &dyn Fn(u32))
     })
 }
 
+/* ------------------------------------------------------------------ graveurs et disques */
+
+/// Un graveur (ou un lecteur) de CD, DVD, Blu-ray.
+#[derive(Clone, Debug, Serialize, Default, PartialEq)]
+pub struct Drive {
+    /// Linux : /dev/sr0 (ou « stdio:fichier » pour les essais) ; Windows : identifiant IMAPI2.
+    pub id: String,
+    /// Marque et modèle : « ASUS DRW-24D5MT ».
+    pub name: String,
+    /// Linux : /dev/sr0 ; Windows : « E: ».
+    pub place: String,
+    /// Sait graver (sinon : lecteur seulement).
+    pub burner: bool,
+    pub media: Option<Media>,
+}
+
+/// Le disque qui est dans le graveur.
+#[derive(Clone, Debug, Serialize, Default, PartialEq)]
+pub struct Media {
+    /// « CD-R », « DVD+RW », « BD-R »…
+    pub kind: String,
+    /// « cd », « dvd », « bd » ou « file » (essais).
+    pub family: String,
+    pub blank: bool,
+    /// Réinscriptible (RW, RE, RAM) : peut être effacé.
+    pub erasable: bool,
+    /// Peut être gravé maintenant : vierge, ou réinscriptible (après effacement).
+    pub writable: bool,
+    /// Place libre (octets), si on la connaît.
+    pub free: Option<u64>,
+    /// Place une fois effacé (octets), si on la connaît.
+    pub capacity: Option<u64>,
+}
+
+/// Type de disque (nom court) → famille, réinscriptible, gravable.
+fn kind_info(kind: &str) -> (&'static str, bool, bool) {
+    let k = kind.to_ascii_uppercase();
+    let family = if k.starts_with("CD") {
+        "cd"
+    } else if k.starts_with("DVD") {
+        "dvd"
+    } else if k.starts_with("BD") {
+        "bd"
+    } else if k == "FILE" {
+        "file"
+    } else {
+        "other"
+    };
+    let erasable = k.contains("RW") || k.ends_with("-RE") || k.contains("RAM") || k == "FILE";
+    let rom = k.ends_with("ROM");
+    (family, erasable, !rom)
+}
+
+/// Place d'un disque d'un type donné, une fois effacé (pour un disque réinscriptible plein).
+fn kind_capacity(kind: &str) -> Option<u64> {
+    let k = kind.to_ascii_uppercase();
+    let name = if k.starts_with("CD") {
+        "cd"
+    } else if k.starts_with("DVD") && k.contains("DL") {
+        "dvd_dl"
+    } else if k.starts_with("DVD") {
+        "dvd"
+    } else if k.starts_with("BD") {
+        "bd"
+    } else {
+        return None;
+    };
+    MEDIA.iter().find(|(n, _)| *n == name).map(|(_, c)| *c)
+}
+
+fn media_from(kind: &str, blank: bool, free: Option<u64>) -> Media {
+    let (family, erasable, recordable) = kind_info(kind);
+    Media {
+        kind: kind.to_string(),
+        family: family.into(),
+        blank,
+        erasable,
+        writable: recordable && (blank || erasable),
+        free,
+        capacity: if erasable { kind_capacity(kind).or(free) } else { free },
+    }
+}
+
+/// Propriétés udev d'un lecteur (« ID_CDROM_MEDIA_DVD_PLUS_RW=1 »…) → graveur et disque.
+fn drive_from_udev(dev: &str, props: &str) -> Drive {
+    let p: std::collections::HashMap<&str, &str> = props.lines().filter_map(|l| l.split_once('=')).collect();
+    let on = |k: &str| p.get(k).is_some_and(|v| *v == "1");
+    let burner = ["CD_R", "CD_RW", "DVD_R", "DVD_RW", "DVD_PLUS_R", "DVD_PLUS_RW", "DVD_RAM", "BD_R", "BD_RE"].iter().any(|k| on(&format!("ID_CDROM_{k}")));
+    let vendor = p.get("ID_VENDOR").map(|v| v.replace("\\x20", " ")).unwrap_or_default();
+    let model = p.get("ID_MODEL").map(|v| v.replace('_', " ")).unwrap_or_default();
+    let name = format!("{} {}", vendor.trim(), model.trim()).trim().to_string();
+    let media = if on("ID_CDROM_MEDIA") {
+        const KINDS: [(&str, &str); 16] = [
+            ("BD_RE", "BD-RE"),
+            ("BD_R", "BD-R"),
+            ("BD", "BD-ROM"),
+            ("DVD_PLUS_RW_DL", "DVD+RW DL"),
+            ("DVD_PLUS_R_DL", "DVD+R DL"),
+            ("DVD_PLUS_RW", "DVD+RW"),
+            ("DVD_PLUS_R", "DVD+R"),
+            ("DVD_RW_RO", "DVD-RW"),
+            ("DVD_RW_SEQ", "DVD-RW"),
+            ("DVD_RW", "DVD-RW"),
+            ("DVD_R", "DVD-R"),
+            ("DVD_RAM", "DVD-RAM"),
+            ("DVD", "DVD-ROM"),
+            ("CD_RW", "CD-RW"),
+            ("CD_R", "CD-R"),
+            ("CD", "CD-ROM"),
+        ];
+        let kind = KINDS.iter().find(|(k, _)| on(&format!("ID_CDROM_MEDIA_{k}"))).map(|(_, n)| *n).unwrap_or("?");
+        let blank = p.get("ID_CDROM_MEDIA_STATE").is_some_and(|s| *s == "blank");
+        Some(media_from(kind, blank, None))
+    } else {
+        None
+    };
+    Drive { id: dev.into(), name: if name.is_empty() { dev.into() } else { name }, place: dev.into(), burner, media }
+}
+
+/// Lecteur d'essai (fichier) : TAMGA_DISC_TEST=stdio:/chemin/disque.img (essais sans vrai graveur).
+fn test_drive() -> Option<Drive> {
+    let id = std::env::var("TAMGA_DISC_TEST").ok().filter(|v| v.starts_with("stdio:"))?;
+    let media = probe(&id).ok().flatten();
+    Some(Drive { name: "Fichier d'essai / test file".into(), place: id.trim_start_matches("stdio:").into(), id, burner: true, media })
+}
+
+/// Graveurs et lecteurs de cet ordinateur. Linux : rapide (udev, sans faire tourner le disque) ;
+/// Windows : IMAPI2.
+pub fn drives() -> Vec<Drive> {
+    let mut out = Vec::new();
+    if cfg!(windows) {
+        out = windows_drives();
+    } else {
+        let mut devs: Vec<String> = std::fs::read_dir("/sys/block")
+            .map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("sr")).collect())
+            .unwrap_or_default();
+        devs.sort();
+        for d in devs {
+            let dev = format!("/dev/{d}");
+            let props = Command::new("udevadm").args(["info", "--query=property", "--name", &dev]).output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+            let drive = match props {
+                Some(p) => drive_from_udev(&dev, &p),
+                None => {
+                    // Sans udev : nom lu dans /sys, disque lu par xorriso.
+                    let rd = |f: &str| std::fs::read_to_string(format!("/sys/block/{d}/device/{f}")).unwrap_or_default().trim().to_string();
+                    let name = format!("{} {}", rd("vendor"), rd("model")).trim().to_string();
+                    Drive { id: dev.clone(), name: if name.is_empty() { dev.clone() } else { name }, place: dev.clone(), burner: true, media: probe(&dev).ok().flatten() }
+                }
+            };
+            out.push(drive);
+        }
+    }
+    if let Some(t) = test_drive() {
+        out.push(t);
+    }
+    out
+}
+
+/// « 6232m free » → octets.
+fn parse_size(s: &str) -> Option<u64> {
+    let s = s.trim();
+    let (num, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit() && c != '.').unwrap_or(s.len()));
+    let n: f64 = num.parse().ok()?;
+    let mul = match unit.trim().chars().next().map(|c| c.to_ascii_lowercase()) {
+        Some('k') => 1024.0,
+        Some('m') => 1024.0 * 1024.0,
+        Some('g') => 1024.0 * 1024.0 * 1024.0,
+        Some('t') => 1024.0 * 1024.0 * 1024.0 * 1024.0,
+        Some('s') => 2048.0,
+        _ => 1.0,
+    };
+    Some((n * mul) as u64)
+}
+
+/// Sortie de « xorriso -outdev … » → disque (None : pas de disque).
+fn media_from_xorriso(text: &str) -> Option<Media> {
+    let field = |name: &str| text.lines().find_map(|l| l.strip_prefix(name).map(|v| v.trim().trim_start_matches(':').trim().to_string()));
+    let current = field("Media current")?;
+    if current.contains("is not present") || current.is_empty() {
+        return None;
+    }
+    let kind = if current.starts_with("stdio file") {
+        "FILE".to_string()
+    } else {
+        let c = current.replace("/DL", " DL");
+        let first = c.split(" sequential").next().unwrap_or(&c).split(" restricted").next().unwrap_or(&c).split(" random").next().unwrap_or(&c).to_string();
+        first.trim().to_string()
+    };
+    let status = field("Media status").unwrap_or_default();
+    let blank = status.contains("is blank");
+    let free = field("Media summary").and_then(|s| s.rsplit(',').next().map(|x| x.trim().trim_end_matches("free").trim().to_string())).and_then(|x| parse_size(&x));
+    let mut m = media_from(&kind, blank, free);
+    // Disque déjà gravé et fermé, non réinscriptible : plus rien à graver.
+    if status.contains("is closed") && !m.erasable {
+        m.writable = false;
+    }
+    Some(m)
+}
+
+/// Le disque d'un graveur, lu précisément (place libre comprise). Linux : xorriso (s'il est là).
+pub fn probe(id: &str) -> Result<Option<Media>> {
+    if cfg!(windows) {
+        return Ok(windows_drives().into_iter().find(|d| d.id == id).and_then(|d| d.media));
+    }
+    if crate::distro::which("xorriso").is_none() {
+        bail!("err.disc_need_xorriso");
+    }
+    let o = Command::new("xorriso").args(["-outdev", id]).stdin(Stdio::null()).output()?;
+    let text = String::from_utf8_lossy(&o.stdout).to_string() + &String::from_utf8_lossy(&o.stderr);
+    crate::vlog!("graveur", "{id} : {}", text.lines().filter(|l| l.starts_with("Media")).collect::<Vec<_>>().join(" | "));
+    if text.contains("Permission denied") {
+        bail!("err.disc_no_access");
+    }
+    Ok(media_from_xorriso(&text))
+}
+
+/// Pourquoi on ne peut pas graver sur ce disque maintenant (None : on peut). `erase` : l'utilisateur
+/// accepte d'effacer un disque réinscriptible.
+pub fn burn_problem(m: Option<&Media>, bytes: u64, erase: bool) -> Option<&'static str> {
+    let Some(m) = m else { return Some("err.disc_no_media") };
+    if !m.writable {
+        return Some(if m.kind.ends_with("ROM") { "err.disc_rom" } else { "err.disc_full" });
+    }
+    if !m.blank && !erase {
+        return Some("err.disc_not_blank");
+    }
+    let room = if m.blank { m.free.or(m.capacity) } else { m.capacity.or(m.free) };
+    if let Some(room) = room {
+        if bytes + bytes / 50 + 2 * 1024 * 1024 > room {
+            return Some("err.disc_too_big");
+        }
+    }
+    None
+}
+
+/// Graveur proposé d'avance : celui qui a un disque vierge où tout tient, sinon un disque réinscriptible,
+/// sinon le préféré (le dernier utilisé), sinon le premier graveur.
+pub fn pick_drive<'a>(drives: &'a [Drive], bytes: u64, preferred: Option<&str>) -> Option<&'a Drive> {
+    let burners: Vec<&Drive> = drives.iter().filter(|d| d.burner).collect();
+    burners
+        .iter()
+        .find(|d| burn_problem(d.media.as_ref(), bytes, false).is_none())
+        .or_else(|| burners.iter().find(|d| burn_problem(d.media.as_ref(), bytes, true).is_none()))
+        .or_else(|| preferred.and_then(|p| burners.iter().find(|d| d.id == p)))
+        .or_else(|| burners.first())
+        .copied()
+}
+
+/// Nom sur le disque de chaque fichier ou dossier choisi (deux fois le même nom : « nom (2) »).
+pub fn disc_names(items: &[PathBuf]) -> Vec<(PathBuf, String)> {
+    let mut seen = std::collections::HashSet::new();
+    items
+        .iter()
+        .map(|p| {
+            let base = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "disque".into());
+            let mut name = base.clone();
+            let mut n = 2;
+            while !seen.insert(name.to_lowercase()) {
+                name = match base.rsplit_once('.') {
+                    Some((a, b)) if !a.is_empty() => format!("{a} ({n}).{b}"),
+                    _ => format!("{base} ({n})"),
+                };
+                n += 1;
+            }
+            (p.clone(), name)
+        })
+        .collect()
+}
+
+/// Taille de fichiers et dossiers choisis.
+pub fn items_size(items: &[PathBuf]) -> (u64, usize) {
+    items.iter().fold((0, 0), |(b, f), p| {
+        if p.is_dir() {
+            let (b2, f2) = folder_size(p);
+            (b + b2, f + f2)
+        } else {
+            (b + std::fs::metadata(p).map(|m| m.len()).unwrap_or(0), f + 1)
+        }
+    })
+}
+
+/// « xorriso : UPDATE : Writing:  16384s  11.2%  fifo… » → 11 ; « Blanking ( 12.3% done… » → 12.
+fn xorriso_write_percent(line: &str) -> Option<(&'static str, u32)> {
+    let stage = if line.contains("Writing:") {
+        "write"
+    } else if line.contains("Blanking") || line.contains("Formatting") {
+        "erase"
+    } else {
+        return None;
+    };
+    let pct = line.split_whitespace().find(|w| w.ends_with('%') && w.len() > 1).and_then(|w| w.trim_end_matches('%').trim_start_matches('(').parse::<f64>().ok())?;
+    Some((stage, pct.clamp(0.0, 100.0) as u32))
+}
+
+/// Erreur de xorriso → clé de message.
+fn xorriso_error(text: &str) -> String {
+    let t = text.to_lowercase();
+    let key = if t.contains("exceeds free space") || t.contains("not enough free space") || t.contains("would exceed") {
+        "err.disc_too_big"
+    } else if t.contains("permission denied") {
+        "err.disc_no_access"
+    } else if t.contains("is not present") || t.contains("no media") {
+        "err.disc_no_media"
+    } else if t.contains("holds non-zero data") || t.contains("not blank") {
+        "err.disc_not_blank"
+    } else {
+        "err.disc_burn_failed"
+    };
+    format!("{key}: {}", text.lines().rev().take(12).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"))
+}
+
+/// Grave des fichiers et des dossiers (disque de données : CD, DVD, Blu-ray). `erase` : efface d'abord un
+/// disque réinscriptible qui contient déjà des fichiers. `progress(étape, pourcentage)` : « erase »,
+/// « write », « close ». Le disque est éjecté à la fin.
+pub fn burn_data(id: &str, items: &[PathBuf], label: &str, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    if items.is_empty() {
+        bail!("err.disc_nothing");
+    }
+    for p in items {
+        if !p.exists() {
+            bail!("err.disc_missing_file: {}", p.display());
+        }
+    }
+    let label = clean_label(label);
+    let (bytes, _) = items_size(items);
+    crate::vlog!("graveur", "gravure de {} élément(s) ({} octets) sur {id}, nom {label}, effacer : {erase}", items.len(), bytes);
+    if cfg!(windows) {
+        return burn_data_windows(id, items, &label, erase, progress);
+    }
+    let media = probe(id)?;
+    if let Some(k) = burn_problem(media.as_ref(), bytes, erase) {
+        bail!("{k}");
+    }
+    let mut c = Command::new("xorriso");
+    c.args(["-abort_on", "FAILURE", "-outdev", id]);
+    if erase || media.as_ref().is_some_and(|m| m.blank) {
+        c.args(["-blank", "as_needed"]);
+    }
+    c.args(["-volid", &label, "-joliet", "on", "-compliance", "joliet_long_names:iso_9660_level=3"]);
+    for (p, name) in disc_names(items) {
+        c.arg("-map").arg(&p).arg(format!("/{name}"));
+    }
+    c.args(["-commit_eject", "all"]);
+    let closing = std::cell::Cell::new(false);
+    run_lines(c, &mut |l| {
+        if let Some((stage, p)) = xorriso_write_percent(l) {
+            progress(stage, p.min(99));
+        } else if (l.contains("Thank you for being patient") || l.contains("Closing")) && !closing.get() {
+            closing.set(true);
+            progress("close", 100);
+        }
+    })
+    .map_err(|e| anyhow!(xorriso_error(&e)))?;
+    progress("close", 100);
+    Ok(())
+}
+
+/* ------------------------------------------------------------------ Windows : IMAPI2 */
+
+/// Liste des graveurs avec IMAPI2 (JSON).
+const DRIVES_PS1: &str = r#"
+$ErrorActionPreference = 'Stop'
+$names = @{0='?';1='CD-ROM';2='CD-R';3='CD-RW';4='DVD-ROM';5='DVD-RAM';6='DVD+R';7='DVD+RW';8='DVD+R DL';9='DVD-R';10='DVD-RW';11='DVD-R DL';12='?';13='DVD+RW DL';14='HD DVD-ROM';15='HD DVD-R';16='HD DVD-RAM';17='BD-ROM';18='BD-R';19='BD-RE'}
+$out = @()
+try { $dm = New-Object -ComObject IMAPI2.MsftDiscMaster2 } catch { '[]'; exit 0 }
+foreach ($id in $dm) {
+  $r = New-Object -ComObject IMAPI2.MsftDiscRecorder2
+  $r.InitializeDiscRecorder($id)
+  $d = [ordered]@{ id = $id; name = (($r.VendorId + ' ' + $r.ProductId) -replace '\s+', ' ').Trim(); place = (@($r.VolumePathNames) -join ' ').TrimEnd('\'); burner = $false; kind = ''; blank = $false; free = 0; total = 0; closed = $false }
+  try {
+    $f = New-Object -ComObject IMAPI2.MsftDiscFormat2Data
+    $d.burner = [bool]$f.IsRecorderSupported($r)
+    $f.Recorder = $r
+    $t = [int]$f.CurrentPhysicalMediaType
+    $d.kind = $names[$t]
+    $d.blank = [bool]$f.MediaHeuristicallyBlank
+    $d.free = [long]$f.FreeSectorsOnMedia * 2048
+    $d.total = [long]$f.TotalSectorsOnMedia * 2048
+    $d.closed = (([int]$f.CurrentMediaStatus) -band 0x2000) -ne 0
+  } catch { }
+  $out += [pscustomobject]$d
+}
+ConvertTo-Json -InputObject @($out) -Compress
+"#;
+
+fn powershell(script: &str) -> Command {
+    let mut c = Command::new("powershell.exe");
+    c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // pas de fenêtre de console
+    }
+    c
+}
+
+/// JSON de DRIVES_PS1 → graveurs.
+fn drives_from_json(text: &str) -> Vec<Drive> {
+    let v: serde_json::Value = serde_json::from_str(text.trim()).unwrap_or(serde_json::Value::Null);
+    let list = match v {
+        serde_json::Value::Array(a) => a,
+        serde_json::Value::Object(_) => vec![v],
+        _ => vec![],
+    };
+    list.iter()
+        .map(|d| {
+            let s = |k: &str| d[k].as_str().unwrap_or_default().to_string();
+            let kind = s("kind");
+            let media = if kind.is_empty() || kind == "?" {
+                None
+            } else {
+                let free = d["free"].as_u64();
+                let mut m = media_from(&kind, d["blank"].as_bool().unwrap_or(false), free);
+                if let Some(t) = d["total"].as_u64().filter(|t| *t > 0) {
+                    if m.erasable {
+                        m.capacity = Some(t);
+                    }
+                }
+                if d["closed"].as_bool().unwrap_or(false) && !m.erasable {
+                    m.writable = false;
+                }
+                Some(m)
+            };
+            Drive { id: s("id"), name: s("name"), place: s("place"), burner: d["burner"].as_bool().unwrap_or(false), media }
+        })
+        .collect()
+}
+
+fn windows_drives() -> Vec<Drive> {
+    if !cfg!(windows) {
+        return vec![];
+    }
+    match powershell(DRIVES_PS1).stdin(Stdio::null()).output() {
+        Ok(o) => drives_from_json(&String::from_utf8_lossy(&o.stdout)),
+        Err(_) => vec![],
+    }
+}
+
+/// Gravure avec IMAPI2. Un petit programme C# (compilé par PowerShell, rien à installer) fait la gravure
+/// dans un fil « MTA » pour recevoir l'avancement de Windows (DDiscFormat2DataEvents).
+const BURN_PS1: &str = r#"
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Threading;
+
+[ComImport, Guid("2735413C-7F64-5B0F-8F00-5D77AFBE261E"), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
+public interface DDiscFormat2DataEvents {
+  [DispId(0x200)] void Update([In, MarshalAs(UnmanagedType.IDispatch)] object sender, [In, MarshalAs(UnmanagedType.IDispatch)] object progress);
+}
+
+[ClassInterface(ClassInterfaceType.None)]
+public class TamgaSink : DDiscFormat2DataEvents {
+  int last = -1;
+  static object G(object o, string n) { return o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, null); }
+  public void Update(object sender, object progress) {
+    try {
+      int action = Convert.ToInt32(G(progress, "CurrentAction"));
+      // IMAPI_FORMAT2_DATA_WRITE_ACTION : 4 écriture, 5 fermeture du disque, 6 terminé.
+      if (action == 5) { Console.Error.WriteLine("TAMGA-STEP close"); return; }
+      if (action != 4) return;
+      long start = Convert.ToInt64(G(progress, "StartLba"));
+      long count = Convert.ToInt64(G(progress, "SectorCount"));
+      long lastLba = Convert.ToInt64(G(progress, "LastWrittenLba"));
+      if (count <= 0) return;
+      int pct = (int)((lastLba - start) * 100 / count);
+      if (pct != last) { last = pct; Console.Error.WriteLine("TAMGA-PCT write " + pct); }
+    } catch { }
+  }
+}
+
+public static class TamgaBurn {
+  [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+  static extern void SHCreateStreamOnFileEx(string file, uint mode, uint attr, bool create, IntPtr template, out IStream stream);
+  static object G(object o, string n) { return o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, null); }
+  static void S(object o, string n, object v) { o.GetType().InvokeMember(n, BindingFlags.SetProperty, null, o, new object[] { v }); }
+  static object C(object o, string n, params object[] a) { return o.GetType().InvokeMember(n, BindingFlags.InvokeMethod, null, o, a); }
+  static object New(string progid) { return Activator.CreateInstance(Type.GetTypeFromProgID(progid)); }
+  static object GI(object o, string n, object a) { return o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, new object[] { a }); }
+
+  /// Dossier ajouté sur le disque sous un nom donné (deux dossiers du même nom : « nom (2) »).
+  static void AddFolder(object root, string path, string name) {
+    if (System.IO.Path.GetFileName(path.TrimEnd('\\')) == name) { C(root, "AddTree", path, true); return; }
+    C(root, "AddDirectory", name);
+    object sub;
+    try { sub = GI(root, "Item", name); } catch { sub = GI(root, "Item", "\\" + name); }
+    C(sub, "AddTree", path, false);
+  }
+
+  public static void Run(string id, string label, string[] paths, string[] names, bool erase) {
+    Exception err = null;
+    Thread t = new Thread(() => { try { Burn(id, label, paths, names, erase); } catch (Exception e) { err = e; } });
+    t.SetApartmentState(ApartmentState.MTA);
+    t.Start();
+    t.Join();
+    if (err != null) {
+      Exception e = err is TargetInvocationException && err.InnerException != null ? err.InnerException : err;
+      Console.Error.WriteLine("TAMGA-ERR 0x" + e.HResult.ToString("X8") + " " + e.Message);
+      throw e;
+    }
+  }
+
+  static void Burn(string id, string label, string[] paths, string[] names, bool erase) {
+    object r = New("IMAPI2.MsftDiscRecorder2");
+    C(r, "InitializeDiscRecorder", id);
+    if (erase) {
+      Console.Error.WriteLine("TAMGA-STEP erase");
+      object e = New("IMAPI2.MsftDiscFormat2Erase");
+      S(e, "Recorder", r);
+      S(e, "ClientName", "TAMGA");
+      S(e, "FullErase", false);
+      C(e, "EraseMedia");
+    }
+    object f = New("IMAPI2.MsftDiscFormat2Data");
+    S(f, "Recorder", r);
+    S(f, "ClientName", "TAMGA");
+    S(f, "ForceMediaToBeClosed", true);
+    object fsi = New("IMAPI2FS.MsftFileSystemImage");
+    C(fsi, "ChooseImageDefaults", r);
+    S(fsi, "VolumeName", label);
+    object root = G(fsi, "Root");
+    for (int i = 0; i < paths.Length; i++) {
+      if (System.IO.Directory.Exists(paths[i])) {
+        AddFolder(root, paths[i], names[i]);
+      } else {
+        IStream st;
+        SHCreateStreamOnFileEx(paths[i], 0x20 /* STGM_SHARE_DENY_WRITE */, 0, false, IntPtr.Zero, out st);
+        C(root, "AddFile", names[i], st);
+      }
+    }
+    object res = C(fsi, "CreateResultImage");
+    object stream = G(res, "ImageStream");
+    int cookie = 0;
+    IConnectionPoint cp = null;
+    try {
+      IConnectionPointContainer cpc = (IConnectionPointContainer)f;
+      Guid g = typeof(DDiscFormat2DataEvents).GUID;
+      cpc.FindConnectionPoint(ref g, out cp);
+      cp.Advise(new TamgaSink(), out cookie);
+    } catch { cp = null; }
+    Console.Error.WriteLine("TAMGA-STEP write");
+    C(f, "Write", stream);
+    if (cp != null) { try { cp.Unadvise(cookie); } catch { } }
+    Console.Error.WriteLine("TAMGA-STEP close");
+    try { C(r, "EjectMedia"); } catch { }
+  }
+}
+'@
+$paths = @($env:TAMGA_PATHS -split "`n" | Where-Object { $_ -ne '' })
+$names = @($env:TAMGA_NAMES -split "`n" | Where-Object { $_ -ne '' })
+[TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env:TAMGA_ERASE -eq '1')
+"#;
+
+/// Code d'erreur IMAPI2 → clé de message.
+fn imapi_error(text: &str) -> String {
+    let t = text.to_uppercase();
+    let key = if t.contains("0XC0AAB121") || t.contains("0XC0AA0204") {
+        "err.disc_too_big"
+    } else if t.contains("0XC0AA0202") {
+        "err.disc_no_media"
+    } else if t.contains("0XC0AA0203") || t.contains("0XC0AA0205") || t.contains("0XC0AA0206") {
+        "err.disc_not_blank"
+    } else if t.contains("0XC0AA0210") {
+        "err.disc_busy"
+    } else {
+        "err.disc_burn_failed"
+    };
+    format!("{key}: {}", text.lines().rev().take(12).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"))
+}
+
+fn burn_data_windows(id: &str, items: &[PathBuf], label: &str, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    let drive = windows_drives().into_iter().find(|d| d.id == id).ok_or_else(|| anyhow!("err.disc_no_drive"))?;
+    let (bytes, _) = items_size(items);
+    if let Some(k) = burn_problem(drive.media.as_ref(), bytes, erase) {
+        bail!("{k}");
+    }
+    let names = disc_names(items);
+    let paths: Vec<String> = names.iter().map(|(p, _)| canonical(p).unwrap_or_else(|| p.clone()).to_string_lossy().into_owned()).collect();
+    let mut c = powershell(BURN_PS1);
+    c.env("TAMGA_DRIVE", id)
+        .env("TAMGA_LABEL", label)
+        .env("TAMGA_PATHS", paths.join("\n"))
+        .env("TAMGA_NAMES", names.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join("\n"))
+        .env("TAMGA_ERASE", if erase && !drive.media.as_ref().is_some_and(|m| m.blank) { "1" } else { "0" });
+    run_lines(c, &mut |l| {
+        let l = l.trim();
+        if let Some(rest) = l.strip_prefix("TAMGA-PCT ") {
+            let mut it = rest.split_whitespace();
+            if let (Some(stage), Some(p)) = (it.next(), it.next().and_then(|p| p.parse::<u32>().ok())) {
+                progress(if stage == "write" { "write" } else { "erase" }, p.min(99));
+            }
+        } else if let Some(stage) = l.strip_prefix("TAMGA-STEP ") {
+            progress(match stage { "erase" => "erase", "close" => "close", _ => "write" }, if stage == "close" { 100 } else { 0 });
+        }
+    })
+    .map_err(|e| anyhow!(imapi_error(&e)))?;
+    progress("close", 100);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -396,6 +1000,103 @@ mod tests {
         let vide = d.path().join("vide");
         std::fs::create_dir(&vide).unwrap();
         assert_eq!(folder_info(&vide).unwrap_err().to_string(), "err.disc_empty");
+    }
+
+    #[test]
+    fn drive_props() {
+        let props = "ID_CDROM=1\nID_CDROM_CD_R=1\nID_CDROM_DVD_PLUS_RW=1\nID_VENDOR=ASUS\nID_MODEL=DRW-24D5MT\nID_CDROM_MEDIA=1\nID_CDROM_MEDIA_DVD_PLUS_R=1\nID_CDROM_MEDIA_STATE=blank\n";
+        let d = drive_from_udev("/dev/sr0", props);
+        assert_eq!(d.name, "ASUS DRW-24D5MT");
+        assert!(d.burner);
+        let m = d.media.unwrap();
+        assert_eq!((m.kind.as_str(), m.family.as_str(), m.blank, m.erasable, m.writable), ("DVD+R", "dvd", true, false, true));
+        let d = drive_from_udev("/dev/sr1", "ID_CDROM=1\nID_CDROM_DVD=1\nID_VENDOR=HL-DT-ST\nID_MODEL=DVD-ROM_DH16NS10\nID_CDROM_MEDIA=1\nID_CDROM_MEDIA_DVD=1\nID_CDROM_MEDIA_STATE=complete\n");
+        assert!(!d.burner);
+        assert_eq!(d.name, "HL-DT-ST DVD-ROM DH16NS10");
+        let m = d.media.unwrap();
+        assert_eq!((m.kind.as_str(), m.writable), ("DVD-ROM", false));
+        assert_eq!(burn_problem(Some(&m), 10, true), Some("err.disc_rom"));
+        let d = drive_from_udev("/dev/sr0", "ID_CDROM=1\nID_CDROM_CD_RW=1\nID_CDROM_MEDIA=1\nID_CDROM_MEDIA_CD_RW=1\nID_CDROM_MEDIA_STATE=complete\n");
+        let m = d.media.unwrap();
+        assert!(m.erasable && m.writable && !m.blank);
+        assert_eq!(burn_problem(Some(&m), 10, false), Some("err.disc_not_blank"));
+        assert_eq!(burn_problem(Some(&m), 10, true), None);
+        assert_eq!(burn_problem(Some(&m), 800_000_000, true), Some("err.disc_too_big"));
+        assert_eq!(drive_from_udev("/dev/sr0", "ID_CDROM=1\nID_CDROM_BD_RE=1\n").media, None);
+        assert_eq!(burn_problem(None, 1, false), Some("err.disc_no_media"));
+    }
+
+    #[test]
+    fn xorriso_media() {
+        let blank = "Drive current: -outdev '/dev/sr0'\nMedia current: DVD-R sequential recording\nMedia status : is blank\nMedia summary: 0 sessions, 0 data blocks, 0 data, 4489m free\n";
+        let m = media_from_xorriso(blank).unwrap();
+        assert_eq!((m.kind.as_str(), m.blank, m.writable), ("DVD-R", true, true));
+        assert_eq!(m.free, Some(4489 * 1024 * 1024));
+        let closed = "Media current: CD-R\nMedia status : is written , is closed\nMedia summary: 1 session, 1000 data blocks, 2000k data, 0 free\n";
+        let m = media_from_xorriso(closed).unwrap();
+        assert!(!m.writable);
+        assert_eq!(burn_problem(Some(&m), 1, true), Some("err.disc_full"));
+        assert_eq!(media_from_xorriso("Media current: BD-R sequential recording\nMedia status : is blank\n").unwrap().family, "bd");
+        assert_eq!(media_from_xorriso("Media current: DVD+R/DL\nMedia status : is blank\n").unwrap().kind, "DVD+R DL");
+        assert_eq!(media_from_xorriso("Media current: is not present\n"), None);
+        let f = media_from_xorriso("Media current: stdio file, overwriteable\nMedia status : is written , is appendable\nMedia summary: 1 session, 1497 data blocks, 2994k data, 6232m free\n").unwrap();
+        assert!(f.erasable && f.writable && !f.blank);
+    }
+
+    #[test]
+    fn burn_progress_and_names() {
+        assert_eq!(xorriso_write_percent("xorriso : UPDATE : Writing:      93648s   63.8%   fifo  84%  buf  50%  285.3xD"), Some(("write", 63)));
+        assert_eq!(xorriso_write_percent("xorriso : UPDATE : Blanking  ( 12.3% done in 5 seconds )"), Some(("erase", 12)));
+        assert_eq!(xorriso_write_percent("Added to ISO image"), None);
+        let n = disc_names(&[PathBuf::from("/a/photos"), PathBuf::from("/b/photos"), PathBuf::from("/c/x.txt"), PathBuf::from("/d/X.txt")]);
+        let names: Vec<&str> = n.iter().map(|(_, s)| s.as_str()).collect();
+        assert_eq!(names, vec!["photos", "photos (2)", "x.txt", "X (2).txt"]);
+        assert!(xorriso_error("xorriso : FAILURE : Image size 9999999s exceeds free space on media 2295104s").starts_with("err.disc_too_big"));
+        assert!(imapi_error("TAMGA-ERR 0xC0AA0202 No media").starts_with("err.disc_no_media"));
+        let w = drives_from_json(r#"[{"id":"\\\\?\\scsi#cdrom","name":"ASUS DRW","place":"E:","burner":true,"kind":"DVD-R","blank":true,"free":4700372992,"total":4700372992,"closed":false},{"id":"x","name":"Lecteur","place":"F:","burner":false,"kind":"","blank":false,"free":0,"total":0,"closed":false}]"#);
+        assert_eq!(w.len(), 2);
+        assert_eq!(w[0].media.as_ref().unwrap().free, Some(4_700_372_992));
+        assert!(w[1].media.is_none());
+        assert_eq!(drives_from_json("").len(), 0);
+        // Graveur proposé : celui qui a un disque vierge.
+        let mk = |id: &str, kind: Option<&str>, blank: bool| Drive { id: id.into(), name: id.into(), place: id.into(), burner: true, media: kind.map(|k| media_from(k, blank, Some(4_000_000_000))) };
+        let list = vec![mk("a", None, false), mk("b", Some("DVD+RW"), false), mk("c", Some("DVD-R"), true)];
+        assert_eq!(pick_drive(&list, 1000, Some("a")).unwrap().id, "c");
+        assert_eq!(pick_drive(&list[..2], 1000, Some("a")).unwrap().id, "b");
+        assert_eq!(pick_drive(&list[..1], 1000, Some("a")).unwrap().id, "a");
+        assert!(pick_drive(&[], 1, None).is_none());
+    }
+
+    /// Avec xorriso (Linux) : gravure sur un « disque » fichier, puis gravure refusée (disque non vide),
+    /// puis acceptée en effaçant.
+    #[test]
+    fn burn_to_test_file() {
+        if cfg!(windows) || crate::distro::which("xorriso").is_none() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let img = d.path().join("disque.img");
+        std::fs::File::create(&img).unwrap().set_len(50 * 1024 * 1024).unwrap();
+        let id = format!("stdio:{}", img.display());
+        let src = d.path().join("Photos");
+        std::fs::create_dir(&src).unwrap();
+        std::fs::write(src.join("a.txt"), b"bonjour").unwrap();
+        let f = d.path().join("note.txt");
+        std::fs::write(&f, b"note").unwrap();
+        let m = probe(&id).unwrap().unwrap();
+        assert!(m.blank && m.writable, "{m:?}");
+        let seen = std::sync::Mutex::new(Vec::new());
+        burn_data(&id, &[src.clone(), f.clone()], "Essai", false, &|s, p| seen.lock().unwrap().push((s.to_string(), p))).unwrap();
+        assert!(seen.lock().unwrap().iter().any(|(s, _)| s == "close"));
+        let m = probe(&id).unwrap().unwrap();
+        assert!(!m.blank);
+        let err = burn_data(&id, &[f.clone()], "Deux", false, &|_, _| {}).unwrap_err().to_string();
+        assert!(err.starts_with("err.disc_not_blank"), "{err}");
+        burn_data(&id, &[f.clone()], "Deux", true, &|_, _| {}).unwrap();
+        let list = Command::new("xorriso").args(["-indev", &id, "-pvd_info", "-find", "/"]).output().unwrap();
+        let text = String::from_utf8_lossy(&list.stdout).to_string() + &String::from_utf8_lossy(&list.stderr);
+        assert!(text.contains("'/note.txt'") && !text.contains("/Photos"), "{text}");
+        assert!(text.contains("DEUX"), "{text}");
     }
 
     /// Avec xorriso (Linux) : une vraie image, relue.

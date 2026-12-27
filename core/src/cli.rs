@@ -25,7 +25,7 @@ Utilisation / Usage : tamga <commande> [options]
   port       Windows : rend un programme portable, sur une clé USB (TamgaPort) / make a program portable
   suivre     suit un logiciel et installe ses mises à jour (follow) / follow software and its updates
   appimages  met à jour vos AppImage / update your AppImages
-  disque     graver et copier : image ISO d'un dossier (disc) / burn and copy: ISO image of a folder
+  disque     graver des fichiers, image ISO d'un dossier (disc) / burn files, ISO image of a folder
   installer  tous les installateurs d'un programme Java / all installers of a Java program
   windows    installateur Windows (setup.exe) et version portable / Windows installer and portable version
   jar        récupère le programme Java d'un paquet / extract the Java program of a package
@@ -1422,13 +1422,15 @@ fn follow_cmd(args: &[String]) -> Result<()> {
 /// « tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui] ».
 fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
-    let (mut label, mut out, mut yes) = (None::<String>, None::<PathBuf>, false);
+    let (mut label, mut out, mut yes, mut drive, mut erase) = (None::<String>, None::<PathBuf>, false, None::<String>, false);
     let mut it = args.iter();
     while let Some(x) = it.next() {
         match x.as_str() {
             "--nom" | "--name" => label = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : nom manquant / missing name"))?),
             "--out" | "-o" => out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier manquant / missing file"))?)),
             "--oui" | "--yes" | "-y" => yes = true,
+            "--graveur" | "--drive" => drive = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : graveur manquant / missing drive"))?),
+            "--effacer" | "--erase" => erase = true,
             "--verbose" | "-v" => {
                 let _ = crate::journal::enable(true, true);
             }
@@ -1437,20 +1439,85 @@ fn disc_cmd(args: &[String]) -> Result<()> {
         }
     }
     let action = pos.first().map(String::as_str).unwrap_or("");
+    let ensure_tools = |yes: bool| -> Result<()> {
+        if !crate::disc::tools_missing().is_empty() {
+            let sys = SystemInfo::detect();
+            eprintln!("{}", say("err.disc_need_xorriso"));
+            if !ask_yes("Installer xorriso / install xorriso ?", yes)? {
+                bail!("err.disc_need_xorriso");
+            }
+            crate::disc::install_tools(&sys, crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
+        }
+        Ok(())
+    };
+    let media_text = |m: &Option<crate::disc::Media>| match m {
+        None => "pas de disque / no disc".to_string(),
+        Some(m) => format!(
+            "{} — {}{}",
+            m.kind,
+            if m.blank { "vierge / blank" } else if m.writable { "réinscriptible, contient des fichiers / rewritable, holds files" } else { "ne peut pas être gravé / cannot be burned" },
+            m.free.filter(|_| m.blank).map(|f| format!(" — {} libres / free", crate::journal::size(f))).unwrap_or_default()
+        ),
+    };
     match action {
+        "lecteurs" | "drives" | "graveurs" => {
+            let list = crate::disc::drives();
+            if list.is_empty() {
+                eprintln!("{}", say("err.disc_no_drive"));
+                return Ok(());
+            }
+            for d in &list {
+                println!("{}  {}  {}", d.id, d.name, if d.burner { "graveur / burner" } else { "lecteur / reader" });
+                eprintln!("    {}", media_text(&d.media));
+            }
+            Ok(())
+        }
+        "graver" | "burn" => {
+            let items: Vec<PathBuf> = pos[1..].iter().map(PathBuf::from).collect();
+            if items.is_empty() {
+                bail!("tamga disque graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--effacer] [--oui]");
+            }
+            if let Some(p) = items.iter().find(|p| !p.exists()) {
+                bail!("err.disc_missing_file: {}", p.display());
+            }
+            ensure_tools(yes)?;
+            let (bytes, files) = crate::disc::items_size(&items);
+            let drive = match drive {
+                Some(d) => d,
+                None => {
+                    let list = crate::disc::drives();
+                    crate::disc::pick_drive(&list, bytes, None).map(|d| d.id.clone()).ok_or_else(|| anyhow::anyhow!("err.disc_no_drive"))?
+                }
+            };
+            let media = crate::disc::probe(&drive)?;
+            eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
+            if let Some(k) = crate::disc::burn_problem(media.as_ref(), bytes, erase) {
+                if k == "err.disc_not_blank" {
+                    eprintln!("{}", say(k));
+                    bail!("err.disc_not_blank_cli");
+                }
+                bail!("{k}");
+            }
+            let label = label.unwrap_or_else(|| crate::disc::label_for(&items[0].file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
+            eprintln!("{} fichier(s), {} → « {} »", files, crate::journal::size(bytes), crate::disc::clean_label(&label));
+            let last = std::sync::Mutex::new((String::new(), 0u32));
+            crate::disc::burn_data(&drive, &items, &label, erase, &|stage, p| {
+                let mut l = last.lock().unwrap();
+                if l.0 != stage || p >= l.1 + 10 || p == 100 {
+                    *l = (stage.to_string(), p);
+                    let what = match stage { "erase" => "effacement / erasing", "close" => "fermeture du disque / closing the disc", _ => "gravure / burning" };
+                    eprintln!("  {what} {p} %");
+                }
+            })?;
+            eprintln!("Gravé, disque éjecté / burned, disc ejected.");
+            Ok(())
+        }
         "iso" => {
             let Some(dir) = pos.get(1) else { bail!("tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso]") };
             let info = crate::disc::folder_info(std::path::Path::new(dir))?;
             let out = out.unwrap_or_else(|| PathBuf::from(&info.out));
             let label = label.unwrap_or_else(|| info.label.clone());
-            if !crate::disc::tools_missing().is_empty() {
-                let sys = SystemInfo::detect();
-                eprintln!("{}", say("err.disc_need_xorriso"));
-                if !ask_yes("Installer xorriso / install xorriso ?", yes)? {
-                    bail!("err.disc_need_xorriso");
-                }
-                crate::disc::install_tools(&sys, crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
-            }
+            ensure_tools(yes)?;
             eprintln!("{} : {} fichier(s), {} → {}", info.name, info.files, crate::journal::size(info.bytes), out.display());
             let last = std::sync::atomic::AtomicU32::new(0);
             let size = crate::disc::make_iso(std::path::Path::new(&info.path), &out, &label, &|p| {

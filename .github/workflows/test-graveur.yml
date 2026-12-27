@@ -1,6 +1,9 @@
-# Graver et copier : image ISO d'un dossier, faite par TAMGA puis relue.
-# Linux : xorriso, installé par TAMGA (« --oui »), image montée et comparée au dossier.
-# Windows : IMAPI2 (fait partie de Windows), image montée (Mount-DiskImage) et comparée au dossier.
+# Graver et copier : image ISO d'un dossier, gravure de fichiers et de dossiers.
+# Linux : xorriso, installé par TAMGA (« --oui ») ; image montée et comparée au dossier ; gravure sur un
+# « disque » fichier (lecteur d'essai de xorriso : même chemin que sur un vrai graveur), disque non vide
+# refusé sans « --effacer », puis effacé et regravé.
+# Windows : IMAPI2 (fait partie de Windows) ; image montée (Mount-DiskImage) et comparée au dossier ; liste
+# des graveurs (aucun sur GitHub) ; programme de gravure (C#) compilé et lancé jusqu'au graveur absent.
 
 name: Test du graveur
 
@@ -64,6 +67,31 @@ jobs:
           mkdir vide
           if $T disque iso vide 2> vide.txt; then exit 1; fi
           cat vide.txt
+      - name: Gravure sur un disque d'essai (fichier), refus sans --effacer, puis effacement
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          echo autre > essai/autre.txt
+          truncate -s 300M /tmp/disque.img
+          $T disque lecteurs 2>&1 | tee lecteurs.txt
+          grep -q "Aucun graveur\|No CD, DVD" lecteurs.txt
+          TAMGA_DISC_TEST=stdio:/tmp/disque.img $T disque lecteurs 2>&1 | tee lecteurs2.txt
+          grep -q "stdio:/tmp/disque.img" lecteurs2.txt
+          $T disque graver "essai/Mes vacances à Metz" essai/autre.txt --graveur stdio:/tmp/disque.img 2>&1 | tee gravure.txt
+          grep -q "Gravé" gravure.txt
+          sudo mount -o loop,ro /tmp/disque.img /mnt/iso
+          diff -r "essai/Mes vacances à Metz" "/mnt/iso/Mes vacances à Metz"
+          diff essai/autre.txt /mnt/iso/autre.txt
+          blkid -o value -s LABEL /tmp/disque.img | grep -qx MES_VACANCES_A_METZ
+          sudo umount /mnt/iso
+          if $T disque graver essai/autre.txt --graveur stdio:/tmp/disque.img 2> refus.txt; then exit 1; fi
+          cat refus.txt; grep -q "effacer\|erase" refus.txt
+          $T disc burn essai/autre.txt --drive stdio:/tmp/disque.img --erase --name DEUX
+          sudo mount -o loop,ro /tmp/disque.img /mnt/iso
+          ls -la /mnt/iso
+          test -f /mnt/iso/autre.txt && ! test -e "/mnt/iso/Mes vacances à Metz"
+          blkid -o value -s LABEL /tmp/disque.img | grep -qx DEUX
+          sudo umount /mnt/iso
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -117,6 +145,28 @@ jobs:
           New-Item -ItemType Directory -Force vide | Out-Null
           & $T disque iso "$PWD\vide"
           if ($LASTEXITCODE -eq 0) { exit 1 }
+          exit 0
+      - name: Graveurs (aucun sur GitHub) et programme de gravure (C#, IMAPI2)
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          & $T disque lecteurs 2>&1 | Tee-Object lecteurs.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Select-String -Path lecteurs.txt -Pattern 'Aucun graveur|No CD')) { "phrase attendue absente"; exit 1 }
+          # Scripts de TAMGA (core/src/disc.rs) : compilés et lancés par Windows PowerShell 5.1, comme TAMGA.
+          $src = Get-Content core\src\disc.rs -Raw
+          foreach ($n in 'ISO_PS1','BURN_PS1','DRIVES_PS1') {
+            $m = [regex]::Match($src, "const $n`: &str = r#`"(.*?)`"#;", 'Singleline')
+            if (-not $m.Success) { "script $n introuvable"; exit 1 }
+            Set-Content -Encoding UTF8 "$n.ps1" $m.Groups[1].Value
+          }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File DRIVES_PS1.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:TAMGA_DRIVE = 'graveur-absent'; $env:TAMGA_LABEL = 'ESSAI'; $env:TAMGA_PATHS = "$PWD\essai\Mes vacances à Metz"; $env:TAMGA_NAMES = 'Mes vacances à Metz'; $env:TAMGA_ERASE = '0'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2> burn.txt
+          Get-Content burn.txt
+          if ($LASTEXITCODE -eq 0) { "la gravure sans graveur aurait dû échouer"; exit 1 }
+          if (-not (Select-String -Path burn.txt -Pattern 'TAMGA-ERR 0x')) { "le programme de gravure n'a pas tourné jusqu'au graveur"; exit 1 }
+          if (Select-String -Path burn.txt -Pattern 'error CS|Add-Type') { "C# non compilé"; exit 1 }
           exit 0
       - name: Tests unitaires
         working-directory: core

@@ -3,6 +3,47 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.29] - 2026-12-27 — Graver des fichiers et des dossiers sur un CD, DVD ou Blu-ray
+
+### Ajouté
+- **« Graver des fichiers sur un CD, DVD ou Blu-ray »** (famille « Graver et copier », Linux et Windows) :
+  « Ajouter des fichiers… », « Ajouter un dossier… » (chaque élément avec sa taille, × pour l'enlever), le
+  total et le disque où tout tient, le nom du disque proposé, puis **« Graver »**. Disque de données lisible
+  par tous les ordinateurs (ISO 9660, Rock Ridge et Joliet sous Linux ; ISO 9660, Joliet et UDF choisis par
+  Windows), noms longs et fichiers de plus de 4 Go compris. Le disque est éjecté à la fin : « ✓ Gravé. Le disque
+  est éjecté : vous pouvez le prendre. »
+- **Choix du graveur** :
+  - un seul graveur : pris tout seul, une ligne dit son nom et ce qu'il contient ;
+  - plusieurs : une liste « Graveur », chacun avec son nom, son emplacement et son disque (« DVD+R vierge —
+    4,4 Go libres », « CD-RW avec des fichiers », « pas de disque dedans », « lecteur seulement ») ;
+  - proposé d'avance : celui qui a un disque vierge où tout tient, sinon un disque réinscriptible, sinon celui
+    utilisé la dernière fois (gardé en mémoire) ;
+  - la liste se met à jour toute seule (disque mis ou retiré), et « Actualiser ».
+- **Disque lu avant de graver**, avec une phrase claire quand ce n'est pas possible : pas de disque, disque du
+  commerce, disque déjà gravé et fermé, tout ne tient pas. Un **disque réinscriptible** (CD-RW, DVD±RW, BD-RE)
+  qui contient déjà des fichiers n'est effacé que si l'on coche « J'accepte d'effacer ce qu'il y a sur ce
+  disque ».
+- Étapes en mots simples : installation de xorriso si besoin (Linux), effacement du disque, gravure avec le
+  pourcentage, fermeture du disque ; lignes de xorriso ou d'IMAPI2 dans « Détails ».
+- Linux : gravure par xorriso (installé par TAMGA s'il manque) ; liste des graveurs par udev, sans faire
+  tourner les disques ; place libre exacte lue par xorriso. Windows : IMAPI2, qui fait partie de Windows
+  (gravure, avancement, effacement, éjection).
+- En ligne de commande : `tamga disque lecteurs` et `tamga disque graver <fichiers ou dossiers…>
+  [--graveur ID] [--nom NOM] [--effacer] [--oui]` (en anglais `tamga disc drives`, `burn … --drive --name
+  --erase --yes`), aide en 3 langues.
+- Guide : « Graver des fichiers sur un CD, DVD ou Blu-ray ».
+
+### Tests
+- Linux (GitHub) : gravure par la ligne de commande sur un « disque » fichier (lecteur d'essai de xorriso :
+  même chemin que sur un vrai graveur), disque monté et comparé aux fichiers, nom du disque vérifié ; disque non
+  vide refusé sans `--effacer`, puis effacé et regravé ; liste des graveurs (aucun, puis celui d'essai).
+- Windows (GitHub) : liste des graveurs (aucun sur GitHub), programme de gravure (C#, IMAPI2) compilé par
+  Windows PowerShell et lancé jusqu'au graveur absent.
+- Lecture des propriétés des graveurs (udev, xorriso, IMAPI2), choix du graveur, noms en double sur le disque.
+- Sur Ubuntu, dans la fenêtre : dossier et fichier ajoutés, gravés sur le disque d'essai, disque relu ;
+  ensuite « Graver » attend l'accord d'effacement.
+- Pas de vrai graveur sur les machines de test : la gravure sur un vrai disque reste à essayer chez soi.
+
 ## [0.1.28] - 2026-12-27 — Graver et copier : faire une image ISO d'un dossier
 
 ### Ajouté

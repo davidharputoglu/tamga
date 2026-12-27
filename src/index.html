@@ -112,9 +112,10 @@
       </div>
       <h4 class="tools-title" data-i18n="home.group_disc">Graver et copier</h4>
       <div class="home-tools">
+        <button class="tool-btn" id="btn-open-disc-burn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M17 5l2-2M19 9h2"/></svg><span data-i18n="home.disc_burn">Graver des fichiers sur un CD, DVD ou Blu-ray</span></button>
         <button class="tool-btn" id="btn-open-disc-iso" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9"/></svg><span data-i18n="home.disc_iso">Faire une image ISO d'un dossier</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.28</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.29</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -640,6 +641,27 @@
 
     <!-- Graver et copier : images ISO (puis CD, DVD, Blu-ray, clés USB). -->
     <section class="screen" id="screen-disc" hidden>
+      <div class="card quick-card disc-panel" id="disc-burn" hidden>
+        <h3 data-i18n="home.disc_burn">Graver des fichiers sur un CD, DVD ou Blu-ray</h3>
+        <p class="small muted" data-i18n="disc.burn_intro"></p>
+        <div class="quick-actions">
+          <button class="btn" id="disc-burn-add-files" type="button" data-i18n="disc.add_files">Ajouter des fichiers…</button>
+          <button class="btn" id="disc-burn-add-folder" type="button" data-i18n="disc.add_folder">Ajouter un dossier…</button>
+        </div>
+        <ul class="batch-list" id="disc-burn-list" hidden></ul>
+        <p class="small" id="disc-burn-total" hidden></p>
+        <div class="disc-drive">
+          <label class="field" id="disc-burn-drive-row" hidden><span data-i18n="disc.drive">Graveur</span><select id="disc-burn-drive"></select></label>
+          <p class="small" id="disc-burn-drive-one"></p>
+          <button class="link-btn small" id="disc-burn-refresh" type="button" data-i18n="disc.refresh">Actualiser</button>
+        </div>
+        <label class="field disc-label"><span data-i18n="disc.label">Nom du disque</span><input id="disc-burn-label" spellcheck="false" maxlength="32">
+          <small class="muted" data-i18n="disc.label_hint"></small></label>
+        <p class="note" id="disc-burn-why" hidden></p>
+        <label class="check" id="disc-burn-erase-row" hidden><input type="checkbox" id="disc-burn-erase"><span data-i18n="disc.erase_ok">J'accepte d'effacer ce qu'il y a sur ce disque</span></label>
+        <div class="quick-actions"><button class="btn primary" id="disc-burn-go" type="button" data-i18n="disc.burn_go" disabled>Graver</button></div>
+        <p class="install-status" id="disc-burn-status" hidden></p>
+      </div>
       <div class="card quick-card disc-panel" id="disc-iso" hidden>
         <h3 data-i18n="home.disc_iso">Faire une image ISO d'un dossier</h3>
         <p class="small muted" data-i18n="disc.iso_intro"></p>
@@ -875,7 +897,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.28</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.29</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

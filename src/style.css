@@ -961,3 +961,7 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 /* Graver et copier */
 #screen-disc .disc-label { max-width: 420px; margin: 8px 0; }
 #screen-disc .install-status { margin: 12px 0 0; max-width: none; white-space: pre-wrap; }
+#screen-disc .disc-drive { margin: 10px 0; }
+#screen-disc .disc-drive .field { max-width: 620px; margin: 0; }
+#screen-disc .disc-drive select { width: 100%; }
+#screen-disc #disc-burn-why { margin: 8px 0; }

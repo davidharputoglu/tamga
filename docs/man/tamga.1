@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.28" "TAMGA command line"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.29" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -302,9 +302,9 @@ update all of them (the old versions are kept aside)
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 tell TAMGA where an AppImage's updates appear
 .SS disc
-\fItamga disc iso <folder> [--name NAME] [--out FILE.iso] [--yes]\fR
+\fItamga disc drives | burn <files or folders…> [--drive ID] [--name NAME] [--erase] [--yes] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]\fR
 .PP
-Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…).
+Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…). "drives" lists the CD, DVD and Blu-ray burners and the disc in each. "burn" burns files and folders to a data disc (CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA takes the burner holding a blank disc. A rewritable disc that already holds files is only erased with --erase.
 .TP
 .B --name NAME
 name of the disc (capitals, digits and _, 32 at most); without it: from the folder's name
@@ -312,10 +312,22 @@ name of the disc (capitals, digits and _, 32 at most); without it: from the fold
 .B --out FILE.iso
 where to save the image; without it: next to the folder
 .TP
+.B --drive ID
+with burn: the burner (as shown by "drives": /dev/sr0 on Linux)
+.TP
+.B --erase
+with burn: erase a rewritable disc that already holds files
+.TP
 .B --yes
 install xorriso without asking if it is missing (Linux)
 .PP
 Examples:
+.TP
+.B tamga disc burn ~/Pictures/Holidays ~/Documents/letter.pdf
+a folder and a file burned to the blank disc
+.TP
+.B tamga disc drives
+the burners and their discs
 .TP
 .B tamga disc iso ~/Pictures/Holidays
 Holidays.iso next to the folder
