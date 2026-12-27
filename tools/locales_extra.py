@@ -5336,3 +5336,20 @@ _H25 = {
 for _key, _vals in _H25.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.26 : logiciel installé — « Faire son fichier d'installation » en un clic.
+_I26 = {
+"qi.title": ("Que voulez-vous faire avec ce logiciel installé ?","What do you want to do with this installed software?","Bu kurulu yazılımla ne yapmak istiyorsunuz?","ماذا تريد أن تفعل بهذا البرنامج المثبَّت؟","Che cosa volete fare con questo programma installato?","O que quer fazer com este programa instalado?","¿Qué quiere hacer con este programa instalado?"),
+"qi.what": ("TAMGA refait son fichier d'installation ({h}) à partir de ses fichiers sur le disque, réglages compris : pour le garder de côté, ou l'installer sur un autre ordinateur. Rien n'est modifié ici.","TAMGA rebuilds its installation file ({h}) from its files on the disk, settings included: to keep it aside, or to install it on another computer. Nothing is changed here.","TAMGA, kurulum dosyasını ({h}) diskteki dosyalarından, ayarlar dahil yeniden oluşturur: kenarda tutmak ya da başka bir bilgisayara kurmak için. Burada hiçbir şey değişmez.","يعيد TAMGA إنشاء ملف تثبيته ({h}) من ملفاته على القرص، مع الإعدادات: للاحتفاظ به جانبًا، أو لتثبيته على حاسوب آخر. لا يتغيّر شيء هنا.","TAMGA rifà il suo file di installazione ({h}) dai suoi file sul disco, impostazioni comprese: per tenerlo da parte, o installarlo su un altro computer. Qui non cambia nulla.","O TAMGA refaz o seu ficheiro de instalação ({h}) a partir dos ficheiros no disco, definições incluídas: para o guardar, ou instalar noutro computador. Nada é alterado aqui.","TAMGA rehace su archivo de instalación ({h}) a partir de sus archivos en el disco, ajustes incluidos: para guardarlo, o instalarlo en otro ordenador. Aquí no se cambia nada."),
+"qi.make": ("Faire son fichier d'installation ({h})","Make its installation file ({h})","Kurulum dosyasını oluştur ({h})","إنشاء ملف تثبيته ({h})","Crea il suo file di installazione ({h})","Criar o seu ficheiro de instalação ({h})","Crear su archivo de instalación ({h})"),
+"guide.installed.h": ("Choisissez le logiciel dans la liste : « Faire son fichier d'installation » le refait au format de cet ordinateur, en un clic ; « En faire un paquet pour un autre système… » pour un autre format.",
+ "Choose the program in the list: “Make its installation file” rebuilds it in this computer's format, in one click; “Make a package of it for another system…” for another format.",
+ "Listeden yazılımı seçin: « Kurulum dosyasını oluştur » onu tek tıkla bu bilgisayarın biçiminde yeniden oluşturur; başka bir biçim için « Başka bir sistem için ondan paket yap… ».",
+ "اختر البرنامج من القائمة: «إنشاء ملف تثبيته» يعيد إنشاءه بصيغة هذا الحاسوب بنقرة واحدة؛ «صنع حزمة منها لنظام آخر…» لصيغة أخرى.",
+ "Scegliete il programma nell'elenco: «Crea il suo file di installazione» lo rifà nel formato di questo computer, con un clic; «Farne un pacchetto per un altro sistema…» per un altro formato.",
+ "Escolha o programa na lista: «Criar o seu ficheiro de instalação» refá-lo no formato deste computador, num clique; «Fazer um pacote para outro sistema…» para outro formato.",
+ "Elija el programa en la lista: «Crear su archivo de instalación» lo rehace en el formato de este ordenador, con un clic; «Hacer un paquete para otro sistema…» para otro formato."),
+}
+for _key, _vals in _I26.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

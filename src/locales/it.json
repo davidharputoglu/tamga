@@ -986,7 +986,7 @@
   "guide.source.h": "Incollate il link del progetto (GitHub, GitLab, Codeberg, archivio), « Leggi », poi « Installa »: una sola password.",
   "guide.installed.t": "Rifare il file di un programma installato",
   "guide.installed.w": "Recuperare il pacchetto (.deb, .rpm…) di un programma già installato, per conservarlo o installarlo su un altro computer.",
-  "guide.installed.h": "Scegliete il programma nell'elenco, poi il formato del file da creare.",
+  "guide.installed.h": "Scegliete il programma nell'elenco: «Crea il suo file di installazione» lo rifà nel formato di questo computer, con un clic; «Farne un pacchetto per un altro sistema…» per un altro formato.",
   "guide.wininstalled.t": "Rifare l'installatore di un programma installato",
   "guide.wininstalled.w": "Recuperare un installatore (setup.exe) di un programma Windows già installato.",
   "guide.wininstalled.h": "Scegliete il programma nell'elenco, poi seguite la procedura guidata.",
@@ -1073,5 +1073,8 @@
   "bq.convert": "Convertirli per un altro sistema…",
   "bq.convert_hint": "«Convertirli per un altro sistema»: scegliete un formato (.deb, .rpm, AppImage…), la cartella e le opzioni.",
   "home.group_install": "Installare e tenere aggiornato",
-  "home.group_make": "Creare pacchetti e programmi di installazione"
+  "home.group_make": "Creare pacchetti e programmi di installazione",
+  "qi.title": "Che cosa volete fare con questo programma installato?",
+  "qi.what": "TAMGA rifà il suo file di installazione ({h}) dai suoi file sul disco, impostazioni comprese: per tenerlo da parte, o installarlo su un altro computer. Qui non cambia nulla.",
+  "qi.make": "Crea il suo file di installazione ({h})"
 }

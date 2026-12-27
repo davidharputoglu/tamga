@@ -986,7 +986,7 @@
   "guide.source.h": "Collez le lien du projet (GitHub, GitLab, Codeberg, archive), « Lire », puis « Installer » : un seul mot de passe.",
   "guide.installed.t": "Refaire le fichier d'un logiciel installé",
   "guide.installed.w": "Retrouver le paquet (.deb, .rpm…) d'un logiciel déjà installé, pour le garder ou l'installer sur un autre ordinateur.",
-  "guide.installed.h": "Choisissez le logiciel dans la liste, puis le format du fichier à créer.",
+  "guide.installed.h": "Choisissez le logiciel dans la liste : « Faire son fichier d'installation » le refait au format de cet ordinateur, en un clic ; « En faire un paquet pour un autre système… » pour un autre format.",
   "guide.wininstalled.t": "Refaire l'installateur d'un programme installé",
   "guide.wininstalled.w": "Retrouver un installateur (setup.exe) d'un programme Windows déjà installé.",
   "guide.wininstalled.h": "Choisissez le programme dans la liste, puis suivez l'assistant.",
@@ -1073,5 +1073,8 @@
   "bq.convert": "Les convertir pour un autre système…",
   "bq.convert_hint": "« Les convertir pour un autre système » : choisir un format (.deb, .rpm, AppImage…), le dossier et les options.",
   "home.group_install": "Installer et garder à jour",
-  "home.group_make": "Créer des paquets et des installateurs"
+  "home.group_make": "Créer des paquets et des installateurs",
+  "qi.title": "Que voulez-vous faire avec ce logiciel installé ?",
+  "qi.what": "TAMGA refait son fichier d'installation ({h}) à partir de ses fichiers sur le disque, réglages compris : pour le garder de côté, ou l'installer sur un autre ordinateur. Rien n'est modifié ici.",
+  "qi.make": "Faire son fichier d'installation ({h})"
 }

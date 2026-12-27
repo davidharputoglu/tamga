@@ -986,7 +986,7 @@
   "guide.source.h": "Cole a ligação do projeto (GitHub, GitLab, Codeberg, arquivo), « Ler » e depois « Instalar »: uma só palavra-passe.",
   "guide.installed.t": "Refazer o ficheiro de um programa instalado",
   "guide.installed.w": "Recuperar o pacote (.deb, .rpm…) de um programa já instalado, para o guardar ou instalar noutro computador.",
-  "guide.installed.h": "Escolha o programa na lista e depois o formato do ficheiro a criar.",
+  "guide.installed.h": "Escolha o programa na lista: «Criar o seu ficheiro de instalação» refá-lo no formato deste computador, num clique; «Fazer um pacote para outro sistema…» para outro formato.",
   "guide.wininstalled.t": "Refazer o instalador de um programa instalado",
   "guide.wininstalled.w": "Recuperar um instalador (setup.exe) de um programa Windows já instalado.",
   "guide.wininstalled.h": "Escolha o programa na lista e siga o assistente.",
@@ -1073,5 +1073,8 @@
   "bq.convert": "Convertê-los para outro sistema…",
   "bq.convert_hint": "«Convertê-los para outro sistema»: escolha um formato (.deb, .rpm, AppImage…), a pasta e as opções.",
   "home.group_install": "Instalar e manter atualizado",
-  "home.group_make": "Criar pacotes e instaladores"
+  "home.group_make": "Criar pacotes e instaladores",
+  "qi.title": "O que quer fazer com este programa instalado?",
+  "qi.what": "O TAMGA refaz o seu ficheiro de instalação ({h}) a partir dos ficheiros no disco, definições incluídas: para o guardar, ou instalar noutro computador. Nada é alterado aqui.",
+  "qi.make": "Criar o seu ficheiro de instalação ({h})"
 }

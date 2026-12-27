@@ -3,6 +3,23 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.26] - 2026-12-27 — Logiciel installé : « Faire son fichier d'installation » en un clic
+
+### Modifié
+- **« Refaire le fichier d'un logiciel installé » en version simple** : après le choix du logiciel, une seule
+  question, « Que voulez-vous faire avec ce logiciel installé ? », son nom, sa version, une phrase (« TAMGA
+  refait son fichier d'installation (.deb) à partir de ses fichiers sur le disque, réglages compris : pour le
+  garder de côté, ou l'installer sur un autre ordinateur. Rien n'est modifié ici. »), et deux boutons :
+  - **« Faire son fichier d'installation (.deb) »** : au format de cet ordinateur, rangé dans le dossier
+    proposé (Téléchargements, ou celui choisi dans les Paramètres) sans autre question, puis l'écran du
+    résultat (ouvrir le dossier, installer, vérifier) ;
+  - **« En faire un paquet pour un autre système… »** : l'écran complet d'avant.
+- Guide : « Refaire le fichier d'un logiciel installé » suit ce nouvel écran.
+
+### Tests
+- Sur Ubuntu : python3.11 choisi dans la liste → « Faire son fichier d'installation (.deb) » → fichier créé et
+  vérifié.
+
 ## [0.1.25] - 2026-12-27 — Accueil : les outils rangés en deux familles
 
 ### Modifié

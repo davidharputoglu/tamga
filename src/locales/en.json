@@ -986,7 +986,7 @@
   "guide.source.h": "Paste the project's link (GitHub, GitLab, Codeberg, archive), “Read”, then “Install”: a single password.",
   "guide.installed.t": "Remake the file of an installed program",
   "guide.installed.w": "Get back the package (.deb, .rpm…) of an already installed program, to keep it or install it on another computer.",
-  "guide.installed.h": "Choose the program in the list, then the format of the file to make.",
+  "guide.installed.h": "Choose the program in the list: “Make its installation file” rebuilds it in this computer's format, in one click; “Make a package of it for another system…” for another format.",
   "guide.wininstalled.t": "Remake the installer of an installed program",
   "guide.wininstalled.w": "Get back an installer (setup.exe) of an already installed Windows program.",
   "guide.wininstalled.h": "Choose the program in the list, then follow the wizard.",
@@ -1073,5 +1073,8 @@
   "bq.convert": "Convert them for another system…",
   "bq.convert_hint": "“Convert them for another system”: choose a format (.deb, .rpm, AppImage…), the folder and the options.",
   "home.group_install": "Install and keep up to date",
-  "home.group_make": "Make packages and installers"
+  "home.group_make": "Make packages and installers",
+  "qi.title": "What do you want to do with this installed software?",
+  "qi.what": "TAMGA rebuilds its installation file ({h}) from its files on the disk, settings included: to keep it aside, or to install it on another computer. Nothing is changed here.",
+  "qi.make": "Make its installation file ({h})"
 }

@@ -1279,7 +1279,7 @@ function signatureNote(a) {
 }
 
 function quickAvailable(a) {
-  return !onWindows() && !!state.sys && !!NATIVE_FORMAT[state.sys.family] && a.source_kind !== "installed" && !a.is_folder;
+  return !onWindows() && !!state.sys && !!NATIVE_FORMAT[state.sys.family] && !a.is_folder;
 }
 
 function renderQuick(a) {
@@ -1288,13 +1288,18 @@ function renderQuick(a) {
   $("screen-package").classList.toggle("quick-only", ok && !state.showExpert);
   if (!ok) return;
   const m = a.meta;
+  // Logiciel déjà installé : TAMGA refait son fichier d'installation (le garder, l'installer ailleurs).
+  const inst = a.source_kind === "installed";
+  $("quick-title").textContent = t(inst ? "qi.title" : "quick.title");
+  $("quick-install").textContent = inst ? t("qi.make", { h: systemPackageFormat() }) : t("quick.install");
   $("quick-name").textContent = m.name;
   $("quick-version").textContent = m.version + (m.release ? "-" + m.release : "");
   $("quick-summary").textContent = m.summary || "";
   const here = systemPackageFormat();
   // Paquet fait par TAMGA (dossier d'un programme) : pas de « format .tar » qui ne dit rien à personne.
   const made = a.source_kind === "program";
-  $("quick-what").textContent = made ? t("quick.what_made", { h: here })
+  $("quick-what").textContent = inst ? t("qi.what", { h: here })
+    : made ? t("quick.what_made", { h: here })
     : a.format === NATIVE_FORMAT[state.sys.family]
     ? t("quick.what_same", { f: here })
     : t("quick.what_convert", { f: FORMAT_LABEL[a.format] || a.format, h: here });
@@ -1345,6 +1350,15 @@ async function quickInstall() {
   st.style.whiteSpace = ok ? "" : "pre-wrap";
   st.hidden = false;
   if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
+}
+
+/** Logiciel installé, version simple : son fichier d'installation au format de ce système, rangé dans
+ *  le dossier proposé (Téléchargements), puis l'écran du résultat. */
+async function quickMakeInstalled() {
+  const fmt = NATIVE_FORMAT[state.sys && state.sys.family];
+  if (!state.analysis || !fmt) return;
+  selectTarget(fmt);
+  await doConvert(false, true);
 }
 
 function showPackageExpert() {
@@ -2555,14 +2569,15 @@ function addDep() {
 }
 
 // ---------------------------------------------------------------- conversion
-async function doConvert(installAfter) {
+async function doConvert(installAfter, noAsk) {
   const meta = metaOverride();
   let output;
   try {
     let suggested = await outputName();
     // Dossier choisi dans les Paramètres (sinon : à côté du fichier d'origine).
     if (settings.outdirMode === "fixed") suggested = joinPath(settings.outdir, baseName(suggested));
-    output = await TAURI.dialog.save({
+    // Version simple : rangé à l'endroit proposé, sans question.
+    output = noAsk ? suggested : await TAURI.dialog.save({
       title: t("save.title"),
       defaultPath: suggested
     });
@@ -3561,7 +3576,9 @@ function bind() {
   $("pfq-main").addEventListener("change", () => { $("pf-main").value = $("pfq-main").value; renderProgFolderQuick(); });
   $("btn-open-capture").addEventListener("click", openCapture);
   $("btn-open-appimages").addEventListener("click", openAppImages);
-  $("quick-install").addEventListener("click", quickInstall);
+  $("quick-install").addEventListener("click", () => {
+    if (state.analysis && state.analysis.source_kind === "installed") quickMakeInstalled(); else quickInstall();
+  });
   $("quick-more").addEventListener("click", showPackageExpert);
   $("follow-code-go").addEventListener("click", addFollowedCode);
   $("btn-guide").addEventListener("click", openGuide);
