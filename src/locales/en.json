@@ -1019,5 +1019,13 @@
   "guide.options.h": "After opening a package: “Options” under the format choice. The default settings are almost always right.",
   "guide.cli.t": "Text mode (terminal)",
   "guide.cli.w": "Everything the window does, in a terminal: handy to automate, or on a server.",
-  "guide.cli.h": "Type “tamga --help” in a terminal. Examples: “tamga follow add <address>”, “tamga appimages update”."
+  "guide.cli.h": "Type “tamga --help” in a terminal. Examples: “tamga follow add <address>”, “tamga appimages update”.",
+  "follow.code_offer": "This project does not publish a ready-made program for Linux. TAMGA can build it from its source code, and rebuild it at each new version.",
+  "follow.code_go": "Build it from its source code",
+  "follow.code_source": "Source code",
+  "source.follow": "Rebuild it at each new version (TAMGA watches the project)",
+  "source.followed": "Followed: TAMGA will rebuild {n} at each new version (Followed software).",
+  "err.follow_code_only": "This address is a project page, not a file to download: TAMGA can follow its source code.",
+  "err.source_follow_link": "To follow source code, give the page of a GitHub, GitLab or Codeberg project.",
+  "err.sys_code_source": "Software followed from its source code is updated by TAMGA (it has to be built), not by the system."
 }

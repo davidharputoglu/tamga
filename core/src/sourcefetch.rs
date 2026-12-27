@@ -121,7 +121,45 @@ fn safe(s: &str) -> String {
 
 /// Télécharge le code source et le dépaquette. `say(étape, détail)` : avancement.
 pub fn fetch(input: &str, net: &Net, say: &dyn Fn(&str, &str)) -> Result<Fetched> {
+    fetch_at(input, None, net, say)
+}
+
+/// Dernière version publiée d'un projet : (tag, adresse de son archive, nom du projet). Sans version
+/// publiée, le tag le plus récent ; sans tag, erreur (rien à suivre).
+pub fn latest(input: &str, net: &Net) -> Result<(String, String, String)> {
     let link = classify(input)?;
+    let json = |u: &str| net.try_get(u).ok().flatten().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    let newest_tag = |v: Option<serde_json::Value>| -> Option<String> {
+        v?.as_array()?.iter().filter_map(|t| t["name"].as_str().map(str::to_string)).max_by(|a, b| crate::follow::version_cmp(&version_of_tag(a), &version_of_tag(b)))
+    };
+    match &link {
+        Link::GitHub { repo, .. } => {
+            let tag = crate::follow::github_release(net, repo).ok().and_then(|j| j["tag_name"].as_str().map(str::to_string)).or_else(|| newest_tag(json(&format!("https://api.github.com/repos/{repo}/tags")))).context("err.follow_no_release")?;
+            let name = repo.rsplit('/').next().unwrap_or(repo).to_string();
+            Ok((tag.clone(), format!("https://github.com/{repo}/archive/{}.tar.gz", url_part(&tag)), name))
+        }
+        Link::GitLab { host, path } => {
+            let enc = path.replace('/', "%2F");
+            let tag = json(&format!("https://{host}/api/v4/projects/{enc}/releases/permalink/latest")).and_then(|j| j["tag_name"].as_str().map(str::to_string)).or_else(|| newest_tag(json(&format!("https://{host}/api/v4/projects/{enc}/repository/tags")))).context("err.follow_no_release")?;
+            let name = path.rsplit('/').next().unwrap_or(path).to_string();
+            Ok((tag.clone(), format!("https://{host}/api/v4/projects/{enc}/repository/archive.tar.gz?sha={}", url_part(&tag)), name))
+        }
+        Link::Gitea { host, repo } => {
+            let tag = json(&format!("https://{host}/api/v1/repos/{repo}/releases/latest")).and_then(|j| j["tag_name"].as_str().map(str::to_string)).or_else(|| newest_tag(json(&format!("https://{host}/api/v1/repos/{repo}/tags")))).context("err.follow_no_release")?;
+            let name = repo.rsplit('/').next().unwrap_or(repo).to_string();
+            Ok((tag.clone(), format!("https://{host}/{repo}/archive/{}.tar.gz", url_part(&tag)), name))
+        }
+        _ => bail!("err.source_follow_link"),
+    }
+}
+
+/// Comme `fetch`, à une version donnée (tag) pour un projet GitHub, GitLab ou Codeberg.
+pub fn fetch_at(input: &str, rev: Option<&str>, net: &Net, say: &dyn Fn(&str, &str)) -> Result<Fetched> {
+    let mut link = classify(input)?;
+    if let (Some(r), Link::GitHub { rev: lr, .. }) = (rev, &mut link) {
+        *lr = Some(r.to_string());
+    }
+    let forced = rev.map(str::to_string);
     crate::vlog!("source", "lien : {link:?}");
     let (url, name, version, git) = match &link {
         Link::GitHub { repo, rev } => {
@@ -140,12 +178,13 @@ pub fn fetch(input: &str, net: &Net, say: &dyn Fn(&str, &str)) -> Result<Fetched
         Link::GitLab { host, path } => {
             let enc = path.replace('/', "%2F");
             let name = path.rsplit('/').next().unwrap_or(path).to_string();
-            let tag = net
-                .try_get(&format!("https://{host}/api/v4/projects/{enc}/releases/permalink/latest"))
-                .ok()
-                .flatten()
-                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-                .and_then(|j| j["tag_name"].as_str().map(str::to_string));
+            let tag = forced.clone().or_else(|| {
+                net.try_get(&format!("https://{host}/api/v4/projects/{enc}/releases/permalink/latest"))
+                    .ok()
+                    .flatten()
+                    .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+                    .and_then(|j| j["tag_name"].as_str().map(str::to_string))
+            });
             let url = match &tag {
                 Some(t) => format!("https://{host}/api/v4/projects/{enc}/repository/archive.tar.gz?sha={}", url_part(t)),
                 None => format!("https://{host}/api/v4/projects/{enc}/repository/archive.tar.gz"),
@@ -155,7 +194,7 @@ pub fn fetch(input: &str, net: &Net, say: &dyn Fn(&str, &str)) -> Result<Fetched
         Link::Gitea { host, repo } => {
             let name = repo.rsplit('/').next().unwrap_or(repo).to_string();
             let api = |p: &str| net.try_get(&format!("https://{host}/api/v1/repos/{repo}{p}")).ok().flatten().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
-            let tag = api("/releases/latest").and_then(|j| j["tag_name"].as_str().map(str::to_string));
+            let tag = forced.clone().or_else(|| api("/releases/latest").and_then(|j| j["tag_name"].as_str().map(str::to_string)));
             let rev = match &tag {
                 Some(t) => t.clone(),
                 None => api("").and_then(|j| j["default_branch"].as_str().map(str::to_string)).unwrap_or_else(|| "main".into()),

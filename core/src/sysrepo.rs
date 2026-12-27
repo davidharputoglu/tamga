@@ -594,6 +594,10 @@ fn write(dir: &Path, name: &str, data: impl AsRef<[u8]>) -> Result<()> {
 /// `on_line` reçoit ce qu'affichent les commandes lancées (apt-get update, dnf…).
 pub fn handover(net: &Net, f: &Followed, sys: &SystemInfo, elevation: crate::install::Elevation, on_line: impl FnMut(String) + Send + 'static) -> Result<Mode> {
     let Some(m) = Manager::detect(sys) else { bail!("err.sys_unsupported") };
+    // Code source : il faut le fabriquer, ce que le service du dépôt local (sans droits) ne fait pas.
+    if matches!(f.source, Source::Code { .. }) {
+        bail!("err.sys_code_source");
+    }
     let mut mode = mode_for(f, m);
     let stage = tempfile::Builder::new().prefix("tamga-systeme-").tempdir()?;
     let dir = stage.path();

@@ -742,7 +742,7 @@ async function initUpdates() {
 // ---------------------------------------------------------------- suivre un logiciel
 // TAMGA suit la source d'un éditeur (dépôt APT ou RPM signé, GitHub, programme Electron, lien),
 // vérifie chaque téléchargement, convertit et installe ; les nouvelles versions sont proposées.
-const follow = { view: null, busy: false, installedVersion: null, probeInput: null };
+const follow = { view: null, busy: false, installedVersion: null, probeInput: null, codeInput: null };
 
 /** Message d'erreur « err.x: valeur » traduit, avec la valeur à sa place ({n}). */
 function followErr(e) {
@@ -865,6 +865,7 @@ function describeSource(s) {
     case "rpm": return "RPM · " + s.base + " · " + s.package;
     case "feed": return "Electron · " + s.url;
     case "github": return "GitHub · " + s.repo;
+    case "code": return t("follow.code_source") + " · " + s.url;
     default: return s.url || "";
   }
 }
@@ -929,7 +930,7 @@ function renderFollow() {
       act.appendChild(b);
     }
     // Un seul bouton : les mises à jour passent par le système (seulement une fois le logiciel installé).
-    if (!f.system && f.installed && sysv && sysv.manager) {
+    if (!f.system && f.installed && sysv && sysv.manager && !(f.source && f.source.type === "code")) {
       const b = el("button", "btn small", t("follow.system"));
       b.type = "button";
       b.title = t("follow.system_hint");
@@ -977,6 +978,7 @@ async function addFollowed() {
   follow.busy = true;
   renderFollow();
   $("follow-keys").hidden = true;
+  $("follow-code").hidden = true;
   say(t("follow.looking"));
   try {
     const p = await invoke("follow_probe", { input, package: pkg });
@@ -1030,7 +1032,40 @@ async function addFollowed() {
     if (typeof Sons !== "undefined") Sons.play("success");
   } catch (e) {
     say(followErr(e), "bad");
+    // Projet sans programme tout prêt pour Linux : TAMGA peut suivre son code source.
+    const k = String(e && e.message ? e.message : e).split(/[\s:]/)[0];
+    if ((k === "err.follow_no_asset" || k === "err.follow_code_only" || k === "err.follow_no_release") && /^(https:\/\/)?(github\.com|gitlab\.|codeberg\.org)/.test(input)) {
+      $("follow-code").hidden = false;
+      follow.codeInput = input;
+    }
     if (typeof Sons !== "undefined") Sons.play("error");
+  }
+  follow.busy = false;
+  renderFollow();
+}
+
+/** Suivre le code source d'un projet : fabriqué et installé à chaque nouvelle version. */
+async function addFollowedCode() {
+  const input = follow.codeInput || $("follow-source").value.trim();
+  if (!input) return;
+  const st = $("follow-status");
+  st.hidden = false;
+  st.className = "install-status";
+  st.textContent = t("follow.adding");
+  $("follow-code").hidden = true;
+  follow.busy = true;
+  renderFollow();
+  try {
+    const r = await invoke("follow_add", { input, package: null, key: null, name: $("follow-name").value.trim() || null, installed: null, code: true });
+    $("follow-source").value = "";
+    follow.view = await invoke("follow_list");
+    follow.busy = false;
+    if ($("follow-install-now").checked && r.item.latest) { await installFollowed(r.item.id); return; }
+    st.className = "install-status ok";
+    st.textContent = t("follow.added", { n: r.item.id });
+  } catch (e) {
+    st.className = "install-status bad";
+    st.textContent = followErr(e);
   }
   follow.busy = false;
   renderFollow();
@@ -1402,6 +1437,10 @@ function fillCapture(g) {
   plan.appendChild(el("li", "", t(g.artifact ? "source.plan_java" : "source.plan_capture")));
   plan.appendChild(el("li", "", t("source.plan_package", { f: systemPackageFormat() })));
   plan.appendChild(el("li", "", t("source.plan_install")));
+  // Projet GitHub, GitLab ou Codeberg : TAMGA peut le refaire à chaque nouvelle version.
+  const link = $("cap-input").value.trim();
+  $("cap-follow-row").hidden = !/^(https:\/\/)?(github\.com|gitlab\.|codeberg\.org)\//.test(link);
+  $("cap-follow").checked = true;
   $("cap-form").hidden = false;
   syncCaptureGo();
 }
@@ -1466,7 +1505,15 @@ async function installSource() {
     $("busy-log").hidden = true;
     show("screen-capture");
     const prog = (r.programs || []).slice(0, 3).join(", ");
-    capStatus(t(prog ? "source.done" : "source.done_menu", { n: r.name, v: r.version, p: prog, f: r.file }), "ok");
+    let msg = t(prog ? "source.done" : "source.done_menu", { n: r.name, v: r.version, p: prog, f: r.file });
+    // « Le refaire à chaque nouvelle version » : le projet est suivi (déjà installé à cette version).
+    if (!$("cap-follow-row").hidden && $("cap-follow").checked) {
+      try {
+        const fa = await invoke("follow_add", { input: $("cap-input").value.trim(), package: null, key: null, name: null, installed: r.version, code: true });
+        msg += " " + t("source.followed", { n: fa.item.id });
+      } catch (e) { msg += " " + followErr(e); }
+    }
+    capStatus(msg, "ok");
     if (typeof Sons !== "undefined") Sons.play("success");
   } catch (e) {
     if (un) un();
@@ -3196,6 +3243,7 @@ function bind() {
   $("pf-go").addEventListener("click", runProgFolder);
   $("btn-open-capture").addEventListener("click", openCapture);
   $("btn-open-appimages").addEventListener("click", openAppImages);
+  $("follow-code-go").addEventListener("click", addFollowedCode);
   $("btn-guide").addEventListener("click", openGuide);
   $("btn-guide-home").addEventListener("click", openGuide);
   $("ai-check").addEventListener("click", checkAppImages);

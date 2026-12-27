@@ -1019,5 +1019,13 @@
   "guide.options.h": "Bir paketi açtıktan sonra: biçim seçiminin altındaki « Seçenekler ». Varsayılan ayarlar neredeyse her zaman uygundur.",
   "guide.cli.t": "Metin kipi (uçbirim)",
   "guide.cli.w": "Pencerenin yaptığı her şey, bir uçbirimde: otomatikleştirmek ya da bir sunucu için kullanışlı.",
-  "guide.cli.h": "Bir uçbirimde « tamga --help » yazın. Örnekler: « tamga follow add <adres> », « tamga appimages update »."
+  "guide.cli.h": "Bir uçbirimde « tamga --help » yazın. Örnekler: « tamga follow add <adres> », « tamga appimages update ».",
+  "follow.code_offer": "Bu proje Linux için hazır bir program yayımlamıyor. TAMGA onu kaynak kodundan derleyebilir ve her yeni sürümde yeniden yapabilir.",
+  "follow.code_go": "Kaynak kodundan derle",
+  "follow.code_source": "Kaynak kod",
+  "source.follow": "Her yeni sürümde yeniden yap (TAMGA projeyi izler)",
+  "source.followed": "İzleniyor: TAMGA {n} programını her yeni sürümde yeniden yapacak (İzlenen yazılımlar).",
+  "err.follow_code_only": "Bu adres indirilecek bir dosya değil, bir proje sayfası: TAMGA kaynak kodunu izleyebilir.",
+  "err.source_follow_link": "Bir kaynak kodu izlemek için bir GitHub, GitLab ya da Codeberg projesinin sayfasını verin.",
+  "err.sys_code_source": "Kaynak kodundan izlenen bir yazılım sistem tarafından değil, TAMGA tarafından güncellenir (derlenmesi gerekir)."
 }

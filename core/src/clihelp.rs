@@ -1061,9 +1061,9 @@ depot) fills with new versions, checked and converted. \"take-back <name>\" remo
 TAMGA added; the software stays installed.
 
 Usage:
-  tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] |
-      list [--json] | check [--install] [--notify] | install <name> | system [<name>] |
-      take-back <name> | remove <name>
+  tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--code]
+      [--yes] | list [--json] | check [--install] [--notify] | install <name> | system
+      [<name>] | take-back <name> | remove <name>
 
 Options:
   --package NAME
@@ -1075,6 +1075,9 @@ Options:
       only if the signature verifies)
   --name NAME
       short name of the followed software
+  --code
+      follow the project's source code (GitHub, GitLab, Codeberg): TAMGA builds and
+      installs it at each new published version (one password)
   --yes
       install right away without asking
   --install
@@ -1089,6 +1092,8 @@ Examples:
       VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora
   tamga follow add https://github.com/sharkdp/bat
       latest release of a GitHub project
+  tamga follow add https://codeberg.org/nsxiv/nsxiv --code
+      a project published only as source code: rebuilt at each new version
   tamga follow check
       look for new versions now
   tamga follow system bat
@@ -1122,8 +1127,8 @@ sinon il tient un dépôt local (/var/lib/tamga/depot) qu'un service système sa
 
 Utilisation :
   tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM]
-      [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> |
-      systeme [<nom>] | reprendre <nom> | retirer <nom>
+      [--code] [--oui] | liste [--json] | verifier [--installer] [--notifier] |
+      installer <nom> | systeme [<nom>] | reprendre <nom> | retirer <nom>
 
 Options :
   --paquet NOM
@@ -1135,6 +1140,9 @@ Options :
       si la signature est vérifiée)
   --nom NOM
       nom court du logiciel suivi
+  --code
+      suivre le code source du projet (GitHub, GitLab, Codeberg) : TAMGA le fabrique et
+      l'installe à chaque nouvelle version publiée (un seul mot de passe)
   --oui
       installer tout de suite sans demander
   --installer
@@ -1150,6 +1158,8 @@ Exemples :
       VS Code depuis le dépôt APT signé de Microsoft, converti en .rpm sur Fedora
   tamga suivre ajouter https://github.com/sharkdp/bat
       dernière version publiée d'un projet GitHub
+  tamga suivre ajouter https://codeberg.org/nsxiv/nsxiv --code
+      un projet publié seulement en code source : refait à chaque nouvelle version
   tamga suivre verifier
       chercher les nouvelles versions maintenant
   tamga suivre systeme bat
@@ -1182,9 +1192,9 @@ doldurduğu yerel bir depo (/var/lib/tamga/depot) tutar. « take-back <ad> » TA
 eklediklerini kaldırır; yazılım kurulu kalır.
 
 Kullanım:
-  tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] |
-      list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] |
-      take-back <ad> | remove <ad>
+  tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--code]
+      [--yes] | list [--json] | check [--install] [--notify] | install <ad> | system
+      [<ad>] | take-back <ad> | remove <ad>
 
 Seçenekler:
   --package AD
@@ -1196,6 +1206,9 @@ Seçenekler:
       imza doğrulanırsa saklar)
   --name AD
       izlenen yazılımın kısa adı
+  --code
+      projenin kaynak kodunu izle (GitHub, GitLab, Codeberg): TAMGA onu yayımlanan her
+      yeni sürümde derler ve kurar (tek parola)
   --yes
       sormadan hemen kur
   --install
@@ -1210,6 +1223,8 @@ Seçenekler:
       Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür
   tamga follow add https://github.com/sharkdp/bat
       bir GitHub projesinin son sürümü
+  tamga follow add https://codeberg.org/nsxiv/nsxiv --code
+      yalnızca kaynak kod olarak yayımlanan bir proje: her yeni sürümde yeniden yapılır
   tamga follow check
       yeni sürümleri şimdi ara
   tamga follow system bat

@@ -289,7 +289,7 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). The source can be an APT line ("deb [signed-by=…] https://… stable main"), a .repo file (content or address; its "gpgkey=" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. When the repository itself is not signed, an .rpm package signed by the publisher is checked with the key. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the "install automatically" setting it also starts the installation (administrator password requested). The software stays a normal package of the system. "system <name>" hands it over to the system's update manager (Software, Discover, Mint's Update Manager, apt, dnf, zypper, pacman): when the publisher's repository suits this system and their key was imported, TAMGA adds that repository to the system with the key; otherwise it keeps a local repository (/var/lib/tamga/depot) that an unprivileged system service (tamga-depot) fills with new versions, checked and converted. "take-back <name>" removes what TAMGA added; the software stays installed.
 
 ```
-tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] | list [--json] | check [--install] [--notify] | install <name> | system [<name>] | take-back <name> | remove <name>
+tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--code] [--yes] | list [--json] | check [--install] [--notify] | install <name> | system [<name>] | take-back <name> | remove <name>
 ```
 
 | Options | |
@@ -297,6 +297,7 @@ tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes
 | `--package NAME` | package to follow in an APT or RPM repository (without it: the one named in the source, or the only one) |
 | `--key FILE\|URL` | publisher key (.asc, .gpg), file or https:// address (without it: TAMGA looks for the key that signed the repository — keyserver, repository website — and keeps it only if the signature verifies) |
 | `--name NAME` | short name of the followed software |
+| `--code` | follow the project's source code (GitHub, GitLab, Codeberg): TAMGA builds and installs it at each new published version (one password) |
 | `--yes` | install right away without asking |
 | `--install` | with check: also install the new versions |
 | `--notify` | with check: desktop notification (used by the background check) |
@@ -307,6 +308,7 @@ Examples:
 tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"    # VS Code: TAMGA picks the code package and finds Microsoft's key by itself
 tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --package code --key https://packages.microsoft.com/keys/microsoft.asc    # VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora
 tamga follow add https://github.com/sharkdp/bat    # latest release of a GitHub project
+tamga follow add https://codeberg.org/nsxiv/nsxiv --code    # a project published only as source code: rebuilt at each new version
 tamga follow check    # look for new versions now
 tamga follow system bat    # its updates now come with the system's (dnf upgrade, Software…)
 tamga follow take-back bat    # TAMGA takes it back and removes what it added to the system
@@ -686,7 +688,7 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). La source peut être une ligne d'APT (« deb [signed-by=…] https://… stable main »), un fichier .repo (contenu ou adresse ; sa clé « gpgkey= » est importée), un projet GitHub, le fichier de mises à jour d'un programme Electron (latest-linux.yml) ou un simple lien. TAMGA importe la clé de l'éditeur et vérifie la signature du dépôt (InRelease, repomd.xml.asc), puis l'empreinte de chaque paquet ; sans clé, il vérifie l'empreinte publiée, sinon seul le HTTPS protège le téléchargement, et TAMGA le dit. Quand le dépôt lui-même n'est pas signé, un paquet .rpm signé par l'éditeur est vérifié avec la clé. Le paquet est converti pour cet ordinateur s'il le faut, puis installé. Une vérification en arrière-plan (minuteur systemd de l'utilisateur : 10 minutes après le démarrage, puis toutes les 12 heures) envoie une notification quand une nouvelle version paraît ; avec le réglage « Installer automatiquement », elle lance aussi l'installation (mot de passe administrateur demandé). Le logiciel reste un paquet normal du système. « systeme <nom> » le confie au gestionnaire de mises à jour du système (Logithèque, Discover, gestionnaire de mises à jour de Mint, apt, dnf, zypper, pacman) : quand le dépôt de l'éditeur est fait pour ce système et que sa clé a été importée, TAMGA ajoute ce dépôt au système avec la clé ; sinon il tient un dépôt local (/var/lib/tamga/depot) qu'un service système sans droits (tamga-depot) remplit avec les nouvelles versions, vérifiées et converties. « reprendre <nom> » enlève ce que TAMGA a ajouté ; le logiciel reste installé.
 
 ```
-tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | systeme [<nom>] | reprendre <nom> | retirer <nom>
+tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--code] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | systeme [<nom>] | reprendre <nom> | retirer <nom>
 ```
 
 | Options | |
@@ -694,6 +696,7 @@ tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM]
 | `--paquet NOM` | paquet à suivre dans un dépôt APT ou RPM (sans : celui nommé dans la source, ou le seul) |
 | `--cle FICHIER\|ADRESSE` | clé de l'éditeur (.asc, .gpg), fichier ou adresse https:// (sans : TAMGA cherche la clé qui a signé le dépôt — serveur de clés, site du dépôt — et ne la garde que si la signature est vérifiée) |
 | `--nom NOM` | nom court du logiciel suivi |
+| `--code` | suivre le code source du projet (GitHub, GitLab, Codeberg) : TAMGA le fabrique et l'installe à chaque nouvelle version publiée (un seul mot de passe) |
 | `--oui` | installer tout de suite sans demander |
 | `--installer` | avec verifier : installer aussi les nouvelles versions |
 | `--notifier` | avec verifier : notification du bureau (utilisé par la vérification en arrière-plan) |
@@ -704,6 +707,7 @@ Exemples :
 tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"    # VS Code : TAMGA choisit le paquet code et trouve lui-même la clé de Microsoft
 tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc    # VS Code depuis le dépôt APT signé de Microsoft, converti en .rpm sur Fedora
 tamga suivre ajouter https://github.com/sharkdp/bat    # dernière version publiée d'un projet GitHub
+tamga suivre ajouter https://codeberg.org/nsxiv/nsxiv --code    # un projet publié seulement en code source : refait à chaque nouvelle version
 tamga suivre verifier    # chercher les nouvelles versions maintenant
 tamga suivre systeme bat    # ses mises à jour arrivent maintenant avec celles du système (dnf upgrade, Logithèque…)
 tamga suivre reprendre bat    # TAMGA le reprend et enlève ce qu'il avait ajouté au système
@@ -1083,7 +1087,7 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Deponun kendisi imzalı değilse, yayıncının imzaladığı bir .rpm paketi anahtarla doğrulanır. Paket gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır. « system <ad> » onu sistemin güncelleme yöneticisine devreder (Yazılım, Discover, Mint'in Güncelleme Yöneticisi, apt, dnf, zypper, pacman): yayıncının deposu bu sisteme uygunsa ve anahtarı içe aktarıldıysa TAMGA bu depoyu anahtarıyla sisteme ekler; değilse yeni sürümleri doğrulanıp dönüştürülerek yetkisiz bir sistem hizmetinin (tamga-depot) doldurduğu yerel bir depo (/var/lib/tamga/depot) tutar. « take-back <ad> » TAMGA'nın eklediklerini kaldırır; yazılım kurulu kalır.
 
 ```
-tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] | take-back <ad> | remove <ad>
+tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--code] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] | take-back <ad> | remove <ad>
 ```
 
 | Seçenekler | |
@@ -1091,6 +1095,7 @@ tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes]
 | `--package AD` | bir APT ya da RPM deposunda izlenecek paket (verilmezse: kaynakta adı geçen ya da tek olan) |
 | `--key DOSYA\|ADRES` | yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi (verilmezse: TAMGA depoyu imzalayan anahtarı arar — anahtar sunucusu, deponun sitesi — ve yalnızca imza doğrulanırsa saklar) |
 | `--name AD` | izlenen yazılımın kısa adı |
+| `--code` | projenin kaynak kodunu izle (GitHub, GitLab, Codeberg): TAMGA onu yayımlanan her yeni sürümde derler ve kurar (tek parola) |
 | `--yes` | sormadan hemen kur |
 | `--install` | check ile: yeni sürümleri de kur |
 | `--notify` | check ile: masaüstü bildirimi (arka plan denetiminin kullandığı) |
@@ -1101,6 +1106,7 @@ tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes]
 tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"    # VS Code: TAMGA code paketini seçer ve Microsoft'un anahtarını kendisi bulur
 tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --package code --key https://packages.microsoft.com/keys/microsoft.asc    # Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür
 tamga follow add https://github.com/sharkdp/bat    # bir GitHub projesinin son sürümü
+tamga follow add https://codeberg.org/nsxiv/nsxiv --code    # yalnızca kaynak kod olarak yayımlanan bir proje: her yeni sürümde yeniden yapılır
 tamga follow check    # yeni sürümleri şimdi ara
 tamga follow system bat    # güncellemeleri artık sisteminkilerle gelir (dnf upgrade, Yazılım…)
 tamga follow take-back bat    # TAMGA onu geri alır ve sisteme eklediklerini kaldırır

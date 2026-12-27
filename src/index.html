@@ -554,6 +554,10 @@
           </label>
         </details>
         <p class="install-status" id="follow-status" hidden></p>
+        <div class="follow-code" id="follow-code" hidden>
+          <p class="small" data-i18n="follow.code_offer">Ce projet ne publie pas de programme tout prêt pour Linux. TAMGA peut le fabriquer depuis son code source, et le refaire à chaque nouvelle version.</p>
+          <button class="btn small primary" id="follow-code-go" type="button" data-i18n="follow.code_go">Le fabriquer depuis son code source</button>
+        </div>
         <div class="follow-keys" id="follow-keys" hidden></div>
       </div>
       <div class="actions">
@@ -668,6 +672,7 @@
             <p class="small" data-i18n="source.plan_title">Ce que TAMGA va faire quand vous cliquerez sur « Installer » :</p>
             <ol class="follow-steps small" id="cap-plan"></ol>
           </div>
+          <label class="set-check follow-now" id="cap-follow-row" hidden><input type="checkbox" id="cap-follow" checked> <span data-i18n="source.follow">Le refaire à chaque nouvelle version (TAMGA surveille le projet)</span></label>
           <p class="small follow-err" id="cap-missing" hidden></p>
           <details class="follow-advanced" id="cap-advanced">
             <summary data-i18n="follow.advanced">Options avancées (facultatif)</summary>

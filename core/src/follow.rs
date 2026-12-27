@@ -36,6 +36,9 @@ pub enum Source {
     Github { repo: String },
     /// Simple lien de téléchargement.
     Url { url: String },
+    /// Code source d'un projet (GitHub, GitLab, Codeberg…) : TAMGA le fabrique et l'installe à chaque
+    /// nouvelle version publiée.
+    Code { url: String },
 }
 
 impl Source {
@@ -47,6 +50,7 @@ impl Source {
             Source::Feed { url } => format!("Electron {url}"),
             Source::Github { repo } => format!("GitHub {repo}"),
             Source::Url { url } => url.clone(),
+            Source::Code { url } => format!("Code source / source code {url}"),
         }
     }
 }
@@ -476,6 +480,19 @@ pub struct Detected {
     pub needs_package: bool,
 }
 
+/// Suivre le code source d'un projet (GitHub, GitLab, Codeberg) : il est fabriqué à chaque nouvelle
+/// version publiée.
+pub fn detect_code(input: &str) -> Result<Detected> {
+    let link = crate::sourcefetch::classify(input)?;
+    let (url, name) = match &link {
+        crate::sourcefetch::Link::GitHub { repo, .. } => (format!("https://github.com/{repo}"), repo.rsplit('/').next().unwrap_or(repo).to_string()),
+        crate::sourcefetch::Link::GitLab { host, path } => (format!("https://{host}/{path}"), path.rsplit('/').next().unwrap_or(path).to_string()),
+        crate::sourcefetch::Link::Gitea { host, repo } => (format!("https://{host}/{repo}"), repo.rsplit('/').next().unwrap_or(repo).to_string()),
+        _ => bail!("err.source_follow_link"),
+    };
+    Ok(Detected { source: Source::Code { url }, key_url: None, id: make_id(&name), needs_package: false })
+}
+
 /// Comprend une source : ligne « deb … » d'APT, contenu ou adresse d'un fichier .repo, adresse d'un
 /// projet GitHub, d'un fichier latest-linux.yml, ou d'un paquet. `package` : nom du paquet (dépôts).
 pub fn detect_source(input: &str, package: Option<&str>, net: &Net) -> Result<Detected> {
@@ -516,6 +533,10 @@ pub fn detect_source(input: &str, package: Option<&str>, net: &Net) -> Result<De
         let r = parse_feed(&yml, input)?;
         let id = make_id(name_part(&r.file_name));
         return Ok(Detected { source: Source::Feed { url: input.to_string() }, key_url: None, id, needs_package: false });
+    }
+    // Page d'un projet GitLab ou Codeberg : pas un fichier ; son code source peut être suivi (--code).
+    if matches!(crate::sourcefetch::classify(input), Ok(crate::sourcefetch::Link::GitLab { .. } | crate::sourcefetch::Link::Gitea { .. })) {
+        bail!("err.follow_code_only");
     }
     // Simple lien
     let (_, name, _, _) = net.head(input)?;
@@ -1195,6 +1216,19 @@ fn latest_unchecked(net: &Net, f: &Followed, sys: &SystemInfo, ring: Option<&Key
             parse_feed(&yml, url)
         }
         Source::Github { repo } => pick_github_asset(&github_release(net, repo)?, &preferred_formats(sys), &sys.arch),
+        Source::Code { url } => {
+            let (tag, archive, name) = crate::sourcefetch::latest(url, net)?;
+            Ok(Release {
+                version: crate::sourcefetch::version_of_tag(&tag),
+                file_name: format!("{name}-{}.tar.gz", crate::sourcefetch::version_of_tag(&tag)),
+                url: archive,
+                sha256: None,
+                sha512: None,
+                size: None,
+                guarantee: Guarantee::Https,
+                mark: Some(tag),
+            })
+        }
         Source::Url { url } => {
             let (mark, name, size, final_url) = net.head(url)?;
             Ok(Release { version: String::new(), url: final_url, file_name: name, sha256: None, sha512: None, size, guarantee: Guarantee::Https, mark })
@@ -1277,6 +1311,25 @@ pub fn install_latest(net: &Net, f: &mut Followed, sys: &SystemInfo, elevation: 
         Some(r) => r.clone(),
         None => latest(net, f, sys)?,
     };
+    // Code source : téléchargé à cette version, fabriqué et installé (un seul mot de passe).
+    if let Source::Code { url } = &f.source {
+        say("follow.download", url);
+        let fetched = crate::sourcefetch::fetch_at(url, r.mark.as_deref(), net, &|k, d| say(k, d))?;
+        let mut g = crate::capture::guess(&fetched.dir)?;
+        if !r.version.is_empty() {
+            g.version = r.version.clone();
+        }
+        let lines = std::sync::Mutex::new(on_line);
+        let done = crate::capture::install_from_source(&g, &Default::default(), sys, elevation, &|k, d| say(k, d), &|l| {
+            if let Ok(mut f) = lines.lock() {
+                (*f)(l);
+            }
+        })?;
+        f.installed = Some(if r.version.is_empty() { done.version.clone() } else { r.version.clone() });
+        f.installed_mark = r.mark.clone();
+        f.latest = Some(r);
+        return Ok(done.command);
+    }
     say("follow.download", &r.url);
     let (file, guarantee) = fetch(net, f, &r, &|done, total| {
         let d = match total {
