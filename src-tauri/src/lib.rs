@@ -549,6 +549,43 @@ async fn install_package(path: String, format: Format, app: tauri::AppHandle, st
     .map_err(|e| e.to_string())?
 }
 
+/// « L'installer sur cet ordinateur » : le paquet ouvert est installé en un clic. Déjà au format du
+/// système : le fichier d'origine est installé tel quel. Sinon, TAMGA en fait d'abord un paquet pour cet
+/// ordinateur (réglages par défaut, gardé dans Téléchargements). Étapes : « quick-step » ; lignes :
+/// « install-log ».
+#[tauri::command]
+async fn quick_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<serde_json::Value, String> {
+    use tauri::Emitter;
+    let s = current(&state)?;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || -> Result<serde_json::Value, String> {
+        let Some(target) = tamga_core::multi::system_format(&sys) else { return Err("err.install_not_here".into()) };
+        let real_file = s.source.is_file() && s.source.extension().map(|e| e != "installed").unwrap_or(true);
+        let (file, converted) = if s.pkg.format == target && real_file {
+            (s.source.clone(), false)
+        } else {
+            let _ = app.emit("quick-step", "quick.step_package");
+            let opts = convert::here_options(target, tamga_core::installed::default_dir());
+            let made = convert::convert(&s.pkg, &s.elf, &opts, &sys).map_err(err_string)?;
+            (PathBuf::from(made.path), true)
+        };
+        let _ = app.emit("quick-step", "quick.step_install");
+        let plan = tamga_core::install::plan(target, &file, &sys, tamga_core::install::Elevation::Pkexec).map_err(err_string)?;
+        let _ = app.emit("install-log", format!("$ {}", plan.display));
+        let a2 = app.clone();
+        let code = tamga_core::install::run(&plan, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)?;
+        let mut programs: Vec<String> = s.pkg.tree.entries.keys().filter_map(|p| p.trim_start_matches('/').strip_prefix("usr/bin/").map(str::to_string)).filter(|p| !p.is_empty() && !p.contains('/')).collect();
+        programs.sort();
+        programs.dedup();
+        Ok(serde_json::json!({ "code": code, "command": plan.display, "file": file, "converted": converted, "programs": programs, "name": s.pkg.meta.name }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Chemin de sortie conseillé : même dossier que le paquet d'origine.
 #[tauri::command]
 fn default_output(format: Format, mut meta: MetaOverride, compression: Option<String>, java_bundle: Option<bool>, state: State<'_, AppState>) -> Result<String, String> {
@@ -671,6 +708,7 @@ pub fn run() {
             convert_package,
             installable_formats,
             install_package,
+            quick_install,
             clear_cache,
             follow_list,
             follow_add,

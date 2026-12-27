@@ -3,6 +3,23 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.20] - 2026-12-27 — Écran du paquet : « L'installer sur cet ordinateur » en un clic
+
+### Modifié
+- **Écran du paquet simplifié** (après avoir glissé un fichier sur TAMGA, sous Linux) : une seule question,
+  « Que voulez-vous faire avec ce paquet ? », le nom, la version et une phrase qui dit ce qui va se passer
+  (« Ce paquet est au format .rpm. Votre système utilise des paquets .deb : TAMGA le prépare pour lui, puis
+  l'installe »), et deux boutons :
+  - **« L'installer sur cet ordinateur »** : en un clic. Déjà au format du système, le fichier est installé
+    tel quel ; sinon TAMGA en fait d'abord un paquet pour cet ordinateur (réglages par défaut, gardé dans
+    Téléchargements). Étapes en mots simples, lignes des commandes dans « Détails » ;
+  - **« En faire un paquet pour un autre système… »** : l'écran complet d'avant (formats, détails du paquet,
+    options, dépendances).
+- Guide : « Installer un programme téléchargé » et « Changer le format d'un paquet » suivent ce nouvel écran.
+
+### Tests
+- Un .rpm ouvert sur Ubuntu : « L'installer sur cet ordinateur » en fait un .deb et l'installe avec apt.
+
 ## [0.1.19] - 2026-12-27 — Suivre un code source : refait à chaque nouvelle version
 
 ### Ajouté

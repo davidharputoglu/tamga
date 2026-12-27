@@ -1263,6 +1263,82 @@ async function loadSystem() {
   } catch (e) { console.error(e); }
 }
 
+// ---------------------------------------------------------------- écran du paquet : le plus simple
+// « Que voulez-vous faire ? » : l'installer ici en un clic (le plus courant), ou en faire un paquet pour
+// un autre système (l'écran complet, avec les formats, les détails et les options).
+const NATIVE_FORMAT = { debian: "deb", fedora: "rpm", suse: "rpm", arch: "arch" };
+
+function quickAvailable(a) {
+  return !onWindows() && !!state.sys && !!NATIVE_FORMAT[state.sys.family] && a.source_kind !== "installed" && !a.is_folder;
+}
+
+function renderQuick(a) {
+  const ok = quickAvailable(a);
+  $("pkg-quick").hidden = !ok;
+  $("screen-package").classList.toggle("quick-only", ok && !state.showExpert);
+  if (!ok) return;
+  const m = a.meta;
+  $("quick-name").textContent = m.name;
+  $("quick-version").textContent = m.version + (m.release ? "-" + m.release : "");
+  $("quick-summary").textContent = m.summary || "";
+  const here = systemPackageFormat();
+  $("quick-what").textContent = a.format === NATIVE_FORMAT[state.sys.family]
+    ? t("quick.what_same", { f: here })
+    : t("quick.what_convert", { f: FORMAT_LABEL[a.format] || a.format, h: here });
+  const w = $("quick-warnings");
+  w.innerHTML = "";
+  (a.warnings || []).forEach(k => w.appendChild(el("div", "note", tWarn(k))));
+  w.hidden = !a.warnings || !a.warnings.length;
+  $("quick-more").hidden = !!state.showExpert;
+  $("quick-status").hidden = true;
+}
+
+async function quickInstall() {
+  const a = state.analysis;
+  if (!a) return;
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("quick.busy", a.meta.name);
+  const steps = (a.format === NATIVE_FORMAT[state.sys.family] ? [] : ["quick.step_package"]).concat(["quick.step_install"]);
+  const ol = $("busy-steps");
+  ol.innerHTML = "";
+  steps.forEach(k => { const li = el("li", "", t(k)); li.dataset.key = k; ol.appendChild(li); });
+  ol.hidden = false;
+  let un = null;
+  if (TAURI && TAURI.event) un = await TAURI.event.listen("quick-step", ev => {
+    let seen = false;
+    [...ol.children].forEach(li => {
+      if (li.dataset.key === ev.payload) { li.className = "now"; seen = true; } else li.className = seen ? "" : "done";
+    });
+  });
+  let ok = false, msg = "";
+  try {
+    const r = await invoke("quick_install");
+    ok = r.code === 0;
+    const prog = (r.programs || []).slice(0, 3).join(", ");
+    msg = ok ? t(prog ? "quick.done" : "quick.done_menu", { n: r.name, p: prog }) + (r.converted ? " " + t("quick.kept", { f: r.file }) : "") : t("install.failed");
+  } catch (e) { msg = errText(e); }
+  if (un) un();
+  const log = $("busy-log").textContent.trim().split("\n").slice(-20).join("\n");
+  stopBusy();
+  $("busy-log").hidden = true;
+  show("screen-package");
+  const st = $("quick-status");
+  st.textContent = msg + (!ok && log ? "\n\n" + log : "");
+  st.className = "install-status " + (ok ? "ok" : "bad");
+  st.style.whiteSpace = ok ? "" : "pre-wrap";
+  st.hidden = false;
+  if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
+}
+
+function showPackageExpert() {
+  state.showExpert = true;
+  $("screen-package").classList.remove("quick-only");
+  $("quick-more").hidden = true;
+  const c = document.querySelector("#screen-package .pkg-card");
+  if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 // ---------------------------------------------------------------- analyse
 async function openFile(path, allowInstaller) {
   busy(allowInstaller ? "install4j.running" : "busy.analyzing", baseName(path));
@@ -1284,6 +1360,7 @@ async function openFile(path, allowInstaller) {
     state.target = null;
     state.targetChosen = false;
     state.extraDeps = [];
+    state.showExpert = false;
     stopBusy();
     renderPackage();
     show("screen-package");
@@ -1571,7 +1648,7 @@ async function runCapture() {
 // dans les traductions : guide.<id>.t (titre), guide.<id>.w (à quoi ça sert), guide.<id>.h (comment faire).
 const GUIDE = [
   { id: "install", level: "easy", os: "linux", open: "dropzone" },
-  { id: "convert", level: "easy", os: "both", open: "dropzone" },
+  { id: "convert", level: "easy", os: "linux", open: "dropzone" },
   { id: "follow", level: "easy", os: "linux", open: "btn-open-follow" },
   { id: "appimages", level: "easy", os: "linux", open: "btn-open-appimages" },
   { id: "multi", level: "easy", os: "linux", open: "btn-open-multi" },
@@ -1999,6 +2076,7 @@ async function openInstalled(i) {
     state.target = null;
     state.targetChosen = false;
     state.extraDeps = [];
+    state.showExpert = false;
     stopBusy();
     renderPackage();
     show("screen-package");
@@ -2008,6 +2086,7 @@ async function openInstalled(i) {
 function renderPackage() {
   const a = state.analysis;
   if (!a) return;
+  renderQuick(a);
   const m = a.meta;
   $("pkg-name").textContent = m.name;
   $("pkg-version").textContent = (m.epoch ? m.epoch + ":" : "") + m.version + (m.release ? "-" + m.release : "");
@@ -3217,7 +3296,7 @@ function bind() {
   $("btn-open-folder").addEventListener("click", () => {
     if (TAURI && TAURI.opener) TAURI.opener.revealItemInDir(state.result.path).catch(err => console.error(err));
   });
-  $("btn-other-format").addEventListener("click", () => { renderPackage(); show("screen-package"); });
+  $("btn-other-format").addEventListener("click", () => { state.showExpert = true; renderPackage(); show("screen-package"); });
   $("btn-check").addEventListener("click", runCheck);
   $("btn-make-folder").addEventListener("click", makeFolder);
   $("btn-open-build-folder").addEventListener("click", openBuildFolder);
@@ -3243,6 +3322,8 @@ function bind() {
   $("pf-go").addEventListener("click", runProgFolder);
   $("btn-open-capture").addEventListener("click", openCapture);
   $("btn-open-appimages").addEventListener("click", openAppImages);
+  $("quick-install").addEventListener("click", quickInstall);
+  $("quick-more").addEventListener("click", showPackageExpert);
   $("follow-code-go").addEventListener("click", addFollowedCode);
   $("btn-guide").addEventListener("click", openGuide);
   $("btn-guide-home").addEventListener("click", openGuide);

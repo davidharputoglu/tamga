@@ -932,3 +932,9 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .guide-hint { text-align: center; margin: 10px 0 0; }
 .follow-code { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--turquoise-doux); }
 .follow-code p { margin: 0 0 8px; }
+
+/* --- Écran du paquet : le plus simple d'abord (l'installer ici), la conversion sur demande */
+.quick-card .quick-pkg { margin: 6px 0; }
+.quick-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 6px; }
+.quick-actions .btn.primary { font-size: 1rem; padding: 10px 18px; }
+#screen-package.quick-only .pkg-expert { display: none; }

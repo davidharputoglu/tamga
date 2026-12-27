@@ -969,24 +969,7 @@ pub fn install_from_source(g: &CaptureGuess, c: &SourceChoices, sys: &crate::dis
     say("source.step_package", format.label());
     let src_path = wd.join(".");
     let (_, elf) = crate::convert::analyze(&pkg, &src_path);
-    let opts = crate::convert::ConvertOptions {
-        format,
-        distro: crate::deps::TargetDistro::ThisSystem,
-        meta: Default::default(),
-        deps: None,
-        include_scripts: false,
-        usrmerge: true,
-        online: true,
-        output: crate::installed::default_dir(),
-        compression: None,
-        bundle: true,
-        bundled: None,
-        fixperms: false,
-        as_folder: false,
-        java_bundle: false,
-        snap_strict: false,
-        repair: false,
-    };
+    let opts = crate::convert::here_options(format, crate::installed::default_dir());
     let made = crate::convert::convert(&pkg, &elf, &opts, sys)?;
     for w in &made.warnings {
         crate::vlog!("source", "avertissement : {w}");

@@ -252,6 +252,29 @@ pub struct ConvertOptions {
     pub repair: bool,
 }
 
+/// Réglages par défaut pour un paquet fait pour cet ordinateur (installation directe) : format du
+/// système, dépendances traduites en ligne, bibliothèques manquantes fournies, sans scripts.
+pub fn here_options(format: Format, output: PathBuf) -> ConvertOptions {
+    ConvertOptions {
+        format,
+        distro: crate::deps::TargetDistro::ThisSystem,
+        meta: Default::default(),
+        deps: None,
+        include_scripts: false,
+        usrmerge: true,
+        online: true,
+        output,
+        compression: None,
+        bundle: true,
+        bundled: None,
+        fixperms: false,
+        as_folder: false,
+        java_bundle: false,
+        snap_strict: false,
+        repair: false,
+    }
+}
+
 fn yes() -> bool {
     true
 }

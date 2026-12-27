@@ -5187,3 +5187,47 @@ _C = {
 for _key, _vals in _C.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.20 : écran du paquet — le plus simple d'abord (l'installer ici), la conversion sur demande.
+_Q = {
+"quick.title": ("Que voulez-vous faire avec ce paquet ?","What do you want to do with this package?","Bu paketle ne yapmak istiyorsunuz?","ماذا تريد أن تفعل بهذه الحزمة؟","Cosa volete fare con questo pacchetto?","O que quer fazer com este pacote?","¿Qué quiere hacer con este paquete?"),
+"quick.what_same": ("Ce paquet est déjà au format de votre système ({f}) : TAMGA l'installe tel quel.","This package is already in your system's format ({f}): TAMGA installs it as it is.","Bu paket zaten sisteminizin biçiminde ({f}): TAMGA onu olduğu gibi kurar.","هذه الحزمة بصيغة نظامك أصلًا ({f}): يثبّتها TAMGA كما هي.","Questo pacchetto è già nel formato del vostro sistema ({f}): TAMGA lo installa così com'è.","Este pacote já está no formato do seu sistema ({f}): o TAMGA instala-o tal como está.","Este paquete ya está en el formato de su sistema ({f}): TAMGA lo instala tal cual."),
+"quick.what_convert": ("Ce paquet est au format {f}. Votre système utilise des paquets {h} : TAMGA le prépare pour lui, puis l'installe.","This package is in {f} format. Your system uses {h} packages: TAMGA prepares it for your system, then installs it.","Bu paket {f} biçiminde. Sisteminiz {h} paketlerini kullanıyor: TAMGA onu sisteminize hazırlar, sonra kurar.","هذه الحزمة بصيغة {f}. يستخدم نظامك حزم {h}: يجهّزها TAMGA له ثم يثبّتها.","Questo pacchetto è in formato {f}. Il vostro sistema usa pacchetti {h}: TAMGA lo prepara per esso, poi lo installa.","Este pacote está no formato {f}. O seu sistema usa pacotes {h}: o TAMGA prepara-o para ele e depois instala-o.","Este paquete está en formato {f}. Su sistema usa paquetes {h}: TAMGA lo prepara para él y luego lo instala."),
+"quick.install": ("L'installer sur cet ordinateur","Install it on this computer","Bu bilgisayara kur","تثبيتها على هذا الحاسوب","Installarlo su questo computer","Instalá-lo neste computador","Instalarlo en este ordenador"),
+"quick.more": ("En faire un paquet pour un autre système…","Make a package of it for another system…","Başka bir sistem için ondan paket yap…","صنع حزمة منها لنظام آخر…","Farne un pacchetto per un altro sistema…","Fazer um pacote para outro sistema…","Hacer un paquete para otro sistema…"),
+"quick.more_hint": ("« En faire un paquet pour un autre système » : choisir un format (.deb, .rpm, AppImage, Flatpak…), voir les détails du paquet et les options.","“Make a package of it for another system”: choose a format (.deb, .rpm, AppImage, Flatpak…), see the package details and the options.","« Başka bir sistem için ondan paket yap »: bir biçim seçin (.deb, .rpm, AppImage, Flatpak…), paketin ayrıntılarını ve seçenekleri görün.","«صنع حزمة منها لنظام آخر»: اختر صيغة (\u200e.deb، \u200e.rpm، AppImage، Flatpak…) واطّلع على تفاصيل الحزمة والخيارات.","« Farne un pacchetto per un altro sistema »: scegliere un formato (.deb, .rpm, AppImage, Flatpak…), vedere i dettagli del pacchetto e le opzioni.","« Fazer um pacote para outro sistema »: escolher um formato (.deb, .rpm, AppImage, Flatpak…), ver os detalhes do pacote e as opções.","« Hacer un paquete para otro sistema »: elegir un formato (.deb, .rpm, AppImage, Flatpak…), ver los detalles del paquete y las opciones."),
+"quick.busy": ("Installation…","Installing…","Kuruluyor…","جارٍ التثبيت…","Installazione…","A instalar…","Instalando…"),
+"quick.step_package": ("Préparation du paquet pour cet ordinateur","Preparing the package for this computer","Paket bu bilgisayar için hazırlanıyor","تجهيز الحزمة لهذا الحاسوب","Preparazione del pacchetto per questo computer","A preparar o pacote para este computador","Preparando el paquete para este ordenador"),
+"quick.step_install": ("Installation (mot de passe administrateur)","Installing (administrator password)","Kurulum (yönetici parolası)","التثبيت (كلمة مرور المسؤول)","Installazione (password di amministratore)","Instalação (palavra-passe de administrador)","Instalación (contraseña de administrador)"),
+"quick.done": ("{n} est installé. Lancez-le depuis le menu, ou avec la commande : {p}.","{n} is installed. Start it from the menu, or with the command: {p}.","{n} kuruldu. Menüden ya da şu komutla başlatın: {p}.","تم تثبيت {n}. شغّله من القائمة أو بالأمر: {p}.","{n} è installato. Avviatelo dal menu, o con il comando: {p}.","O {n} está instalado. Inicie-o a partir do menu, ou com o comando: {p}.","{n} está instalado. Ábralo desde el menú, o con la orden: {p}."),
+"quick.done_menu": ("{n} est installé.","{n} is installed.","{n} kuruldu.","تم تثبيت {n}.","{n} è installato.","O {n} está instalado.","{n} está instalado."),
+"quick.kept": ("Le paquet préparé est gardé ici : {f}","The prepared package is kept here: {f}","Hazırlanan paket burada saklanıyor: {f}","الحزمة المجهَّزة محفوظة هنا: {f}","Il pacchetto preparato è conservato qui: {f}","O pacote preparado está guardado aqui: {f}","El paquete preparado se guarda aquí: {f}"),
+}
+for _key, _vals in _Q.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text
+
+# 0.1.20 : le guide suit le nouvel écran du paquet.
+_G20 = {
+"guide.install.h": [
+"Glissez le fichier sur TAMGA (ou cliquez sur la zone pour le choisir), puis cliquez sur « L'installer sur cet ordinateur ».",
+"Drag the file onto TAMGA (or click the area to choose it), then click “Install it on this computer”.",
+"Dosyayı TAMGA'nın üzerine sürükleyin (ya da seçmek için alana tıklayın), sonra « Bu bilgisayara kur »a tıklayın.",
+"اسحب الملف إلى TAMGA (أو انقر على المنطقة لاختياره)، ثم انقر «تثبيتها على هذا الحاسوب».",
+"Trascinate il file su TAMGA (o fate clic sulla zona per sceglierlo), poi fate clic su « Installarlo su questo computer ».",
+"Arraste o ficheiro para o TAMGA (ou clique na zona para o escolher) e clique em « Instalá-lo neste computador ».",
+"Arrastre el archivo sobre TAMGA (o pulse en la zona para elegirlo) y pulse « Instalarlo en este ordenador »."
+],
+"guide.convert.h": [
+"Glissez le fichier sur TAMGA, cliquez sur « En faire un paquet pour un autre système », choisissez le format, puis « Vérifier les dépendances » et « Convertir ».",
+"Drag the file onto TAMGA, click “Make a package of it for another system”, choose the format, then “Check dependencies” and “Convert”.",
+"Dosyayı TAMGA'nın üzerine sürükleyin, « Başka bir sistem için ondan paket yap »a tıklayın, biçimi seçin, sonra « Bağımlılıkları denetle » ve « Dönüştür ».",
+"اسحب الملف إلى TAMGA، وانقر «صنع حزمة منها لنظام آخر»، واختر الصيغة، ثم «التحقق من التبعيات» و«تحويل».",
+"Trascinate il file su TAMGA, fate clic su « Farne un pacchetto per un altro sistema », scegliete il formato, poi « Verifica le dipendenze » e « Converti ».",
+"Arraste o ficheiro para o TAMGA, clique em « Fazer um pacote para outro sistema », escolha o formato e depois « Verificar as dependências » e « Converter ».",
+"Arrastre el archivo sobre TAMGA, pulse « Hacer un paquete para otro sistema », elija el formato y luego « Comprobar las dependencias » y « Convertir »."
+]
+}
+for _key, _vals in _G20.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text
