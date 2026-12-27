@@ -1019,5 +1019,13 @@
   "guide.options.h": "Après avoir ouvert un paquet : « Options » sous le choix du format. Les réglages par défaut conviennent presque toujours.",
   "guide.cli.t": "Le mode texte (terminal)",
   "guide.cli.w": "Tout ce que fait la fenêtre, dans un terminal : pratique pour automatiser ou pour un serveur.",
-  "guide.cli.h": "Tapez « tamga --help » dans un terminal. Exemples : « tamga suivre ajouter <adresse> », « tamga appimages maj »."
+  "guide.cli.h": "Tapez « tamga --help » dans un terminal. Exemples : « tamga suivre ajouter <adresse> », « tamga appimages maj ».",
+  "follow.code_offer": "Ce projet ne publie pas de programme tout prêt pour Linux. TAMGA peut le fabriquer depuis son code source, et le refaire à chaque nouvelle version.",
+  "follow.code_go": "Le fabriquer depuis son code source",
+  "follow.code_source": "Code source",
+  "source.follow": "Le refaire à chaque nouvelle version (TAMGA surveille le projet)",
+  "source.followed": "Suivi : TAMGA refera {n} à chaque nouvelle version (Logiciels suivis).",
+  "err.follow_code_only": "Cette adresse est la page d'un projet, pas un fichier à télécharger : TAMGA peut suivre son code source.",
+  "err.source_follow_link": "Pour suivre un code source, donnez la page d'un projet GitHub, GitLab ou Codeberg.",
+  "err.sys_code_source": "Un logiciel suivi depuis son code source est mis à jour par TAMGA (il faut le fabriquer), pas par le système."
 }

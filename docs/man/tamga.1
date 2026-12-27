@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.18" "TAMGA command line"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.19" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -302,7 +302,7 @@ update all of them (the old versions are kept aside)
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 tell TAMGA where an AppImage's updates appear
 .SS follow
-\fItamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes] | list [--json] | check [--install] [--notify] | install <name> | system [<name>] | take-back <name> | remove <name>\fR
+\fItamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--code] [--yes] | list [--json] | check [--install] [--notify] | install <name> | system [<name>] | take-back <name> | remove <name>\fR
 .PP
 Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). The source can be an APT line ("deb [signed-by=…] https://… stable main"), a .repo file (content or address; its "gpgkey=" key is imported), a GitHub project, an Electron update file (latest-linux.yml) or a plain link. TAMGA imports the publisher's key and checks the signature of the repository (InRelease, repomd.xml.asc), then the checksum of every package; without a key it checks the published checksum, otherwise only HTTPS protects the download, and TAMGA says so. When the repository itself is not signed, an .rpm package signed by the publisher is checked with the key. The package is converted for this computer if needed, then installed. A background check (systemd user timer: 10 minutes after start-up, then every 12 hours) sends a desktop notification when a new version is out; with the "install automatically" setting it also starts the installation (administrator password requested). The software stays a normal package of the system. "system <name>" hands it over to the system's update manager (Software, Discover, Mint's Update Manager, apt, dnf, zypper, pacman): when the publisher's repository suits this system and their key was imported, TAMGA adds that repository to the system with the key; otherwise it keeps a local repository (/var/lib/tamga/depot) that an unprivileged system service (tamga-depot) fills with new versions, checked and converted. "take-back <name>" removes what TAMGA added; the software stays installed.
 .TP
@@ -314,6 +314,9 @@ publisher key (.asc, .gpg), file or https:// address (without it: TAMGA looks fo
 .TP
 .B --name NAME
 short name of the followed software
+.TP
+.B --code
+follow the project's source code (GitHub, GitLab, Codeberg): TAMGA builds and installs it at each new published version (one password)
 .TP
 .B --yes
 install right away without asking
@@ -334,6 +337,9 @@ VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora
 .TP
 .B tamga follow add https://github.com/sharkdp/bat
 latest release of a GitHub project
+.TP
+.B tamga follow add https://codeberg.org/nsxiv/nsxiv --code
+a project published only as source code: rebuilt at each new version
 .TP
 .B tamga follow check
 look for new versions now

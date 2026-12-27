@@ -1041,13 +1041,14 @@ struct FollowAdded {
 /// GitHub, un fichier latest-linux.yml ou un lien ; `key` : fichier ou adresse de la clé de l'éditeur ;
 /// `installed` : version déjà installée (logiciel qu'on vient de convertir).
 #[tauri::command]
-async fn follow_add(input: String, package: Option<String>, key: Option<String>, name: Option<String>, installed: Option<String>, state: State<'_, AppState>) -> Result<FollowAdded, String> {
+async fn follow_add(input: String, package: Option<String>, key: Option<String>, name: Option<String>, installed: Option<String>, code: Option<bool>, state: State<'_, AppState>) -> Result<FollowAdded, String> {
     use tamga_core::follow;
     let sys = system(&state);
     tauri::async_runtime::spawn_blocking(move || -> anyhow::Result<FollowAdded> {
         let net = follow::Net::new();
         let mut st = follow::load();
-        let d = follow::detect_source(&input, package.as_deref(), &net)?;
+        // « code » : suivre le code source du projet (fabriqué à chaque nouvelle version).
+        let d = if code.unwrap_or(false) { follow::detect_code(&input)? } else { follow::detect_source(&input, package.as_deref(), &net)? };
         if d.needs_package {
             anyhow::bail!("err.follow_need_package");
         }

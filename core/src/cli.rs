@@ -1061,6 +1061,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
     let (mut package, mut key, mut name) = (None, None, None);
     let (mut yes, mut json, mut install_updates, mut notify) = (false, false, false, false);
+    let mut code = false;
     let mut i = 0;
     while i < args.len() {
         let x = args[i].as_str();
@@ -1075,6 +1076,7 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             "--oui" | "--yes" | "-y" => yes = true,
             "--json" => json = true,
             "--installer" | "--install" => install_updates = true,
+            "--code" | "--code-source" | "--source-code" => code = true,
             "--notifier" | "--notify" => notify = true,
             "--verbose" | "-v" => {
                 let _ = crate::journal::enable(true, true);
@@ -1091,6 +1093,36 @@ fn follow_cmd(args: &[String]) -> Result<()> {
     match action {
         "ajouter" | "add" => {
             let input = pos.get(1).context("tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|URL] [--nom NOM]")?;
+            // --code : suivre le code source du projet, fabriqué et installé à chaque nouvelle version.
+            if code {
+                let d = follow::detect_code(input)?;
+                let id = follow::make_id(name.as_deref().unwrap_or(&d.id));
+                if st.items.iter().any(|f| f.id == id) {
+                    bail!("err.follow_exists: {id}");
+                }
+                let mut f = follow::Followed { id: id.clone(), source: d.source.clone(), key: false, installed: None, installed_mark: None, latest: None, checked: None, error: None, system: None };
+                eprintln!("Source : {}", f.source.describe());
+                let r = follow::latest(&net, &f, &sys)?;
+                println!("{}  {}", id, r.version);
+                f.latest = Some(r);
+                f.checked = Some(follow::now());
+                st.items.push(f);
+                follow::save(&st)?;
+                eprintln!("Suivi / followed : {id}");
+                if !follow::scheduled() {
+                    if let Ok(how) = follow::schedule(true) {
+                        eprintln!("Vérification en arrière-plan / background check : {how}");
+                    }
+                }
+                if ask_yes("Fabriquer et installer maintenant / build and install now ?", yes)? {
+                    let mut f = st.items.pop().unwrap();
+                    let res = follow_install(&net, &mut f, &sys, elevation);
+                    st.items.push(f);
+                    follow::save(&st)?;
+                    res?;
+                }
+                return Ok(());
+            }
             // TAMGA regarde l'adresse : paquets du dépôt, et clé de l'éditeur (trouvée et vérifiée).
             let p = follow::probe(input, package.as_deref(), &net, &sys)?;
             let mut d = p.detected.clone();

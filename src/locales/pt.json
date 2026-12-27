@@ -1019,5 +1019,13 @@
   "guide.options.h": "Depois de abrir um pacote: « Opções » sob a escolha do formato. As definições predefinidas servem quase sempre.",
   "guide.cli.t": "O modo de texto (terminal)",
   "guide.cli.w": "Tudo o que a janela faz, num terminal: prático para automatizar ou num servidor.",
-  "guide.cli.h": "Escreva « tamga --help » num terminal. Exemplos: « tamga follow add <endereço> », « tamga appimages update »."
+  "guide.cli.h": "Escreva « tamga --help » num terminal. Exemplos: « tamga follow add <endereço> », « tamga appimages update ».",
+  "follow.code_offer": "Este projeto não publica um programa pronto para Linux. O TAMGA pode compilá-lo a partir do código-fonte e refazê-lo a cada nova versão.",
+  "follow.code_go": "Compilá-lo a partir do código-fonte",
+  "follow.code_source": "Código-fonte",
+  "source.follow": "Refazê-lo a cada nova versão (o TAMGA vigia o projeto)",
+  "source.followed": "Seguido: o TAMGA vai refazer o {n} a cada nova versão (Programas seguidos).",
+  "err.follow_code_only": "Este endereço é a página de um projeto, não um ficheiro a transferir: o TAMGA pode seguir o código-fonte.",
+  "err.source_follow_link": "Para seguir um código-fonte, indique a página de um projeto GitHub, GitLab ou Codeberg.",
+  "err.sys_code_source": "Um programa seguido a partir do código-fonte é atualizado pelo TAMGA (tem de ser compilado), não pelo sistema."
 }

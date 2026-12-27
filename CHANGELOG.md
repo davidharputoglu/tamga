@@ -3,6 +3,30 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.19] - 2026-12-27 — Suivre un code source : refait à chaque nouvelle version
+
+### Ajouté
+- **Suivre le code source d'un projet** (GitHub, GitLab, Codeberg et autres Forgejo/Gitea) : TAMGA regarde
+  sa dernière version publiée (sinon son tag le plus récent) ; à chaque nouvelle version, il la télécharge,
+  installe ce qui manque, la fabrique, en fait un paquet et l'installe — **un seul mot de passe**. La
+  vérification en arrière-plan prévient des nouvelles versions (et les installe si « Installer
+  automatiquement » est choisi).
+  - Écran « Installer un programme depuis son code source » : pour un lien GitHub, GitLab ou Codeberg, la
+    case « Le refaire à chaque nouvelle version » (cochée) fait suivre le projet après l'installation.
+  - Écran « Logiciels suivis » : pour un projet qui ne publie pas de programme tout prêt pour Linux (ou la
+    page d'un projet GitLab ou Codeberg), TAMGA propose « Le fabriquer depuis son code source ».
+  - `tamga suivre ajouter <lien> --code`.
+
+### Corrigé
+- **Installation capturée d'une nouvelle version** : les fichiers du paquet de même nom déjà installé (la
+  version précédente) sont repris ; avant, ils étaient laissés de côté comme « déjà présents », et la mise à
+  jour ne trouvait aucun fichier nouveau.
+
+### Tests
+- Sur GitHub, dans des machines virtuelles Fedora, openSUSE, Arch et Debian 13 : `tamga suivre ajouter
+  https://codeberg.org/nsxiv/nsxiv --code` — dernière version publiée fabriquée et installée en une seule
+  session administrateur (par-dessus une version déjà installée), puis dite à jour.
+
 ## [0.1.18] - 2026-12-27 — Le Guide : toutes les fonctions, expliquées simplement
 
 ### Ajouté

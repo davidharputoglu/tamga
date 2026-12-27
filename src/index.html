@@ -106,7 +106,7 @@
         <button class="tool-btn win-ui" id="btn-open-winconvert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="home.win_convert">Convertir un paquet Linux (.deb, .rpm, AppImage…)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.18</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.19</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -554,6 +554,10 @@
           </label>
         </details>
         <p class="install-status" id="follow-status" hidden></p>
+        <div class="follow-code" id="follow-code" hidden>
+          <p class="small" data-i18n="follow.code_offer">Ce projet ne publie pas de programme tout prêt pour Linux. TAMGA peut le fabriquer depuis son code source, et le refaire à chaque nouvelle version.</p>
+          <button class="btn small primary" id="follow-code-go" type="button" data-i18n="follow.code_go">Le fabriquer depuis son code source</button>
+        </div>
         <div class="follow-keys" id="follow-keys" hidden></div>
       </div>
       <div class="actions">
@@ -668,6 +672,7 @@
             <p class="small" data-i18n="source.plan_title">Ce que TAMGA va faire quand vous cliquerez sur « Installer » :</p>
             <ol class="follow-steps small" id="cap-plan"></ol>
           </div>
+          <label class="set-check follow-now" id="cap-follow-row" hidden><input type="checkbox" id="cap-follow" checked> <span data-i18n="source.follow">Le refaire à chaque nouvelle version (TAMGA surveille le projet)</span></label>
           <p class="small follow-err" id="cap-missing" hidden></p>
           <details class="follow-advanced" id="cap-advanced">
             <summary data-i18n="follow.advanced">Options avancées (facultatif)</summary>
@@ -775,7 +780,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.18</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.19</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

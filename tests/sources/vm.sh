@@ -68,4 +68,17 @@ else
   fail=1
   grep -v "^\[" "$OUT/fzf-lien.txt" | tail -n 40
 fi
+# Suivre un code source (0.1.19) : projet Codeberg publié seulement en code source ; TAMGA prend sa
+# dernière version publiée, la fabrique et l'installe (une seule session), puis la dit à jour.
+if "$T" suivre ajouter https://codeberg.org/nsxiv/nsxiv --code --oui -v > "$OUT/suivi-code.txt" 2>&1 \
+   && nsxiv -v 2>&1 | grep -q nsxiv \
+   && "$T" suivre verifier > "$OUT/suivi-code-verif.txt" 2>&1 && grep -q "à jour" "$OUT/suivi-code-verif.txt"; then
+  sessions=$(grep -c "ouverture de la session" "$OUT/suivi-code.txt")
+  note "OK : suivi du code source (Codeberg nsxiv) : fabriqué, installé ($sessions session), puis à jour — $(nsxiv -v 2>&1 | head -n1)"
+else
+  note "ÉCHEC : suivi du code source (voir suivi-code.txt)"
+  fail=1
+  grep -v "^\[" "$OUT/suivi-code.txt" | tail -n 30
+  cat "$OUT/suivi-code-verif.txt" 2>/dev/null | tail -n 5
+fi
 exit $fail

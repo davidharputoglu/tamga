@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.18" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.19" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -302,7 +302,7 @@ hepsini güncelle (eski sürümler bir kenarda saklanır)
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle
 .SS follow
-\fItamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] | take-back <ad> | remove <ad>\fR
+\fItamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--code] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] | take-back <ad> | remove <ad>\fR
 .PP
 Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Deponun kendisi imzalı değilse, yayıncının imzaladığı bir .rpm paketi anahtarla doğrulanır. Paket gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır. « system <ad> » onu sistemin güncelleme yöneticisine devreder (Yazılım, Discover, Mint'in Güncelleme Yöneticisi, apt, dnf, zypper, pacman): yayıncının deposu bu sisteme uygunsa ve anahtarı içe aktarıldıysa TAMGA bu depoyu anahtarıyla sisteme ekler; değilse yeni sürümleri doğrulanıp dönüştürülerek yetkisiz bir sistem hizmetinin (tamga-depot) doldurduğu yerel bir depo (/var/lib/tamga/depot) tutar. « take-back <ad> » TAMGA'nın eklediklerini kaldırır; yazılım kurulu kalır.
 .TP
@@ -314,6 +314,9 @@ yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi (verilmezse: TAMGA
 .TP
 .B --name AD
 izlenen yazılımın kısa adı
+.TP
+.B --code
+projenin kaynak kodunu izle (GitHub, GitLab, Codeberg): TAMGA onu yayımlanan her yeni sürümde derler ve kurar (tek parola)
 .TP
 .B --yes
 sormadan hemen kur
@@ -334,6 +337,9 @@ Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür
 .TP
 .B tamga follow add https://github.com/sharkdp/bat
 bir GitHub projesinin son sürümü
+.TP
+.B tamga follow add https://codeberg.org/nsxiv/nsxiv --code
+yalnızca kaynak kod olarak yayımlanan bir proje: her yeni sürümde yeniden yapılır
 .TP
 .B tamga follow check
 yeni sürümleri şimdi ara

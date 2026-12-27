@@ -729,6 +729,9 @@ pub fn collect(stage: &Path, workdir: &Path, name: &str, version: &str) -> Resul
     let mut tree = Tree::new()?;
     let (mut modified, mut deleted) = (Vec::new(), 0usize);
     let mut seen = BTreeSet::new();
+    // Fichiers du paquet de même nom déjà installé (une version précédente : mise à jour d'un code
+    // source suivi, ou réinstallation) : ils sont repris, pas laissés de côté comme « déjà présents ».
+    let own = owned_files(&package_name(name));
     for line in manifest.lines() {
         let f: Vec<&str> = line.splitn(7, '\t').collect();
         if f.len() < 6 {
@@ -746,7 +749,7 @@ pub fn collect(stage: &Path, workdir: &Path, name: &str, version: &str) -> Resul
             deleted += 1; // fichier supprimé par l'installation (« whiteout »)
             continue;
         }
-        let existed = std::fs::symlink_metadata(&abs).is_ok();
+        let existed = std::fs::symlink_metadata(&abs).is_ok() && !own.contains(&abs);
         if existed && kind != "d" {
             modified.push(abs.clone());
             continue;
@@ -859,6 +862,28 @@ mod tests {
         assert!(pkg.tree.get("usr/share/pixmaps/superjeu.png").is_some());
         assert_eq!(pkg.meta.version, "2.1");
     }
+}
+
+/// Fichiers d'un paquet installé (dpkg, rpm, pacman), en chemins absolus. Vide s'il n'est pas installé.
+pub fn owned_files(name: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    if name.is_empty() {
+        return out;
+    }
+    for (cmd, args) in [("dpkg-query", vec!["-L", name]), ("rpm", vec!["-ql", name]), ("pacman", vec!["-Qlq", name])] {
+        if which(cmd).is_none() {
+            continue;
+        }
+        if let Some((Some(0), text, _)) = crate::distro::run_full(cmd, &args, 30) {
+            for l in text.lines() {
+                let l = l.trim().trim_end_matches('/');
+                if l.starts_with('/') && l.len() > 1 {
+                    out.insert(l.to_string());
+                }
+            }
+        }
+    }
+    out
 }
 
 /* ------------------------------------------------------------------ installer depuis le code source */

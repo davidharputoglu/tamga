@@ -1,6 +1,6 @@
 {
   "name": "tamga",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "description": "Le sceau qui unit vos paquets Linux",
   "private": true,
   "scripts": {
