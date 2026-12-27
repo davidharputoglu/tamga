@@ -3,6 +3,18 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.18] - 2026-12-27 — Le Guide : toutes les fonctions, expliquées simplement
+
+### Ajouté
+- **Guide de TAMGA** (bouton « Guide » en haut, et lien « Nouveau ? Le guide explique chaque fonction » sous
+  la zone de dépôt) : chaque fonction de TAMGA en trois lignes — ce que c'est, à quoi ça sert, comment
+  faire — et un bouton « Ouvrir » qui mène à la bonne page. Les fonctions sont rangées par niveau :
+  🟢 **Facile** (installer un programme téléchargé, changer le format d'un paquet, suivre un logiciel,
+  mettre à jour ses AppImage, plusieurs paquets d'un coup, réglages), 🟠 **Un peu technique** (code source,
+  logiciel installé, dossier d'un programme, Java, mises à jour par le système, journal), 🔴 **Pour
+  connaisseurs** (installateur Windows, dossier de construction, options de conversion, mode texte). Sous
+  Windows, le guide montre les fonctions de Windows (clé USB portable, installateurs…). En 7 langues.
+
 ## [0.1.17] - 2026-12-27 — Mettre à jour ses AppImage
 
 ### Ajouté

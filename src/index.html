@@ -20,6 +20,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         <span data-i18n="settings.title">Paramètres</span>
       </button>
+      <button class="icon-btn settings-btn" id="btn-guide" data-sound="none" data-i18n-title="guide.title" title="Guide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6M9 11h4"/></svg>
+        <span data-i18n="guide.button">Guide</span>
+      </button>
       <button class="icon-btn" id="btn-about" data-i18n-title="about.title" title="À propos">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
       </button>
@@ -85,6 +89,7 @@
         <p class="drop-formats win-ui">.exe · .jar · <span data-i18n="dropzone.folder_win">dossier</span></p>
         <p class="drop-formats win-ui" data-i18n="dropzone.linux_win">ou un paquet Linux (.deb, .rpm, Arch, AppImage…) à convertir</p>
       </div>
+      <p class="guide-hint small"><button class="link-btn" id="btn-guide-home" type="button" data-i18n="guide.home_hint">Nouveau ? Le guide explique chaque fonction, simplement.</button></p>
       <!-- Outils : chaque bouton ouvre un écran -->
       <div class="home-tools">
         <button class="tool-btn linux-ui" id="btn-open-follow" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M12 8v6M9 11l3 3 3-3"/></svg><span data-i18n="home.follow">Suivre un logiciel (installation et mises à jour)</span></button>
@@ -101,7 +106,7 @@
         <button class="tool-btn win-ui" id="btn-open-winconvert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="home.win_convert">Convertir un paquet Linux (.deb, .rpm, AppImage…)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.17</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.18</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -580,6 +585,18 @@
       </div>
     </section>
 
+    <section class="screen" id="screen-guide" hidden>
+      <div class="card">
+        <h3 data-i18n="guide.title">Guide de TAMGA</h3>
+        <p class="small" data-i18n="guide.intro">Toutes les fonctions de TAMGA, expliquées simplement. Elles sont rangées de la plus facile à la plus technique. « Ouvrir » vous emmène directement à la bonne page.</p>
+        <p class="small guide-legend"><span class="guide-dot easy"></span><span data-i18n="guide.level_easy">Facile</span> <span class="guide-dot medium"></span><span data-i18n="guide.level_medium">Un peu technique</span> <span class="guide-dot expert"></span><span data-i18n="guide.level_expert">Pour connaisseurs</span></p>
+      </div>
+      <div id="guide-body"></div>
+      <div class="actions">
+        <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
+      </div>
+    </section>
+
     <section class="screen" id="screen-multi" hidden>
       <div class="card">
         <h3><span data-i18n="multi.title">Installer plusieurs paquets d'un coup</span> <span class="muted small" id="multi-count"></span></h3>
@@ -758,7 +775,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.17</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.18</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

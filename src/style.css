@@ -915,3 +915,18 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .ai-source { display: flex; gap: 8px; margin-top: 6px; }
 .ai-source input { flex: 1; min-width: 0; }
 .ai-note { margin-top: 4px; }
+
+/* --- Guide */
+.guide-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; color: var(--texte-doux); }
+.guide-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.guide-dot.easy { background: var(--vert); }
+.guide-dot.medium { background: var(--jaune); }
+.guide-dot.expert { background: var(--rouge); }
+.guide-level h3 { display: flex; align-items: center; gap: 10px; }
+.guide-items { display: grid; gap: 10px; margin-top: 10px; }
+.guide-item { border: 1px solid var(--ligne); border-radius: 12px; padding: 10px 12px; background: var(--carte-2); }
+.guide-item h4 { margin: 0 0 4px; font-size: 0.98rem; }
+.guide-item p { margin: 2px 0; font-size: 0.88rem; }
+.guide-item .guide-how { color: var(--texte-doux); }
+.guide-item .btn { margin-top: 6px; }
+.guide-hint { text-align: center; margin: 10px 0 0; }

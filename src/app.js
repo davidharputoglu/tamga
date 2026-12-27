@@ -1519,6 +1519,77 @@ async function runCapture() {
   }
 }
 
+/* --- Guide : toutes les fonctions, de la plus facile à la plus technique ----------------- */
+// Chaque fonction : niveau, système (linux, win, ou les deux), et le bouton qui y mène. Les textes sont
+// dans les traductions : guide.<id>.t (titre), guide.<id>.w (à quoi ça sert), guide.<id>.h (comment faire).
+const GUIDE = [
+  { id: "install", level: "easy", os: "linux", open: "dropzone" },
+  { id: "convert", level: "easy", os: "both", open: "dropzone" },
+  { id: "follow", level: "easy", os: "linux", open: "btn-open-follow" },
+  { id: "appimages", level: "easy", os: "linux", open: "btn-open-appimages" },
+  { id: "multi", level: "easy", os: "linux", open: "btn-open-multi" },
+  { id: "port", level: "easy", os: "win", open: "btn-open-port" },
+  { id: "settings", level: "easy", os: "both", open: "btn-settings" },
+  { id: "source", level: "medium", os: "linux", open: "btn-open-capture" },
+  { id: "installed", level: "medium", os: "linux", open: "btn-open-installed" },
+  { id: "wininstalled", level: "medium", os: "win", open: "btn-open-wininstalled" },
+  { id: "progfolder", level: "medium", os: "linux", open: "btn-open-progfolder" },
+  { id: "winfolder", level: "medium", os: "win", open: "btn-open-winfolder" },
+  { id: "java", level: "medium", os: "both", open: "btn-open-wizard" },
+  { id: "system", level: "medium", os: "linux", open: "btn-open-follow" },
+  { id: "verbose", level: "medium", os: "both", open: "settings-advanced" },
+  { id: "winprog", level: "expert", os: "both", open: "btn-open-winprog" },
+  { id: "winconvert", level: "expert", os: "win", open: "btn-open-winconvert" },
+  { id: "buildfolder", level: "expert", os: "linux", open: "btn-open-build-folder" },
+  { id: "options", level: "expert", os: "both", open: null },
+  { id: "cli", level: "expert", os: "both", open: null }
+];
+
+function openGuide() {
+  renderGuide();
+  show("screen-guide");
+  window.scrollTo(0, 0);
+}
+
+function renderGuide() {
+  const body = $("guide-body");
+  body.innerHTML = "";
+  const os = onWindows() ? "win" : "linux";
+  [["easy", "guide.level_easy"], ["medium", "guide.level_medium"], ["expert", "guide.level_expert"]].forEach(([level, key]) => {
+    const items = GUIDE.filter(g => g.level === level && (g.os === "both" || g.os === os));
+    if (!items.length) return;
+    const card = el("div", "card guide-level");
+    const h = el("h3", "");
+    h.appendChild(el("span", "guide-dot " + level, ""));
+    h.appendChild(el("span", "", t(key)));
+    card.appendChild(h);
+    card.appendChild(el("p", "small muted", t(key + "_hint")));
+    const list = el("div", "guide-items");
+    items.forEach(g => {
+      const it = el("div", "guide-item");
+      it.appendChild(el("h4", "", t("guide." + g.id + ".t")));
+      it.appendChild(el("p", "", t("guide." + g.id + ".w")));
+      it.appendChild(el("p", "guide-how", t("guide." + g.id + ".h")));
+      if (g.open) {
+        const b = el("button", "btn small", t("guide.open"));
+        b.type = "button";
+        b.addEventListener("click", () => guideOpen(g.open));
+        it.appendChild(b);
+      }
+      list.appendChild(it);
+    });
+    card.appendChild(list);
+    body.appendChild(card);
+  });
+}
+
+function guideOpen(target) {
+  if (target === "dropzone") { goHome(); $("dropzone").focus(); $("dropzone").click(); return; }
+  if (target === "settings-advanced") { openSettings("set-sec-advanced"); return; }
+  const b = $(target);
+  if (b) { goHome(); b.click(); }
+}
+
 /* --- Mes AppImage : trouver, vérifier, mettre à jour ------------------------------------- */
 // Une ligne par AppImage : son état en mots simples et un bouton. Après une mise à jour, l'ancienne
 // version reste de côté : « Lancer pour essayer », « Supprimer l'ancienne version » (Corbeille),
@@ -3125,6 +3196,8 @@ function bind() {
   $("pf-go").addEventListener("click", runProgFolder);
   $("btn-open-capture").addEventListener("click", openCapture);
   $("btn-open-appimages").addEventListener("click", openAppImages);
+  $("btn-guide").addEventListener("click", openGuide);
+  $("btn-guide-home").addEventListener("click", openGuide);
   $("ai-check").addEventListener("click", checkAppImages);
   $("ai-all").addEventListener("click", updateAllAppImages);
   $("ai-add-folder").addEventListener("click", addAppImageFolder);
@@ -3332,6 +3405,7 @@ function bind() {
     if (state.sys) {
       renderSysBadge();
     }
+    if (!$("screen-guide").hidden) renderGuide();
     if (!$("journal-panel").hidden) {
       journalEmptyText();
       $("btn-journal-size").textContent = t($("journal-panel").classList.contains("big") ? "journal.smaller" : "journal.bigger");
