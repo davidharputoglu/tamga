@@ -974,7 +974,7 @@
   "guide.appimages.h": "Abra la pantalla: TAMGA busca las nuevas versiones; pulse « Actualizar » o « Actualizar todo ».",
   "guide.multi.t": "Instalar varios paquetes de una vez",
   "guide.multi.w": "Un programa en varios paquetes (como LibreOffice): todo se instala junto, con una sola contraseña.",
-  "guide.multi.h": "Elija la carpeta o el archivo descargado y pulse « Instalar todo ».",
+  "guide.multi.h": "Elija la carpeta o el archivo descargado y pulse « Instalar todo ». O arrastre varios archivos a TAMGA: « Instalarlos en este ordenador ».",
   "guide.port.t": "Hacer un programa portátil (en una memoria USB)",
   "guide.port.w": "Llevar un programa de Windows en una memoria USB y abrirlo en otro ordenador, sin instalarlo.",
   "guide.port.h": "Siga los pasos: TAMGA observa la instalación y luego guarda el programa en la memoria.",
@@ -1065,5 +1065,11 @@
   "pfq.what": "TAMGA hace con él un paquete para este ordenador y lo instala: el programa quedará en {d}, con su entrada en el menú y el comando {c}.",
   "pfq.what_nomenu": "TAMGA hace con él un paquete para este ordenador y lo instala: el programa quedará en {d}, con el comando {c} (sin entrada en el menú).",
   "pfq.what_nomain": "TAMGA no encontró ningún programa que abrir en esta carpeta: sus archivos solo quedarán en {d}, sin comando ni entrada en el menú.",
-  "quick.what_made": "Paquete hecho a partir de la carpeta del programa: TAMGA lo prepara para su sistema ({h}) y luego lo instala."
+  "quick.what_made": "Paquete hecho a partir de la carpeta del programa: TAMGA lo prepara para su sistema ({h}) y luego lo instala.",
+  "bq.title": "¿Qué quiere hacer con estos {n} archivos?",
+  "bq.more": "… y {n} más",
+  "bq.what": "TAMGA los prepara para su sistema ({h}) si hace falta y luego los instala todos juntos — una sola contraseña.",
+  "bq.install": "Instalarlos en este ordenador",
+  "bq.convert": "Convertirlos para otro sistema…",
+  "bq.convert_hint": "«Convertirlos para otro sistema»: elija un formato (.deb, .rpm, AppImage…), la carpeta y las opciones."
 }

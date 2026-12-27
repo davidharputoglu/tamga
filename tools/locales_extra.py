@@ -5307,3 +5307,23 @@ for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], (
     "Pacote feito a partir da pasta do programa: o TAMGA prepara-o para o seu sistema ({h}) e depois instala-o.",
     "Paquete hecho a partir de la carpeta del programa: TAMGA lo prepara para su sistema ({h}) y luego lo instala.")):
     EXTRA[_code]["quick.what_made"] = _text
+
+# 0.1.24 : plusieurs fichiers glissés d'un coup — « Les installer sur cet ordinateur » d'abord.
+_B24 = {
+"bq.title": ("Que voulez-vous faire avec ces {n} fichiers ?","What do you want to do with these {n} files?","Bu {n} dosyayla ne yapmak istiyorsunuz?","ماذا تريد أن تفعل بهذه الملفات ({n})؟","Che cosa volete fare con questi {n} file?","O que quer fazer com estes {n} ficheiros?","¿Qué quiere hacer con estos {n} archivos?"),
+"bq.more": ("… et {n} autres","… and {n} more","… ve {n} tane daha","… و{n} أخرى","… e altri {n}","… e mais {n}","… y {n} más"),
+"bq.what": ("TAMGA les prépare pour votre système ({h}) si besoin, puis les installe tous ensemble — un seul mot de passe.","TAMGA prepares them for your system ({h}) if needed, then installs them all together — one password.","TAMGA gerekirse onları sisteminiz için hazırlar ({h}), sonra hepsini birlikte kurar — tek parola.","يجهّزها TAMGA لنظامك ({h}) عند الحاجة، ثم يثبّتها كلها معًا — بكلمة مرور واحدة.","TAMGA li prepara per il vostro sistema ({h}) se serve, poi li installa tutti insieme — una sola password.","O TAMGA prepara-os para o seu sistema ({h}) se for preciso e depois instala-os todos juntos — uma só palavra-passe.","TAMGA los prepara para su sistema ({h}) si hace falta y luego los instala todos juntos — una sola contraseña."),
+"bq.install": ("Les installer sur cet ordinateur","Install them on this computer","Bu bilgisayara kur","تثبيتها على هذا الحاسوب","Installarli su questo computer","Instalá-los neste computador","Instalarlos en este ordenador"),
+"bq.convert": ("Les convertir pour un autre système…","Convert them for another system…","Başka bir sistem için dönüştür…","تحويلها لنظام آخر…","Convertirli per un altro sistema…","Convertê-los para outro sistema…","Convertirlos para otro sistema…"),
+"bq.convert_hint": ("« Les convertir pour un autre système » : choisir un format (.deb, .rpm, AppImage…), le dossier et les options.","“Convert them for another system”: choose a format (.deb, .rpm, AppImage…), the folder and the options.","« Başka bir sistem için dönüştür »: bir biçim (.deb, .rpm, AppImage…), klasör ve seçenekleri seçin.","«تحويلها لنظام آخر»: اختر صيغة (‎.deb و‎.rpm وAppImage…) والمجلد والخيارات.","«Convertirli per un altro sistema»: scegliete un formato (.deb, .rpm, AppImage…), la cartella e le opzioni.","«Convertê-los para outro sistema»: escolha um formato (.deb, .rpm, AppImage…), a pasta e as opções.","«Convertirlos para otro sistema»: elija un formato (.deb, .rpm, AppImage…), la carpeta y las opciones."),
+"guide.multi.h": ("Choisissez le dossier ou l'archive téléchargée, puis cliquez sur « Tout installer ». Ou glissez plusieurs fichiers sur TAMGA : « Les installer sur cet ordinateur ».",
+ "Choose the folder or the downloaded archive, then click “Install all”. Or drop several files on TAMGA: “Install them on this computer”.",
+ "Klasörü ya da indirilen arşivi seçin, sonra « Hepsini kur »a tıklayın. Ya da birkaç dosyayı TAMGA'ya bırakın: « Bu bilgisayara kur ».",
+ "اختر المجلد أو الأرشيف المنزَّل، ثم انقر «تثبيت الكل». أو اسحب عدة ملفات إلى TAMGA: «تثبيتها على هذا الحاسوب».",
+ "Scegliete la cartella o l'archivio scaricato, poi fate clic su « Installa tutto ». Oppure trascinate più file su TAMGA: « Installarli su questo computer ».",
+ "Escolha a pasta ou o arquivo transferido e clique em « Instalar tudo ». Ou arraste vários ficheiros para o TAMGA: « Instalá-los neste computador ».",
+ "Elija la carpeta o el archivo descargado y pulse « Instalar todo ». O arrastre varios archivos a TAMGA: « Instalarlos en este ordenador »."),
+}
+for _key, _vals in _B24.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

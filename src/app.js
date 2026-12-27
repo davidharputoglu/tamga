@@ -2797,11 +2797,45 @@ function openPaths(paths) {
     else openFile(paths[0]);
     return;
   }
+  // Nouvelle série de fichiers sous Linux : d'abord la question simple (installer ou convertir).
+  const fresh = !batch.files.length;
   addBatchFiles(paths);
   if (!batch.outDir) batch.outDir = outputDirFor(paths[0]);
+  if (fresh) $("screen-batch").classList.toggle("quick-only", batchQuickAvailable());
   fillBatchFormats();
   renderBatch();
   show("screen-batch");
+}
+
+function batchQuickAvailable() {
+  return !onWindows() && !!state.sys && !!NATIVE_FORMAT[state.sys.family] && !batch.running;
+}
+
+/** Plusieurs fichiers : la liste, ce qui va se passer, deux boutons. */
+function renderBatchQuick() {
+  const n = batch.files.length;
+  $("bq-title").textContent = t("bq.title", { n });
+  const ul = $("bq-list");
+  ul.innerHTML = "";
+  batch.files.slice(0, 8).forEach(f => ul.appendChild(el("li", "", baseName(f.path))));
+  if (n > 8) ul.appendChild(el("li", "muted", t("bq.more", { n: n - 8 })));
+  $("bq-what").textContent = t("bq.what", { h: systemPackageFormat() });
+  $("bq-install").disabled = batch.running || !n;
+}
+
+/** « Les installer sur cet ordinateur » : comme « Installer plusieurs paquets d'un coup », en un clic. */
+async function batchQuickInstall() {
+  const paths = batch.files.map(f => f.path);
+  if (!paths.length || multi.running) return;
+  busy("busy.analyzing", t("bq.title", { n: paths.length }));
+  try {
+    multi.view = await invoke("multi_gather", { paths });
+  } catch (e) { showError(e); return; }
+  stopBusy();
+  $("multi-status").hidden = true;
+  $("multi-log-box").hidden = true;
+  if (multi.view && multi.view.target && multi.view.items.length) await runMulti();
+  else { renderMulti(); show("screen-multi"); }
 }
 
 function addBatchFiles(paths) {
@@ -2811,6 +2845,7 @@ function addBatchFiles(paths) {
 }
 
 function renderBatch() {
+  renderBatchQuick();
   const ul = $("batch-list");
   ul.innerHTML = "";
   batch.files.forEach((f, i) => {
@@ -3546,6 +3581,8 @@ function bind() {
   $("multi-files").addEventListener("click", chooseMultiFiles);
   $("multi-go").addEventListener("click", runMulti);
   $("batch-install").addEventListener("click", () => openMulti(batch.files.map(f => f.path)));
+  $("bq-install").addEventListener("click", batchQuickInstall);
+  $("bq-convert").addEventListener("click", () => { $("screen-batch").classList.remove("quick-only"); });
   $("btn-installed-back").addEventListener("click", goHome);
   $("installed-search").addEventListener("input", renderInstalled);
   $("installed-apps").addEventListener("change", renderInstalled);

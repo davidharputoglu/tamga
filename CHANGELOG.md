@@ -3,6 +3,22 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.24] - 2026-12-27 — Plusieurs fichiers glissés d'un coup : « Les installer sur cet ordinateur »
+
+### Modifié
+- **Plusieurs paquets glissés sur TAMGA (ou choisis d'un coup), sous Linux** : d'abord une seule question,
+  « Que voulez-vous faire avec ces 2 fichiers ? », la liste des fichiers, une phrase (« TAMGA les prépare pour
+  votre système (.deb) si besoin, puis les installe tous ensemble — un seul mot de passe »), et deux boutons :
+  - **« Les installer sur cet ordinateur »** : tous installés ensemble, en un clic (ceux qui ne sont pas au
+    format du système sont d'abord convertis) ; le résultat s'affiche avec la liste et le journal ;
+  - **« Les convertir pour un autre système… »** : l'écran de conversion par lot d'avant (format, dossier,
+    options).
+- Guide : « Installer plusieurs paquets d'un coup » le dit aussi.
+
+### Tests
+- Sur Ubuntu : un .rpm et un .deb glissés ensemble → « Les installer sur cet ordinateur » → le .rpm converti
+  en .deb, les deux installés en une fois.
+
 ## [0.1.23] - 2026-12-27 — « Faire un paquet du dossier d'un programme » simplifié
 
 ### Modifié

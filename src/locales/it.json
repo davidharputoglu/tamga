@@ -974,7 +974,7 @@
   "guide.appimages.h": "Aprite la schermata: TAMGA cerca le nuove versioni; fate clic su « Aggiorna » o « Aggiorna tutto ».",
   "guide.multi.t": "Installare più pacchetti in una volta",
   "guide.multi.w": "Un programma in più pacchetti (come LibreOffice): si installa tutto insieme, con una sola password.",
-  "guide.multi.h": "Scegliete la cartella o l'archivio scaricato, poi fate clic su « Installa tutto ».",
+  "guide.multi.h": "Scegliete la cartella o l'archivio scaricato, poi fate clic su « Installa tutto ». Oppure trascinate più file su TAMGA: « Installarli su questo computer ».",
   "guide.port.t": "Rendere un programma portatile (su una chiavetta USB)",
   "guide.port.w": "Portare un programma Windows su una chiavetta USB e avviarlo su un altro computer, senza installarlo.",
   "guide.port.h": "Seguite i passi: TAMGA osserva l'installazione, poi mette il programma sulla chiavetta.",
@@ -1065,5 +1065,11 @@
   "pfq.what": "TAMGA ne fa un pacchetto per questo computer e lo installa: il programma sarà messo in {d}, con la sua voce nel menu e il comando {c}.",
   "pfq.what_nomenu": "TAMGA ne fa un pacchetto per questo computer e lo installa: il programma sarà messo in {d}, con il comando {c} (senza voce nel menu).",
   "pfq.what_nomain": "TAMGA non ha trovato nessun programma da avviare in questa cartella: i suoi file saranno solo messi in {d}, senza comando né voce nel menu.",
-  "quick.what_made": "Pacchetto fatto dalla cartella del programma: TAMGA lo prepara per il vostro sistema ({h}), poi lo installa."
+  "quick.what_made": "Pacchetto fatto dalla cartella del programma: TAMGA lo prepara per il vostro sistema ({h}), poi lo installa.",
+  "bq.title": "Che cosa volete fare con questi {n} file?",
+  "bq.more": "… e altri {n}",
+  "bq.what": "TAMGA li prepara per il vostro sistema ({h}) se serve, poi li installa tutti insieme — una sola password.",
+  "bq.install": "Installarli su questo computer",
+  "bq.convert": "Convertirli per un altro sistema…",
+  "bq.convert_hint": "«Convertirli per un altro sistema»: scegliete un formato (.deb, .rpm, AppImage…), la cartella e le opzioni."
 }

@@ -940,6 +940,8 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 #screen-package.quick-only .pkg-expert { display: none; }
 #screen-wizard.quick-only .wiz-expert { display: none; }
 #screen-progfolder.quick-only .pf-expert { display: none; }
+#screen-batch.quick-only .batch-expert { display: none; }
+#screen-batch:not(.quick-only) #batch-quick { display: none; }
 #screen-progfolder:not(.quick-only) #pf-quick { display: none; }
 #pfq-main-row { max-width: 420px; margin: 8px 0; }
 #screen-wizard:not(.quick-only) #wiz-quick { display: none; }

@@ -974,7 +974,7 @@
   "guide.appimages.h": "Open the screen: TAMGA looks for new versions; click “Update” or “Update all”.",
   "guide.multi.t": "Install several packages at once",
   "guide.multi.w": "Software delivered as several packages (like LibreOffice): everything installs together, with a single password.",
-  "guide.multi.h": "Choose the folder or the downloaded archive, then click “Install all”.",
+  "guide.multi.h": "Choose the folder or the downloaded archive, then click “Install all”. Or drop several files on TAMGA: “Install them on this computer”.",
   "guide.port.t": "Make a program portable (on a USB stick)",
   "guide.port.w": "Take a Windows program on a USB stick and run it on another computer, without installing it.",
   "guide.port.h": "Follow the steps: TAMGA watches the installation, then puts the program on the stick.",
@@ -1065,5 +1065,11 @@
   "pfq.what": "TAMGA makes a package of it for this computer and installs it: the program will be placed in {d}, with its menu entry and the command {c}.",
   "pfq.what_nomenu": "TAMGA makes a package of it for this computer and installs it: the program will be placed in {d}, with the command {c} (no menu entry).",
   "pfq.what_nomain": "TAMGA found no program to start in this folder: its files will only be placed in {d}, with no command or menu entry.",
-  "quick.what_made": "Package made from the program's folder: TAMGA prepares it for your system ({h}), then installs it."
+  "quick.what_made": "Package made from the program's folder: TAMGA prepares it for your system ({h}), then installs it.",
+  "bq.title": "What do you want to do with these {n} files?",
+  "bq.more": "… and {n} more",
+  "bq.what": "TAMGA prepares them for your system ({h}) if needed, then installs them all together — one password.",
+  "bq.install": "Install them on this computer",
+  "bq.convert": "Convert them for another system…",
+  "bq.convert_hint": "“Convert them for another system”: choose a format (.deb, .rpm, AppImage…), the folder and the options."
 }

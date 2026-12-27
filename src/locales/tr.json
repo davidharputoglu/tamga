@@ -974,7 +974,7 @@
   "guide.appimages.h": "Ekranı açın: TAMGA yeni sürümleri arar; « Güncelle »ye ya da « Hepsini güncelle »ye tıklayın.",
   "guide.multi.t": "Birkaç paketi bir kerede kur",
   "guide.multi.w": "Birkaç paket halinde gelen bir yazılım (LibreOffice gibi): hepsi tek parolayla birlikte kurulur.",
-  "guide.multi.h": "Klasörü ya da indirilen arşivi seçin, sonra « Hepsini kur »a tıklayın.",
+  "guide.multi.h": "Klasörü ya da indirilen arşivi seçin, sonra « Hepsini kur »a tıklayın. Ya da birkaç dosyayı TAMGA'ya bırakın: « Bu bilgisayara kur ».",
   "guide.port.t": "Bir programı taşınabilir yap (USB bellekte)",
   "guide.port.w": "Bir Windows programını USB bellekte taşıyın ve kurmadan başka bir bilgisayarda çalıştırın.",
   "guide.port.h": "Adımları izleyin: TAMGA kurulumu izler, sonra programı belleğe yerleştirir.",
@@ -1065,5 +1065,11 @@
   "pfq.what": "TAMGA bundan bu bilgisayar için bir paket yapar ve kurar: program {d} içine yerleştirilir, menü girdisi ve {c} komutuyla.",
   "pfq.what_nomenu": "TAMGA bundan bu bilgisayar için bir paket yapar ve kurar: program {d} içine yerleştirilir, {c} komutuyla (menü girdisi olmadan).",
   "pfq.what_nomain": "TAMGA bu klasörde başlatılacak bir program bulamadı: dosyaları yalnızca {d} içine yerleştirilir, komut ya da menü girdisi olmadan.",
-  "quick.what_made": "Programın klasöründen yapılan paket: TAMGA onu sisteminiz için hazırlar ({h}), sonra kurar."
+  "quick.what_made": "Programın klasöründen yapılan paket: TAMGA onu sisteminiz için hazırlar ({h}), sonra kurar.",
+  "bq.title": "Bu {n} dosyayla ne yapmak istiyorsunuz?",
+  "bq.more": "… ve {n} tane daha",
+  "bq.what": "TAMGA gerekirse onları sisteminiz için hazırlar ({h}), sonra hepsini birlikte kurar — tek parola.",
+  "bq.install": "Bu bilgisayara kur",
+  "bq.convert": "Başka bir sistem için dönüştür…",
+  "bq.convert_hint": "« Başka bir sistem için dönüştür »: bir biçim (.deb, .rpm, AppImage…), klasör ve seçenekleri seçin."
 }

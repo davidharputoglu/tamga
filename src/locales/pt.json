@@ -974,7 +974,7 @@
   "guide.appimages.h": "Abra o ecrã: o TAMGA procura as novas versões; clique em « Atualizar » ou « Atualizar tudo ».",
   "guide.multi.t": "Instalar vários pacotes de uma vez",
   "guide.multi.w": "Um programa em vários pacotes (como o LibreOffice): instala-se tudo junto, com uma só palavra-passe.",
-  "guide.multi.h": "Escolha a pasta ou o arquivo transferido e clique em « Instalar tudo ».",
+  "guide.multi.h": "Escolha a pasta ou o arquivo transferido e clique em « Instalar tudo ». Ou arraste vários ficheiros para o TAMGA: « Instalá-los neste computador ».",
   "guide.port.t": "Tornar um programa portátil (numa pen USB)",
   "guide.port.w": "Levar um programa Windows numa pen USB e iniciá-lo noutro computador, sem o instalar.",
   "guide.port.h": "Siga os passos: o TAMGA observa a instalação e depois arruma o programa na pen.",
@@ -1065,5 +1065,11 @@
   "pfq.what": "O TAMGA faz dele um pacote para este computador e instala-o: o programa ficará em {d}, com a sua entrada no menu e o comando {c}.",
   "pfq.what_nomenu": "O TAMGA faz dele um pacote para este computador e instala-o: o programa ficará em {d}, com o comando {c} (sem entrada no menu).",
   "pfq.what_nomain": "O TAMGA não encontrou nenhum programa para abrir nesta pasta: os seus ficheiros só ficarão em {d}, sem comando nem entrada no menu.",
-  "quick.what_made": "Pacote feito a partir da pasta do programa: o TAMGA prepara-o para o seu sistema ({h}) e depois instala-o."
+  "quick.what_made": "Pacote feito a partir da pasta do programa: o TAMGA prepara-o para o seu sistema ({h}) e depois instala-o.",
+  "bq.title": "O que quer fazer com estes {n} ficheiros?",
+  "bq.more": "… e mais {n}",
+  "bq.what": "O TAMGA prepara-os para o seu sistema ({h}) se for preciso e depois instala-os todos juntos — uma só palavra-passe.",
+  "bq.install": "Instalá-los neste computador",
+  "bq.convert": "Convertê-los para outro sistema…",
+  "bq.convert_hint": "«Convertê-los para outro sistema»: escolha um formato (.deb, .rpm, AppImage…), a pasta e as opções."
 }

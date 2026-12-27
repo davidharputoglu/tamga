@@ -974,7 +974,7 @@
   "guide.appimages.h": "Ouvrez l'écran : TAMGA cherche les nouvelles versions ; cliquez sur « Mettre à jour » ou « Tout mettre à jour ».",
   "guide.multi.t": "Installer plusieurs paquets d'un coup",
   "guide.multi.w": "Un logiciel livré en plusieurs paquets (comme LibreOffice) : tout s'installe ensemble, avec un seul mot de passe.",
-  "guide.multi.h": "Choisissez le dossier ou l'archive téléchargée, puis cliquez sur « Tout installer ».",
+  "guide.multi.h": "Choisissez le dossier ou l'archive téléchargée, puis cliquez sur « Tout installer ». Ou glissez plusieurs fichiers sur TAMGA : « Les installer sur cet ordinateur ».",
   "guide.port.t": "Rendre un programme portable (sur une clé USB)",
   "guide.port.w": "Emporter un programme Windows sur une clé USB et le lancer sur un autre ordinateur, sans l'installer.",
   "guide.port.h": "Suivez les étapes : TAMGA observe l'installation, puis range le programme sur la clé.",
@@ -1065,5 +1065,11 @@
   "pfq.what": "TAMGA en fait un paquet pour cet ordinateur et l'installe : le programme sera rangé dans {d}, avec son entrée dans le menu et la commande {c}.",
   "pfq.what_nomenu": "TAMGA en fait un paquet pour cet ordinateur et l'installe : le programme sera rangé dans {d}, avec la commande {c} (sans entrée dans le menu).",
   "pfq.what_nomain": "TAMGA n'a trouvé aucun programme à lancer dans ce dossier : ses fichiers seront seulement rangés dans {d}, sans commande ni entrée dans le menu.",
-  "quick.what_made": "Paquet fait à partir du dossier du programme : TAMGA le prépare pour votre système ({h}), puis l'installe."
+  "quick.what_made": "Paquet fait à partir du dossier du programme : TAMGA le prépare pour votre système ({h}), puis l'installe.",
+  "bq.title": "Que voulez-vous faire avec ces {n} fichiers ?",
+  "bq.more": "… et {n} autres",
+  "bq.what": "TAMGA les prépare pour votre système ({h}) si besoin, puis les installe tous ensemble — un seul mot de passe.",
+  "bq.install": "Les installer sur cet ordinateur",
+  "bq.convert": "Les convertir pour un autre système…",
+  "bq.convert_hint": "« Les convertir pour un autre système » : choisir un format (.deb, .rpm, AppImage…), le dossier et les options."
 }
