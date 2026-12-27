@@ -742,7 +742,7 @@ async function initUpdates() {
 // ---------------------------------------------------------------- suivre un logiciel
 // TAMGA suit la source d'un éditeur (dépôt APT ou RPM signé, GitHub, programme Electron, lien),
 // vérifie chaque téléchargement, convertit et installe ; les nouvelles versions sont proposées.
-const follow = { view: null, busy: false, installedVersion: null };
+const follow = { view: null, busy: false, installedVersion: null, probeInput: null };
 
 /** Message d'erreur « err.x: valeur » traduit, avec la valeur à sa place ({n}). */
 function followErr(e) {
@@ -843,6 +843,8 @@ async function portBuild() {
 async function openFollow(prefill) {
   $("follow-status").hidden = true;
   $("follow-keys").hidden = true;
+  $("follow-pick-row").hidden = true;
+  follow.probeInput = null;
   follow.installedVersion = null;
   if (prefill) {
     $("follow-source").value = prefill.input || "";
@@ -956,40 +958,78 @@ function renderFollow() {
   $("follow-add").disabled = follow.busy;
 }
 
+// « Suivre » : une adresse, un bouton. TAMGA regarde d'abord l'adresse (follow_probe) : s'il faut
+// choisir un logiciel dans un dépôt, la liste s'affiche avec le plus probable déjà choisi ; la clé de
+// l'éditeur est cherchée et vérifiée par TAMGA. Puis le logiciel est suivi et, si la case est cochée,
+// installé tout de suite.
 async function addFollowed() {
   const input = $("follow-source").value.trim();
   if (!input) { toast(t("follow.need_source"), "warning"); $("follow-source").focus(); return; }
+  const st = $("follow-status");
+  const say = (text, cls) => { st.hidden = false; st.className = "install-status" + (cls ? " " + cls : ""); st.textContent = text; };
+  // Liste « Quel logiciel de ce dépôt ? » : valable pour l'adresse qui l'a remplie.
+  const pickRow = $("follow-pick-row");
+  const picked = !pickRow.hidden && follow.probeInput === input ? $("follow-pick").value : "";
+  if (follow.probeInput !== input) pickRow.hidden = true;
+  let pkg = $("follow-package").value.trim() || picked || null;
+  let key = $("follow-key").value.trim() || null;
+  let found = null;
   follow.busy = true;
   renderFollow();
-  const st = $("follow-status");
-  st.hidden = false;
-  st.className = "install-status";
-  st.textContent = t("follow.adding");
   $("follow-keys").hidden = true;
+  say(t("follow.looking"));
   try {
-    const r = await invoke("follow_add", {
-      input,
-      package: $("follow-package").value.trim() || null,
-      key: $("follow-key").value.trim() || null,
-      name: $("follow-name").value.trim() || null,
-      installed: follow.installedVersion
-    });
-    st.className = "install-status ok";
-    st.textContent = t("follow.added", { n: r.item.id });
+    const p = await invoke("follow_probe", { input, package: pkg });
+    follow.probeInput = input;
+    if (p.detected.needs_package) {
+      if (p.packages.length === 1) pkg = p.packages[0];
+      else if (!p.packages.length) throw "err.follow_no_packages";
+      else {
+        const sel = $("follow-pick");
+        sel.innerHTML = "";
+        p.packages.forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+        sel.value = p.suggested || p.packages[0];
+        pickRow.hidden = false;
+        say(t(p.suggested ? "follow.pick_check" : "follow.pick_choose", { n: sel.value }));
+        sel.focus();
+        follow.busy = false;
+        renderFollow();
+        return;
+      }
+    }
+    if (!key && p.key) { key = p.key.url; found = p.key; }
+    if (!key && p.needs_key) {
+      $("follow-advanced").open = true;
+      say(t("follow.key_not_found"), "bad");
+      $("follow-key").focus();
+      follow.busy = false;
+      renderFollow();
+      return;
+    }
+    say(t("follow.adding"));
+    const r = await invoke("follow_add", { input, package: pkg, key, name: $("follow-name").value.trim() || null, installed: follow.installedVersion });
     if (r.keys && r.keys.length) {
       const kb = $("follow-keys");
       kb.innerHTML = "";
-      kb.appendChild(el("p", "small", t("follow.keys_check")));
+      const how = found && found.origin === "keyserver" ? "follow.key_found_keyserver" : found && found.origin === "site" ? "follow.key_found_site" : "follow.keys_check";
+      kb.appendChild(el("p", "small", t(how)));
       r.keys.forEach(k => kb.appendChild(el("p", "small mono", k.fingerprint + (k.user ? "  " + k.user : ""))));
       kb.hidden = false;
     }
     ["follow-source", "follow-package", "follow-key", "follow-name"].forEach(id => { $(id).value = ""; });
+    pickRow.hidden = true;
+    follow.probeInput = null;
     follow.installedVersion = null;
     follow.view = await invoke("follow_list");
+    follow.busy = false;
+    if ($("follow-install-now").checked && !r.item.installed && r.item.latest) {
+      await installFollowed(r.item.id);
+      return;
+    }
+    say(t("follow.added", { n: r.item.id }), "ok");
     if (typeof Sons !== "undefined") Sons.play("success");
   } catch (e) {
-    st.className = "install-status bad";
-    st.textContent = followErr(e);
+    say(followErr(e), "bad");
     if (typeof Sons !== "undefined") Sons.play("error");
   }
   follow.busy = false;

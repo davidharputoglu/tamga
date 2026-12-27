@@ -100,7 +100,7 @@
         <button class="tool-btn win-ui" id="btn-open-winconvert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="home.win_convert">Convertir un paquet Linux (.deb, .rpm, AppImage…)</span></button>
         <button class="tool-btn linux-ui" id="btn-open-build-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.3 2.3-2.4-.6-.6-2.4z"/></svg><span data-i18n="home.open_folder">Ouvrir un dossier de construction</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.14</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.15</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -498,7 +498,7 @@
     <section class="screen" id="screen-follow" hidden>
       <div class="card">
         <h3><span data-i18n="follow.title">Logiciels suivis</span> <span class="muted small" id="follow-count"></span></h3>
-        <p class="muted small" data-i18n="follow.intro"></p>
+        <p class="muted small" data-i18n="follow.intro2"></p>
         <p class="small follow-bg" id="follow-bg"></p>
         <ul class="installed-list follow-list" id="follow-list"></ul>
         <div class="multi-tools">
@@ -506,34 +506,52 @@
         </div>
       </div>
       <div class="card follow-add">
-        <h3 data-i18n="follow.add_title">Ajouter un logiciel</h3>
+        <h3 data-i18n="follow.add_title2">Suivre un nouveau logiciel</h3>
+        <p class="small" data-i18n="follow.what">À quoi ça sert ? À installer un logiciel qui n'est pas dans la logithèque de votre système (par exemple Visual Studio Code, Discord, Obsidian…) et à le garder à jour tout seul.</p>
+        <ol class="follow-steps small">
+          <li data-i18n="follow.step1">Sur le site du logiciel, ouvrez la page de téléchargement pour Linux.</li>
+          <li data-i18n="follow.step2">Copiez une adresse : celle de la page GitHub du projet, celle d'un fichier .deb, .rpm ou .AppImage (clic droit sur le lien › « Copier l'adresse du lien »), ou la ligne « deb … » donnée par l'éditeur.</li>
+          <li data-i18n="follow.step3">Collez-la ci-dessous et cliquez sur « Suivre ». TAMGA s'occupe du reste : il trouve le paquet et la clé de l'éditeur, vérifie le téléchargement et installe le logiciel.</li>
+        </ol>
         <label class="field">
-          <span data-i18n="follow.source">Source</span>
-          <textarea id="follow-source" rows="3" spellcheck="false" class="mono" data-i18n-placeholder="follow.source_placeholder"></textarea>
-          <small class="muted" data-i18n="follow.source_hint"></small>
+          <span data-i18n="follow.address">Adresse du logiciel</span>
+          <textarea id="follow-source" rows="2" spellcheck="false" class="mono" data-i18n-placeholder="follow.address_placeholder"></textarea>
+          <small class="muted" data-i18n="follow.examples">Exemples : https://github.com/obsidianmd/obsidian-releases · https://…/logiciel.deb · deb [arch=amd64] https://packages.microsoft.com/repos/code stable main</small>
         </label>
-        <div class="follow-fields">
-          <label class="field">
-            <span data-i18n="follow.package">Nom du paquet</span>
-            <input type="text" id="follow-package" spellcheck="false" class="mono" placeholder="code">
-            <small class="muted" data-i18n="follow.package_hint"></small>
-          </label>
-          <label class="field">
-            <span data-i18n="follow.name">Nom (facultatif)</span>
-            <input type="text" id="follow-name" spellcheck="false">
-          </label>
-        </div>
-        <label class="field">
-          <span data-i18n="follow.key">Clé de l'éditeur</span>
-          <span class="follow-key-line"><input type="text" id="follow-key" spellcheck="false" class="mono" placeholder="https://…/key.asc"><button class="btn small" id="follow-key-file" type="button" data-i18n="follow.key_file">Fichier…</button></span>
-          <small class="muted" data-i18n="follow.key_hint"></small>
+        <label class="field" id="follow-pick-row" hidden>
+          <span data-i18n="follow.pick">Quel logiciel de ce dépôt ?</span>
+          <select id="follow-pick"></select>
+          <small class="muted" data-i18n="follow.pick_hint">Ce dépôt contient plusieurs logiciels : TAMGA a choisi celui qui correspond le mieux à l'adresse. Changez-le si ce n'est pas le bon.</small>
         </label>
+        <label class="set-check follow-now">
+          <input type="checkbox" id="follow-install-now" checked>
+          <span data-i18n="follow.install_now">L'installer tout de suite</span>
+        </label>
+        <details class="follow-advanced" id="follow-advanced">
+          <summary data-i18n="follow.advanced">Options avancées (facultatif)</summary>
+          <div class="follow-fields">
+            <label class="field">
+              <span data-i18n="follow.package">Nom du paquet</span>
+              <input type="text" id="follow-package" spellcheck="false" class="mono" placeholder="code">
+              <small class="muted" data-i18n="follow.package_hint"></small>
+            </label>
+            <label class="field">
+              <span data-i18n="follow.name">Nom (facultatif)</span>
+              <input type="text" id="follow-name" spellcheck="false">
+            </label>
+          </div>
+          <label class="field">
+            <span data-i18n="follow.key">Clé de l'éditeur</span>
+            <span class="follow-key-line"><input type="text" id="follow-key" spellcheck="false" class="mono" placeholder="https://…/key.asc"><button class="btn small" id="follow-key-file" type="button" data-i18n="follow.key_file">Fichier…</button></span>
+            <small class="muted" data-i18n="follow.key_hint2">TAMGA la cherche lui-même. Si elle n'est pas trouvée : sur le site de l'éditeur, cherchez un lien qui finit par .asc, .gpg ou .key, et collez-le ici.</small>
+          </label>
+        </details>
         <p class="install-status" id="follow-status" hidden></p>
         <div class="follow-keys" id="follow-keys" hidden></div>
       </div>
       <div class="actions">
         <button class="btn ghost" data-action="home" data-i18n="action.back">Retour</button>
-        <button class="btn primary" id="follow-add" data-i18n="follow.add">Suivre ce logiciel</button>
+        <button class="btn primary" id="follow-add" data-i18n="follow.add_simple">Suivre</button>
       </div>
     </section>
 
@@ -694,7 +712,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.14</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.15</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

@@ -137,6 +137,34 @@ impl Keyring {
     }
 }
 
+/// Qui a signé un texte signé « en clair » (InRelease) : empreintes (sinon identifiants de clé) en
+/// hexadécimal, lues sans rien vérifier — pour aller chercher la clé.
+pub fn issuers_cleartext(text: &str) -> Vec<String> {
+    match CleartextSignedMessage::from_string(text) {
+        Ok((msg, _)) => msg.signatures().iter().flat_map(issuers_of).collect(),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// Qui a signé une signature séparée (Release.gpg, repomd.xml.asc), texte ou binaire.
+pub fn issuers_detached(sig: &[u8]) -> Vec<String> {
+    let start = sig.iter().position(|b| !b.is_ascii_whitespace()).unwrap_or(0);
+    let parsed = if sig[start..].starts_with(b"-----BEGIN") {
+        DetachedSignature::from_armor_single(BufReader::new(&sig[start..])).map(|(s, _)| s)
+    } else {
+        DetachedSignature::from_bytes(BufReader::new(sig))
+    };
+    parsed.map(|s| issuers_of(&s.signature)).unwrap_or_default()
+}
+
+fn issuers_of(s: &pgp::packet::Signature) -> Vec<String> {
+    let fps: Vec<String> = s.issuer_fingerprint().iter().map(|f| hex::encode_upper(f.as_bytes())).collect();
+    if !fps.is_empty() {
+        return fps;
+    }
+    s.issuer_key_id().iter().map(|k| hex::encode_upper(k.as_ref())).collect()
+}
+
 /// Le nom de la clé : celui marqué « principal » par l'éditeur, sinon le premier.
 fn user_of(k: &SignedPublicKey) -> String {
     let users = &k.details.users;
@@ -306,5 +334,16 @@ mod tests {
         assert_eq!(fp.len(), 40);
         let bad = t.replacen("Origin: Ubuntu", "Origin: Ubuntx", 1);
         assert!(ring.verify_cleartext(&bad).is_err());
+        // Qui a signé, lu sans clé : pour aller chercher la clé sur un serveur de clés.
+        let who = issuers_cleartext(&t);
+        assert!(!who.is_empty() && ring.info().iter().any(|i| who.contains(&i.fingerprint)), "{who:?}");
+    }
+
+    #[test]
+    fn issuers_of_detached_signature() {
+        let who = issuers_detached(SIG);
+        assert!(!who.is_empty() && who.iter().all(|w| w.len() == 40 || w.len() == 16), "{who:?}");
+        assert!(issuers_detached(b"rien").is_empty());
+        assert!(issuers_cleartext("pas signé").is_empty());
     }
 }

@@ -3,6 +3,31 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.15] - 2026-12-27 — Suivre un logiciel : une adresse, un bouton
+
+### Modifié
+- **Écran « Logiciels suivis » simplifié et expliqué** : à quoi ça sert, comment faire en trois étapes, des
+  exemples ; **une seule case** (l'adresse du logiciel) et **un seul bouton** (« Suivre »). La case
+  « L'installer tout de suite » (cochée) installe le logiciel dans la foulée. Le nom du paquet, le nom affiché
+  et la clé de l'éditeur sont rangés dans « Options avancées (facultatif) ».
+
+### Ajouté
+- **TAMGA regarde l'adresse avant de suivre** (`follow_probe`, et `tamga suivre ajouter` sans `--paquet` ni
+  `--cle`) :
+  - **le paquet** : pour un dépôt APT ou RPM, TAMGA lit la liste de ses paquets et propose celui dont le nom
+    est dans ce que vous avez collé (« …/repos/code » ou « [code] name=VS Code » → code). S'il y en a
+    plusieurs, une liste s'affiche avec le paquet proposé déjà choisi ;
+  - **la clé de l'éditeur** : celle indiquée par la source (`gpgkey=`, `signed-by=` déjà sur l'ordinateur),
+    sinon celle qui a signé le dépôt, cherchée sur un serveur de clés (keyserver.ubuntu.com,
+    keys.openpgp.org) grâce à l'empreinte de la signature, sinon sur le site du dépôt (`gpg`, `key.asc`,
+    `repodata/repomd.xml.key`, page `/keys/`…). **Une clé n'est gardée que si elle vérifie la signature du
+    dépôt** ; son empreinte est affichée pour la comparer avec celle du site de l'éditeur ;
+  - si la clé reste introuvable, une phrase dit où la chercher et ouvre les options avancées.
+
+### Tests
+- Sur GitHub : le dépôt APT et le dépôt RPM de VS Code, donnés par leur seule adresse : « code » est proposé,
+  la clé de Microsoft est trouvée et vérifiée ; une mauvaise clé donnée à la main est toujours refusée.
+
 ## [0.1.14] - 2026-12-27 — Système en entier, journal dans TAMGA, terminaux en AppImage
 
 ### Ajouté

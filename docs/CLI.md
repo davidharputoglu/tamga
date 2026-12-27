@@ -270,8 +270,8 @@ tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes
 
 | Options | |
 |---|---|
-| `--package NAME` | package to follow in an APT or RPM repository |
-| `--key FILE\|URL` | publisher key (.asc, .gpg), file or https:// address |
+| `--package NAME` | package to follow in an APT or RPM repository (without it: the one named in the source, or the only one) |
+| `--key FILE\|URL` | publisher key (.asc, .gpg), file or https:// address (without it: TAMGA looks for the key that signed the repository — keyserver, repository website — and keeps it only if the signature verifies) |
 | `--name NAME` | short name of the followed software |
 | `--yes` | install right away without asking |
 | `--install` | with check: also install the new versions |
@@ -280,6 +280,7 @@ tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--yes
 Examples:
 
 ```sh
+tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"    # VS Code: TAMGA picks the code package and finds Microsoft's key by itself
 tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --package code --key https://packages.microsoft.com/keys/microsoft.asc    # VS Code from Microsoft's signed APT repository, converted to .rpm on Fedora
 tamga follow add https://github.com/sharkdp/bat    # latest release of a GitHub project
 tamga follow check    # look for new versions now
@@ -642,8 +643,8 @@ tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM]
 
 | Options | |
 |---|---|
-| `--paquet NOM` | paquet à suivre dans un dépôt APT ou RPM |
-| `--cle FICHIER\|ADRESSE` | clé de l'éditeur (.asc, .gpg), fichier ou adresse https:// |
+| `--paquet NOM` | paquet à suivre dans un dépôt APT ou RPM (sans : celui nommé dans la source, ou le seul) |
+| `--cle FICHIER\|ADRESSE` | clé de l'éditeur (.asc, .gpg), fichier ou adresse https:// (sans : TAMGA cherche la clé qui a signé le dépôt — serveur de clés, site du dépôt — et ne la garde que si la signature est vérifiée) |
 | `--nom NOM` | nom court du logiciel suivi |
 | `--oui` | installer tout de suite sans demander |
 | `--installer` | avec verifier : installer aussi les nouvelles versions |
@@ -652,6 +653,7 @@ tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM]
 Exemples :
 
 ```sh
+tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"    # VS Code : TAMGA choisit le paquet code et trouve lui-même la clé de Microsoft
 tamga suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --paquet code --cle https://packages.microsoft.com/keys/microsoft.asc    # VS Code depuis le dépôt APT signé de Microsoft, converti en .rpm sur Fedora
 tamga suivre ajouter https://github.com/sharkdp/bat    # dernière version publiée d'un projet GitHub
 tamga suivre verifier    # chercher les nouvelles versions maintenant
@@ -1014,8 +1016,8 @@ tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes]
 
 | Seçenekler | |
 |---|---|
-| `--package AD` | bir APT ya da RPM deposunda izlenecek paket |
-| `--key DOSYA\|ADRES` | yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi |
+| `--package AD` | bir APT ya da RPM deposunda izlenecek paket (verilmezse: kaynakta adı geçen ya da tek olan) |
+| `--key DOSYA\|ADRES` | yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi (verilmezse: TAMGA depoyu imzalayan anahtarı arar — anahtar sunucusu, deponun sitesi — ve yalnızca imza doğrulanırsa saklar) |
 | `--name AD` | izlenen yazılımın kısa adı |
 | `--yes` | sormadan hemen kur |
 | `--install` | check ile: yeni sürümleri de kur |
@@ -1024,6 +1026,7 @@ tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes]
 Örnekler:
 
 ```sh
+tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"    # VS Code: TAMGA code paketini seçer ve Microsoft'un anahtarını kendisi bulur
 tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --package code --key https://packages.microsoft.com/keys/microsoft.asc    # Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür
 tamga follow add https://github.com/sharkdp/bat    # bir GitHub projesinin son sürümü
 tamga follow check    # yeni sürümleri şimdi ara

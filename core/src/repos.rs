@@ -181,6 +181,11 @@ pub fn parse_rpm_primary_named<R: BufRead>(r: R, base: &str, arches: &[String], 
     parse_rpm_primary_with(r, base, arches, &|name, _| name == package)
 }
 
+/// Tous les paquets de primary.xml (pour cette architecture).
+pub fn parse_rpm_primary_all<R: BufRead>(r: R, base: &str, arches: &[String]) -> Result<RepoIndex> {
+    parse_rpm_primary_with(r, base, arches, &|_, _| true)
+}
+
 /// `keep(nom, fournit_des_bibliothèques)` : paquets à garder dans l'index.
 fn parse_rpm_primary_with<R: BufRead>(r: R, base: &str, arches: &[String], keep: &dyn Fn(&str, bool) -> bool) -> Result<RepoIndex> {
     use quick_xml::events::Event;

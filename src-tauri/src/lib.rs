@@ -481,6 +481,7 @@ pub fn run() {
             clear_cache,
             follow_list,
             follow_add,
+            follow_probe,
             follow_package_source,
             follow_check,
             follow_install,
@@ -888,6 +889,20 @@ async fn follow_add(input: String, package: Option<String>, key: Option<String>,
             let _ = follow::schedule(true);
         }
         Ok(FollowAdded { item: f, keys })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(err_string)
+}
+
+/// Écran simple « Suivre un logiciel » : TAMGA regarde l'adresse donnée (type de source, paquets du
+/// dépôt, paquet proposé, clé de l'éditeur trouvée et vérifiée), sans rien enregistrer.
+#[tauri::command]
+async fn follow_probe(input: String, package: Option<String>, state: State<'_, AppState>) -> Result<tamga_core::follow::Probe, String> {
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let net = tamga_core::follow::Net::new();
+        tamga_core::follow::probe(&input, package.as_deref(), &net, &sys)
     })
     .await
     .map_err(|e| e.to_string())?

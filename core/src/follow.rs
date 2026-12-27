@@ -589,6 +589,280 @@ fn detect_repo_file(text: &str, pkg: Option<String>) -> Result<Detected> {
     Ok(Detected { needs_package: pkg.is_none(), source: Source::Rpm { base, package: pkg.unwrap_or_default() }, key_url, id })
 }
 
+/* ------------------------------------------------------------------ écran simple : regarder une adresse */
+
+/// Clé de l'éditeur trouvée par TAMGA (vérifiée : elle a bien signé le dépôt).
+#[derive(Clone, Debug, Serialize)]
+pub struct FoundKey {
+    /// Adresse (ou fichier) de la clé, à donner pour suivre le logiciel.
+    pub url: String,
+    /// « source » (indiquée par la source ou déjà sur cet ordinateur), « site » (sur le site du
+    /// dépôt), « keyserver » (serveur de clés, trouvée par l'empreinte de la signature).
+    pub origin: String,
+    pub keys: Vec<KeyInfo>,
+}
+
+/// Ce que TAMGA a trouvé derrière une adresse, avant de suivre le logiciel.
+#[derive(Clone, Debug, Serialize)]
+pub struct Probe {
+    pub detected: Detected,
+    /// Paquets du dépôt (APT, RPM) : le proposé d'abord, puis par ordre alphabétique.
+    pub packages: Vec<String>,
+    /// Paquet proposé : le seul du dépôt, ou celui dont le nom est dans l'adresse.
+    pub suggested: Option<String>,
+    /// Clé de l'éditeur, trouvée et vérifiée.
+    pub key: Option<FoundKey>,
+    /// Dépôt signé dont la clé n'a pas été trouvée : il faut la donner.
+    pub needs_key: bool,
+}
+
+/// Ce qui est signé dans un dépôt : InRelease (en clair), Release + Release.gpg, repomd.xml + .asc.
+enum SignedIndex {
+    Clear(String),
+    Detached(Vec<u8>, Vec<u8>),
+}
+
+impl SignedIndex {
+    fn verified_by(&self, ring: &Keyring) -> bool {
+        match self {
+            SignedIndex::Clear(t) => ring.verify_cleartext(t).is_ok(),
+            SignedIndex::Detached(d, s) => ring.verify_detached(d, s).is_ok(),
+        }
+    }
+    fn issuers(&self) -> Vec<String> {
+        match self {
+            SignedIndex::Clear(t) => crate::signature::issuers_cleartext(t),
+            SignedIndex::Detached(_, s) => crate::signature::issuers_detached(s),
+        }
+    }
+}
+
+/// Serveurs de clés : la clé dont l'empreinte est celle de la signature.
+pub fn keyserver_urls(issuer: &str) -> Vec<String> {
+    let mut v = vec![format!("https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x{issuer}")];
+    if issuer.len() == 40 {
+        v.push(format!("https://keys.openpgp.org/vks/v1/by-fingerprint/{issuer}"));
+    } else {
+        v.push(format!("https://keys.openpgp.org/vks/v1/by-keyid/{issuer}"));
+    }
+    v
+}
+
+/// Noms habituels d'une clé posée à côté d'un dépôt, dans son dossier et dans ceux au-dessus
+/// (« https://exemple.org/deb » → https://exemple.org/deb/gpg, https://exemple.org/key.asc…).
+pub fn key_guesses(base: &str) -> Vec<String> {
+    const NAMES: &[&str] = &["gpg", "gpg.key", "key.asc", "key.gpg", "KEY.gpg", "Release.key", "public.key", "pubkey.gpg", "repo.key", "signing.key"];
+    let base = base.trim_end_matches('/');
+    let root_end = base.find("://").map(|i| i + 3).and_then(|i| base[i..].find('/').map(|j| i + j)).unwrap_or(base.len());
+    let mut dirs = vec![base.to_string()];
+    let mut cur = base.to_string();
+    while cur.len() > root_end && dirs.len() < 3 {
+        match cur.rfind('/') {
+            Some(i) if i >= root_end => {
+                cur.truncate(i);
+                dirs.push(cur.clone());
+            }
+            _ => break,
+        }
+    }
+    if dirs.last().map(String::len) != Some(root_end) {
+        dirs.push(base[..root_end].to_string());
+    }
+    dirs.iter().flat_map(|d| NAMES.iter().map(move |n| format!("{d}/{n}"))).collect()
+}
+
+/// Cherche la clé qui a signé `signed` : celle donnée par la source, sur un serveur de clés (par
+/// l'empreinte de la signature), puis à côté du dépôt. Gardée seulement si elle vérifie la signature.
+fn find_key(net: &Net, signed: &SignedIndex, given: Option<&str>, base: &str, extra: &[String]) -> Option<FoundKey> {
+    let try_one = |url: &str, origin: &str| -> Option<FoundKey> {
+        let bytes = if url.starts_with("https://") { net.try_get(url).ok().flatten()? } else { std::fs::read(url).ok()? };
+        let ring = Keyring::parse(&bytes).ok()?;
+        signed.verified_by(&ring).then(|| FoundKey { url: url.to_string(), origin: origin.to_string(), keys: ring.info() })
+    };
+    if let Some(k) = given.and_then(|g| try_one(g, "source")) {
+        return Some(k);
+    }
+    for i in signed.issuers() {
+        for u in keyserver_urls(&i) {
+            if let Some(k) = try_one(&u, "keyserver") {
+                return Some(k);
+            }
+        }
+    }
+    if let Some(k) = extra.iter().cloned().chain(key_guesses(base)).find_map(|u| try_one(&u, "site")) {
+        return Some(k);
+    }
+    // Pages qui listent des fichiers (« https://packages.microsoft.com/keys/ ») : les clés qui y sont.
+    key_listings(base).iter().filter_map(|page| net.try_get(page).ok().flatten().map(|b| (page.clone(), String::from_utf8_lossy(&b).into_owned()))).flat_map(|(page, html)| key_links(&html, &page)).take(30).find_map(|u| try_one(&u, "site"))
+}
+
+/// Pages où un éditeur range souvent ses clés : « /keys/ » à la racine du site et le dossier du dépôt.
+pub fn key_listings(base: &str) -> Vec<String> {
+    let base = base.trim_end_matches('/');
+    let root_end = base.find("://").map(|i| i + 3).and_then(|i| base[i..].find('/').map(|j| i + j)).unwrap_or(base.len());
+    let root = &base[..root_end];
+    vec![format!("{root}/keys/"), format!("{base}/")]
+}
+
+/// Liens vers des fichiers de clés (.asc, .gpg, .key, .pub) d'une page, du même site seulement.
+pub fn key_links(html: &str, page: &str) -> Vec<String> {
+    let root_end = page.find("://").map(|i| i + 3).and_then(|i| page[i..].find('/').map(|j| i + j)).unwrap_or(page.len());
+    let root = &page[..root_end];
+    let mut out: Vec<String> = Vec::new();
+    for part in html.split("href=").skip(1) {
+        let q = part.chars().next().unwrap_or(' ');
+        let link: String = if q == '"' || q == '\'' { part[1..].chars().take_while(|c| *c != q).collect() } else { part.chars().take_while(|c| !c.is_whitespace() && *c != '>').collect() };
+        let low = link.to_ascii_lowercase();
+        if !(low.ends_with(".asc") || low.ends_with(".gpg") || low.ends_with(".key") || low.ends_with(".pub")) {
+            continue;
+        }
+        let url = if link.starts_with("https://") {
+            link
+        } else if link.starts_with('/') {
+            format!("{root}{link}")
+        } else if link.contains("://") {
+            continue;
+        } else {
+            format!("{}/{}", page.trim_end_matches('/'), link.trim_start_matches("./"))
+        };
+        if url.starts_with(&format!("{root}/")) && !out.contains(&url) {
+            out.push(url);
+        }
+    }
+    out
+}
+
+/// Mots de ce qu'a donné l'utilisateur (adresse, ligne « deb … », fichier .repo) qui peuvent être le nom
+/// du logiciel (« packages.microsoft.com/repos/code » → code ; « [code] name=VS Code » → code, vs).
+fn name_hints(text: &str) -> Vec<String> {
+    const COMMON: &[&str] = &[
+        "https", "http", "www", "com", "org", "net", "io", "dev", "app", "repo", "repos", "repository", "deb", "debian", "ubuntu", "apt",
+        "rpm", "rpms", "yum", "yumrepos", "dnf", "packages", "package", "pkg", "pkgs", "download", "downloads", "dl", "linux", "stable",
+        "main", "dists", "x86_64", "amd64", "aarch64", "arm64", "noarch", "fedora", "el", "centos", "rhel", "opensuse", "suse", "latest",
+        "release", "releases", "arch", "signed-by", "name", "baseurl", "enabled", "gpgcheck", "gpgkey", "repo_gpgcheck", "type", "types",
+        "uris", "suites", "components", "trusted", "usr", "share", "keyrings", "etc", "gpg", "asc", "key", "basearch", "releasever",
+    ];
+    let mut v: Vec<String> = Vec::new();
+    for w in text.split(|c: char| !(c.is_ascii_alphanumeric() || "_+-".contains(c))) {
+        let w = w.trim_matches('-').to_ascii_lowercase();
+        if w.len() > 1 && !COMMON.contains(&w.as_str()) && !w.chars().all(|c| c.is_ascii_digit()) && !v.contains(&w) {
+            v.push(w);
+        }
+    }
+    v
+}
+
+/// Paquet proposé parmi ceux du dépôt : le seul, celui qui porte un mot de `given` (l'adresse ou la
+/// ligne donnée), le plus court qui en contient un, sinon le plus long dont le nom est dans un mot
+/// (« vscode » → code).
+pub fn suggest_package(packages: &[String], given: &str) -> Option<String> {
+    if packages.len() == 1 {
+        return packages.first().cloned();
+    }
+    let hints = name_hints(given);
+    if let Some(p) = packages.iter().find(|p| hints.iter().any(|h| p.eq_ignore_ascii_case(h))) {
+        return Some(p.clone());
+    }
+    let useful = |p: &&String| !["-dbg", "-dbgsym", "-dev", "-devel", "-doc", "-debuginfo", "-debugsource"].iter().any(|s| p.ends_with(s));
+    let low = |p: &String| p.to_ascii_lowercase();
+    if let Some(p) = packages.iter().filter(useful).filter(|p| hints.iter().any(|h| h.len() > 2 && low(p).contains(h.as_str()))).min_by_key(|p| p.len()) {
+        return Some(p.clone());
+    }
+    packages.iter().filter(useful).filter(|p| p.len() > 2 && hints.iter().any(|h| h.contains(low(p).as_str()))).max_by_key(|p| p.len()).cloned()
+}
+
+fn order_packages(mut v: Vec<String>, suggested: Option<&str>) -> Vec<String> {
+    v.sort();
+    v.dedup();
+    v.truncate(3000);
+    if let Some(sp) = suggested {
+        if let Some(i) = v.iter().position(|p| p == sp) {
+            let p = v.remove(i);
+            v.insert(0, p);
+        }
+    }
+    v
+}
+
+/// Regarde une adresse : type de source, paquets du dépôt, paquet proposé et clé de l'éditeur (trouvée
+/// et vérifiée). Rien n'est enregistré ni installé.
+pub fn probe(input: &str, package: Option<&str>, net: &Net, sys: &SystemInfo) -> Result<Probe> {
+    let detected = detect_source(input, package, net)?;
+    let mut p = Probe { detected, packages: Vec::new(), suggested: None, key: None, needs_key: false };
+    match p.detected.source.clone() {
+        Source::Apt { base, suite, component, .. } => {
+            let base = base.trim_end_matches('/').to_string();
+            let flat = suite.ends_with('/');
+            let dists = if flat { format!("{base}/{}", suite.trim_start_matches("./").trim_start_matches('/')) } else { format!("{base}/dists/{suite}/") };
+            let dists = if dists.ends_with('/') { dists } else { format!("{dists}/") };
+            let (signed, release) = match net.try_get(&format!("{dists}InRelease"))? {
+                Some(b) => {
+                    let t = String::from_utf8_lossy(&b).into_owned();
+                    let text = pgp::composed::CleartextSignedMessage::from_string(&t).map(|(m, _)| m.signed_text()).unwrap_or_else(|_| t.clone());
+                    (Some(SignedIndex::Clear(t)), text.replace("\r\n", "\n"))
+                }
+                None => {
+                    let r = net.get(&format!("{dists}Release")).context("err.follow_no_packages")?;
+                    let sig = net.try_get(&format!("{dists}Release.gpg"))?;
+                    let text = String::from_utf8_lossy(&r).replace("\r\n", "\n");
+                    (sig.map(|s| SignedIndex::Detached(r, s)), text)
+                }
+            };
+            if let Some(signed) = &signed {
+                p.key = find_key(net, signed, p.detected.key_url.as_deref(), &base, &[]);
+            }
+            p.needs_key = p.key.is_none();
+            // Liste des paquets (pour choisir le logiciel) : celle de cette architecture.
+            let hashes = release_hashes(&release);
+            let darch = deb_arch(&sys.arch);
+            let candidates: Vec<String> = if flat {
+                vec!["Packages.xz".into(), "Packages.gz".into(), "Packages".into()]
+            } else {
+                ["Packages.xz", "Packages.gz", "Packages"].iter().map(|n| format!("{component}/binary-{darch}/{n}")).collect()
+            };
+            if let Some((rel, (sha, _))) = candidates.iter().find_map(|c| hashes.get(c).map(|h| (c.clone(), h.clone()))) {
+                let data = net.get(&format!("{dists}{rel}"))?;
+                if hex::encode(Sha256::digest(&data)) != sha {
+                    bail!("err.follow_bad_hash");
+                }
+                let mut text = String::new();
+                crate::compress::auto_decoder(&data[..])?.read_to_string(&mut text)?;
+                let names: Vec<String> = crate::repos::parse_debian_packages(&text, &base).packages.into_iter().map(|x| x.name).collect();
+                p.suggested = suggest_package(&order_packages(names.clone(), None), input);
+                p.packages = order_packages(names, p.suggested.as_deref());
+            }
+        }
+        Source::Rpm { base, .. } => {
+            let base = base.trim_end_matches('/').to_string();
+            let repomd = net.get(&format!("{base}/repodata/repomd.xml")).context("err.follow_no_packages")?;
+            // Dépôt signé (repomd.xml.asc) : il faut la clé ; sinon, la clé reste facultative (paquets
+            // signés un par un, vérifiés s'il y en a une).
+            if let Some(sig) = net.try_get(&format!("{base}/repodata/repomd.xml.asc"))? {
+                let signed = SignedIndex::Detached(repomd.clone(), sig);
+                p.key = find_key(net, &signed, p.detected.key_url.as_deref(), &base, &[format!("{base}/repodata/repomd.xml.key")]);
+                p.needs_key = p.key.is_none();
+            } else if let Some(k) = p.detected.key_url.clone() {
+                if let Some(Ok(ring)) = net.try_get(&k).ok().flatten().map(|b| Keyring::parse(&b)) {
+                    p.key = Some(FoundKey { url: k, origin: "source".into(), keys: ring.info() });
+                }
+            }
+            if let Some((href, sha)) = crate::repos::parse_repomd(&String::from_utf8_lossy(&repomd)) {
+                let data = net.get(&format!("{base}/{href}"))?;
+                if sha.is_some_and(|s| hex::encode(Sha256::digest(&data)) != s) {
+                    bail!("err.follow_bad_hash");
+                }
+                let arches: Vec<String> = vec![sys.arch.clone(), "noarch".into()];
+                let reader = std::io::BufReader::new(crate::compress::auto_decoder(&data[..])?);
+                let names: Vec<String> = crate::repos::parse_rpm_primary_all(reader, &base, &arches)?.packages.into_iter().map(|x| x.name).collect();
+                p.suggested = suggest_package(&order_packages(names.clone(), None), input);
+                p.packages = order_packages(names, p.suggested.as_deref());
+            }
+        }
+        _ => {}
+    }
+    Ok(p)
+}
+
 /// Un programme Electron indique dans son paquet où il cherche ses mises à jour
 /// (`resources/app-update.yml`) : on peut le suivre à partir du paquet lui-même.
 pub fn source_from_package(tree: &crate::tree::Tree) -> Option<Source> {
@@ -1220,5 +1494,30 @@ mod tests {
         assert!(f.update_available());
         f.installed = Some("1.1".into());
         assert!(!f.update_available());
+    }
+
+    #[test]
+    fn probe_helpers() {
+        let g = key_guesses("https://packages.example.org/repos/code");
+        assert!(g.contains(&"https://packages.example.org/repos/code/gpg".to_string()));
+        assert!(g.contains(&"https://packages.example.org/repos/key.asc".to_string()));
+        assert!(g.contains(&"https://packages.example.org/KEY.gpg".to_string()));
+        assert!(g.iter().all(|u| u.starts_with("https://packages.example.org/")));
+        assert_eq!(key_guesses("https://deb.example.org").first().map(String::as_str), Some("https://deb.example.org/gpg"));
+        let k = keyserver_urls("BC528686B50D79E339D3721CEB3E94ADBE1229CF");
+        assert!(k[0].starts_with("https://keyserver.ubuntu.com/") && k[1].contains("by-fingerprint"));
+        let pk = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+        assert_eq!(suggest_package(&pk(&["code", "code-exploration", "code-insiders"]), "https://packages.microsoft.com/repos/code").as_deref(), Some("code"));
+        assert_eq!(suggest_package(&pk(&["brave-browser", "brave-browser-dbgsym", "brave-keyring"]), "https://brave-browser-apt-release.s3.brave.com").as_deref(), Some("brave-browser"));
+        assert_eq!(suggest_package(&pk(&["seul"]), "https://x.org/deb").as_deref(), Some("seul"));
+        let repo = "[code]\nname=VS Code\nbaseurl=https://packages.microsoft.com/yumrepos/vscode\n";
+        assert_eq!(suggest_package(&pk(&["code", "code-exploration", "code-insiders"]), repo).as_deref(), Some("code"));
+        assert_eq!(suggest_package(&pk(&["code", "code-insiders"]), "https://packages.microsoft.com/yumrepos/vscode").as_deref(), Some("code"));
+        assert_eq!(suggest_package(&pk(&["code", "code-insiders"]), "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/code stable main").as_deref(), Some("code"));
+        assert_eq!(suggest_package(&pk(&["a", "b"]), "https://x.org/deb"), None);
+        assert_eq!(order_packages(pk(&["z", "code", "a", "code"]), Some("code")), pk(&["code", "a", "z"]));
+        let html = r#"<a href="microsoft.asc">microsoft.asc</a> <a href='/keys/microsoft-2025.asc'>x</a> <a href="https://autre.example/k.asc">x</a> <a href="notes.txt">x</a>"#;
+        assert_eq!(key_links(html, "https://packages.microsoft.com/keys/"), pk(&["https://packages.microsoft.com/keys/microsoft.asc", "https://packages.microsoft.com/keys/microsoft-2025.asc"]));
+        assert_eq!(key_listings("https://packages.microsoft.com/yumrepos/vscode")[0], "https://packages.microsoft.com/keys/");
     }
 }

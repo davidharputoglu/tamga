@@ -1052,9 +1052,38 @@ fn follow_cmd(args: &[String]) -> Result<()> {
     match action {
         "ajouter" | "add" => {
             let input = pos.get(1).context("tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|URL] [--nom NOM]")?;
-            let d = follow::detect_source(input, package.as_deref(), &net)?;
+            // TAMGA regarde l'adresse : paquets du dépôt, et clé de l'éditeur (trouvée et vérifiée).
+            let p = follow::probe(input, package.as_deref(), &net, &sys)?;
+            let mut d = p.detected.clone();
             if d.needs_package {
-                bail!("err.follow_need_package");
+                // Le seul paquet du dépôt, ou celui dont le nom est dans l'adresse (« --paquet » pour un autre).
+                let pick = if p.packages.len() == 1 { p.packages.first().cloned() } else { p.suggested.clone() };
+                let Some(pkg) = pick else {
+                    eprintln!("Paquets de ce dépôt / packages in this repository :");
+                    for n in p.packages.iter().take(40) {
+                        eprintln!("  {n}{}", if p.suggested.as_deref() == Some(n.as_str()) { "   ← proposé / suggested" } else { "" });
+                    }
+                    if p.packages.len() > 40 {
+                        eprintln!("  … ({})", p.packages.len());
+                    }
+                    eprintln!("  tamga suivre ajouter <source> --paquet NOM");
+                    bail!("err.follow_need_package");
+                };
+                eprintln!("Paquet / package : {pkg}{}", if p.packages.len() > 1 { "  (proposé / suggested ; --paquet NOM pour un autre / for another one)" } else { "" });
+                d = follow::detect_source(input, Some(&pkg), &net)?;
+            }
+            if key.is_none() {
+                if let Some(k) = &p.key {
+                    let how = match k.origin.as_str() {
+                        "keyserver" => "serveur de clés / keyserver",
+                        "site" => "site du dépôt / repository website",
+                        _ => "source",
+                    };
+                    eprintln!("Clé trouvée / key found ({how}) : {}", k.url);
+                    key = Some(k.url.clone());
+                } else if p.needs_key {
+                    bail!("err.follow_need_key");
+                }
             }
             let id = follow::make_id(name.as_deref().unwrap_or(&d.id));
             if st.items.iter().any(|f| f.id == id) {

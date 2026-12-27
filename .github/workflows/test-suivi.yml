@@ -14,6 +14,9 @@ on:
       distributions:
         description: "Machines virtuelles (fedora, opensuse, arch)"
         default: '["fedora", "opensuse", "arch"]'
+  # Essais d'une version en préparation (branche essai-suivi) : sources seulement, sans machines virtuelles.
+  push:
+    branches: [essai-suivi]
 
 permissions:
   contents: read
@@ -49,6 +52,28 @@ jobs:
           $T suivre ajouter https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb --nom chrome
           $T suivre liste
           $T suivre verifier
+      - name: Une adresse, rien d'autre (paquet et clé trouvés par TAMGA)
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/conf-simple
+        run: |
+          set -ex
+          T=$PWD/core/target/release/tamga-cli
+          # Dépôt APT sans --paquet ni --cle : « code » est proposé, la clé est trouvée par l'empreinte
+          # de la signature d'InRelease, puis vérifiée.
+          $T suivre ajouter "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --nom simple-apt < /dev/null 2> e1.txt || { cat e1.txt; exit 1; }
+          cat e1.txt
+          grep -q "Paquet / package : code" e1.txt
+          grep -q "Clé trouvée / key found" e1.txt
+          grep -q "BC528686B50D79E339D3721CEB3E94ADBE1229CF" e1.txt
+          grep -q "signed by Microsoft (Release signing)" e1.txt
+          # Dépôt RPM donné par sa seule adresse « baseurl » (fichier .repo sans gpgkey=).
+          $T suivre ajouter "$(printf '[code]\nname=VS Code\nbaseurl=https://packages.microsoft.com/yumrepos/vscode\n')" --nom simple-rpm --verbose < /dev/null 2> e2.txt || { cat e2.txt; exit 1; }
+          grep -v "^\[" e2.txt
+          grep -q "Paquet / package : code" e2.txt
+          # Ce que voit l'interface (follow_probe) : paquets, proposé, clé.
+          (cd core && cargo test --release --lib follow)
+          $T suivre liste
+
       - name: Clés des trousseaux de GnuPG (keybox, signed-by) et nom de l'éditeur
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/conf3
@@ -104,10 +129,12 @@ jobs:
           fi
           cat err.txt
           grep -qiE "signature|clé|key" err.txt
-          if $T suivre ajouter "deb https://packages.microsoft.com/repos/code stable main" --paquet code 2> err2.txt; then
-            echo "un dépôt signé a été accepté sans clé"; exit 1
-          fi
+          # Sans clé donnée : TAMGA la trouve lui-même (serveur de clés, par l'empreinte de la signature)
+          # et ne la garde que si elle signe bien le dépôt.
+          $T suivre ajouter "deb https://packages.microsoft.com/repos/code stable main" --paquet code 2> err2.txt || { cat err2.txt; exit 1; }
           cat err2.txt
+          grep -q "Clé trouvée / key found" err2.txt
+          grep -q "signed by Microsoft (Release signing)" err2.txt
       - name: Installation d'un logiciel suivi (bat, depuis GitHub) sur Ubuntu
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/conf
@@ -126,6 +153,7 @@ jobs:
 
   distributions:
     needs: sources
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:

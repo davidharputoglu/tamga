@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.14" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.15" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -283,10 +283,10 @@ onar, sonra dnf ya da zypper ile kur
 Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). Kaynak bir APT satırı (« deb [signed-by=…] https://… stable main »), bir .repo dosyası (içeriği ya da adresi; « gpgkey= » anahtarı içe aktarılır), bir GitHub projesi, bir Electron programının güncelleme dosyası (latest-linux.yml) ya da basit bir bağlantı olabilir. TAMGA yayıncının anahtarını içe aktarır, deponun imzasını (InRelease, repomd.xml.asc), sonra her paketin özetini doğrular; anahtar yoksa yayımlanan özeti doğrular, o da yoksa indirmeyi yalnızca HTTPS korur ve TAMGA bunu söyler. Deponun kendisi imzalı değilse, yayıncının imzaladığı bir .rpm paketi anahtarla doğrulanır. Paket gerekirse bu bilgisayar için dönüştürülür, sonra kurulur. Arka planda bir denetim (kullanıcının systemd zamanlayıcısı: açılıştan 10 dakika sonra, sonra her 12 saatte bir) yeni bir sürüm çıkınca bildirim gönderir; « Otomatik kur » ayarıyla kurulumu da başlatır (yönetici parolası sorulur). Yazılım sistemin normal bir paketi olarak kalır. « system <ad> » onu sistemin güncelleme yöneticisine devreder (Yazılım, Discover, Mint'in Güncelleme Yöneticisi, apt, dnf, zypper, pacman): yayıncının deposu bu sisteme uygunsa ve anahtarı içe aktarıldıysa TAMGA bu depoyu anahtarıyla sisteme ekler; değilse yeni sürümleri doğrulanıp dönüştürülerek yetkisiz bir sistem hizmetinin (tamga-depot) doldurduğu yerel bir depo (/var/lib/tamga/depot) tutar. « take-back <ad> » TAMGA'nın eklediklerini kaldırır; yazılım kurulu kalır.
 .TP
 .B --package AD
-bir APT ya da RPM deposunda izlenecek paket
+bir APT ya da RPM deposunda izlenecek paket (verilmezse: kaynakta adı geçen ya da tek olan)
 .TP
 .B --key DOSYA|ADRES
-yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi
+yayıncı anahtarı (.asc, .gpg), dosya ya da https:// adresi (verilmezse: TAMGA depoyu imzalayan anahtarı arar — anahtar sunucusu, deponun sitesi — ve yalnızca imza doğrulanırsa saklar)
 .TP
 .B --name AD
 izlenen yazılımın kısa adı
@@ -301,6 +301,9 @@ check ile: yeni sürümleri de kur
 check ile: masaüstü bildirimi (arka plan denetiminin kullandığı)
 .PP
 Örnekler:
+.TP
+.B tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"
+VS Code: TAMGA code paketini seçer ve Microsoft'un anahtarını kendisi bulur
 .TP
 .B tamga follow add "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" --package code --key https://packages.microsoft.com/keys/microsoft.asc
 Microsoft'un imzalı APT deposundan VS Code, Fedora'da .rpm'e dönüştürülür
