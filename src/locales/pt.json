@@ -1039,5 +1039,14 @@
   "quick.step_install": "Instalação (palavra-passe de administrador)",
   "quick.done": "O {n} está instalado. Inicie-o a partir do menu, ou com o comando: {p}.",
   "quick.done_menu": "O {n} está instalado.",
-  "quick.kept": "O pacote preparado está guardado aqui: {f}"
+  "quick.kept": "O pacote preparado está guardado aqui: {f}",
+  "sig.ok": "✓ Assinada pelo editor: {n}. A assinatura corresponde ao ficheiro.",
+  "sig.bad": "⚠ Esta AppImage foi modificada depois de assinada por {n}: a assinatura já não corresponde. Não a instale se não tiver a certeza da origem.",
+  "sig.chip": "Assinada",
+  "err.github_limit": "O GitHub recebeu pedidos demais deste computador: tente de novo daqui a uma hora.",
+  "err.appimage_bad_signature": "A nova versão não corresponde à assinatura: não foi instalada.",
+  "err.appimage_other_key": "A nova versão está assinada com uma chave diferente da antiga: por prudência, não foi instalada.",
+  "err.appimage_unsigned_now": "A versão antiga estava assinada, a nova não: por prudência, não foi instalada.",
+  "err.appimage_sig_key": "A chave do editor incorporada nesta AppImage é ilegível.",
+  "err.follow_bad_signature": "O ficheiro transferido não corresponde à assinatura do editor: foi posto de parte, nada foi instalado."
 }

@@ -147,7 +147,13 @@ fn describe(path: &Path, format: Format) -> Result<(String, String, String)> {
 }
 
 fn add_file(path: &Path, g: &mut Gathered, temp: &Path, depth: usize) -> Result<()> {
-    match detect::detect(path) {
+    // Une AppImage donnée telle quelle (logiciel suivi qui ne publie que ça…) : convertie et installée
+    // comme les autres paquets.
+    let detected = match detect::detect(path) {
+        Detected::AppImage => Detected::Package(Format::AppImage),
+        d => d,
+    };
+    match detected {
         Detected::Package(Format::Tar) | Detected::Archive if depth == 0 => {
             // Archive de paquets (LibreOffice_…_deb.tar.gz…) : on en sort les paquets.
             let is_zip = path.extension().map(|e| e.eq_ignore_ascii_case("zip")).unwrap_or(false);

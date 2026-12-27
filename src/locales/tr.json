@@ -1039,5 +1039,14 @@
   "quick.step_install": "Kurulum (yönetici parolası)",
   "quick.done": "{n} kuruldu. Menüden ya da şu komutla başlatın: {p}.",
   "quick.done_menu": "{n} kuruldu.",
-  "quick.kept": "Hazırlanan paket burada saklanıyor: {f}"
+  "quick.kept": "Hazırlanan paket burada saklanıyor: {f}",
+  "sig.ok": "✓ Yayıncı tarafından imzalı: {n}. İmza dosyayla eşleşiyor.",
+  "sig.bad": "⚠ Bu AppImage, {n} tarafından imzalandıktan sonra değiştirilmiş: imza artık eşleşmiyor. Nereden geldiğinden emin değilseniz kurmayın.",
+  "sig.chip": "İmzalı",
+  "err.github_limit": "GitHub bu bilgisayardan çok fazla istek aldı: bir saat sonra tekrar deneyin.",
+  "err.appimage_bad_signature": "Yeni sürüm imzasıyla eşleşmiyor: kurulmadı.",
+  "err.appimage_other_key": "Yeni sürüm eskisinden farklı bir anahtarla imzalanmış: güvenlik için kurulmadı.",
+  "err.appimage_unsigned_now": "Eski sürüm imzalıydı, yenisi değil: güvenlik için kurulmadı.",
+  "err.appimage_sig_key": "Bu AppImage'a gömülü yayıncı anahtarı okunamıyor.",
+  "err.follow_bad_signature": "İndirilen dosya yayıncının imzasıyla eşleşmiyor: kenara kondu, hiçbir şey kurulmadı."
 }

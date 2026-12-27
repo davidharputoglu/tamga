@@ -1039,5 +1039,14 @@
   "quick.step_install": "Installing (administrator password)",
   "quick.done": "{n} is installed. Start it from the menu, or with the command: {p}.",
   "quick.done_menu": "{n} is installed.",
-  "quick.kept": "The prepared package is kept here: {f}"
+  "quick.kept": "The prepared package is kept here: {f}",
+  "sig.ok": "✓ Signed by the publisher: {n}. The signature matches the file.",
+  "sig.bad": "⚠ This AppImage was changed after being signed by {n}: the signature no longer matches. Do not install it unless you are sure where it comes from.",
+  "sig.chip": "Signed",
+  "err.github_limit": "GitHub received too many requests from this computer: try again in an hour.",
+  "err.appimage_bad_signature": "The new version does not match its signature: it was not installed.",
+  "err.appimage_other_key": "The new version is signed with a different key than the old one: to be safe, it was not installed.",
+  "err.appimage_unsigned_now": "The old version was signed, the new one is not: to be safe, it was not installed.",
+  "err.appimage_sig_key": "The publisher key embedded in this AppImage is unreadable.",
+  "err.follow_bad_signature": "The downloaded file does not match the publisher's signature: it was set aside, nothing was installed."
 }

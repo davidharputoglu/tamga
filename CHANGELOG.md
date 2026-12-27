@@ -3,6 +3,37 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.21] - 2026-12-27 — Signatures : celles publiées sur GitHub et celles des AppImage
+
+### Ajouté
+- **Signature des AppImage** : une AppImage signée par son éditeur (appimagetool `--sign`) affiche
+  « ✓ Signée par l'éditeur : nom (empreinte de la clé). La signature correspond au fichier. » sur l'écran du
+  paquet, et l'étiquette « Signée » dans « Mes AppImage ». Une AppImage modifiée après sa signature affiche un
+  avertissement en rouge. `tamga analyze` le dit aussi.
+- **Mise à jour des AppImage signées** : la nouvelle version doit être signée par la même clé que l'ancienne ;
+  sinon rien n'est remplacé et TAMGA dit pourquoi en une phrase.
+- **Logiciels suivis sur GitHub** : TAMGA lit aussi les fichiers publiés à côté du programme — sa signature
+  (`.asc`, `.sig`, `.gpg`), la liste d'empreintes (`SHA256SUMS`, `checksums.txt`, `.sha256`, `.DIGEST`…) et la
+  signature de cette liste. La clé de l'éditeur est trouvée toute seule (dans la liste signée, sinon sur le
+  serveur de clés), puis tout est vérifié : « Garantie : signé par l'éditeur ». Un fichier qui ne correspond
+  pas est mis de côté, rien n'est installé.
+- GitHub limite les questions à 60 par heure et par ordinateur : quand c'est atteint, TAMGA le dit en une
+  phrase (« réessayez dans une heure »). Un jeton GitHub dans `GITHUB_TOKEN` (ou `GH_TOKEN`) est utilisé s'il
+  est là, seulement avec GitHub.
+
+### Corrigé
+- Un logiciel suivi qui ne publie qu'une AppImage (KeePassXC…) n'était pas installé (« Aucun paquet trouvé
+  ici ») : l'AppImage est maintenant convertie au format du système puis installée. Même chose avec
+  `tamga install fichier.AppImage`.
+- Paquet fait depuis une AppImage sur Ubuntu : un fichier du système « détourné » (libfreetype…) ajoutait une
+  dépendance invalide (« local diversion from ») et apt refusait le paquet.
+- Signature texte (« -----BEGIN PGP SIGNATURE----- ») d'un gros fichier : refusée à tort, maintenant lue.
+
+### Tests
+- AppImage signée avec appimagetool : signature lue et vérifiée ; un octet ajouté → avertissement.
+- KeePassXC suivi depuis GitHub sur Ubuntu : clé trouvée, signature `.sig` et empreinte `.DIGEST` vérifiées,
+  AppImage installée.
+
 ## [0.1.20] - 2026-12-27 — Écran du paquet : « L'installer sur cet ordinateur » en un clic
 
 ### Modifié

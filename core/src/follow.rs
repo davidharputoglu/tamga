@@ -87,6 +87,83 @@ pub struct Release {
     /// Simple lien : ce qui change quand le fichier change (ETag, date, taille).
     #[serde(default)]
     pub mark: Option<String>,
+    /// Fichiers publiés à côté (versions GitHub) : signature du fichier, liste d'empreintes et sa
+    /// signature.
+    #[serde(default, skip_serializing_if = "Companions::is_empty")]
+    pub extra: Companions,
+}
+
+/// Fichiers publiés à côté d'un fichier téléchargeable (versions GitHub).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct Companions {
+    /// Signature OpenPGP du fichier (« fichier.asc », « .sig », « .gpg »).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_url: Option<String>,
+    /// Liste d'empreintes (« SHA256SUMS », « checksums.txt », « fichier.sha256 »…).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sums_url: Option<String>,
+    /// Signature de cette liste.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sums_sig_url: Option<String>,
+}
+
+impl Companions {
+    pub fn is_empty(&self) -> bool {
+        self.sig_url.is_none() && self.sums_url.is_none() && self.sums_sig_url.is_none()
+    }
+}
+
+/// Fichiers publiés à côté de `file` dans une version GitHub.
+pub fn companions_of(assets: &[serde_json::Value], file: &str) -> Companions {
+    let url_of = |n: &str| assets.iter().find(|a| a["name"].as_str() == Some(n)).and_then(|a| a["browser_download_url"].as_str()).map(str::to_string);
+    let sig_of = |n: &str| ["asc", "sig", "gpg"].iter().find_map(|e| url_of(&format!("{n}.{e}")));
+    let names: Vec<String> = assets.iter().filter_map(|a| a["name"].as_str().map(str::to_string)).collect();
+    let file_low = file.to_ascii_lowercase();
+    let sums_name = names.iter().find(|n| {
+        let l = n.to_ascii_lowercase();
+        l == format!("{file_low}.sha256") || l == format!("{file_low}.sha256sum") || l == format!("{file_low}.sha256.txt") || l == format!("{file_low}.digest")
+    }).or_else(|| names.iter().find(|n| {
+        let l = n.to_ascii_lowercase();
+        ["sha256sums", "sha256sums.txt", "sha256sum.txt", "sha256.txt", "checksums.txt", "checksums.sha256", "sha256-checksums.txt"].contains(&l.as_str()) || l.ends_with("_checksums.txt") || l.ends_with("-checksums.txt") || l.ends_with("_sha256sums.txt") || l.ends_with(".sha256sums")
+    }));
+    Companions {
+        sig_url: sig_of(file),
+        sums_url: sums_name.and_then(|n| url_of(n)),
+        sums_sig_url: sums_name.and_then(|n| sig_of(n)),
+    }
+}
+
+/// Empreinte SHA-256 de `file` dans une liste d'empreintes (« hex  fichier », « hex *fichier »,
+/// « SHA256 (fichier) = hex », ou un fichier .sha256 qui ne contient que l'empreinte).
+pub fn sha256_in_sums(text: &str, file: &str) -> Option<String> {
+    let is_hex = |h: &str| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit());
+    let mut only: Option<String> = None;
+    for line in text.lines() {
+        let l = line.trim();
+        if l.is_empty() || l.starts_with('#') {
+            continue;
+        }
+        if let Some(rest) = l.strip_prefix("SHA256 (") {
+            if let Some((name, h)) = rest.split_once(") = ") {
+                if name.rsplit('/').next() == Some(file) && is_hex(h.trim()) {
+                    return Some(h.trim().to_ascii_lowercase());
+                }
+            }
+            continue;
+        }
+        let mut parts = l.split_whitespace();
+        let (Some(h), name) = (parts.next(), parts.next()) else { continue };
+        if !is_hex(h) {
+            continue;
+        }
+        match name {
+            Some(n) if n.trim_start_matches('*').trim_start_matches("./").rsplit('/').next() == Some(file) => return Some(h.to_ascii_lowercase()),
+            None => only = Some(h.to_ascii_lowercase()),
+            _ => {}
+        }
+    }
+    // Fichier « fichier.sha256 » avec l'empreinte seule.
+    only
 }
 
 /// Un logiciel suivi.
@@ -333,10 +410,22 @@ impl Net {
         }
         crate::vlog!("suivi", "{method} {url}");
         let req = self.agent.request(method, url).set("Accept", "*/*");
-        let req = if url.starts_with("https://api.github.com/") { req.set("Accept", "application/vnd.github+json") } else { req };
+        let api = url.starts_with("https://api.github.com/");
+        let req = if api { req.set("Accept", "application/vnd.github+json") } else { req };
+        // Jeton GitHub donné par l'utilisateur (GITHUB_TOKEN ou GH_TOKEN) : plus de 60 questions par heure.
+        // Envoyé seulement à l'API de GitHub.
+        let token = if api { ["GITHUB_TOKEN", "GH_TOKEN"].iter().find_map(|v| std::env::var(v).ok().filter(|t| !t.trim().is_empty())) } else { None };
+        let req = match &token {
+            Some(t) => req.set("Authorization", &format!("Bearer {}", t.trim())),
+            None => req,
+        };
         match req.call() {
             Ok(r) => Ok(Some(r)),
             Err(ureq::Error::Status(404, _)) | Err(ureq::Error::Status(410, _)) => Ok(None),
+            Err(ureq::Error::Status(code, r)) if api && (code == 429 || (code == 403 && r.header("x-ratelimit-remaining") == Some("0"))) => {
+                crate::vlog!("suivi", "HTTP {code} : limite de GitHub atteinte / GitHub rate limit");
+                bail!("err.github_limit")
+            }
             Err(ureq::Error::Status(code, _)) => bail!("HTTP {code} : {url}"),
             Err(e) => bail!("réseau / network : {e}"),
         }
@@ -853,6 +942,32 @@ pub fn probe(input: &str, package: Option<&str>, net: &Net, sys: &SystemInfo) ->
                 p.packages = order_packages(names, p.suggested.as_deref());
             }
         }
+        Source::Github { repo } => {
+            // Signature publiée à côté du fichier, ou de la liste d'empreintes : la clé qui l'a faite,
+            // trouvée sur un serveur de clés (et vérifiée sur la liste d'empreintes, petite).
+            if let Ok(r) = pick_github_asset(&github_release(net, &repo)?, &preferred_formats(sys), &sys.arch) {
+                let small = r.extra.sums_url.as_ref().and_then(|u| net.try_get(u).ok().flatten());
+                let sums_sig = r.extra.sums_sig_url.as_ref().and_then(|u| net.try_get(u).ok().flatten());
+                let file_sig = r.extra.sig_url.as_ref().and_then(|u| net.try_get(u).ok().flatten());
+                if let (Some(sums), Some(sig)) = (&small, &sums_sig) {
+                    let signed = SignedIndex::Detached(sums.clone(), sig.clone());
+                    p.key = find_key(net, &signed, None, &format!("https://github.com/{repo}"), &[]);
+                } else if let Some(sig) = &file_sig {
+                    for i in crate::signature::issuers_detached(sig) {
+                        if let Some(k) = keyserver_urls(&i).into_iter().find_map(|u| {
+                            let b = net.try_get(&u).ok().flatten()?;
+                            let ring = Keyring::parse(&b).ok()?;
+                            // Clé trouvée par l'empreinte de la signature (sous-clé possible) : la signature
+                            // du fichier sera vérifiée au téléchargement.
+                            Some(FoundKey { url: u.clone(), origin: "keyserver".into(), keys: ring.info() })
+                        }) {
+                            p.key = Some(k);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
         Source::Rpm { base, .. } => {
             let base = base.trim_end_matches('/').to_string();
             let repomd = net.get(&format!("{base}/repodata/repomd.xml")).context("err.follow_no_packages")?;
@@ -939,6 +1054,7 @@ pub fn parse_feed(yml: &str, feed_url: &str) -> Result<Release> {
     let size = first("size").and_then(|s| s.parse().ok());
     let url = join_url(feed_url, &path);
     Ok(Release {
+        extra: Default::default(),
         version,
         file_name: file_name_of(&url),
         guarantee: if sha512.is_some() { Guarantee::Checksum } else { Guarantee::Https },
@@ -1026,7 +1142,9 @@ pub fn pick_github_asset(json: &serde_json::Value, prefer: &[Format], arch: &str
     }
     let (_, _, a) = best.context("err.follow_no_asset")?;
     let sha256 = a["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).map(str::to_string);
+    let assets = json["assets"].as_array().cloned().unwrap_or_default();
     Ok(Release {
+        extra: companions_of(&assets, a["name"].as_str().unwrap_or("")),
         version,
         url: a["browser_download_url"].as_str().unwrap_or("").to_string(),
         file_name: a["name"].as_str().unwrap_or("").to_string(),
@@ -1139,6 +1257,7 @@ fn apt_latest(net: &Net, base: &str, suite: &str, component: &str, package: &str
     let idx = crate::repos::parse_debian_packages(&text, &pool);
     let best = idx.packages.iter().filter(|p| p.name == package).max_by(|a, b| version_cmp(&a.version, &b.version)).context("err.follow_no_package")?;
     Ok(Release {
+        extra: Default::default(),
         version: best.version.clone(),
         file_name: file_name_of(&best.url),
         url: best.url.clone(),
@@ -1175,6 +1294,7 @@ fn rpm_latest(net: &Net, base: &str, package: &str, ring: Option<&Keyring>, arch
         _ => Guarantee::Https,
     };
     Ok(Release {
+        extra: Default::default(),
         version: best.version.clone(),
         file_name: file_name_of(&best.url),
         url: best.url.clone(),
@@ -1190,6 +1310,28 @@ fn rpm_latest(net: &Net, base: &str, package: &str, ring: Option<&Keyring>, arch
 pub fn latest(net: &Net, f: &Followed, sys: &SystemInfo) -> Result<Release> {
     let ring = keyring(f)?;
     let mut r = latest_unchecked(net, f, sys, ring.as_ref())?;
+    // Liste d'empreintes publiée à côté (SHA256SUMS…) : l'empreinte du fichier ; et si cette liste est
+    // signée et que la clé de l'éditeur est connue, la signature est vérifiée.
+    if let Some(sums_url) = r.extra.sums_url.clone() {
+        if let Ok(Some(sums)) = net.try_get(&sums_url) {
+            if let Some(h) = sha256_in_sums(&String::from_utf8_lossy(&sums), &r.file_name) {
+                if r.sha256.as_ref().is_some_and(|x| !x.eq_ignore_ascii_case(&h)) {
+                    bail!("err.follow_bad_hash");
+                }
+                r.sha256 = Some(h);
+                if matches!(r.guarantee, Guarantee::Https) {
+                    r.guarantee = Guarantee::Checksum;
+                }
+                if let (Some(ring), Some(sig_url)) = (&ring, &r.extra.sums_sig_url) {
+                    if let Some(sig) = net.try_get(sig_url)? {
+                        let fp = ring.verify_detached(&sums, &sig).map_err(|_| anyhow::anyhow!("err.follow_bad_signature"))?;
+                        crate::vlog!("suivi", "liste d'empreintes signée : {fp}");
+                        r.guarantee = Guarantee::Signed { signer: ring.user(&fp), fingerprint: fp };
+                    }
+                }
+            }
+        }
+    }
     // Paquet .rpm, clé de l'éditeur, et rien d'autre ne le signe (dépôt sans repomd.xml.asc, lien,
     // projet GitHub…) : on lit seulement l'en-tête du paquet, dont la signature couvre l'empreinte du
     // contenu. Le paquet entier est revérifié au téléchargement.
@@ -1219,6 +1361,7 @@ fn latest_unchecked(net: &Net, f: &Followed, sys: &SystemInfo, ring: Option<&Key
         Source::Code { url } => {
             let (tag, archive, name) = crate::sourcefetch::latest(url, net)?;
             Ok(Release {
+        extra: Default::default(),
                 version: crate::sourcefetch::version_of_tag(&tag),
                 file_name: format!("{name}-{}.tar.gz", crate::sourcefetch::version_of_tag(&tag)),
                 url: archive,
@@ -1231,7 +1374,8 @@ fn latest_unchecked(net: &Net, f: &Followed, sys: &SystemInfo, ring: Option<&Key
         }
         Source::Url { url } => {
             let (mark, name, size, final_url) = net.head(url)?;
-            Ok(Release { version: String::new(), url: final_url, file_name: name, sha256: None, sha512: None, size, guarantee: Guarantee::Https, mark })
+            Ok(Release {
+        extra: Default::default(), version: String::new(), url: final_url, file_name: name, sha256: None, sha512: None, size, guarantee: Guarantee::Https, mark })
         }
     }
 }
@@ -1278,7 +1422,25 @@ pub fn fetch(net: &Net, f: &Followed, r: &Release, progress: &dyn Fn(u64, Option
     }
     crate::vlog!("suivi", "{} : {} octets, SHA-256 {sha256}", dest.display(), size);
     let mut guarantee = r.guarantee.clone();
-    if let Some(ring) = keyring(f)? {
+    let ring_opt = keyring(f)?;
+    // Signature publiée à côté du fichier (« fichier.asc ») et clé de l'éditeur connue : vérifiée.
+    if let (Some(ring), Some(sig_url)) = (&ring_opt, &r.extra.sig_url) {
+        if !matches!(guarantee, Guarantee::Signed { .. }) {
+            let sig = net.get(sig_url)?;
+            let d2 = dest.clone();
+            match ring.verify_detached_stream(&sig, &move || Ok(Box::new(std::fs::File::open(&d2)?) as Box<dyn Read>)) {
+                Ok(fp) => {
+                    crate::vlog!("suivi", "signature du fichier vérifiée : {fp}");
+                    guarantee = Guarantee::Signed { signer: ring.user(&fp), fingerprint: fp };
+                }
+                Err(_) => {
+                    let _ = std::fs::remove_file(&dest);
+                    bail!("err.follow_bad_signature");
+                }
+            }
+        }
+    }
+    if let Some(ring) = ring_opt {
         let mut magic = [0u8; 4];
         let is_rpm = std::fs::File::open(&dest).and_then(|mut x| x.read_exact(&mut magic)).is_ok() && magic == [0xed, 0xab, 0xee, 0xdb];
         if is_rpm {
@@ -1543,7 +1705,7 @@ mod tests {
     fn update_available() {
         let mut f = Followed { id: "x".into(), source: Source::Feed { url: "https://x/l.yml".into() }, key: false, installed: Some("1.0".into()), installed_mark: None, latest: None, checked: None, error: None, system: None };
         assert!(!f.update_available());
-        f.latest = Some(Release { version: "1.1".into(), url: String::new(), file_name: String::new(), sha256: None, sha512: None, size: None, guarantee: Guarantee::Https, mark: None });
+        f.latest = Some(Release { extra: Default::default(), version: "1.1".into(), url: String::new(), file_name: String::new(), sha256: None, sha512: None, size: None, guarantee: Guarantee::Https, mark: None });
         assert!(f.update_available());
         f.installed = Some("1.1".into());
         assert!(!f.update_available());
@@ -1572,5 +1734,26 @@ mod tests {
         let html = r#"<a href="microsoft.asc">microsoft.asc</a> <a href='/keys/microsoft-2025.asc'>x</a> <a href="https://autre.example/k.asc">x</a> <a href="notes.txt">x</a>"#;
         assert_eq!(key_links(html, "https://packages.microsoft.com/keys/"), pk(&["https://packages.microsoft.com/keys/microsoft.asc", "https://packages.microsoft.com/keys/microsoft-2025.asc"]));
         assert_eq!(key_listings("https://packages.microsoft.com/yumrepos/vscode")[0], "https://packages.microsoft.com/keys/");
+    }
+
+    #[test]
+    fn github_companions() {
+        let assets: Vec<serde_json::Value> = serde_json::from_str(r#"[
+            {"name":"outil_1.2.0_amd64.deb","browser_download_url":"https://x/outil_1.2.0_amd64.deb"},
+            {"name":"outil_1.2.0_amd64.deb.asc","browser_download_url":"https://x/outil_1.2.0_amd64.deb.asc"},
+            {"name":"outil_1.2.0_checksums.txt","browser_download_url":"https://x/sums"},
+            {"name":"outil_1.2.0_checksums.txt.sig","browser_download_url":"https://x/sums.sig"}]"#).unwrap();
+        let c = companions_of(&assets, "outil_1.2.0_amd64.deb");
+        assert_eq!(c.sig_url.as_deref(), Some("https://x/outil_1.2.0_amd64.deb.asc"));
+        assert_eq!(c.sums_url.as_deref(), Some("https://x/sums"));
+        assert_eq!(c.sums_sig_url.as_deref(), Some("https://x/sums.sig"));
+        assert!(companions_of(&assets[..1], "outil_1.2.0_amd64.deb").is_empty());
+        let h = "a".repeat(64);
+        let b = "b".repeat(64);
+        assert_eq!(sha256_in_sums(&format!("{b}  autre.deb\n{h} *outil.deb\n"), "outil.deb"), Some(h.clone()));
+        assert_eq!(sha256_in_sums(&format!("SHA256 (outil.deb) = {h}\n"), "outil.deb"), Some(h.clone()));
+        assert_eq!(sha256_in_sums(&format!("{h}\n"), "outil.deb"), Some(h.clone()));
+        assert_eq!(sha256_in_sums(&format!("{b}  ./dist/outil.deb\n"), "outil.deb"), Some(b));
+        assert_eq!(sha256_in_sums("pas d'empreinte", "outil.deb"), None);
     }
 }

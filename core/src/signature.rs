@@ -119,7 +119,14 @@ impl Keyring {
     /// les redonne depuis le début, une fois par clé essayée (seulement les clés dont l'identifiant est
     /// celui de la signature).
     pub fn verify_detached_stream(&self, sig: &[u8], open: &dyn Fn() -> std::io::Result<Box<dyn std::io::Read>>) -> Result<String> {
-        let Ok(s) = DetachedSignature::from_bytes(BufReader::new(sig)) else { bail!("err.signature_invalid") };
+        // Signature texte (« -----BEGIN PGP SIGNATURE----- », fichier .asc ou .sig) ou binaire.
+        let start = sig.iter().position(|b| !b.is_ascii_whitespace()).unwrap_or(0);
+        let parsed = if sig[start..].starts_with(b"-----BEGIN") {
+            DetachedSignature::from_armor_single(BufReader::new(&sig[start..])).map(|(s, _)| s)
+        } else {
+            DetachedSignature::from_bytes(BufReader::new(sig))
+        };
+        let Ok(s) = parsed else { bail!("err.signature_invalid") };
         let s = s.signature;
         let ids: Vec<pgp::types::KeyId> = s.issuer_key_id().into_iter().cloned().collect();
         let wanted = |id: pgp::types::KeyId| ids.is_empty() || ids.contains(&id);
@@ -276,6 +283,13 @@ mod tests {
         assert_eq!(ring.user(&PRIMARY.to_lowercase()), NAME);
         assert_eq!(ring.verify_detached(DATA, SIG).unwrap(), PRIMARY);
         assert!(ring.verify_detached(b"Origin: autre chose\n", SIG).is_err());
+        // Gros fichier lu par morceaux : signature binaire ou texte (« .asc », « .sig » armé).
+        let open = || Ok(Box::new(std::io::Cursor::new(DATA.to_vec())) as Box<dyn std::io::Read>);
+        assert_eq!(ring.verify_detached_stream(SIG, &open).unwrap(), PRIMARY);
+        let armored = DetachedSignature::from_bytes(BufReader::new(SIG)).unwrap().to_armored_string(Default::default()).unwrap();
+        assert_eq!(ring.verify_detached_stream(armored.as_bytes(), &open).unwrap(), PRIMARY);
+        let other = || Ok(Box::new(std::io::Cursor::new(b"autre".to_vec())) as Box<dyn std::io::Read>);
+        assert!(ring.verify_detached_stream(armored.as_bytes(), &other).is_err());
     }
 
     #[test]

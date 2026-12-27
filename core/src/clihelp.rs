@@ -1058,7 +1058,10 @@ dnf, zypper, pacman): when the publisher's repository suits this system and thei
 was imported, TAMGA adds that repository to the system with the key; otherwise it keeps
 a local repository (/var/lib/tamga/depot) that an unprivileged system service (tamga-
 depot) fills with new versions, checked and converted. \"take-back <name>\" removes what
-TAMGA added; the software stays installed.
+TAMGA added; the software stays installed. On GitHub, TAMGA also checks the signature
+and checksum lists published next to the file (.asc, .sig, SHA256SUMS, .DIGEST…). A
+GitHub token in GITHUB_TOKEN (or GH_TOKEN) is used if present: more than 60 checks per
+hour.
 
 Usage:
   tamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--code]
@@ -1123,7 +1126,10 @@ jour de Mint, apt, dnf, zypper, pacman) : quand le dépôt de l'éditeur est fai
 système et que sa clé a été importée, TAMGA ajoute ce dépôt au système avec la clé ;
 sinon il tient un dépôt local (/var/lib/tamga/depot) qu'un service système sans droits
 (tamga-depot) remplit avec les nouvelles versions, vérifiées et converties. « reprendre
-<nom> » enlève ce que TAMGA a ajouté ; le logiciel reste installé.
+<nom> » enlève ce que TAMGA a ajouté ; le logiciel reste installé. Sur GitHub, TAMGA
+vérifie aussi la signature et les listes d'empreintes publiées à côté du fichier (.asc,
+.sig, SHA256SUMS, .DIGEST…). Un jeton GitHub dans GITHUB_TOKEN (ou GH_TOKEN) est utilisé
+s'il est là : plus de 60 vérifications par heure.
 
 Utilisation :
   tamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM]
@@ -1189,7 +1195,10 @@ Güncelleme Yöneticisi, apt, dnf, zypper, pacman): yayıncının deposu bu sist
 ve anahtarı içe aktarıldıysa TAMGA bu depoyu anahtarıyla sisteme ekler; değilse yeni
 sürümleri doğrulanıp dönüştürülerek yetkisiz bir sistem hizmetinin (tamga-depot)
 doldurduğu yerel bir depo (/var/lib/tamga/depot) tutar. « take-back <ad> » TAMGA'nın
-eklediklerini kaldırır; yazılım kurulu kalır.
+eklediklerini kaldırır; yazılım kurulu kalır. GitHub'da TAMGA, dosyanın yanında
+yayımlanan imzayı ve özet listelerini de doğrular (.asc, .sig, SHA256SUMS, .DIGEST…).
+GITHUB_TOKEN (ya da GH_TOKEN) içinde bir GitHub belirteci varsa kullanılır: saatte
+60'tan fazla denetim.
 
 Kullanım:
   tamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--code]

@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+# Jeton du test pour l'API de GitHub (TAMGA l'utilise s'il est là) : pas de limite de 60 questions par heure.
+env:
+  GITHUB_TOKEN: ${{ github.token }}
+
 jobs:
   appimages:
     runs-on: ubuntu-24.04
@@ -27,6 +31,11 @@ jobs:
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- appimages appimageupdate terminal
+      - name: AppImage signée (appimagetool --sign)
+        run: |
+          sudo apt-get install -y -qq desktop-file-utils >/dev/null 2>&1 || true
+          mkdir -p signee && cd signee
+          T=$PWD/../core/target/release/tamga-cli bash ../tests/appimages/signee.sh
       - name: Mettre à jour une vraie AppImage
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/conf
