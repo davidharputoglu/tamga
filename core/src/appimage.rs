@@ -736,6 +736,10 @@ mod tests {
         let sys = crate::distro::SystemInfo { arch: "x86_64".into(), ..Default::default() };
         write(&pkg.meta, &pkg.tree, None, &out, &sys).unwrap();
         assert_eq!(crate::detect::detect(&out), crate::detect::Detected::AppImage);
+        // Installation de plusieurs paquets / logiciel suivi : l'AppImage est bien prise.
+        let g = crate::multi::gather(std::slice::from_ref(&out), &sys).unwrap();
+        assert_eq!(g.items.len(), 1);
+        assert_eq!((g.items[0].name.as_str(), g.items[0].format), ("bonjour", Format::AppImage));
         let back = read(&out).unwrap();
         assert_eq!(back.meta.name, "bonjour");
         assert!(back.tree.get("opt/bonjour/AppRun").is_some());

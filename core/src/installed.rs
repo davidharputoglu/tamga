@@ -151,9 +151,8 @@ fn list_dpkg() -> Result<Vec<Installed>> {
         args.extend(desk.iter().map(String::as_str));
         if let Ok(out) = run("dpkg-query", &args) {
             for line in out.lines() {
-                if let Some((pkgs, _)) = line.split_once(": ") {
-                    for p in pkgs.split(',') {
-                        let p = p.trim();
+                if let Some(pkgs) = crate::distro::dpkg_owners(line) {
+                    for p in pkgs {
                         apps.insert(p.to_string());
                         apps.insert(p.split(':').next().unwrap_or(p).to_string());
                     }

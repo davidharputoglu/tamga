@@ -273,12 +273,21 @@ pub fn dependency_closure(sys: &SystemInfo, names: &[String]) -> Option<std::col
     Some(set)
 }
 
+/// Une ligne de « dpkg-query -S » : « paquet1, paquet2: /chemin » → les paquets. Les lignes de
+/// détournement (« local diversion from: … », « diversion by X to: … ») ne nomment pas de paquet.
+pub fn dpkg_owners(line: &str) -> Option<Vec<&str>> {
+    let (pkgs, path) = line.split_once(": ")?;
+    if !path.starts_with('/') {
+        return None;
+    }
+    let v: Vec<&str> = pkgs.split(',').map(str::trim).collect();
+    (!v.is_empty() && v.iter().all(|p| !p.is_empty() && !p.contains(' '))).then_some(v)
+}
+
 pub fn owner_of(sys: &SystemInfo, path: &str) -> Option<String> {
     for p in path_variants(path) {
         let r = match sys.family {
-            Some(Family::Debian) if sys.has("dpkg-query") => run("dpkg-query", &["-S", &p], 10).and_then(|o| {
-                o.lines().next().and_then(|l| l.split_once(": ")).map(|(pk, _)| pk.split(',').next().unwrap_or(pk).trim().to_string())
-            }),
+            Some(Family::Debian) if sys.has("dpkg-query") => run("dpkg-query", &["-S", &p], 10).and_then(|o| o.lines().find_map(dpkg_owners).and_then(|v| v.first().map(|s| s.to_string()))),
             Some(Family::Fedora) | Some(Family::Suse) if sys.has("rpm") => {
                 run("rpm", &["-qf", "--qf", "%{NAME}\\n", &p], 10).and_then(|o| o.lines().next().map(String::from))
             }
@@ -367,6 +376,15 @@ pub fn available_in_repos(sys: &SystemInfo, name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dpkg_owner_lines() {
+        assert_eq!(dpkg_owners("libfreetype6:amd64: /usr/lib/x86_64-linux-gnu/libfreetype.so.6"), Some(vec!["libfreetype6:amd64"]));
+        assert_eq!(dpkg_owners("libgl1:amd64, libgl1:i386: /usr/share/doc/libgl1"), Some(vec!["libgl1:amd64", "libgl1:i386"]));
+        assert_eq!(dpkg_owners("local diversion from: /usr/lib/x86_64-linux-gnu/libfreetype.so.6.20.1"), None);
+        assert_eq!(dpkg_owners("diversion by dash from: /bin/sh"), None);
+        assert_eq!(dpkg_owners("dpkg-query: no path found matching pattern /x"), None);
+    }
 
     #[test]
     fn virtual_providers() {
