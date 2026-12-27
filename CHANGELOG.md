@@ -3,6 +3,26 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.33] - 2026-12-28 — Copier un disque dans une image ISO
+
+### Ajouté
+- **« Copier un disque dans une image ISO »** (famille « Graver et copier », Linux et Windows) : le contenu
+  d'un CD, DVD ou Blu-ray de données est copié dans un seul fichier .iso, au nom du disque, dans
+  Téléchargements (« Changer… » pour le mettre ailleurs). L'écran montre le lecteur, le nom du disque et sa
+  taille ; avec plusieurs lecteurs, une liste, celui qui contient un disque étant choisi d'avance.
+  - Disque gravé d'un coup : copie exacte, secteur par secteur (un disque qui démarre un ordinateur reste
+    démarrable). Chaque morceau illisible est relu trois fois avant d'abandonner.
+  - Disque gravé en plusieurs fois (Linux) : image refaite par xorriso avec tout ce que montre le disque.
+  - Phrases claires : pas de disque, disque vide, CD audio ou disque illisible, disque rayé, disque du
+    commerce protégé contre la copie (TAMGA ne les copie pas), image impossible à écrire.
+- En ligne de commande : `tamga disque copier [--lecteur <lecteur>] [--out <image.iso>]`
+  (`tamga disc copy --drive … --out …`).
+
+### Tests
+- Copie du disque d'essai : nom et taille lus sur le disque, copie identique octet pour octet, disque gravé en
+  deux fois (les deux envois de fichiers sont dans la copie), disque vide et lecteur absent refusés avec une
+  phrase claire ; Windows : copie sans lecteur refusée.
+
 ## [0.1.32] - 2026-12-27 — Clôturer le disque, ou le laisser ouvert pour y ajouter des fichiers
 
 ### Ajouté

@@ -287,17 +287,17 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 <a id="disque-en"></a>
 #### `tamga disc`
 
-Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…). "drives" lists the CD, DVD and Blu-ray burners and the disc in each. "burn" burns files and folders to a data disc (CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA takes the burner holding a blank disc. A rewritable disc that already holds files is only erased with --erase. The disc is closed at the end (nothing more can be added, it reads everywhere), unless --no-close: it then stays open, and --add later adds files to it (those already burned stay). "burn-iso" burns an ISO image as it is (a Linux distribution, a backup…), for example to install a system from the disc. "erase" empties a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every sector (longer, for a disc that causes trouble).
+Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…). "drives" lists the CD, DVD and Blu-ray burners and the disc in each. "burn" burns files and folders to a data disc (CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA takes the burner holding a blank disc. A rewritable disc that already holds files is only erased with --erase. The disc is closed at the end (nothing more can be added, it reads everywhere), unless --no-close: it then stays open, and --add later adds files to it (those already burned stay). "burn-iso" burns an ISO image as it is (a Linux distribution, a backup…), for example to install a system from the disc. "erase" empties a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every sector (longer, for a disc that causes trouble). "copy" copies a data CD, DVD or Blu-ray into an ISO image (Downloads, named after the disc); a disc burned in one go is copied sector by sector (a startable disc stays startable). Store-bought discs protected against copying and audio CDs are not copied.
 
 ```
-tamga disc drives | burn <files or folders…> [--drive ID] [--name NAME] [--add | --erase] [--no-close] [--yes] | burn-iso <image.iso> [--drive ID] [--erase] [--no-close] [--yes] | erase [--drive ID] [--full] [--yes] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]
+tamga disc drives | burn <files or folders…> [--drive ID] [--name NAME] [--add | --erase] [--no-close] [--yes] | burn-iso <image.iso> [--drive ID] [--erase] [--no-close] [--yes] | erase [--drive ID] [--full] [--yes] | copy [--drive ID] [--out FILE.iso] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]
 ```
 
 | Options | |
 |---|---|
 | `--name NAME` | name of the disc (capitals, digits and _, 32 at most); without it: from the folder's name |
 | `--out FILE.iso` | where to save the image; without it: next to the folder |
-| `--drive ID` | with burn: the burner (as shown by "drives": /dev/sr0 on Linux) |
+| `--drive ID` | the burner or drive (as shown by "drives": /dev/sr0 on Linux) |
 | `--add` | with burn: add the files to a disc left open (those already burned stay) |
 | `--no-close` | leave the disc open, to add files later (without it: closed, readable everywhere) |
 | `--erase` | with burn: erase a rewritable disc that already holds files |
@@ -312,6 +312,7 @@ tamga disc burn ~/Documents --no-close    # disc left open…
 tamga disc burn ~/Pictures/New --add    # …and files added to it later
 tamga disc burn-iso debian-13.2.0-amd64-netinst.iso    # a Linux installation disc
 tamga disc erase    # empty the rewritable disc in the burner
+tamga disc copy    # the disc in the drive copied into an ISO image
 tamga disc drives    # the burners and their discs
 tamga disc iso ~/Pictures/Holidays    # Holidays.iso next to the folder
 tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # chosen name and place
@@ -720,17 +721,17 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 <a id="disque-fr"></a>
 #### `tamga disque`
 
-Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données (CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur, TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient déjà des fichiers n'est effacé qu'avec --effacer. Le disque est clôturé à la fin (plus rien ne pourra y être ajouté, il se lit partout), sauf avec --ne-pas-cloturer : il reste alors ouvert, et --ajouter y ajoute plus tard des fichiers (ceux déjà gravés restent). « graver-iso » grave une image ISO telle quelle (une distribution Linux, une sauvegarde…), par exemple pour installer un système depuis le disque. « effacer » vide un disque réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque secteur (plus long, pour un disque qui pose problème).
+Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données (CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur, TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient déjà des fichiers n'est effacé qu'avec --effacer. Le disque est clôturé à la fin (plus rien ne pourra y être ajouté, il se lit partout), sauf avec --ne-pas-cloturer : il reste alors ouvert, et --ajouter y ajoute plus tard des fichiers (ceux déjà gravés restent). « graver-iso » grave une image ISO telle quelle (une distribution Linux, une sauvegarde…), par exemple pour installer un système depuis le disque. « effacer » vide un disque réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque secteur (plus long, pour un disque qui pose problème). « copier » copie un CD, DVD ou Blu-ray de données dans une image ISO (dans Téléchargements, au nom du disque) ; un disque gravé en une fois est copié secteur par secteur (un disque qui démarre reste démarrable). Les disques du commerce protégés contre la copie et les CD audio ne sont pas copiés.
 
 ```
-tamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--ajouter | --effacer] [--ne-pas-cloturer] [--oui] | graver-iso <image.iso> [--graveur ID] [--effacer] [--ne-pas-cloturer] [--oui] | effacer [--graveur ID] [--complet] [--oui] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
+tamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--ajouter | --effacer] [--ne-pas-cloturer] [--oui] | graver-iso <image.iso> [--graveur ID] [--effacer] [--ne-pas-cloturer] [--oui] | effacer [--graveur ID] [--complet] [--oui] | copier [--lecteur ID] [--out FICHIER.iso] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
 ```
 
 | Options | |
 |---|---|
 | `--nom NOM` | nom du disque (majuscules, chiffres et _, 32 au plus) ; sans lui : d'après le nom du dossier |
 | `--out FICHIER.iso` | où ranger l'image ; sans lui : à côté du dossier |
-| `--graveur ID` | avec graver : le graveur (comme le montre « lecteurs » : /dev/sr0 sous Linux) |
+| `--graveur ID (ou --lecteur)` | le graveur ou le lecteur (comme le montre « lecteurs » : /dev/sr0 sous Linux) |
 | `--ajouter` | avec graver : ajouter les fichiers à un disque resté ouvert (ceux déjà gravés restent) |
 | `--ne-pas-cloturer` | laisser le disque ouvert, pour y ajouter des fichiers plus tard (sans elle : clôturé, lisible partout) |
 | `--effacer` | avec graver : effacer un disque réinscriptible qui contient déjà des fichiers |
@@ -745,6 +746,7 @@ tamga disque graver ~/Documents --ne-pas-cloturer    # disque laissé ouvert…
 tamga disque graver ~/Images/Nouvelles --ajouter    # …et fichiers ajoutés plus tard
 tamga disque graver-iso debian-13.2.0-amd64-netinst.iso    # un disque d'installation de Linux
 tamga disque effacer    # vider le disque réinscriptible du graveur
+tamga disque copier    # le disque du lecteur copié dans une image ISO
 tamga disque lecteurs    # les graveurs et leurs disques
 tamga disque iso ~/Images/Vacances    # Vacances.iso à côté du dossier
 tamga disque iso ./site --nom MON_SITE --out /tmp/site.iso    # nom et emplacement choisis
@@ -1153,17 +1155,17 @@ tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obs
 <a id="disque-tr"></a>
 #### `tamga disc`
 
-Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. « burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD, Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir. Disk sonunda kapatılır (artık bir şey eklenemez, her yerde okunur); --no-close verilirse açık kalır ve daha sonra --add ile dosya eklenir (zaten yazılmış olanlar kalır). « burn-iso » bir ISO kalıbını olduğu gibi yazar (bir Linux dağıtımı, bir yedek…), örneğin diskten bir sistem kurmak için. « erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha uzun, sorun çıkaran bir disk için).
+Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. « burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD, Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir. Disk sonunda kapatılır (artık bir şey eklenemez, her yerde okunur); --no-close verilirse açık kalır ve daha sonra --add ile dosya eklenir (zaten yazılmış olanlar kalır). « burn-iso » bir ISO kalıbını olduğu gibi yazar (bir Linux dağıtımı, bir yedek…), örneğin diskten bir sistem kurmak için. « erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha uzun, sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-ray'ini bir ISO kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk sektör sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya karşı korunan satın alınmış diskler ve ses CD'leri kopyalanmaz.
 
 ```
-tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD] [--add | --erase] [--no-close] [--yes] | burn-iso <kalıp.iso> [--drive KİMLİK] [--erase] [--no-close] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
+tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD] [--add | --erase] [--no-close] [--yes] | burn-iso <kalıp.iso> [--drive KİMLİK] [--erase] [--no-close] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy [--drive KİMLİK] [--out DOSYA.iso] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
 ```
 
 | Seçenekler | |
 |---|---|
 | `--name AD` | diskin adı (büyük harfler, rakamlar ve _, en çok 32); verilmezse klasörün adından |
 | `--out DOSYA.iso` | kalıbın kaydedileceği yer; verilmezse klasörün yanına |
-| `--drive KİMLİK` | burn ile: yazıcı (« drives » çıktısındaki gibi: Linux'ta /dev/sr0) |
+| `--drive KİMLİK` | yazıcı ya da okuyucu (« drives » çıktısındaki gibi: Linux'ta /dev/sr0) |
 | `--add` | burn ile: dosyaları açık bırakılmış bir diske ekle (zaten yazılmış olanlar kalır) |
 | `--no-close` | diski açık bırak, daha sonra dosya eklemek için (verilmezse: kapatılır, her yerde okunur) |
 | `--erase` | burn ile: zaten dosya içeren yeniden yazılabilir bir diski sil |
@@ -1178,6 +1180,7 @@ tamga disc burn ~/Documents --no-close    # disk açık bırakılır…
 tamga disc burn ~/Pictures/New --add    # …ve daha sonra dosya eklenir
 tamga disc burn-iso debian-13.2.0-amd64-netinst.iso    # bir Linux kurulum diski
 tamga disc erase    # yazıcıdaki yeniden yazılabilir diski boşalt
+tamga disc copy    # okuyucudaki disk bir ISO kalıbına kopyalanır
 tamga disc drives    # yazıcılar ve diskleri
 tamga disc iso ~/Pictures/Holidays    # klasörün yanında Holidays.iso
 tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # seçilen ad ve yer

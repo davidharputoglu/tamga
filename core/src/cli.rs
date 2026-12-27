@@ -1430,7 +1430,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "--nom" | "--name" => label = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : nom manquant / missing name"))?),
             "--out" | "-o" => out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier manquant / missing file"))?)),
             "--oui" | "--yes" | "-y" => yes = true,
-            "--graveur" | "--drive" => drive = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : graveur manquant / missing drive"))?),
+            "--graveur" | "--lecteur" | "--drive" => drive = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : graveur manquant / missing drive"))?),
             "--effacer" | "--erase" => erase = true,
             "--complet" | "--full" => full = true,
             "--ajouter" | "--add" => append = true,
@@ -1530,6 +1530,35 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 }
             })?;
             eprintln!("Gravé, disque éjecté / burned, disc ejected.");
+            Ok(())
+        }
+        "copier" | "copy" => {
+            let id = match drive {
+                Some(d) => d,
+                None => {
+                    let list = crate::disc::drives();
+                    list.iter()
+                        .find(|d| d.media.as_ref().is_some_and(|m| !m.blank))
+                        .or_else(|| list.first())
+                        .map(|d| d.id.clone())
+                        .ok_or_else(|| anyhow::anyhow!("err.disc_no_reader"))?
+                }
+            };
+            let info = crate::disc::copy_info(&id)?;
+            if info.sessions > 1 {
+                ensure_tools(yes)?;
+            }
+            let out = out.unwrap_or_else(|| PathBuf::from(&info.out));
+            eprintln!("Lecteur / drive : {id} — « {} », {} → {}", info.label, crate::journal::size(info.bytes), out.display());
+            let last = std::sync::atomic::AtomicU32::new(0);
+            let size = crate::disc::copy_to_iso(&id, &out, &|p| {
+                if p >= last.load(std::sync::atomic::Ordering::Relaxed) + 10 || p == 100 {
+                    last.store(p, std::sync::atomic::Ordering::Relaxed);
+                    eprintln!("  copie / copy {p} %");
+                }
+            })?;
+            println!("{}", out.display());
+            eprintln!("Image ISO / ISO image : {} ({})", out.display(), crate::journal::size(size));
             Ok(())
         }
         "effacer" | "erase" => {

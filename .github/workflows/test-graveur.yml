@@ -130,6 +130,29 @@ jobs:
           test -f /mnt/iso/autre.txt
           diff -r "essai/Mes vacances à Metz" "/mnt/iso/Mes vacances à Metz"
           sudo umount /mnt/iso
+      - name: Copier un disque dans une image ISO (disque en deux fois, puis disque gravé d'un coup), refus
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          # Le disque d'essai a été gravé en deux fois à l'étape d'avant : la copie contient tout.
+          $T disque copier --lecteur stdio:/tmp/disque.img --out copie-deux-fois.iso
+          sudo mount -o loop,ro copie-deux-fois.iso /mnt/iso
+          test -f /mnt/iso/autre.txt
+          diff -r "essai/Mes vacances à Metz" "/mnt/iso/Mes vacances à Metz"
+          sudo umount /mnt/iso
+          # Disque gravé d'un coup : copie exacte, octet pour octet.
+          $T disque graver-iso /tmp/image.iso --graveur stdio:/tmp/disque.img --effacer
+          $T disc copy --drive stdio:/tmp/disque.img --out copie.iso
+          cmp copie.iso /tmp/image.iso
+          # Sans --out : rangée au nom du disque.
+          (cd /tmp && $T disque copier --lecteur stdio:/tmp/disque.img 2>&1 | tee copie.txt)
+          ls -la ~/Téléchargements ~/Downloads ~ 2>/dev/null | grep -i "\.iso" || true
+          # Disque vide, lecteur absent : une phrase claire, pas de fichier.
+          $T disque effacer --graveur stdio:/tmp/disque.img --oui
+          if $T disque copier --lecteur stdio:/tmp/disque.img 2> vide.txt; then exit 1; fi
+          cat vide.txt; grep -q "rien à copier\|nothing to copy" vide.txt
+          if $T disque copier --lecteur stdio:/nulle/part.img 2> absent.txt; then exit 1; fi
+          cat absent.txt; grep -q "Aucun lecteur\|No CD" absent.txt
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -190,6 +213,9 @@ jobs:
           & $T disque lecteurs 2>&1 | Tee-Object lecteurs.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Select-String -Path lecteurs.txt -Pattern 'Aucun graveur|No CD')) { "phrase attendue absente"; exit 1 }
+          & $T disque copier 2>&1 | Tee-Object copier.txt
+          if ($LASTEXITCODE -eq 0) { "copie sans lecteur acceptée"; exit 1 }
+          if (-not (Select-String -Path copier.txt -Pattern 'Aucun lecteur|No CD')) { "phrase attendue absente (copie)"; exit 1 }
           # Scripts de TAMGA (core/src/disc.rs) : compilés et lancés par Windows PowerShell 5.1, comme TAMGA.
           $src = Get-Content core\src\disc.rs -Raw
           foreach ($n in 'ISO_PS1','BURN_PS1','DRIVES_PS1') {

@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.32" "TAMGA en ligne de commande"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.33" "TAMGA en ligne de commande"
 .SH NOM
 tamga \- convertir les paquets Linux, faire des installateurs
 .SH SYNOPSIS
@@ -302,9 +302,9 @@ toutes les mettre à jour (les anciennes versions sont gardées de côté)
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 dire à TAMGA où paraissent les mises à jour d'une AppImage
 .SS disque
-\fItamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--ajouter | --effacer] [--ne-pas-cloturer] [--oui] | graver-iso <image.iso> [--graveur ID] [--effacer] [--ne-pas-cloturer] [--oui] | effacer [--graveur ID] [--complet] [--oui] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]\fR
+\fItamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM] [--ajouter | --effacer] [--ne-pas-cloturer] [--oui] | graver-iso <image.iso> [--graveur ID] [--effacer] [--ne-pas-cloturer] [--oui] | effacer [--graveur ID] [--complet] [--oui] | copier [--lecteur ID] [--out FICHIER.iso] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]\fR
 .PP
-Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données (CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur, TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient déjà des fichiers n'est effacé qu'avec --effacer. Le disque est clôturé à la fin (plus rien ne pourra y être ajouté, il se lit partout), sauf avec --ne-pas-cloturer : il reste alors ouvert, et --ajouter y ajoute plus tard des fichiers (ceux déjà gravés restent). « graver-iso » grave une image ISO telle quelle (une distribution Linux, une sauvegarde…), par exemple pour installer un système depuis le disque. « effacer » vide un disque réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque secteur (plus long, pour un disque qui pose problème).
+Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). « iso » fait une image ISO d'un dossier : un seul fichier .iso qui contient tout le dossier, à graver plus tard, à mettre sur une clé USB ou à ouvrir dans une machine virtuelle ; le dossier n'est pas modifié. Linux : ISO 9660 niveau 3 (fichiers de plus de 4 Go), Rock Ridge et Joliet, faits par xorriso (installé avec --oui s'il manque). Windows : ISO 9660 et UDF, faits par IMAPI2, qui fait partie de Windows. TAMGA dit sur quel disque l'image tient (CD, DVD, Blu-ray…). « lecteurs » liste les graveurs de CD, DVD et Blu-ray et le disque de chacun. « graver » grave des fichiers et des dossiers sur un disque de données (CD, DVD, Blu-ray) lisible par tous les ordinateurs, puis l'éjecte ; sans --graveur, TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui contient déjà des fichiers n'est effacé qu'avec --effacer. Le disque est clôturé à la fin (plus rien ne pourra y être ajouté, il se lit partout), sauf avec --ne-pas-cloturer : il reste alors ouvert, et --ajouter y ajoute plus tard des fichiers (ceux déjà gravés restent). « graver-iso » grave une image ISO telle quelle (une distribution Linux, une sauvegarde…), par exemple pour installer un système depuis le disque. « effacer » vide un disque réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque secteur (plus long, pour un disque qui pose problème). « copier » copie un CD, DVD ou Blu-ray de données dans une image ISO (dans Téléchargements, au nom du disque) ; un disque gravé en une fois est copié secteur par secteur (un disque qui démarre reste démarrable). Les disques du commerce protégés contre la copie et les CD audio ne sont pas copiés.
 .TP
 .B --nom NOM
 nom du disque (majuscules, chiffres et _, 32 au plus) ; sans lui : d'après le nom du dossier
@@ -312,8 +312,8 @@ nom du disque (majuscules, chiffres et _, 32 au plus) ; sans lui : d'après le n
 .B --out FICHIER.iso
 où ranger l'image ; sans lui : à côté du dossier
 .TP
-.B --graveur ID
-avec graver : le graveur (comme le montre « lecteurs » : /dev/sr0 sous Linux)
+.B --graveur ID (ou --lecteur)
+le graveur ou le lecteur (comme le montre « lecteurs » : /dev/sr0 sous Linux)
 .TP
 .B --ajouter
 avec graver : ajouter les fichiers à un disque resté ouvert (ceux déjà gravés restent)
@@ -346,6 +346,9 @@ un disque d'installation de Linux
 .TP
 .B tamga disque effacer
 vider le disque réinscriptible du graveur
+.TP
+.B tamga disque copier
+le disque du lecteur copié dans une image ISO
 .TP
 .B tamga disque lecteurs
 les graveurs et leurs disques

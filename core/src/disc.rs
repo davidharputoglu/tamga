@@ -491,6 +491,18 @@ fn test_drive() -> Option<Drive> {
     Some(Drive { name: "Fichier d'essai / test file".into(), place: id.trim_start_matches("stdio:").into(), id, burner: true, media })
 }
 
+/// Le lecteur `id` : un de ceux de l'ordinateur, ou un fichier d'essai `stdio:/chemin` donné à la main.
+fn find_drive(id: &str) -> Result<Drive> {
+    if let Some(d) = drives().into_iter().find(|d| d.id == id) {
+        return Ok(d);
+    }
+    if !cfg!(windows) && id.starts_with("stdio:") && Path::new(id.trim_start_matches("stdio:")).is_file() {
+        let media = probe(id).ok().flatten();
+        return Ok(Drive { name: "Fichier d'essai / test file".into(), place: id.trim_start_matches("stdio:").into(), id: id.into(), burner: true, media });
+    }
+    bail!("err.disc_no_drive")
+}
+
 /// Graveurs et lecteurs de cet ordinateur. Linux : rapide (udev, sans faire tourner le disque) ;
 /// Windows : IMAPI2.
 pub fn drives() -> Vec<Drive> {
@@ -885,6 +897,185 @@ pub fn burn_data(id: &str, items: &[PathBuf], label: &str, way: Way, close: bool
     .map_err(|e| anyhow!(xorriso_error(&e)))?;
     progress("close", 100);
     Ok(())
+}
+
+/* ------------------------------------------------------------------ copier un disque en image ISO */
+
+/// Ce que TAMGA sait d'un disque à copier.
+#[derive(Clone, Debug, Serialize, Default, PartialEq)]
+pub struct CopyInfo {
+    /// Nom du disque (« MES_PHOTOS »), sinon vide.
+    pub label: String,
+    /// Taille de l'image (octets).
+    pub bytes: u64,
+    /// Sessions (disque gravé plusieurs fois, laissé ouvert).
+    pub sessions: u32,
+    /// Image proposée : « NOM.iso » dans Téléchargements.
+    pub out: String,
+}
+
+/// Chemin du lecteur pour le lire directement : Linux /dev/sr0 (ou le fichier d'essai) ; Windows \\.\E:.
+fn device_path(d: &Drive) -> String {
+    if let Some(f) = d.id.strip_prefix("stdio:") {
+        return f.to_string();
+    }
+    if cfg!(windows) {
+        let letter = d.place.split_whitespace().next().unwrap_or("").trim_end_matches('\\');
+        return format!(r"\\.\{letter}");
+    }
+    d.id.clone()
+}
+
+/// Descripteur principal ISO 9660 (secteur 16) : nom du disque et taille.
+fn read_pvd(dev: &str) -> Option<(String, u64)> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(dev).ok()?;
+    let mut b = vec![0u8; 2048];
+    f.seek(SeekFrom::Start(16 * 2048)).ok()?;
+    f.read_exact(&mut b).ok()?;
+    if b[0] != 1 || &b[1..6] != b"CD001" {
+        return None;
+    }
+    let blocks = u32::from_le_bytes([b[80], b[81], b[82], b[83]]) as u64;
+    let block = u16::from_le_bytes([b[128], b[129]]) as u64;
+    let label = String::from_utf8_lossy(&b[40..72]).trim().to_string();
+    Some((label, blocks * if block == 0 { 2048 } else { block }))
+}
+
+/// Taille de ce qui est gravé sur le disque, d'après le système (Linux : /sys/block/srX/size).
+fn written_size(d: &Drive) -> Option<u64> {
+    if let Some(f) = d.id.strip_prefix("stdio:") {
+        return std::fs::metadata(f).ok().map(|m| m.len());
+    }
+    if cfg!(windows) {
+        return d.media.as_ref().and_then(|m| m.capacity.zip(m.free).map(|(t, f)| t.saturating_sub(f)).filter(|n| *n > 0));
+    }
+    let name = d.id.trim_start_matches("/dev/");
+    std::fs::read_to_string(format!("/sys/block/{name}/size")).ok().and_then(|s| s.trim().parse::<u64>().ok()).map(|n| n * 512).filter(|n| *n > 0)
+}
+
+/// Nombre de sessions (Linux : udev).
+fn session_count(d: &Drive) -> u32 {
+    if cfg!(windows) || d.id.starts_with("stdio:") {
+        return 1;
+    }
+    Command::new("udevadm")
+        .args(["info", "--query=property", "--name", &d.id])
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8_lossy(&o.stdout).lines().find_map(|l| l.strip_prefix("ID_CDROM_MEDIA_SESSION_COUNT=").and_then(|v| v.parse().ok())))
+        .unwrap_or(1)
+}
+
+/// Lit le disque d'un lecteur pour le copier : nom, taille, image proposée.
+pub fn copy_info(id: &str) -> Result<CopyInfo> {
+    let d = find_drive(id).map_err(|_| anyhow!("err.disc_no_reader"))?;
+    if d.media.is_none() {
+        bail!("err.disc_copy_no_media");
+    }
+    if d.media.as_ref().is_some_and(|m| m.blank) {
+        bail!("err.disc_copy_blank");
+    }
+    let dev = device_path(&d);
+    let pvd = read_pvd(&dev);
+    if pvd.is_none() && !is_disc_image(Path::new(&dev)) {
+        // Ni ISO 9660 ni UDF : CD audio, disque illisible, ou pas le droit de le lire.
+        if std::fs::File::open(&dev).is_err() {
+            bail!("err.disc_no_access");
+        }
+        bail!("err.disc_copy_no_files");
+    }
+    let sessions = session_count(&d);
+    let bytes = match (&pvd, written_size(&d)) {
+        (Some((_, n)), _) if sessions <= 1 => *n,
+        (_, Some(n)) => n,
+        (Some((_, n)), None) => *n,
+        _ => bail!("err.disc_copy_no_files"),
+    };
+    let label = pvd.map(|(l, _)| l).unwrap_or_default();
+    let base = if label.is_empty() { "disque".to_string() } else { label.clone() };
+    let out = free_path(&crate::installed::default_dir(), &base, "iso");
+    Ok(CopyInfo { label, bytes, sessions, out: out.to_string_lossy().into_owned() })
+}
+
+/// Copie le disque d'un lecteur dans une image ISO. `progress(pourcentage)`. Retourne la taille.
+/// Disque gravé en une fois : copie exacte, secteur par secteur (un disque qui démarre reste démarrable).
+/// Disque en plusieurs sessions (Linux) : image refaite par xorriso avec tout ce que montre la dernière
+/// session. Un disque du commerce protégé contre la copie ne se lit pas : TAMGA le dit et s'arrête.
+pub fn copy_to_iso(id: &str, out: &Path, progress: &dyn Fn(u32)) -> Result<u64> {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    let d = find_drive(id).map_err(|_| anyhow!("err.disc_no_reader"))?;
+    let info = copy_info(id)?;
+    let parent = out.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    if !parent.is_dir() {
+        bail!("err.disc_out_dir");
+    }
+    crate::vlog!("graveur", "copie de {} ({} octets, {} session(s)) → {}", d.id, info.bytes, info.sessions, out.display());
+    let _ = std::fs::remove_file(out);
+    if info.sessions > 1 && !cfg!(windows) {
+        if crate::distro::which("xorriso").is_none() {
+            bail!("err.disc_need_xorriso");
+        }
+        let mut c = Command::new("xorriso");
+        c.args(["-abort_on", "FAILURE", "-indev", id, "-outdev"]).arg(format!("stdio:{}", out.display())).args(["-boot_image", "any", "keep", "-commit"]);
+        run_lines(c, &mut |l| {
+            if let Some((_, p)) = xorriso_write_percent(l) {
+                progress(p.min(99));
+            }
+        })
+        .map_err(|e| {
+            let _ = std::fs::remove_file(out);
+            anyhow!(xorriso_error(&e))
+        })?;
+        progress(100);
+        return Ok(std::fs::metadata(out)?.len());
+    }
+    let dev = device_path(&d);
+    let mut src = std::fs::File::open(&dev).map_err(|e| if e.kind() == std::io::ErrorKind::PermissionDenied { anyhow!("err.disc_no_access") } else { anyhow!("err.disc_copy_read: {e}") })?;
+    let mut dst = std::fs::File::create(out).map_err(|_| anyhow!("err.disc_out_dir"))?;
+    let total = info.bytes;
+    let mut buf = vec![0u8; 64 * 2048];
+    let mut done = 0u64;
+    let mut last = u32::MAX;
+    let fail = |out: &Path| {
+        let _ = std::fs::remove_file(out);
+        let rom = d.media.as_ref().is_some_and(|m| m.kind.ends_with("ROM"));
+        anyhow!(if rom { "err.disc_protected" } else { "err.disc_copy_read" })
+    };
+    while done < total {
+        let want = ((total - done) as usize).min(buf.len());
+        // Un morceau illisible : relu par secteurs, quelques fois (rayure légère, lecteur lent).
+        let mut got = false;
+        for attempt in 0..3 {
+            if src.seek(SeekFrom::Start(done)).is_err() {
+                break;
+            }
+            if src.read_exact(&mut buf[..want]).is_ok() {
+                got = true;
+                break;
+            }
+            crate::vlog!("graveur", "lecture difficile à l'octet {done} (essai {})", attempt + 1);
+            std::thread::sleep(std::time::Duration::from_millis(300));
+        }
+        if !got {
+            drop(dst);
+            return Err(fail(out));
+        }
+        dst.write_all(&buf[..want]).map_err(|e| {
+            let _ = std::fs::remove_file(out);
+            anyhow!("err.disc_copy_write: {e}")
+        })?;
+        done += want as u64;
+        let p = (done * 100 / total.max(1)) as u32;
+        if p != last {
+            last = p;
+            progress(p.min(99));
+        }
+    }
+    dst.flush()?;
+    drop(dst);
+    progress(100);
+    Ok(done)
 }
 
 /* ------------------------------------------------------------------ Windows : IMAPI2 */
@@ -1407,10 +1598,20 @@ mod tests {
         let wanted = std::fs::read(&iso).unwrap();
         assert_eq!(&written[..wanted.len()], &wanted[..], "l'image n'a pas été gravée telle quelle");
         assert!(seen.lock().unwrap().iter().any(|(s, _)| s == "close"));
+        // Copier le disque dans une image ISO (lecteur d'essai : le fichier).
+        let info = copy_info(&id).unwrap();
+        assert_eq!(info.bytes, wanted.len() as u64, "{info:?}");
+        assert_eq!(info.label, "IMAGE");
+        let copy = d.path().join("copie.iso");
+        let size = copy_to_iso(&id, &copy, &|_| {}).unwrap();
+        assert_eq!(std::fs::read(&copy).unwrap(), wanted);
+        assert_eq!(size, wanted.len() as u64);
         // Effacer : le disque redevient vierge ; un disque vide n'est pas effacé deux fois.
         erase(&id, false, &|_, _| {}).unwrap();
         assert!(probe(&id).unwrap().unwrap().blank);
         assert_eq!(erase(&id, false, &|_, _| {}).unwrap_err().to_string(), "err.disc_already_blank");
+        assert_eq!(copy_info(&id).unwrap_err().to_string(), "err.disc_copy_blank");
+        assert_eq!(copy_info("stdio:/nulle/part.img").unwrap_err().to_string(), "err.disc_no_reader");
     }
 
     /// Avec xorriso (Linux) : une vraie image, relue.

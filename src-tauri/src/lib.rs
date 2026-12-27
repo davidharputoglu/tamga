@@ -720,6 +720,29 @@ async fn disc_erase(id: String, full: bool, app: tauri::AppHandle) -> Result<(),
     .map_err(|e| e.to_string())?
 }
 
+/// Disque d'un lecteur à copier : nom, taille, image proposée.
+#[tauri::command]
+async fn disc_copy_info(id: String) -> Result<tamga_core::disc::CopyInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::disc::copy_info(&id).map_err(err_string))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Copie un disque dans une image ISO. Avancement : « disc-progress » (pourcentage).
+#[tauri::command]
+async fn disc_copy(id: String, out: String, app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        let size = tamga_core::disc::copy_to_iso(&id, std::path::Path::new(&out), &|p| {
+            let _ = app.emit("disc-progress", p);
+        })
+        .map_err(err_string)?;
+        Ok(serde_json::json!({ "path": out, "size": size }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// « Le lancer » : programme qui vient d'être installé, lancé depuis son entrée du menu (seulement une
 /// entrée du menu du système).
 #[tauri::command]
@@ -865,6 +888,8 @@ pub fn run() {
             disc_burn,
             disc_burn_iso,
             disc_erase,
+            disc_copy_info,
+            disc_copy,
             clear_cache,
             follow_list,
             follow_add,
