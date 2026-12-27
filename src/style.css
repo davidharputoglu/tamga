@@ -939,6 +939,9 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .quick-actions .btn.primary { font-size: 1rem; padding: 10px 18px; }
 #screen-package.quick-only .pkg-expert { display: none; }
 #screen-wizard.quick-only .wiz-expert { display: none; }
+#screen-progfolder.quick-only .pf-expert { display: none; }
+#screen-progfolder:not(.quick-only) #pf-quick { display: none; }
+#pfq-main-row { max-width: 420px; margin: 8px 0; }
 #screen-wizard:not(.quick-only) #wiz-quick { display: none; }
 #wiz-quick .wizard-program { margin-bottom: 12px; }
 #wiz-quick .install-status { margin: 12px 0 0; max-width: none; }

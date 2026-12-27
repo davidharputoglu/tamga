@@ -992,7 +992,7 @@
   "guide.wininstalled.h": "Escolha o programa na lista e siga o assistente.",
   "guide.progfolder.t": "Fazer um pacote da pasta de um programa",
   "guide.progfolder.w": "Um programa entregue numa simples pasta ou num arquivo (.tar.gz) torna-se um verdadeiro pacote, com a sua entrada no menu.",
-  "guide.progfolder.h": "Escolha a pasta, verifique o nome e o programa a iniciar e clique em « Continuar ».",
+  "guide.progfolder.h": "Escolha a pasta: o TAMGA diz o que vai fazer. «Instalá-lo neste computador» e pronto; «Alterar as informações…» para o nome, o programa a abrir ou a localização.",
   "guide.winfolder.t": "Fazer um instalador da pasta de um programa",
   "guide.winfolder.w": "Um programa Windows entregue numa simples pasta torna-se um verdadeiro instalador.",
   "guide.winfolder.h": "Escolha a pasta, verifique o nome e o programa a iniciar e siga o assistente.",
@@ -1059,5 +1059,11 @@
   "wq.more": "Escolher os detalhes…",
   "wq.more_hint": "«Escolher os detalhes»: nome, editor, ícone, Java, ficheiros a criar e pasta.",
   "wq.creating": "A criar: {f}…",
-  "wq.created": "✓ Criado: {f} ({s})"
+  "wq.created": "✓ Criado: {f} ({s})",
+  "pfq.more": "Alterar as informações…",
+  "pfq.more_hint": "«Alterar as informações»: nome, versão, programa a abrir, localização e entrada do menu.",
+  "pfq.what": "O TAMGA faz dele um pacote para este computador e instala-o: o programa ficará em {d}, com a sua entrada no menu e o comando {c}.",
+  "pfq.what_nomenu": "O TAMGA faz dele um pacote para este computador e instala-o: o programa ficará em {d}, com o comando {c} (sem entrada no menu).",
+  "pfq.what_nomain": "O TAMGA não encontrou nenhum programa para abrir nesta pasta: os seus ficheiros só ficarão em {d}, sem comando nem entrada no menu.",
+  "quick.what_made": "Pacote feito a partir da pasta do programa: o TAMGA prepara-o para o seu sistema ({h}) e depois instala-o."
 }

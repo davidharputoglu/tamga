@@ -992,7 +992,7 @@
   "guide.wininstalled.h": "Listeden programı seçin, sonra sihirbazı izleyin.",
   "guide.progfolder.t": "Bir programın klasöründen paket yap",
   "guide.progfolder.w": "Basit bir klasör ya da arşiv (.tar.gz) olarak gelen bir program, menü girdisiyle gerçek bir pakete dönüşür.",
-  "guide.progfolder.h": "Klasörü seçin, adı ve başlatılacak programı kontrol edin, sonra « Devam »a tıklayın.",
+  "guide.progfolder.h": "Klasörü seçin: TAMGA ne yapacağını söyler. « Bu bilgisayara kur », hepsi bu; ad, başlatılacak program ya da konum için « Bilgileri değiştir… ».",
   "guide.winfolder.t": "Bir programın klasöründen kurulum dosyası yap",
   "guide.winfolder.w": "Basit bir klasör olarak gelen bir Windows programı gerçek bir kurulum dosyasına dönüşür.",
   "guide.winfolder.h": "Klasörü seçin, adı ve başlatılacak programı kontrol edin, sonra sihirbazı izleyin.",
@@ -1059,5 +1059,11 @@
   "wq.more": "Ayrıntıları seç…",
   "wq.more_hint": "« Ayrıntıları seç »: ad, yayıncı, simge, Java, oluşturulacak dosyalar ve klasör.",
   "wq.creating": "Oluşturuluyor: {f}…",
-  "wq.created": "✓ Oluşturuldu: {f} ({s})"
+  "wq.created": "✓ Oluşturuldu: {f} ({s})",
+  "pfq.more": "Bilgileri değiştir…",
+  "pfq.more_hint": "« Bilgileri değiştir »: ad, sürüm, başlatılacak program, konum ve menü girdisi.",
+  "pfq.what": "TAMGA bundan bu bilgisayar için bir paket yapar ve kurar: program {d} içine yerleştirilir, menü girdisi ve {c} komutuyla.",
+  "pfq.what_nomenu": "TAMGA bundan bu bilgisayar için bir paket yapar ve kurar: program {d} içine yerleştirilir, {c} komutuyla (menü girdisi olmadan).",
+  "pfq.what_nomain": "TAMGA bu klasörde başlatılacak bir program bulamadı: dosyaları yalnızca {d} içine yerleştirilir, komut ya da menü girdisi olmadan.",
+  "quick.what_made": "Programın klasöründen yapılan paket: TAMGA onu sisteminiz için hazırlar ({h}), sonra kurar."
 }

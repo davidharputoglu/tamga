@@ -3,6 +3,27 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.23] - 2026-12-27 — « Faire un paquet du dossier d'un programme » simplifié
+
+### Modifié
+- **Dossier d'un programme (jeu, logiciel décompressé) en version simple** : après le choix du dossier, une
+  seule question, « Que voulez-vous faire avec ce programme ? », son nom, le dossier (nombre de fichiers,
+  taille), et une phrase qui dit ce qui va se passer (« le programme sera rangé dans /opt/super-fusee, avec son
+  entrée dans le menu et la commande super-fusee »). Le choix du programme à lancer n'apparaît que s'il y en a
+  plusieurs. Puis :
+  - **« L'installer sur cet ordinateur »** : paquet fait depuis le dossier, préparé pour le système et
+    installé — un seul mot de passe ;
+  - **« En faire un paquet pour un autre système… »** : l'écran complet du paquet (formats, options) ;
+  - **« Modifier les informations… »** : le formulaire d'avant (nom, version, programme à lancer,
+    emplacement, entrée du menu).
+- Écran du paquet, pour un paquet fait depuis un dossier : « Paquet fait à partir du dossier du programme :
+  TAMGA le prépare pour votre système (.deb), puis l'installe » au lieu de « Ce paquet est au format .tar ».
+- Guide : « Faire un paquet du dossier d'un programme » suit ce nouvel écran.
+
+### Tests
+- Sur Ubuntu : le dossier d'un jeu (programme, icône, données) installé en un clic : rangé dans /opt, entrée
+  du menu, commande.
+
 ## [0.1.22] - 2026-12-27 — Assistant « Créer un installateur » simplifié (Java et Windows)
 
 ### Modifié

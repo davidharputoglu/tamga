@@ -5279,3 +5279,31 @@ _W22 = {
 for _key, _vals in _W22.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.23 : « Faire un paquet du dossier d'un programme » en version simple.
+_P23 = {
+"pfq.more": ("Modifier les informations…","Change the details…","Bilgileri değiştir…","تعديل المعلومات…","Modifica le informazioni…","Alterar as informações…","Cambiar la información…"),
+"pfq.more_hint": ("« Modifier les informations » : nom, version, programme à lancer, emplacement et entrée du menu.","“Change the details”: name, version, program to start, location and menu entry.","« Bilgileri değiştir »: ad, sürüm, başlatılacak program, konum ve menü girdisi.","«تعديل المعلومات»: الاسم والإصدار والبرنامج المطلوب تشغيله والموقع ومدخل القائمة.","«Modifica le informazioni»: nome, versione, programma da avviare, posizione e voce del menu.","«Alterar as informações»: nome, versão, programa a abrir, localização e entrada do menu.","«Cambiar la información»: nombre, versión, programa que abrir, ubicación y entrada del menú."),
+"pfq.what": ("TAMGA en fait un paquet pour cet ordinateur et l'installe : le programme sera rangé dans {d}, avec son entrée dans le menu et la commande {c}.","TAMGA makes a package of it for this computer and installs it: the program will be placed in {d}, with its menu entry and the command {c}.","TAMGA bundan bu bilgisayar için bir paket yapar ve kurar: program {d} içine yerleştirilir, menü girdisi ve {c} komutuyla.","يصنع TAMGA منه حزمة لهذا الحاسوب ويثبّتها: سيوضع البرنامج في {d}، مع مدخله في القائمة والأمر {c}.","TAMGA ne fa un pacchetto per questo computer e lo installa: il programma sarà messo in {d}, con la sua voce nel menu e il comando {c}.","O TAMGA faz dele um pacote para este computador e instala-o: o programa ficará em {d}, com a sua entrada no menu e o comando {c}.","TAMGA hace con él un paquete para este ordenador y lo instala: el programa quedará en {d}, con su entrada en el menú y el comando {c}."),
+"pfq.what_nomenu": ("TAMGA en fait un paquet pour cet ordinateur et l'installe : le programme sera rangé dans {d}, avec la commande {c} (sans entrée dans le menu).","TAMGA makes a package of it for this computer and installs it: the program will be placed in {d}, with the command {c} (no menu entry).","TAMGA bundan bu bilgisayar için bir paket yapar ve kurar: program {d} içine yerleştirilir, {c} komutuyla (menü girdisi olmadan).","يصنع TAMGA منه حزمة لهذا الحاسوب ويثبّتها: سيوضع البرنامج في {d}، مع الأمر {c} (بلا مدخل في القائمة).","TAMGA ne fa un pacchetto per questo computer e lo installa: il programma sarà messo in {d}, con il comando {c} (senza voce nel menu).","O TAMGA faz dele um pacote para este computador e instala-o: o programa ficará em {d}, com o comando {c} (sem entrada no menu).","TAMGA hace con él un paquete para este ordenador y lo instala: el programa quedará en {d}, con el comando {c} (sin entrada en el menú)."),
+"pfq.what_nomain": ("TAMGA n'a trouvé aucun programme à lancer dans ce dossier : ses fichiers seront seulement rangés dans {d}, sans commande ni entrée dans le menu.","TAMGA found no program to start in this folder: its files will only be placed in {d}, with no command or menu entry.","TAMGA bu klasörde başlatılacak bir program bulamadı: dosyaları yalnızca {d} içine yerleştirilir, komut ya da menü girdisi olmadan.","لم يجد TAMGA أي برنامج للتشغيل في هذا المجلد: ستوضع ملفاته فقط في {d}، بلا أمر ولا مدخل في القائمة.","TAMGA non ha trovato nessun programma da avviare in questa cartella: i suoi file saranno solo messi in {d}, senza comando né voce nel menu.","O TAMGA não encontrou nenhum programa para abrir nesta pasta: os seus ficheiros só ficarão em {d}, sem comando nem entrada no menu.","TAMGA no encontró ningún programa que abrir en esta carpeta: sus archivos solo quedarán en {d}, sin comando ni entrada en el menú."),
+"guide.progfolder.h": ("Choisissez le dossier : TAMGA dit ce qu'il va faire. « L'installer sur cet ordinateur », c'est tout ; « Modifier les informations… » pour le nom, le programme à lancer ou l'emplacement.",
+ "Choose the folder: TAMGA says what it will do. “Install it on this computer” and that's it; “Change the details…” for the name, the program to start or the location.",
+ "Klasörü seçin: TAMGA ne yapacağını söyler. « Bu bilgisayara kur », hepsi bu; ad, başlatılacak program ya da konum için « Bilgileri değiştir… ».",
+ "اختر المجلد: يقول TAMGA ما سيفعله. «تثبيتها على هذا الحاسوب» وهذا كل شيء؛ «تعديل المعلومات…» للاسم أو البرنامج المطلوب تشغيله أو الموقع.",
+ "Scegliete la cartella: TAMGA dice che cosa farà. «Installarlo su questo computer» e basta; «Modifica le informazioni…» per il nome, il programma da avviare o la posizione.",
+ "Escolha a pasta: o TAMGA diz o que vai fazer. «Instalá-lo neste computador» e pronto; «Alterar as informações…» para o nome, o programa a abrir ou a localização.",
+ "Elija la carpeta: TAMGA dice lo que va a hacer. «Instalarlo en este ordenador» y listo; «Cambiar la información…» para el nombre, el programa que abrir o la ubicación."),
+}
+for _key, _vals in _P23.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text
+for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], (
+    "Paquet fait à partir du dossier du programme : TAMGA le prépare pour votre système ({h}), puis l'installe.",
+    "Package made from the program's folder: TAMGA prepares it for your system ({h}), then installs it.",
+    "Programın klasöründen yapılan paket: TAMGA onu sisteminiz için hazırlar ({h}), sonra kurar.",
+    "حزمة مصنوعة من مجلد البرنامج: يجهّزها TAMGA لنظامك ({h})، ثم يثبّتها.",
+    "Pacchetto fatto dalla cartella del programma: TAMGA lo prepara per il vostro sistema ({h}), poi lo installa.",
+    "Pacote feito a partir da pasta do programa: o TAMGA prepara-o para o seu sistema ({h}) e depois instala-o.",
+    "Paquete hecho a partir de la carpeta del programa: TAMGA lo prepara para su sistema ({h}) y luego lo instala.")):
+    EXTRA[_code]["quick.what_made"] = _text

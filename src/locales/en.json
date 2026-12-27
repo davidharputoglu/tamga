@@ -992,7 +992,7 @@
   "guide.wininstalled.h": "Choose the program in the list, then follow the wizard.",
   "guide.progfolder.t": "Make a package from a program's folder",
   "guide.progfolder.w": "A program delivered as a plain folder or an archive (.tar.gz) becomes a real package, with its menu entry.",
-  "guide.progfolder.h": "Choose the folder, check the name and the program to start, then click “Continue”.",
+  "guide.progfolder.h": "Choose the folder: TAMGA says what it will do. “Install it on this computer” and that's it; “Change the details…” for the name, the program to start or the location.",
   "guide.winfolder.t": "Make an installer from a program's folder",
   "guide.winfolder.w": "A Windows program delivered as a plain folder becomes a real installer.",
   "guide.winfolder.h": "Choose the folder, check the name and the program to start, then follow the wizard.",
@@ -1059,5 +1059,11 @@
   "wq.more": "Choose the details…",
   "wq.more_hint": "“Choose the details”: name, publisher, icon, Java, files to make and folder.",
   "wq.creating": "Creating: {f}…",
-  "wq.created": "✓ Created: {f} ({s})"
+  "wq.created": "✓ Created: {f} ({s})",
+  "pfq.more": "Change the details…",
+  "pfq.more_hint": "“Change the details”: name, version, program to start, location and menu entry.",
+  "pfq.what": "TAMGA makes a package of it for this computer and installs it: the program will be placed in {d}, with its menu entry and the command {c}.",
+  "pfq.what_nomenu": "TAMGA makes a package of it for this computer and installs it: the program will be placed in {d}, with the command {c} (no menu entry).",
+  "pfq.what_nomain": "TAMGA found no program to start in this folder: its files will only be placed in {d}, with no command or menu entry.",
+  "quick.what_made": "Package made from the program's folder: TAMGA prepares it for your system ({h}), then installs it."
 }

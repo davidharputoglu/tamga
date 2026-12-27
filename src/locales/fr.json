@@ -992,7 +992,7 @@
   "guide.wininstalled.h": "Choisissez le programme dans la liste, puis suivez l'assistant.",
   "guide.progfolder.t": "Faire un paquet du dossier d'un programme",
   "guide.progfolder.w": "Un programme livré dans un simple dossier ou une archive (.tar.gz) devient un vrai paquet, avec son entrée dans le menu.",
-  "guide.progfolder.h": "Choisissez le dossier, vérifiez le nom et le programme à lancer, puis cliquez sur « Continuer ».",
+  "guide.progfolder.h": "Choisissez le dossier : TAMGA dit ce qu'il va faire. « L'installer sur cet ordinateur », c'est tout ; « Modifier les informations… » pour le nom, le programme à lancer ou l'emplacement.",
   "guide.winfolder.t": "Faire un installateur du dossier d'un programme",
   "guide.winfolder.w": "Un programme Windows livré dans un simple dossier devient un vrai installateur.",
   "guide.winfolder.h": "Choisissez le dossier, vérifiez le nom et le programme à lancer, puis suivez l'assistant.",
@@ -1059,5 +1059,11 @@
   "wq.more": "Choisir les détails…",
   "wq.more_hint": "« Choisir les détails » : nom, éditeur, icône, Java, fichiers à créer et dossier.",
   "wq.creating": "Création en cours : {f}…",
-  "wq.created": "✓ Créé : {f} ({s})"
+  "wq.created": "✓ Créé : {f} ({s})",
+  "pfq.more": "Modifier les informations…",
+  "pfq.more_hint": "« Modifier les informations » : nom, version, programme à lancer, emplacement et entrée du menu.",
+  "pfq.what": "TAMGA en fait un paquet pour cet ordinateur et l'installe : le programme sera rangé dans {d}, avec son entrée dans le menu et la commande {c}.",
+  "pfq.what_nomenu": "TAMGA en fait un paquet pour cet ordinateur et l'installe : le programme sera rangé dans {d}, avec la commande {c} (sans entrée dans le menu).",
+  "pfq.what_nomain": "TAMGA n'a trouvé aucun programme à lancer dans ce dossier : ses fichiers seront seulement rangés dans {d}, sans commande ni entrée dans le menu.",
+  "quick.what_made": "Paquet fait à partir du dossier du programme : TAMGA le prépare pour votre système ({h}), puis l'installe."
 }

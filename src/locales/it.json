@@ -992,7 +992,7 @@
   "guide.wininstalled.h": "Scegliete il programma nell'elenco, poi seguite la procedura guidata.",
   "guide.progfolder.t": "Fare un pacchetto dalla cartella di un programma",
   "guide.progfolder.w": "Un programma fornito in una semplice cartella o in un archivio (.tar.gz) diventa un vero pacchetto, con la sua voce nel menu.",
-  "guide.progfolder.h": "Scegliete la cartella, controllate il nome e il programma da avviare, poi fate clic su « Continua ».",
+  "guide.progfolder.h": "Scegliete la cartella: TAMGA dice che cosa farà. «Installarlo su questo computer» e basta; «Modifica le informazioni…» per il nome, il programma da avviare o la posizione.",
   "guide.winfolder.t": "Fare un installatore dalla cartella di un programma",
   "guide.winfolder.w": "Un programma Windows fornito in una semplice cartella diventa un vero installatore.",
   "guide.winfolder.h": "Scegliete la cartella, controllate il nome e il programma da avviare, poi seguite la procedura guidata.",
@@ -1059,5 +1059,11 @@
   "wq.more": "Scegli i dettagli…",
   "wq.more_hint": "«Scegli i dettagli»: nome, editore, icona, Java, file da creare e cartella.",
   "wq.creating": "Creazione in corso: {f}…",
-  "wq.created": "✓ Creato: {f} ({s})"
+  "wq.created": "✓ Creato: {f} ({s})",
+  "pfq.more": "Modifica le informazioni…",
+  "pfq.more_hint": "«Modifica le informazioni»: nome, versione, programma da avviare, posizione e voce del menu.",
+  "pfq.what": "TAMGA ne fa un pacchetto per questo computer e lo installa: il programma sarà messo in {d}, con la sua voce nel menu e il comando {c}.",
+  "pfq.what_nomenu": "TAMGA ne fa un pacchetto per questo computer e lo installa: il programma sarà messo in {d}, con il comando {c} (senza voce nel menu).",
+  "pfq.what_nomain": "TAMGA non ha trovato nessun programma da avviare in questa cartella: i suoi file saranno solo messi in {d}, senza comando né voce nel menu.",
+  "quick.what_made": "Pacchetto fatto dalla cartella del programma: TAMGA lo prepara per il vostro sistema ({h}), poi lo installa."
 }

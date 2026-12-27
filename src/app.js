@@ -1292,14 +1292,18 @@ function renderQuick(a) {
   $("quick-version").textContent = m.version + (m.release ? "-" + m.release : "");
   $("quick-summary").textContent = m.summary || "";
   const here = systemPackageFormat();
-  $("quick-what").textContent = a.format === NATIVE_FORMAT[state.sys.family]
+  // Paquet fait par TAMGA (dossier d'un programme) : pas de « format .tar » qui ne dit rien à personne.
+  const made = a.source_kind === "program";
+  $("quick-what").textContent = made ? t("quick.what_made", { h: here })
+    : a.format === NATIVE_FORMAT[state.sys.family]
     ? t("quick.what_same", { f: here })
     : t("quick.what_convert", { f: FORMAT_LABEL[a.format] || a.format, h: here });
   const w = $("quick-warnings");
   w.innerHTML = "";
   const sn = signatureNote(a);
   if (sn) w.appendChild(sn);
-  (a.warnings || []).forEach(k => w.appendChild(el("div", "note", tWarn(k))));
+  // « vérifiez le nom… avant de convertir » : utile seulement sur l'écran complet.
+  (a.warnings || []).filter(k => !(made && k === "warn.folder_packaged")).forEach(k => w.appendChild(el("div", "note", tWarn(k))));
   w.hidden = !w.children.length;
   $("quick-more").hidden = !!state.showExpert;
   $("quick-status").hidden = true;
@@ -1408,13 +1412,34 @@ async function openProgFolder() {
   i.candidates.forEach(c => { const o = el("option", "", c); o.value = c; sel.appendChild(o); });
   if (!i.candidates.length) { const o = el("option", "", t("progfolder.no_program")); o.value = ""; sel.appendChild(o); }
   $("pf-icon").textContent = i.icon ? t("progfolder.icon_found", { file: i.icon }) : t("progfolder.icon_generated");
+  $("pf-menu").checked = true;
+  // Version simple d'abord ; « Modifier les informations… » montre le formulaire.
+  $("screen-progfolder").classList.add("quick-only");
+  const q = $("pfq-main");
+  q.innerHTML = "";
+  i.candidates.forEach(c => { const o = el("option", "", c); o.value = c; q.appendChild(o); });
+  renderProgFolderQuick();
   show("screen-progfolder");
 }
 
-async function runProgFolder() {
+function renderProgFolderQuick() {
   const i = progfolder.info;
   if (!i) return;
-  const choice = {
+  $("pfq-name").textContent = $("pf-title").value.trim() || i.title;
+  $("pfq-folder").textContent = t("progfolder.folder") + " " + i.path + " — " + t("progfolder.stats", { n: i.file_count, size: fmtSize(i.size) });
+  $("pfq-main-row").hidden = i.candidates.length < 2;
+  $("pfq-main").value = $("pf-main").value;
+  const dest = $("pf-dest").value.trim() || i.dest;
+  const main = $("pf-main").value;
+  const name = $("pf-name").value.trim() || i.name;
+  $("pfq-what").textContent = !main ? t("pfq.what_nomain", { d: dest })
+    : $("pf-menu").checked ? t("pfq.what", { d: dest, c: name }) : t("pfq.what_nomenu", { d: dest, c: name });
+  $("pfq-install").hidden = onWindows() || !state.sys || !NATIVE_FORMAT[state.sys.family];
+}
+
+/** Ce que l'utilisateur a choisi (vide = ce que TAMGA a trouvé). */
+function progFolderChoice() {
+  return {
     title: $("pf-title").value.trim() || null,
     name: $("pf-name").value.trim() || null,
     version: $("pf-version").value.trim() || null,
@@ -1422,14 +1447,27 @@ async function runProgFolder() {
     dest: $("pf-dest").value.trim() || null,
     menu: $("pf-menu").checked
   };
+}
+
+async function runProgFolder(expert) {
+  const i = progfolder.info;
+  if (!i) return false;
+  const choice = progFolderChoice();
   busy("busy.analyzing", i.title);
   try {
     state.analysis = await invoke("folder_package", { path: i.path, choice });
     state.target = null; state.targetChosen = false; state.extraDeps = [];
+    state.showExpert = expert === true;
     stopBusy();
     renderPackage();
     show("screen-package");
-  } catch (e) { showError(e); }
+    return true;
+  } catch (e) { showError(e); return false; }
+}
+
+/** « L'installer sur cet ordinateur » : paquet fait depuis le dossier, puis installé (un mot de passe). */
+async function progFolderQuickInstall() {
+  if (await runProgFolder(false)) await quickInstall();
 }
 
 /* --- Installer un programme depuis son code source (ou un script .sh) -------------------- */
@@ -3481,7 +3519,11 @@ function bind() {
   document.querySelectorAll("#set-follow-mode button").forEach(b => b.addEventListener("click", () => setFollowMode(b.dataset.value)));
   $("btn-open-progfolder").addEventListener("click", openProgFolder);
   $("btn-open-winconvert").addEventListener("click", chooseLinuxPackages);
-  $("pf-go").addEventListener("click", runProgFolder);
+  $("pf-go").addEventListener("click", () => runProgFolder(false));
+  $("pfq-install").addEventListener("click", progFolderQuickInstall);
+  $("pfq-package").addEventListener("click", () => runProgFolder(true));
+  $("pfq-more").addEventListener("click", () => { $("screen-progfolder").classList.remove("quick-only"); });
+  $("pfq-main").addEventListener("change", () => { $("pf-main").value = $("pfq-main").value; renderProgFolderQuick(); });
   $("btn-open-capture").addEventListener("click", openCapture);
   $("btn-open-appimages").addEventListener("click", openAppImages);
   $("quick-install").addEventListener("click", quickInstall);
