@@ -92,13 +92,13 @@ function screenSound(prev, id) {
 }
 
 /** Petit message en bas de la fenêtre ; `sound` : « notify » (par défaut) ou « warning ». */
-function toast(msg, sound) {
+function toast(msg, sound, ms) {
   if (typeof Sons !== "undefined") Sons.play(sound || "notify");
   const tEl = $("toast");
   tEl.textContent = msg;
   tEl.hidden = false;
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { tEl.hidden = true; }, 1800);
+  toast._t = setTimeout(() => { tEl.hidden = true; }, ms || 1800);
 }
 
 // ---------------------------------------------------------------- runes
@@ -1312,6 +1312,16 @@ function renderQuick(a) {
   w.hidden = !w.children.length;
   $("quick-more").hidden = !!state.showExpert;
   $("quick-status").hidden = true;
+  $("quick-launch").hidden = true;
+}
+
+/** « Le lancer » : le programme qui vient d'être installé, depuis son entrée du menu. */
+async function launchInstalled(desktop, name) {
+  if (!desktop) return;
+  try {
+    await invoke("launch_installed", { desktop });
+    toast(t("launch.started", { n: name || "" }), "success", 3000);
+  } catch (e) { toast(errText(e), "warning", 6000); }
 }
 
 async function quickInstall() {
@@ -1332,10 +1342,11 @@ async function quickInstall() {
       if (li.dataset.key === ev.payload) { li.className = "now"; seen = true; } else li.className = seen ? "" : "done";
     });
   });
-  let ok = false, msg = "";
+  let ok = false, msg = "", desktop = "";
   try {
     const r = await invoke("quick_install");
     ok = r.code === 0;
+    if (ok && r.desktops && r.desktops.length) desktop = r.desktops[0];
     const prog = (r.programs || []).slice(0, 3).join(", ");
     msg = ok ? t(prog ? "quick.done" : "quick.done_menu", { n: r.name, p: prog }) + (r.converted ? " " + t("quick.kept", { f: r.file }) : "") : t("install.failed");
   } catch (e) { msg = errText(e); }
@@ -1349,6 +1360,10 @@ async function quickInstall() {
   st.className = "install-status " + (ok ? "ok" : "bad");
   st.style.whiteSpace = ok ? "" : "pre-wrap";
   st.hidden = false;
+  const lb = $("quick-launch");
+  lb.dataset.desktop = desktop;
+  lb.dataset.name = a.meta.name;
+  lb.hidden = !desktop;
   if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
 }
 
@@ -1964,7 +1979,7 @@ async function openMulti(paths) {
   $("multi-log-box").hidden = true;
   show("screen-multi");
   if (paths && paths.length) await gatherMulti(paths);
-  else { multi.view = null; renderMulti(); }
+  else { multi.view = null; multi.done = false; renderMulti(); }
 }
 
 async function chooseMultiFolder() {
@@ -1981,6 +1996,7 @@ async function chooseMultiFiles() {
 }
 
 async function gatherMulti(paths) {
+  multi.done = false;
   $("multi-status").hidden = true;
   $("multi-log-box").hidden = true;
   const box = $("multi-list");
@@ -2029,7 +2045,8 @@ function renderMulti() {
   sk.hidden = !(v && v.skipped && v.skipped.length);
   if (!sk.hidden) sk.textContent = t("multi.skipped", { n: v.skipped.length });
   if (v && !v.target) { box.appendChild(el("li", "note", t("err.install_not_here"))); }
-  $("multi-go").disabled = !(v && v.target && items.length) || multi.running;
+  // Déjà installés : pas de deuxième installation des mêmes paquets par erreur.
+  $("multi-go").disabled = !(v && v.target && items.length) || multi.running || !!multi.done;
   $("multi-go").textContent = items.length ? t("multi.go_n", { n: items.length }) : t("multi.go");
 }
 
@@ -2043,6 +2060,7 @@ async function runMulti() {
   try {
     const res = await invoke("multi_install");
     ok = res.code === 0;
+    multi.done = ok;
     msg = ok ? t("multi.done", { n: multi.view.items.length }) : t("install.failed");
   } catch (e) {
     msg = errText(e);
@@ -2845,6 +2863,7 @@ async function batchQuickInstall() {
   busy("busy.analyzing", t("bq.title", { n: paths.length }));
   try {
     multi.view = await invoke("multi_gather", { paths });
+    multi.done = false;
   } catch (e) { showError(e); return; }
   stopBusy();
   $("multi-status").hidden = true;
@@ -3252,6 +3271,7 @@ function wizardQuickReset() {
   $("wq-status").hidden = true;
   $("wq-open-out").hidden = true;
   $("wq-nojava").hidden = true;
+  $("wq-launch").hidden = true;
   wizard.quickInstalling = false;
   wizard.progress = "";
 }
@@ -3373,6 +3393,10 @@ async function wizardQuickInstall() {
   wizard.lastFile = file;
   $("wq-open-out").hidden = !file;
   $("wq-nojava").hidden = !noJava;
+  // Programme à fenêtres installé : son entrée du menu porte le nom de sa commande.
+  $("wq-launch").dataset.desktop = ok && wizard.info.gui ? "/usr/share/applications/" + cmd + ".desktop" : "";
+  $("wq-launch").dataset.name = title;
+  $("wq-launch").hidden = !$("wq-launch").dataset.desktop;
   renderWizardQuick();
   if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
 }
@@ -3580,6 +3604,8 @@ function bind() {
     if (state.analysis && state.analysis.source_kind === "installed") quickMakeInstalled(); else quickInstall();
   });
   $("quick-more").addEventListener("click", showPackageExpert);
+  $("quick-launch").addEventListener("click", e => launchInstalled(e.currentTarget.dataset.desktop, e.currentTarget.dataset.name));
+  $("wq-launch").addEventListener("click", e => launchInstalled(e.currentTarget.dataset.desktop, e.currentTarget.dataset.name));
   $("follow-code-go").addEventListener("click", addFollowedCode);
   $("btn-guide").addEventListener("click", openGuide);
   $("btn-guide-home").addEventListener("click", openGuide);

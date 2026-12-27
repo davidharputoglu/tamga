@@ -1076,5 +1076,10 @@
   "home.group_make": "Make packages and installers",
   "qi.title": "What do you want to do with this installed software?",
   "qi.what": "TAMGA rebuilds its installation file ({h}) from its files on the disk, settings included: to keep it aside, or to install it on another computer. Nothing is changed here.",
-  "qi.make": "Make its installation file ({h})"
+  "qi.make": "Make its installation file ({h})",
+  "launch.go": "Start it",
+  "launch.started": "{n} is starting…",
+  "err.launch_none": "This program has no menu entry: start it with its command.",
+  "err.launch_terminal": "This program is used in a terminal: type its command in a terminal.",
+  "err.launch_failed": "The program could not be started."
 }

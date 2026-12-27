@@ -3,6 +3,24 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.27] - 2026-12-27 — « Le lancer » juste après l'installation
+
+### Ajouté
+- **Bouton « Le lancer »** après une installation en un clic réussie — paquet ouvert (« L'installer sur cet
+  ordinateur »), dossier d'un programme, programme Java : le programme s'ouvre depuis son entrée du menu,
+  détaché de TAMGA (il reste ouvert si TAMGA se ferme), sans avoir à le chercher dans le menu.
+- Lecture correcte de la ligne « Exec= » des entrées du menu (guillemets, échappements, codes %f/%u… retirés).
+- Un programme sans entrée dans le menu, ou fait pour le terminal, le dit en une phrase.
+
+### Corrigé
+- « Installer plusieurs paquets d'un coup » : une fois les paquets installés, le bouton « Tout installer » est
+  grisé (plus de deuxième installation des mêmes paquets par erreur) jusqu'au choix d'autres paquets.
+
+### Tests
+- Lecture de lignes « Exec= » variées ; une entrée du menu lance bien son programme ; « Terminal=true » et
+  entrée sans « Exec » refusés avec leur phrase.
+- Sur Ubuntu : le dossier d'un jeu installé en un clic, puis « Le lancer » → le programme a démarré.
+
 ## [0.1.26] - 2026-12-27 — Logiciel installé : « Faire son fichier d'installation » en un clic
 
 ### Modifié

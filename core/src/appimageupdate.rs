@@ -527,11 +527,7 @@ pub fn try_launch(path: &str) -> Result<bool> {
     let mut c = std::process::Command::new(path);
     c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     // TAMGA lui-même en AppImage : ses variables ne doivent pas passer au programme lancé.
-    if std::env::var_os("APPIMAGE").is_some() {
-        for k in ["LD_LIBRARY_PATH", "LD_PRELOAD", "APPIMAGE", "APPDIR", "OWD", "ARGV0", "GTK_PATH", "GIO_MODULE_DIR", "PYTHONHOME", "PYTHONPATH", "QT_PLUGIN_PATH", "GSETTINGS_SCHEMA_DIR"] {
-            c.env_remove(k);
-        }
-    }
+    crate::launch::clean_env(&mut c);
     let mut child = c.spawn()?;
     for _ in 0..50 {
         if let Some(st) = child.try_wait()? {

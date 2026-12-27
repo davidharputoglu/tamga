@@ -1076,5 +1076,10 @@
   "home.group_make": "Paket ve kurulum dosyası oluştur",
   "qi.title": "Bu kurulu yazılımla ne yapmak istiyorsunuz?",
   "qi.what": "TAMGA, kurulum dosyasını ({h}) diskteki dosyalarından, ayarlar dahil yeniden oluşturur: kenarda tutmak ya da başka bir bilgisayara kurmak için. Burada hiçbir şey değişmez.",
-  "qi.make": "Kurulum dosyasını oluştur ({h})"
+  "qi.make": "Kurulum dosyasını oluştur ({h})",
+  "launch.go": "Başlat",
+  "launch.started": "{n} başlatılıyor…",
+  "err.launch_none": "Bu programın menü girdisi yok: komutuyla başlatın.",
+  "err.launch_terminal": "Bu program bir terminalde kullanılır: komutunu bir terminale yazın.",
+  "err.launch_failed": "Program başlatılamadı."
 }

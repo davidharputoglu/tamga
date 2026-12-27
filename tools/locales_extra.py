@@ -5353,3 +5353,15 @@ _I26 = {
 for _key, _vals in _I26.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.27 : « Le lancer » après une installation.
+_L27 = {
+"launch.go": ("Le lancer","Start it","Başlat","تشغيله","Avviarlo","Abri-lo","Abrirlo"),
+"launch.started": ("{n} se lance…","{n} is starting…","{n} başlatılıyor…","يجري تشغيل {n}…","{n} si sta avviando…","{n} está a abrir…","{n} se está abriendo…"),
+"err.launch_none": ("Ce programme n'a pas d'entrée dans le menu : lancez-le avec sa commande.","This program has no menu entry: start it with its command.","Bu programın menü girdisi yok: komutuyla başlatın.","ليس لهذا البرنامج مدخل في القائمة: شغّله بأمره.","Questo programma non ha una voce nel menu: avviatelo con il suo comando.","Este programa não tem entrada no menu: abra-o com o seu comando.","Este programa no tiene entrada en el menú: ábralo con su comando."),
+"err.launch_terminal": ("Ce programme s'utilise dans un terminal : tapez sa commande dans un terminal.","This program is used in a terminal: type its command in a terminal.","Bu program bir terminalde kullanılır: komutunu bir terminale yazın.","يُستخدم هذا البرنامج في الطرفية: اكتب أمره في طرفية.","Questo programma si usa in un terminale: digitate il suo comando in un terminale.","Este programa usa-se num terminal: escreva o seu comando num terminal.","Este programa se usa en un terminal: escriba su comando en un terminal."),
+"err.launch_failed": ("Le programme n'a pas pu être lancé.","The program could not be started.","Program başlatılamadı.","تعذّر تشغيل البرنامج.","Non è stato possibile avviare il programma.","Não foi possível abrir o programa.","No se pudo abrir el programa."),
+}
+for _key, _vals in _L27.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

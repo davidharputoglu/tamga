@@ -580,10 +580,31 @@ async fn quick_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Res
         let mut programs: Vec<String> = s.pkg.tree.entries.keys().filter_map(|p| p.trim_start_matches('/').strip_prefix("usr/bin/").map(str::to_string)).filter(|p| !p.is_empty() && !p.contains('/')).collect();
         programs.sort();
         programs.dedup();
-        Ok(serde_json::json!({ "code": code, "command": plan.display, "file": file, "converted": converted, "programs": programs, "name": s.pkg.meta.name }))
+        // Entrées du menu : « Le lancer » après l'installation.
+        let desktops: Vec<String> = s
+            .pkg
+            .tree
+            .entries
+            .keys()
+            .map(|p| p.trim_start_matches('/'))
+            .filter(|p| p.starts_with("usr/share/applications/") && p.ends_with(".desktop") && !p["usr/share/applications/".len()..].contains('/'))
+            .map(|p| format!("/{p}"))
+            .collect();
+        Ok(serde_json::json!({ "code": code, "command": plan.display, "file": file, "converted": converted, "programs": programs, "desktops": desktops, "name": s.pkg.meta.name }))
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// « Le lancer » : programme qui vient d'être installé, lancé depuis son entrée du menu (seulement une
+/// entrée du menu du système).
+#[tauri::command]
+fn launch_installed(desktop: String) -> Result<(), String> {
+    let in_menu = ["/usr/share/applications/", "/usr/local/share/applications/"].iter().any(|d| desktop.starts_with(d) && !desktop[d.len()..].contains('/'));
+    if !in_menu || !desktop.ends_with(".desktop") {
+        return Err("err.launch_none".into());
+    }
+    tamga_core::launch::desktop(Path::new(&desktop)).map_err(err_string)
 }
 
 /// Chemin de sortie conseillé : même dossier que le paquet d'origine.
@@ -709,6 +730,7 @@ pub fn run() {
             installable_formats,
             install_package,
             quick_install,
+            launch_installed,
             clear_cache,
             follow_list,
             follow_add,

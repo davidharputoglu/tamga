@@ -39,6 +39,7 @@ pub mod install4j;
 pub mod izpack;
 pub mod java;
 pub mod jarout;
+pub mod launch;
 pub mod journal;
 pub mod lzw;
 pub mod messages;
@@ -76,9 +77,9 @@ pub mod winprog;
 pub use convert::{analyze, convert, Analysis, ConvertOptions, ConvertResult};
 pub use model::{Dependency, Format, Metadata, Package};
 
-/// Version affichée de TAMGA, choisie par l'auteur (0.1.26 depuis le 16 décembre 2026).
+/// Version affichée de TAMGA, choisie par l'auteur (0.1.27 depuis le 16 décembre 2026).
 /// Elle doit être la même que dans Cargo.toml, package.json et tauri.conf.json.
-pub const TAMGA_VERSION: &str = "0.1.26";
+pub const TAMGA_VERSION: &str = "0.1.27";
 
 /// Identité utilisée par défaut comme mainteneur des paquets convertis.
 pub const DEFAULT_MAINTAINER: &str = "TAMGA <tamga@localhost>";

@@ -1076,5 +1076,10 @@
   "home.group_make": "Criar pacotes e instaladores",
   "qi.title": "O que quer fazer com este programa instalado?",
   "qi.what": "O TAMGA refaz o seu ficheiro de instalação ({h}) a partir dos ficheiros no disco, definições incluídas: para o guardar, ou instalar noutro computador. Nada é alterado aqui.",
-  "qi.make": "Criar o seu ficheiro de instalação ({h})"
+  "qi.make": "Criar o seu ficheiro de instalação ({h})",
+  "launch.go": "Abri-lo",
+  "launch.started": "{n} está a abrir…",
+  "err.launch_none": "Este programa não tem entrada no menu: abra-o com o seu comando.",
+  "err.launch_terminal": "Este programa usa-se num terminal: escreva o seu comando num terminal.",
+  "err.launch_failed": "Não foi possível abrir o programa."
 }
