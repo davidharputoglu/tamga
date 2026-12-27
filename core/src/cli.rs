@@ -671,6 +671,13 @@ fn run_inner(args: &[String]) -> Result<()> {
             if an.has_scripts {
                 println!("Scripts d'installation : oui / yes");
             }
+            if let Some(sg) = &an.signature {
+                if sg.valid {
+                    println!("Signée par / signed by : {} ({}) — vérifiée / verified", sg.signer, sg.fingerprint);
+                } else {
+                    println!("{} Signature : ne correspond pas au fichier / does not match the file ({})", warn_label(), sg.fingerprint);
+                }
+            }
             for w in &an.warnings {
                 println!("{} {}", warn_label(), say(w));
             }

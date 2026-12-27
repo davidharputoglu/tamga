@@ -1268,6 +1268,16 @@ async function loadSystem() {
 // un autre système (l'écran complet, avec les formats, les détails et les options).
 const NATIVE_FORMAT = { debian: "deb", fedora: "rpm", suse: "rpm", arch: "arch" };
 
+/** AppImage signée : « Signée par l'éditeur ✓ » (nom et empreinte), ou alerte si le fichier ne
+ *  correspond plus à sa signature. */
+function signatureNote(a) {
+  const s = a && a.signature;
+  if (!s) return null;
+  const d = el("div", "note " + (s.valid ? "sig-ok" : "sig-bad"), t(s.valid ? "sig.ok" : "sig.bad", { n: s.signer || "?" }));
+  d.appendChild(el("div", "small mono", s.fingerprint));
+  return d;
+}
+
 function quickAvailable(a) {
   return !onWindows() && !!state.sys && !!NATIVE_FORMAT[state.sys.family] && a.source_kind !== "installed" && !a.is_folder;
 }
@@ -1287,8 +1297,10 @@ function renderQuick(a) {
     : t("quick.what_convert", { f: FORMAT_LABEL[a.format] || a.format, h: here });
   const w = $("quick-warnings");
   w.innerHTML = "";
+  const sn = signatureNote(a);
+  if (sn) w.appendChild(sn);
   (a.warnings || []).forEach(k => w.appendChild(el("div", "note", tWarn(k))));
-  w.hidden = !a.warnings || !a.warnings.length;
+  w.hidden = !w.children.length;
   $("quick-more").hidden = !!state.showExpert;
   $("quick-status").hidden = true;
 }
@@ -1770,6 +1782,7 @@ function renderAppImages() {
     else if (c && c.status === "up_to_date") top.appendChild(el("span", "chip installed", t("follow.up_to_date")));
     else if (!a.source || (c && c.status === "no_source")) top.appendChild(el("span", "chip missing", t("ai.no_source")));
     else if (c && c.status === "error") top.appendChild(el("span", "chip missing", t("follow.error")));
+    if (a.signer_fp) { const sc = el("span", "chip installed", t("sig.chip")); sc.title = (a.signer || "") + "\n" + a.signer_fp; top.appendChild(sc); }
     li.appendChild(top);
     li.appendChild(el("div", "small muted", (a.version ? t("ai.version", { v: a.version }) + " · " : "") + a.path));
     if (c && c.status === "error" && c.error) li.appendChild(el("div", "small follow-err", errText(c.error)));
@@ -2101,8 +2114,10 @@ function renderPackage() {
 
   const w = $("pkg-warnings");
   w.innerHTML = "";
+  const sn = signatureNote(a);
+  if (sn) w.appendChild(sn);
   (a.warnings || []).forEach(k => w.appendChild(el("div", "note", tWarn(k))));
-  w.hidden = !a.warnings || !a.warnings.length;
+  w.hidden = !w.children.length;
 
   const list = $("pkg-file-list");
   list.innerHTML = "";

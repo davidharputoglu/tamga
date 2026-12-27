@@ -75,6 +75,11 @@ pub struct AppImage {
     pub source: Option<UpdateSource>,
     /// Ancienne version gardée de côté après une mise à jour (pour y revenir ou la mettre à la Corbeille).
     pub backup: Option<String>,
+    /// Signée par son éditeur (signature intégrée) : nom et empreinte de la clé.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signer: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signer_fp: Option<String>,
 }
 
 /// Nom et version lus dans le fichier .desktop de l'AppImage.
@@ -167,6 +172,7 @@ pub fn describe(p: &Path, s: &Settings) -> AppImage {
     let (fname, fversion) = name_version_of_file(&file);
     let (dname, dversion) = desktop_of(p).unwrap_or_default();
     let source = s.sources.get(&key).cloned().or_else(|| read_update_info(p).as_deref().and_then(parse_update_info));
+    let signed = crate::appimage::signed_by(p);
     AppImage {
         path: key.clone(),
         folder: p.parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default(),
@@ -175,6 +181,8 @@ pub fn describe(p: &Path, s: &Settings) -> AppImage {
         size: std::fs::metadata(p).map(|m| m.len()).unwrap_or(0),
         source,
         backup: s.backups.get(&key).filter(|b| Path::new(b).exists()).cloned(),
+        signer: signed.as_ref().map(|x| x.0.clone()),
+        signer_fp: signed.map(|x| x.1),
         file,
     }
 }
@@ -400,6 +408,21 @@ pub fn update(net: &Net, a: &AppImage, c: &Check, progress: &dyn Fn(u64, Option<
         }
         // Une AppImage : un programme ELF suivi d'un système de fichiers SquashFS.
         crate::appimage::squashfs_offset(&part).map_err(|_| anyhow::anyhow!("err.appimage_bad"))?;
+        // Signature intégrée : vérifiée. L'ancienne version était signée : la nouvelle doit l'être par la
+        // même clé (sinon quelqu'un d'autre que l'éditeur aurait pu la fabriquer).
+        let new_sig = crate::appimage::signature(&part)?;
+        if let Some(n) = &new_sig {
+            if !n.valid {
+                bail!("err.appimage_bad_signature");
+            }
+        }
+        if let Some(old_fp) = &a.signer_fp {
+            match &new_sig {
+                Some(n) if same_key(&n.fingerprint, old_fp) => {}
+                Some(_) => bail!("err.appimage_other_key"),
+                None => bail!("err.appimage_unsigned_now"),
+            }
+        }
         Ok(())
     };
     if let Err(e) = check_hash() {
@@ -433,6 +456,12 @@ pub fn update(net: &Net, a: &AppImage, c: &Check, progress: &dyn Fn(u64, Option<
     }
     save_settings(&s)?;
     Ok(backup.to_string_lossy().into_owned())
+}
+
+/// Même clé : empreintes égales, ou l'une est l'identifiant (fin de l'empreinte) de l'autre.
+fn same_key(a: &str, b: &str) -> bool {
+    let (a, b) = (a.to_ascii_uppercase(), b.to_ascii_uppercase());
+    !a.is_empty() && !b.is_empty() && (a == b || (a.len() >= 16 && b.ends_with(&a)) || (b.len() >= 16 && a.ends_with(&b)))
 }
 
 /// Déplace un fichier, même vers un autre disque.
@@ -538,6 +567,9 @@ mod tests {
         assert_eq!(join_url("https://ex.org/dl/a/App.AppImage.zsync", "App.AppImage"), "https://ex.org/dl/a/App.AppImage");
         assert_eq!(join_url("https://ex.org/dl/a/App.zsync", "/b/App.AppImage"), "https://ex.org/b/App.AppImage");
         assert_eq!(join_url("https://ex.org/a.zsync", "https://cdn.ex.org/App.AppImage"), "https://cdn.ex.org/App.AppImage");
+        assert!(same_key("BC528686B50D79E339D3721CEB3E94ADBE1229CF", "eb3e94adbe1229cf"));
+        assert!(!same_key("BC528686B50D79E339D3721CEB3E94ADBE1229CF", "0000000000000000"));
+        assert!(!same_key("", ""));
         let z = parse_zsync_head(b"zsync: 0.6.2\nFilename: App-2.0-x86_64.AppImage\nMTime: x\nBlocksize: 2048\nLength: 1234\nHash-Lengths: 2,2,5\nURL: App-2.0-x86_64.AppImage\nSHA-1: ABCDEF\n\n\x00\x01binaire").unwrap();
         assert_eq!(z, ZsyncHead { filename: "App-2.0-x86_64.AppImage".into(), length: Some(1234), url: "App-2.0-x86_64.AppImage".into(), sha1: "abcdef".into() });
         assert_eq!(name_version_of_file("Hyper-3.4.1.AppImage"), ("Hyper".into(), "3.4.1".into()));

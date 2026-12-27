@@ -99,6 +99,9 @@ pub struct Analysis {
     /// D'où vient le paquet : « package », « folder », « jar » ou « install4j ».
     #[serde(default)]
     pub source_kind: String,
+    /// AppImage signée par son éditeur (signature intégrée), vérifiée.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<crate::appimage::AppImageSig>,
     /// Format conseillé (dossier de construction).
     #[serde(default)]
     pub suggested: Option<Format>,
@@ -185,6 +188,8 @@ pub fn analyze(pkg: &Package, path: &Path) -> (Analysis, ElfInfo) {
         },
         is_folder: path.is_dir(),
         source_kind: source_kind.to_string(),
+        // AppImage : sa signature intégrée, vérifiée (empreinte du fichier entier).
+        signature: if pkg.format == Format::AppImage && path.is_file() { crate::appimage::signature(path).ok().flatten() } else { None },
         suggested: if path.is_dir() { pkg.meta.origin_format } else { None },
         // Un .jar ouvert directement n'a pas besoin d'être « récupéré ».
         java_app: if source_kind == "jar" { None } else { crate::jarout::find(pkg) },

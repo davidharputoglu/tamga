@@ -20,6 +20,103 @@ use std::path::Path;
 
 /* ------------------------------------------------------------------ lecture */
 
+/// Signature intégrée à une AppImage (appimagetool --sign) : section « .sha256_sig » (signature
+/// OpenPGP séparée) et « .sig_key » (clé publique de l'éditeur). La signature porte sur l'empreinte
+/// SHA-256 du fichier, écrite en hexadécimal, ces deux sections remplies de zéros.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, PartialEq)]
+pub struct AppImageSig {
+    /// Empreinte de la clé qui a signé.
+    pub fingerprint: String,
+    /// Nom de la clé (« Éditeur <adresse> »).
+    #[serde(default)]
+    pub signer: String,
+    /// La signature correspond au fichier.
+    pub valid: bool,
+}
+
+/// Sections ELF d'un programme (nom → position, taille), lues dans son début.
+fn elf_sections(path: &Path) -> Option<Vec<(String, u64, u64)>> {
+    let mut head = Vec::new();
+    std::fs::File::open(path).ok()?.take(4 * 1024 * 1024).read_to_end(&mut head).ok()?;
+    let elf = goblin::elf::Elf::parse(&head).ok()?;
+    Some(elf.section_headers.iter().filter_map(|sh| elf.shdr_strtab.get_at(sh.sh_name).map(|n| (n.to_string(), sh.sh_offset, sh.sh_size))).collect())
+}
+
+/// Qui a signé une AppImage (empreinte, nom), sans vérifier le fichier (rapide). None : pas signée.
+pub fn signed_by(path: &Path) -> Option<(String, String)> {
+    let secs = elf_sections(path)?;
+    let find = |n: &str| secs.iter().find(|(name, _, _)| name == n).map(|(_, o, l)| (*o, *l));
+    let (so, sl) = find(".sha256_sig")?;
+    let (ko, kl) = find(".sig_key")?;
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut read_at = |o: u64, l: u64| -> Option<Vec<u8>> {
+        let mut b = vec![0u8; l.min(1024 * 1024) as usize];
+        f.seek(SeekFrom::Start(o)).ok()?;
+        f.read_exact(&mut b).ok()?;
+        let end = b.iter().rposition(|x| *x != 0).map(|i| i + 1).unwrap_or(0);
+        b.truncate(end);
+        Some(b)
+    };
+    let sig = read_at(so, sl)?;
+    if sig.is_empty() {
+        return None;
+    }
+    let ring = crate::signature::Keyring::parse(&read_at(ko, kl)?).ok()?;
+    let fp = crate::signature::issuers_detached(&sig).into_iter().next().or_else(|| ring.info().first().map(|k| k.fingerprint.clone()))?;
+    Some((ring.user(&fp), fp))
+}
+
+/// Lit et vérifie la signature intégrée à une AppImage. None : pas signée.
+pub fn signature(path: &Path) -> Result<Option<AppImageSig>> {
+    let Some(secs) = elf_sections(path) else { return Ok(None) };
+    let find = |n: &str| secs.iter().find(|(name, _, _)| name == n).map(|(_, o, l)| (*o, *l));
+    let (Some((so, sl)), Some((ko, kl))) = (find(".sha256_sig"), find(".sig_key")) else { return Ok(None) };
+    let mut f = std::fs::File::open(path)?;
+    let mut read_at = |o: u64, l: u64| -> Result<Vec<u8>> {
+        let mut b = vec![0u8; l.min(1024 * 1024) as usize];
+        f.seek(SeekFrom::Start(o))?;
+        f.read_exact(&mut b)?;
+        let end = b.iter().rposition(|x| *x != 0).map(|i| i + 1).unwrap_or(0);
+        b.truncate(end);
+        Ok(b)
+    };
+    let sig = read_at(so, sl)?;
+    if sig.is_empty() {
+        return Ok(None);
+    }
+    let key = read_at(ko, kl)?;
+    let ring = crate::signature::Keyring::parse(&key).context("err.appimage_sig_key")?;
+    // Empreinte du fichier, les deux sections remplies de zéros (comme au moment de la signature).
+    use sha2::Digest;
+    let mut h = sha2::Sha256::new();
+    let mut r = BufReader::new(std::fs::File::open(path)?);
+    let mut pos: u64 = 0;
+    let mut buf = vec![0u8; 1024 * 1024];
+    loop {
+        let n = r.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        for (o, l) in [(so, sl), (ko, kl)] {
+            let (a, b) = (o.max(pos), (o + l).min(pos + n as u64));
+            if a < b {
+                buf[(a - pos) as usize..(b - pos) as usize].fill(0);
+            }
+        }
+        h.update(&buf[..n]);
+        pos += n as u64;
+    }
+    let hex_digest = hex::encode(h.finalize());
+    let who = crate::signature::issuers_detached(&sig);
+    match ring.verify_detached(hex_digest.as_bytes(), &sig) {
+        Ok(fp) => Ok(Some(AppImageSig { signer: ring.user(&fp), fingerprint: fp, valid: true })),
+        Err(_) => {
+            let fp = who.first().cloned().or_else(|| ring.info().first().map(|k| k.fingerprint.clone())).unwrap_or_default();
+            Ok(Some(AppImageSig { signer: ring.user(&fp), fingerprint: fp, valid: false }))
+        }
+    }
+}
+
 /// Début du SquashFS : juste après le runtime, c'est-à-dire à la fin de son fichier ELF
 /// (table des sections, qui est en dernier).
 pub fn squashfs_offset(path: &Path) -> Result<u64> {
@@ -534,6 +631,54 @@ pub fn write(meta: &Metadata, tree: &Tree, glibc: Option<&str>, out: &Path, sys:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Signature comme appimagetool --sign : empreinte SHA-256 (sections de signature et de clé
+    /// remplies de zéros) écrite en hexadécimal, signée par gpg ; clé et signature dans leurs sections.
+    #[test]
+    fn embedded_signature() {
+        if crate::distro::which("gpg").is_none() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let home = d.path().join("gnupg");
+        std::fs::create_dir_all(&home).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&home, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let gpg = |args: &[&str]| std::process::Command::new("gpg").env("GNUPGHOME", &home).args(["--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase", ""]).args(args).output().unwrap();
+        assert!(gpg(&["--quick-gen-key", "Éditeur d'essai <essai@example.org>", "ed25519", "sign", "never"]).status.success());
+        // AppImage d'essai : le runtime, puis des données.
+        let img = d.path().join("Essai-1.0-x86_64.AppImage");
+        let mut bytes = runtime("x86_64").unwrap();
+        bytes.extend_from_slice(&[7u8; 10000]);
+        std::fs::write(&img, &bytes).unwrap();
+        assert_eq!(signature(&img).unwrap(), None);
+        let secs = elf_sections(&img).unwrap();
+        let find = |n: &str| secs.iter().find(|(name, _, _)| name == n).map(|(_, o, l)| (*o as usize, *l as usize)).unwrap();
+        let ((so, sl), (ko, kl)) = (find(".sha256_sig"), find(".sig_key"));
+        use sha2::Digest;
+        let hex_digest = hex::encode(sha2::Sha256::digest(&bytes));
+        let digest_file = d.path().join("digest");
+        std::fs::write(&digest_file, &hex_digest).unwrap();
+        let sig_file = d.path().join("digest.asc");
+        assert!(gpg(&["--armor", "--detach-sign", "--output", sig_file.to_str().unwrap(), digest_file.to_str().unwrap()]).status.success());
+        let sig = std::fs::read(&sig_file).unwrap();
+        let key = gpg(&["--armor", "--export"]).stdout;
+        assert!(sig.len() <= sl && key.len() <= kl);
+        bytes[so..so + sig.len()].copy_from_slice(&sig);
+        bytes[ko..ko + key.len()].copy_from_slice(&key);
+        std::fs::write(&img, &bytes).unwrap();
+        let s = signature(&img).unwrap().unwrap();
+        assert!(s.valid, "{s:?}");
+        assert!(s.signer.contains("essai@example.org"), "{s:?}");
+        // Une donnée changée : la signature ne correspond plus.
+        let n = bytes.len();
+        bytes[n - 1] = 8;
+        std::fs::write(&img, &bytes).unwrap();
+        assert!(!signature(&img).unwrap().unwrap().valid);
+    }
 
     #[test]
     fn desktop_entry() {

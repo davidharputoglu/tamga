@@ -1039,5 +1039,13 @@
   "quick.step_install": "Instalación (contraseña de administrador)",
   "quick.done": "{n} está instalado. Ábralo desde el menú, o con la orden: {p}.",
   "quick.done_menu": "{n} está instalado.",
-  "quick.kept": "El paquete preparado se guarda aquí: {f}"
+  "quick.kept": "El paquete preparado se guarda aquí: {f}",
+  "sig.ok": "✓ Firmada por el editor: {n}. La firma corresponde al archivo.",
+  "sig.bad": "⚠ Esta AppImage se modificó después de que {n} la firmara: la firma ya no corresponde. No la instale si no está seguro de su procedencia.",
+  "sig.chip": "Firmada",
+  "err.appimage_bad_signature": "La nueva versión no corresponde a su firma: no se ha instalado.",
+  "err.appimage_other_key": "La nueva versión está firmada con una clave distinta de la antigua: por prudencia, no se ha instalado.",
+  "err.appimage_unsigned_now": "La versión antigua estaba firmada y la nueva no: por prudencia, no se ha instalado.",
+  "err.appimage_sig_key": "La clave del editor incluida en esta AppImage no se puede leer.",
+  "err.follow_bad_signature": "El archivo descargado no corresponde a la firma del editor: se ha apartado, no se ha instalado nada."
 }

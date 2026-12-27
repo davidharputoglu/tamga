@@ -74,6 +74,21 @@ jobs:
           (cd core && cargo test --release --lib follow)
           $T suivre liste
 
+      - name: Signature publiée à côté d'un fichier GitHub (KeePassXC, .sig et .DIGEST)
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/conf-sig
+        run: |
+          set -ex
+          T=$PWD/core/target/release/tamga-cli
+          # La clé est trouvée par l'empreinte de la signature (serveur de clés), l'empreinte du fichier
+          # est lue dans le .DIGEST, et la signature du fichier est vérifiée au téléchargement.
+          $T suivre ajouter https://github.com/keepassxreboot/keepassxc --nom kpx < /dev/null 2> s1.txt || { cat s1.txt; exit 1; }
+          cat s1.txt
+          grep -q "Clé trouvée / key found" s1.txt
+          $T suivre installer kpx --oui -v > s2.txt 2>&1 || { tail -n 60 s2.txt; exit 1; }
+          grep -E "signature du fichier vérifiée|liste d'empreintes signée" s2.txt
+          $T suivre liste
+
       - name: Clés des trousseaux de GnuPG (keybox, signed-by) et nom de l'éditeur
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/conf3

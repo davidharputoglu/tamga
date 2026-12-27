@@ -1039,5 +1039,13 @@
   "quick.step_install": "Installazione (password di amministratore)",
   "quick.done": "{n} è installato. Avviatelo dal menu, o con il comando: {p}.",
   "quick.done_menu": "{n} è installato.",
-  "quick.kept": "Il pacchetto preparato è conservato qui: {f}"
+  "quick.kept": "Il pacchetto preparato è conservato qui: {f}",
+  "sig.ok": "✓ Firmata dall'editore: {n}. La firma corrisponde al file.",
+  "sig.bad": "⚠ Questa AppImage è stata modificata dopo essere stata firmata da {n}: la firma non corrisponde più. Non installatela se non siete sicuri della sua provenienza.",
+  "sig.chip": "Firmata",
+  "err.appimage_bad_signature": "La nuova versione non corrisponde alla sua firma: non è stata installata.",
+  "err.appimage_other_key": "La nuova versione è firmata con una chiave diversa dalla vecchia: per prudenza non è stata installata.",
+  "err.appimage_unsigned_now": "La vecchia versione era firmata, la nuova no: per prudenza non è stata installata.",
+  "err.appimage_sig_key": "La chiave dell'editore incorporata in questa AppImage è illeggibile.",
+  "err.follow_bad_signature": "Il file scaricato non corrisponde alla firma dell'editore: è stato messo da parte, non è stato installato nulla."
 }

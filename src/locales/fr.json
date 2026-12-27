@@ -1039,5 +1039,13 @@
   "quick.step_install": "Installation (mot de passe administrateur)",
   "quick.done": "{n} est installé. Lancez-le depuis le menu, ou avec la commande : {p}.",
   "quick.done_menu": "{n} est installé.",
-  "quick.kept": "Le paquet préparé est gardé ici : {f}"
+  "quick.kept": "Le paquet préparé est gardé ici : {f}",
+  "sig.ok": "✓ Signée par l'éditeur : {n}. La signature correspond au fichier.",
+  "sig.bad": "⚠ Cette AppImage a été modifiée après avoir été signée par {n} : la signature ne correspond plus. Ne l'installez pas si vous n'êtes pas sûr de sa provenance.",
+  "sig.chip": "Signée",
+  "err.appimage_bad_signature": "La nouvelle version ne correspond pas à sa signature : elle n'a pas été installée.",
+  "err.appimage_other_key": "La nouvelle version est signée par une autre clé que l'ancienne : par prudence, elle n'a pas été installée.",
+  "err.appimage_unsigned_now": "L'ancienne version était signée, la nouvelle ne l'est pas : par prudence, elle n'a pas été installée.",
+  "err.appimage_sig_key": "La clé de l'éditeur intégrée à cette AppImage est illisible.",
+  "err.follow_bad_signature": "Le fichier téléchargé ne correspond pas à la signature de l'éditeur : il a été mis de côté, rien n'a été installé."
 }
