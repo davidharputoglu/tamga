@@ -168,6 +168,10 @@ pub fn plan_many(format: Format, files: &[std::path::PathBuf], sys: &SystemInfo,
 /// Retourne le code de sortie.
 pub fn run(plan: &InstallPlan, mut on_line: impl FnMut(String) + Send + 'static) -> Result<i32> {
     crate::vlog!("installation", "$ {}", plan.argv.join(" "));
+    // Session administrateur ouverte : pas de nouveau mot de passe.
+    if let Some(r) = crate::rootsession::run_elevated(&plan.argv, None, &mut on_line) {
+        return r;
+    }
     let mut child = Command::new(&plan.argv[0])
         .args(&plan.argv[1..])
         .stdin(Stdio::null())

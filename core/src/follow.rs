@@ -428,7 +428,7 @@ fn file_name_of(url: &str) -> String {
     }
 }
 
-fn percent_decode(s: &str) -> String {
+pub fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -1019,7 +1019,7 @@ pub fn pick_github_asset(json: &serde_json::Value, prefer: &[Format], arch: &str
 
 /// Dernière version d'un projet GitHub : par l'API, ou, si GitHub la refuse (limite de 60 demandes
 /// par heure sans compte), par les pages du site.
-fn github_release(net: &Net, repo: &str) -> Result<serde_json::Value> {
+pub fn github_release(net: &Net, repo: &str) -> Result<serde_json::Value> {
     let api_err = match net.try_get(&format!("https://api.github.com/repos/{repo}/releases/latest")) {
         Ok(Some(b)) => return Ok(serde_json::from_slice(&b)?),
         Ok(None) => bail!("err.follow_no_release"),

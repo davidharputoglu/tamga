@@ -28,7 +28,7 @@ jobs:
           workspaces: core -> target
       - name: Besoins lus dans les projets et dans les erreurs
         working-directory: core
-        run: cargo test --release --lib -- builddeps recipe
+        run: cargo test --release --lib -- builddeps recipe rootsession sourcefetch
       - name: TAMGA (outil en ligne de commande)
         working-directory: core
         run: cargo build --release --bin tamga-cli

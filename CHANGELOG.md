@@ -3,6 +3,39 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.16] - 2026-12-27 — Installer un programme depuis son code source : un lien, un bouton, un mot de passe
+
+### Modifié
+- **Écran « Installer un programme depuis son code source »** (avant : « Faire un paquet d'un code source ou
+  d'un .sh ») simplifié et expliqué : à quoi ça sert, comment faire en trois étapes, des exemples ; **une
+  case** (lien ou dossier) avec « Lire », puis **un bouton « Installer »**. TAMGA dit en mots simples ce
+  qu'il a reconnu (nom, version, sorte de projet) et ce qu'il va faire. Les commandes devinées, le nom, la
+  version et la documentation du projet sont rangés dans « Options avancées ». « Faire seulement le paquet »
+  garde l'ancien chemin (écran du paquet).
+- **Pendant un travail**, les étapes s'affichent en mots simples (✓ fait, ◉ en cours) et les lignes des
+  commandes sont rangées dans « Détails » (fermé).
+
+### Ajouté
+- **Code source depuis un lien** (`source_open`, et `tamga capture <lien>`) : projet GitHub (sa dernière
+  version publiée, sinon la branche principale ; « …/releases/tag/… » et « …/tree/… » aussi), GitLab,
+  Codeberg et autres Forgejo/Gitea, archive (.tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tgz, .zip) ou dépôt git
+  (« … .git »). Le code est dépaquetté dans `~/.cache/tamga/sources` ; les chemins qui sortiraient du
+  dossier sont refusés. La version publiée (tag) devient celle du paquet.
+- **« Installer » en une fois** (`source_install`, et `tamga capture <lien|dossier> --install`) : outils et
+  bibliothèques qui manquent, fabrication, installation capturée, paquet pour cet ordinateur (gardé dans
+  Téléchargements), installation par le gestionnaire du système.
+- **Session administrateur : un seul mot de passe** pour toutes les étapes. pkexec (ou sudo) lance une seule
+  fois un petit script qui exécute ensuite les commandes d'administrateur que TAMGA lui envoie par son entrée
+  standard (rien n'est écrit dans un fichier que quelqu'un d'autre pourrait changer) ; la session se ferme à
+  la fin du travail.
+
+### Tests
+- Sur GitHub, dans des machines virtuelles Fedora, openSUSE, Arch et Debian 13 : `tamga capture
+  https://github.com/junegunn/fzf --install` part d'un système sans Go ; TAMGA télécharge la dernière version
+  publiée, installe Go, fabrique fzf, en fait un paquet et l'installe — **une seule session administrateur**
+  pour les trois commandes d'administrateur. Tests de la session (protocole, sorties, codes de retour) et
+  du dépaquetage (tar, zip).
+
 ## [0.1.15] - 2026-12-27 — Suivre un logiciel : une adresse, un bouton
 
 ### Modifié

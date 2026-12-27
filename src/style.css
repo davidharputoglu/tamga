@@ -894,3 +894,17 @@ dialog.machines-dialog { width: min(1060px, calc(100vw - 32px)); height: min(820
 }
 body.with-journal main { padding-bottom: 36vh; }
 body.with-journal.journal-big main { padding-bottom: 74vh; }
+
+/* --- Étapes en mots simples pendant un travail ; les lignes des commandes sont dans « Détails ». */
+.busy-steps { list-style: none; margin: 14px auto 0; padding: 0; display: grid; gap: 6px; max-width: 560px; text-align: left; }
+.busy-steps li { display: flex; gap: 10px; align-items: baseline; color: var(--texte-doux); font-size: 0.92rem; }
+.busy-steps li::before { content: "○"; color: var(--gris); width: 1.1em; flex: none; text-align: center; }
+.busy-steps li.now { color: var(--texte); font-weight: 600; }
+.busy-steps li.now::before { content: "◉"; color: var(--turquoise); }
+.busy-steps li.done::before { content: "✓"; color: var(--vert); }
+.busy-steps li small { color: var(--texte-doux); font-weight: 400; overflow-wrap: anywhere; }
+.busy-details { max-width: 760px; margin: 12px auto 0; text-align: left; }
+.busy-details > summary { cursor: pointer; color: var(--texte-doux); font-size: 0.88rem; text-align: center; }
+.busy-details:has(> #busy-log[hidden]) { display: none; }
+.cap-summary { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--turquoise-doux); }
+.cap-summary p { margin: 2px 0; }

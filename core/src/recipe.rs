@@ -12,7 +12,7 @@ use serde::Serialize;
 use std::path::Path;
 
 /// Une commande trouvée dans la documentation du projet.
-#[derive(Clone, Debug, Serialize, PartialEq)]
+#[derive(Clone, Debug, Serialize, serde::Deserialize, PartialEq)]
 pub struct Hint {
     /// Fichier où elle est écrite (« README.md »).
     pub file: String,

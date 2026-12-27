@@ -51,4 +51,21 @@ else
   note "ÉCHEC : nsxiv non téléchargé"
   fail=1
 fi
+# Un lien, rien d'autre (0.1.16) : TAMGA télécharge le code source (dernière version publiée), installe
+# ce qui manque (Go), fabrique, fait le paquet et l'installe — avec UN SEUL mot de passe (une seule
+# session administrateur pour toutes les étapes).
+if "$T" capture https://github.com/junegunn/fzf --install -v > "$OUT/fzf-lien.txt" 2>&1 && fzf --version 2>&1 | tee "$OUT/fzf-sortie.txt" | grep -qE "^[0-9]"; then
+  sessions=$(grep -c "ouverture de la session" "$OUT/fzf-lien.txt")
+  admin=$(grep -c "\[administrateur\] \$ " "$OUT/fzf-lien.txt")
+  if [ "$sessions" = 1 ] && [ "$admin" -ge 2 ]; then
+    note "OK : lien GitHub → fzf $(head -n1 "$OUT/fzf-sortie.txt") installé en une fois ($admin commandes d'administrateur, 1 seule session)"
+  else
+    note "ÉCHEC : lien GitHub (fzf) : $sessions session(s), $admin commande(s) d'administrateur"
+    fail=1
+  fi
+else
+  note "ÉCHEC : lien GitHub (fzf) (voir fzf-lien.txt)"
+  fail=1
+  grep -v "^\[" "$OUT/fzf-lien.txt" | tail -n 40
+fi
 exit $fail

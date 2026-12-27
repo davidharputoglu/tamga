@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.15" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.16" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -203,7 +203,7 @@ kurulduktan sonra programın gideceği yer (varsayılan: aynı yer ya da /opt/<a
 .B tamga folder ~/Jeux/SuperJeu-2.1
 superjeu_2.1-1_amd64.deb (sürüm klasör adından okunur)
 .SS capture
-\fItamga capture <kaynak kod klasörü|betik.sh> [--build "komut"] [--run "komut"] [--to <biçim>] [--name N] [--version V] [--out …]\fR
+\fItamga capture <kaynak kod klasörü|betik.sh|bağlantı> [--install] [--build "komut"] [--run "komut"] [--to <biçim>] [--name N] [--version V] [--out …]\fR
 .PP
 checkinstall gibi kaydedilmiş kurulum. Hazırlık komutu (--build, örn. ./configure --prefix=/usr && make) sizin adınıza çalışır. Kurulum komutu (--run, örn. make install ya da sh ./install.sh) sistemin kenara ayrılmış bir kopyasında (overlayfs) yönetici olarak çalışır: gerçekte hiçbir şey kurulmaz. TAMGA koyacağı YENİ dosyaları alır ve temizce kurulup kaldırılabilen gerçek bir paket yapar. Sistemde zaten bulunan dosyalar (örn. /etc/hosts) asla alınmaz. TAMGA komutları, adı ve sürümü bulmak için projenin kendi dosyalarını okur: autotools (configure, configure.ac, autogen.sh), CMake, Meson, Makefile, Python (pyproject.toml, setup.py, requirements.txt), npm (« bin » içeren package.json), Electron (electron-builder), Cargo (Rust), Go, qmake (Qt), SCons, install.sh; Gradle ve Maven bir .jar üretir, TAMGA onu her Java programı gibi paketler. Diğer projelerde INSTALL, README ya da BUILDING içinde yazan komutları alır (aralarındaki « cd »leri izleyerek). Hangi derleme araçlarının eksik olduğunu ve belgelerin hangi sistem paketlerini istediğini söyler.
 .TP
@@ -219,6 +219,9 @@ hazırlık komutu (sizin adınıza)
 .B --run "…"
 kurulum komutu (kaydedilir)
 .TP
+.B --install
+hemen kur, tek seferde ve tek parolayla: eksik araçlar, derleme, bu bilgisayar için paket (İndirilenler'de saklanır), kurulum
+.TP
 .B --json
 yalnızca TAMGA'nın projeden anladıklarını göster (komutlar, ad, sürüm, eksik araçlar, belgeler), hiçbir şey çalıştırmadan
 .PP
@@ -229,6 +232,9 @@ configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
 .TP
 .B tamga capture monappli-1.4-installer.sh --to rpm
 « ev yapımı » bir kurulum betiği
+.TP
+.B tamga capture https://github.com/junegunn/fzf --install
+bir bağlantı: TAMGA yayımlanan son sürümü indirir, Go'yu kurar, fzf'yi derler, paketi yapar ve kurar (tek parola)
 .TP
 .B tamga capture ~/src/hexyl
 bir Rust programı (Cargo.toml): cargo build, sonra programları /usr/bin içine kurulur

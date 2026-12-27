@@ -329,7 +329,7 @@ pub fn package_folder(dir: &Path, choice: &FolderChoice) -> Result<Package> {
 /* ------------------------------------------------------------------ 2. installation capturée */
 
 /// Ce que TAMGA devine d'un code source ou d'un script .sh.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CaptureGuess {
     pub path: String,
     /// Dossier où lancer les commandes.
@@ -343,7 +343,7 @@ pub struct CaptureGuess {
     /// Installation, lancée dans la copie mise à l'écart (en administrateur).
     pub install: String,
     /// Java (Gradle, Maven) : le .jar fabriqué, à ouvrir ensuite comme un .jar (motif).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artifact: Option<String>,
     /// Outils nécessaires qui manquent sur cet ordinateur.
     pub missing: Vec<String>,
@@ -416,6 +416,10 @@ pub fn guess(path: &Path) -> Result<CaptureGuess> {
 /// Lance une commande (shell) dans un dossier, ligne par ligne vers `on_line`. Retourne le code.
 pub fn run_logged(argv: &[String], cwd: &Path, on_line: &(dyn Fn(String) + Send + Sync)) -> Result<i32> {
     crate::vlog!("capture", "$ {}", argv.join(" "));
+    // Session administrateur ouverte : pas de nouveau mot de passe.
+    if let Some(r) = crate::rootsession::run_elevated(argv, Some(cwd), &mut |l| on_line(l)) {
+        return r;
+    }
     let mut child = Command::new(&argv[0])
         .args(&argv[1..])
         .current_dir(cwd)
@@ -855,4 +859,132 @@ mod tests {
         assert!(pkg.tree.get("usr/share/pixmaps/superjeu.png").is_some());
         assert_eq!(pkg.meta.version, "2.1");
     }
+}
+
+/* ------------------------------------------------------------------ installer depuis le code source */
+
+/// Ce que l'utilisateur a gardé ou changé (« Options avancées ») ; vide : ce que TAMGA a deviné.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct SourceChoices {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub version: Option<String>,
+    #[serde(default)]
+    pub build: Option<String>,
+    #[serde(default)]
+    pub install: Option<String>,
+}
+
+/// Résultat d'« Installer depuis le code source ».
+#[derive(Clone, Debug, Serialize)]
+pub struct SourceInstalled {
+    pub name: String,
+    pub version: String,
+    /// Paquet fait pour cet ordinateur (gardé dans Téléchargements).
+    pub file: String,
+    /// Commande d'installation lancée.
+    pub command: String,
+    /// Commandes installées (« nsxiv »).
+    pub programs: Vec<String>,
+}
+
+/// Installe un programme depuis son code source, en une fois et avec **un seul mot de passe** :
+/// outils et bibliothèques qui manquent, fabrication, installation capturée, paquet pour cet ordinateur,
+/// installation par le gestionnaire du système. `say(étape, détail)` : étapes en mots simples
+/// (« source.step_needs », « source.step_build », « source.step_capture », « source.step_package »,
+/// « source.step_install ») ; `on_line` : lignes des commandes (pour « Détails »).
+pub fn install_from_source(g: &CaptureGuess, c: &SourceChoices, sys: &crate::distro::SystemInfo, elevation: crate::install::Elevation, say: &(dyn Fn(&str, &str) + Sync), on_line: &(dyn Fn(String) + Send + Sync)) -> Result<SourceInstalled> {
+    let pick = |v: &Option<String>, d: &str| v.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or(d).to_string();
+    let name = pick(&c.name, &g.name);
+    let version = pick(&c.version, &g.version);
+    let build = pick(&c.build, &g.build);
+    let install = pick(&c.install, &g.install);
+    let Some(format) = crate::multi::system_format(sys) else { bail!("err.install_not_here") };
+    let wd = PathBuf::from(&g.workdir);
+    // Le mot de passe, une seule fois, pour toutes les étapes.
+    let _session = crate::rootsession::begin(elevation)?;
+    if let Some(m) = crate::sysrepo::Manager::detect(sys) {
+        let needs: Vec<crate::builddeps::Need> = g.needs.iter().map(|w| w.need.clone()).collect();
+        if !needs.is_empty() {
+            say("source.step_needs", &needs.iter().map(|n| n.label()).collect::<Vec<_>>().join(", "));
+            let lines = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+            let l2 = lines.clone();
+            crate::builddeps::install(&needs, m, elevation, move |l| {
+                if let Ok(mut v) = l2.lock() {
+                    v.push(l);
+                }
+            })?;
+            for l in lines.lock().map(|v| v.clone()).unwrap_or_default() {
+                on_line(l);
+            }
+        }
+    }
+    if !build.trim().is_empty() {
+        say("source.step_build", &build);
+        on_line(format!("$ {build}"));
+        build_with_deps(&wd, &build, true, elevation, on_line)?;
+    }
+    let mut pkg = if let Some(pattern) = &g.artifact {
+        // Java (Gradle, Maven) : le .jar fabriqué devient un paquet comme tout programme Java.
+        let jar = find_artifact(&wd, pattern)?;
+        crate::convert::load(&jar)?
+    } else {
+        say("source.step_capture", &install);
+        on_line(format!("# {install}"));
+        let stage = run_capture(&wd, &install, elevation, on_line)?;
+        let pkg = collect(&stage, &wd, &name, &version);
+        cleanup(&stage);
+        pkg?
+    };
+    if g.kind == "python" && !g.python_requires.is_empty() {
+        pkg.meta.depends.extend(python_depends(&g.python_requires, sys));
+        pkg.meta.dep_family = sys.family;
+    }
+    say("source.step_package", format.label());
+    let src_path = wd.join(".");
+    let (_, elf) = crate::convert::analyze(&pkg, &src_path);
+    let opts = crate::convert::ConvertOptions {
+        format,
+        distro: crate::deps::TargetDistro::ThisSystem,
+        meta: Default::default(),
+        deps: None,
+        include_scripts: false,
+        usrmerge: true,
+        online: true,
+        output: crate::installed::default_dir(),
+        compression: None,
+        bundle: true,
+        bundled: None,
+        fixperms: false,
+        as_folder: false,
+        java_bundle: false,
+        snap_strict: false,
+        repair: false,
+    };
+    let made = crate::convert::convert(&pkg, &elf, &opts, sys)?;
+    for w in &made.warnings {
+        crate::vlog!("source", "avertissement : {w}");
+    }
+    say("source.step_install", &made.path);
+    let plan = crate::install::plan(format, Path::new(&made.path), sys, elevation)?;
+    on_line(format!("$ {}", plan.display));
+    // Lignes de l'installation affichées au fur et à mesure (install::run veut une fonction 'static).
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let code = std::thread::scope(|sc| {
+        let h = sc.spawn(|| crate::install::run(&plan, move |l| {
+            let _ = tx.send(l);
+        }));
+        for l in rx {
+            on_line(l);
+        }
+        h.join().unwrap_or_else(|_| Err(anyhow::anyhow!("err.source_install_failed")))
+    })?;
+    if code != 0 {
+        bail!("err.source_install_failed: {code}");
+    }
+    let mut programs: Vec<String> = pkg.tree.entries.keys().filter_map(|p| p.trim_start_matches('/').strip_prefix("usr/bin/").map(str::to_string)).filter(|p| !p.is_empty() && !p.contains('/')).collect();
+    programs.sort();
+    programs.dedup();
+    Ok(SourceInstalled { name: pkg.meta.name.clone(), version: pkg.meta.version.clone(), file: made.path, command: plan.display, programs })
 }

@@ -98,6 +98,8 @@ struct Args {
     /// Commande « capture » : préparation et installation.
     build_cmd: Option<String>,
     run_cmd: Option<String>,
+    /// Commande « capture » : installer tout de suite (un seul mot de passe), au lieu d'écrire le paquet.
+    install_now: bool,
 }
 
 fn parse(args: &[String]) -> Result<Args> {
@@ -134,6 +136,7 @@ fn parse(args: &[String]) -> Result<Args> {
         yes: false,
         build_cmd: None,
         run_cmd: None,
+        install_now: false,
     };
     let mut i = 1;
     let val = |i: &mut usize| -> Result<String> {
@@ -177,6 +180,7 @@ fn parse(args: &[String]) -> Result<Args> {
             "--dest" => a.dest = Some(val(&mut i)?),
             "--build" => a.build_cmd = Some(val(&mut i)?),
             "--run" => a.run_cmd = Some(val(&mut i)?),
+            "--installer" => a.install_now = true,
             "--languages" => a.choices.win_languages = val(&mut i)?.split(',').map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect(),
             "--summary" => a.choices.summary = Some(val(&mut i)?),
             "--url" => a.choices.url = Some(val(&mut i)?),
@@ -520,9 +524,36 @@ fn run_inner(args: &[String]) -> Result<()> {
             convert_pkg(&a2, &pkg, &dir, to, &sys, out)
         }
         "capture" => {
-            // Installation capturée (comme checkinstall) : code source ou script .sh.
-            let src = a.file.clone().context(USAGE)?;
-            let g = crate::capture::guess(&src)?;
+            // Installation capturée (comme checkinstall) : code source ou script .sh, ou lien vers un
+            // code source (projet GitHub, GitLab, Codeberg, archive, dépôt git), téléchargé d'abord.
+            let mut src = a.file.clone().context(USAGE)?;
+            let mut fetched_version = None;
+            let given = src.to_string_lossy().to_string();
+            if crate::sourcefetch::is_link(&given) {
+                let net = crate::follow::Net::new();
+                let f = crate::sourcefetch::fetch(&given, &net, &|k, d| {
+                    if k != "source.progress" {
+                        eprintln!("→ {d}");
+                    }
+                })?;
+                eprintln!("Code source / source code : {}", f.dir.display());
+                fetched_version = f.version.clone();
+                src = f.dir;
+            }
+            let mut g = crate::capture::guess(&src)?;
+            if let Some(v) = fetched_version {
+                g.version = v;
+            }
+            // --installer : tout en une fois, un seul mot de passe, puis le programme est installé.
+            if (a.install || a.install_now) && !a.json {
+                let c = crate::capture::SourceChoices { name: a.meta.name.clone(), version: a.meta.version.clone(), build: a.build_cmd.clone(), install: a.run_cmd.clone() };
+                let r = crate::capture::install_from_source(&g, &c, &sys, crate::install::Elevation::Sudo, &|k, d| eprintln!("→ {k} : {d}"), &|l| eprintln!("{l}"))?;
+                eprintln!("Installé / installed : {} {} ({})", r.name, r.version, r.file);
+                for p in &r.programs {
+                    println!("{p}");
+                }
+                return Ok(());
+            }
             // --json : ce que TAMGA a compris du projet, sans rien lancer.
             if a.json {
                 println!("{}", serde_json::to_string_pretty(&g)?);

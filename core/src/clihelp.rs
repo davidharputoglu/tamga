@@ -632,8 +632,8 @@ BUILDING (following the \"cd\" between them). It says which build tools are miss
 which system packages the documentation asks for.
 
 Usage:
-  tamga capture <source folder|script.sh> [--build \"command\"] [--run \"command\"]
-      [--to <format>] [--name N] [--version V] [--out …]
+  tamga capture <source folder|script.sh|link> [--install] [--build \"command\"]
+      [--run \"command\"] [--to <format>] [--name N] [--version V] [--out …]
 
 Options:
   --to <format>
@@ -644,6 +644,9 @@ Options:
       build command (run as you)
   --run \"…\"
       install command (captured)
+  --install
+      install right away, all in one go and with one password: missing tools, build,
+      package for this computer (kept in Downloads), installation
   --json
       only show what TAMGA understood of the project (commands, name, version, missing
       tools, documentation), without running anything
@@ -653,6 +656,9 @@ Examples:
       configure, make, then make install captured → hello_2.12.1-1_amd64.deb
   tamga capture monappli-1.4-installer.sh --to rpm
       a home-made installer script
+  tamga capture https://github.com/junegunn/fzf --install
+      a link: TAMGA downloads the latest published version, installs Go, builds fzf,
+      makes the package and installs it (one password)
   tamga capture ~/src/hexyl
       a Rust program (Cargo.toml): cargo build, then its programs installed in /usr/bin
 
@@ -675,7 +681,7 @@ les autres projets, il reprend les commandes écrites dans INSTALL, README ou BU
 quels paquets du système la documentation demande.
 
 Utilisation :
-  tamga capture <dossier de code source|script.sh> [--build \"commande\"]
+  tamga capture <dossier de code source|script.sh|lien> [--install] [--build \"commande\"]
       [--run \"commande\"] [--to <format>] [--name N] [--version V] [--out …]
 
 Options :
@@ -687,6 +693,10 @@ Options :
       commande de préparation (lancée en tant que vous)
   --run \"…\"
       commande d'installation (capturée)
+  --install
+      installer tout de suite, en une fois et avec un seul mot de passe : outils
+      manquants, fabrication, paquet pour cet ordinateur (gardé dans Téléchargements),
+      installation
   --json
       seulement montrer ce que TAMGA a compris du projet (commandes, nom, version,
       outils manquants, documentation), sans rien lancer
@@ -696,6 +706,9 @@ Exemples :
       configure, make, puis make install capturé → hello_2.12.1-1_amd64.deb
   tamga capture monappli-1.4-installer.sh --to rpm
       un script d'installation « maison »
+  tamga capture https://github.com/junegunn/fzf --install
+      un lien : TAMGA télécharge la dernière version publiée, installe Go, fabrique fzf,
+      fait le paquet et l'installe (un seul mot de passe)
   tamga capture ~/src/hexyl
       un programme Rust (Cargo.toml) : cargo build, puis ses programmes installés dans
       /usr/bin
@@ -718,8 +731,8 @@ Diğer projelerde INSTALL, README ya da BUILDING içinde yazan komutları alır
 belgelerin hangi sistem paketlerini istediğini söyler.
 
 Kullanım:
-  tamga capture <kaynak kod klasörü|betik.sh> [--build \"komut\"] [--run \"komut\"]
-      [--to <biçim>] [--name N] [--version V] [--out …]
+  tamga capture <kaynak kod klasörü|betik.sh|bağlantı> [--install] [--build \"komut\"]
+      [--run \"komut\"] [--to <biçim>] [--name N] [--version V] [--out …]
 
 Seçenekler:
   --to <biçim>
@@ -730,6 +743,9 @@ Seçenekler:
       hazırlık komutu (sizin adınıza)
   --run \"…\"
       kurulum komutu (kaydedilir)
+  --install
+      hemen kur, tek seferde ve tek parolayla: eksik araçlar, derleme, bu bilgisayar
+      için paket (İndirilenler'de saklanır), kurulum
   --json
       yalnızca TAMGA'nın projeden anladıklarını göster (komutlar, ad, sürüm, eksik
       araçlar, belgeler), hiçbir şey çalıştırmadan
@@ -739,6 +755,9 @@ Seçenekler:
       configure, make, sonra kaydedilen make install → hello_2.12.1-1_amd64.deb
   tamga capture monappli-1.4-installer.sh --to rpm
       « ev yapımı » bir kurulum betiği
+  tamga capture https://github.com/junegunn/fzf --install
+      bir bağlantı: TAMGA yayımlanan son sürümü indirir, Go'yu kurar, fzf'yi derler,
+      paketi yapar ve kurar (tek parola)
   tamga capture ~/src/hexyl
       bir Rust programı (Cargo.toml): cargo build, sonra programları /usr/bin içine
       kurulur

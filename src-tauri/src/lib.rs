@@ -176,6 +176,62 @@ async fn capture_guess(path: String) -> Result<tamga_core::capture::CaptureGuess
         .map_err(|e| e.to_string())?
 }
 
+/// Code source donné par un lien (projet GitHub, GitLab, Codeberg, archive, dépôt git) : TAMGA le
+/// télécharge et le dépaquette, puis le lit comme un dossier. Un dossier ou un fichier de cet
+/// ordinateur est lu directement. Avancement envoyé à l'interface (« source-progress »).
+#[tauri::command]
+async fn source_open(input: String, app: tauri::AppHandle) -> Result<tamga_core::capture::CaptureGuess, String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || -> Result<tamga_core::capture::CaptureGuess, String> {
+        let input = input.trim().to_string();
+        if !tamga_core::sourcefetch::is_link(&input) {
+            return tamga_core::capture::guess(Path::new(&input)).map_err(err_string);
+        }
+        let net = tamga_core::follow::Net::new();
+        let f = tamga_core::sourcefetch::fetch(&input, &net, &|k, d| {
+            let _ = app.emit("source-progress", serde_json::json!({ "key": k, "detail": d }));
+        })
+        .map_err(err_string)?;
+        let mut g = tamga_core::capture::guess(&f.dir).map_err(err_string)?;
+        // Version publiée (tag) : plus sûre que celle devinée dans le dossier téléchargé.
+        if let Some(v) = f.version {
+            g.version = v;
+        }
+        Ok(g)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// « Installer » : tout en une fois, avec un seul mot de passe (outils manquants, fabrication,
+/// installation capturée, paquet pour cet ordinateur, installation). Étapes (« source-step ») et lignes
+/// des commandes (« install-log ») envoyées à l'interface.
+#[tauri::command]
+async fn source_install(guess: tamga_core::capture::CaptureGuess, choices: tamga_core::capture::SourceChoices, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<tamga_core::capture::SourceInstalled, String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tamga_core::vlog!("interface", "installer depuis le code source : {}", guess.workdir);
+    tauri::async_runtime::spawn_blocking(move || {
+        let a1 = app.clone();
+        let a2 = app.clone();
+        tamga_core::capture::install_from_source(
+            &guess,
+            &choices,
+            &sys,
+            tamga_core::install::Elevation::Pkexec,
+            &move |k, d| {
+                let _ = a1.emit("source-step", serde_json::json!({ "key": k, "detail": d }));
+            },
+            &move |l| {
+                let _ = a2.emit("install-log", l);
+            },
+        )
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Java (Gradle, Maven) : fabrique le programme et retourne le .jar obtenu (l'interface l'ouvre ensuite
 /// comme un .jar). Lignes de la fabrication envoyées à l'interface (« install-log »).
 #[tauri::command]
@@ -451,6 +507,8 @@ pub fn run() {
             folder_package,
             capture_guess,
             capture_run,
+            source_open,
+            source_install,
             capture_build_artifact,
             settings_read,
             settings_write,

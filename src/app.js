@@ -1152,6 +1152,9 @@ async function offerFollow() {
 const BUSY_SOUNDS = { "busy.analyzing": "file", "install4j.running": "file", "busy.installed": "file", "busy.resolving": "page", "runes.preview_title": "page" };
 
 function busy(titleKey, file) {
+  $("busy-steps").hidden = true;
+  $("busy-steps").innerHTML = "";
+  $("busy-details").open = false;
   state.busySound = BUSY_SOUNDS[titleKey] || "start";
   if (typeof Sons !== "undefined") Sons.play(state.busySound);
   $("busy-title").textContent = t(titleKey);
@@ -1305,14 +1308,27 @@ async function runProgFolder() {
   } catch (e) { showError(e); }
 }
 
-/* --- Installation capturée : code source ou script .sh (comme checkinstall) ------------- */
-const capture = { guess: null };
+/* --- Installer un programme depuis son code source (ou un script .sh) -------------------- */
+// Une case (lien ou dossier), « Lire », puis un bouton « Installer » : tout se fait en une fois, avec un
+// seul mot de passe (source_install). « Faire seulement le paquet » garde l'ancien chemin (capture_run →
+// écran du paquet). Les commandes devinées sont dans « Options avancées ».
+const capture = { guess: null, reading: false };
 
 async function openCapture() {
   capture.guess = null;
   $("cap-form").hidden = true;
+  $("cap-status").hidden = true;
   $("cap-go").disabled = true;
+  $("cap-install-go").disabled = true;
   show("screen-capture");
+  $("cap-input").focus();
+}
+
+function capStatus(text, cls) {
+  const st = $("cap-status");
+  st.hidden = !text;
+  st.className = "install-status" + (cls ? " " + cls : "");
+  st.textContent = text || "";
 }
 
 async function chooseCapture(dir) {
@@ -1320,17 +1336,53 @@ async function chooseCapture(dir) {
     ? { directory: true, multiple: false, title: t("capture.choose_dir") }
     : { multiple: false, title: t("capture.choose_file"), filters: [{ name: t("capture.scripts"), extensions: ["sh", "run", "bin"] }, { name: "*", extensions: ["*"] }] });
   if (!p) return;
-  try { capture.guess = await invoke("capture_guess", { path: p }); } catch (e) { showError(e); return; }
-  const g = capture.guess;
+  $("cap-input").value = p;
+  await readSource();
+}
+
+/** Lit le lien ou le dossier donné : téléchargement s'il le faut, puis ce que TAMGA a compris. */
+async function readSource() {
+  const input = $("cap-input").value.trim();
+  if (!input) { capStatus(t("source.need_input"), "bad"); $("cap-input").focus(); return; }
+  if (capture.reading) return;
+  capture.reading = true;
+  capture.guess = null;
+  $("cap-form").hidden = true;
+  $("cap-go").disabled = true;
+  $("cap-install-go").disabled = true;
+  $("cap-read").disabled = true;
+  capStatus(t("source.reading"));
+  let un = null;
+  if (TAURI && TAURI.event) {
+    un = await TAURI.event.listen("source-progress", ev => {
+      const p = ev.payload || {};
+      capStatus(t(p.key === "source.progress" ? "source.downloading" : p.key === "source.unpack" ? "source.unpacking" : "source.reading") + (p.key === "source.progress" ? " " + p.detail : ""));
+    });
+  }
+  try {
+    capture.guess = await invoke("source_open", { input });
+    capStatus("");
+    fillCapture(capture.guess);
+  } catch (e) {
+    capStatus(errText(e), "bad");
+    if (typeof Sons !== "undefined") Sons.play("error");
+  }
+  if (un) un();
+  $("cap-read").disabled = false;
+  capture.reading = false;
+}
+
+function fillCapture(g) {
   $("cap-path").textContent = g.path;
   $("cap-kind").textContent = t("capture.kind_" + g.kind);
+  $("cap-understood").textContent = t("source.understood", { n: g.name, v: g.version || "?" });
   $("cap-name").value = g.name;
   $("cap-version").value = g.version;
   $("cap-build").value = g.build;
   $("cap-install").value = g.install;
-  // Java : pas d'installation à capturer, le .jar fabriqué est repris par l'assistant Java.
+  // Java : pas d'installation à capturer, le .jar fabriqué devient le paquet.
   $("cap-install").closest("label").hidden = !!g.artifact;
-  // Outils et bibliothèques qui manquent : TAMGA les installe d'abord (case cochée).
+  // Outils et bibliothèques qui manquent : installés d'abord.
   const needs = g.needs || [];
   $("cap-needs").hidden = !needs.length;
   $("cap-needs-list").textContent = needs.map(w => needLabel(w.need)).join(", ");
@@ -1342,8 +1394,22 @@ async function chooseCapture(dir) {
   const docs = [...(g.system_hints || []), ...(g.hints || [])];
   docs.slice(0, 30).forEach(h => list.appendChild(el("li", "", h.file + " : " + h.command)));
   $("cap-docs").hidden = !docs.length;
+  // Ce que TAMGA va faire, en mots simples.
+  const plan = $("cap-plan");
+  plan.innerHTML = "";
+  if (needs.length) plan.appendChild(el("li", "", t("source.plan_needs", { n: needs.slice(0, 8).map(w => needLabel(w.need)).join(", ") + (needs.length > 8 ? "…" : "") })));
+  if (g.build) plan.appendChild(el("li", "", t("source.plan_build")));
+  plan.appendChild(el("li", "", t(g.artifact ? "source.plan_java" : "source.plan_capture")));
+  plan.appendChild(el("li", "", t("source.plan_package", { f: systemPackageFormat() })));
+  plan.appendChild(el("li", "", t("source.plan_install")));
   $("cap-form").hidden = false;
   syncCaptureGo();
+}
+
+/** « .deb », « .rpm »… : le format des paquets de ce système. */
+function systemPackageFormat() {
+  const s = state.sys;
+  return (s && { debian: ".deb", fedora: ".rpm", suse: ".rpm", arch: ".pkg.tar.zst" }[s.family]) || "";
 }
 
 /** Un besoin de fabrication, en court : « gtk+-3.0 », « cmake », « Qt6 (CMake) ». */
@@ -1358,7 +1424,57 @@ function needLabel(n) {
 function syncCaptureGo() {
   const g = capture.guess;
   const install = g && g.artifact ? $("cap-build").value.trim() : $("cap-install").value.trim();
-  $("cap-go").disabled = !g || !install || !$("cap-name").value.trim();
+  const ok = !!g && !!install && !!$("cap-name").value.trim();
+  $("cap-go").disabled = !ok;
+  $("cap-install-go").disabled = !ok;
+}
+
+const SOURCE_STEPS = ["source.step_needs", "source.step_build", "source.step_capture", "source.step_package", "source.step_install"];
+
+/** « Installer » : tout en une fois, un seul mot de passe. Les étapes s'affichent en mots simples,
+ *  les lignes des commandes dans « Détails ». */
+async function installSource() {
+  const g = capture.guess;
+  if (!g) return;
+  const name = $("cap-name").value.trim();
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("source.busy", name);
+  // Étapes prévues : celles qui serviront pour ce projet.
+  const steps = SOURCE_STEPS.filter(k => (k !== "source.step_needs" || (g.needs || []).length) && (k !== "source.step_build" || $("cap-build").value.trim()) && (k !== "source.step_capture" || !g.artifact));
+  const ol = $("busy-steps");
+  ol.innerHTML = "";
+  steps.forEach(k => { const li = el("li", "", t(k)); li.dataset.key = k; ol.appendChild(li); });
+  ol.hidden = false;
+  const mark = key => {
+    let seen = false;
+    [...ol.children].forEach(li => {
+      if (li.dataset.key === key) { li.className = "now"; seen = true; }
+      else li.className = seen ? "" : "done";
+    });
+  };
+  let un = null;
+  if (TAURI && TAURI.event) un = await TAURI.event.listen("source-step", ev => mark((ev.payload || {}).key));
+  try {
+    const r = await invoke("source_install", {
+      guess: g,
+      choices: { name, version: $("cap-version").value.trim(), build: $("cap-build").value.trim(), install: $("cap-install").value.trim() }
+    });
+    if (un) un();
+    [...ol.children].forEach(li => { li.className = "done"; });
+    stopBusy();
+    $("busy-log").hidden = true;
+    show("screen-capture");
+    const prog = (r.programs || []).slice(0, 3).join(", ");
+    capStatus(t(prog ? "source.done" : "source.done_menu", { n: r.name, v: r.version, p: prog, f: r.file }), "ok");
+    if (typeof Sons !== "undefined") Sons.play("success");
+  } catch (e) {
+    if (un) un();
+    const log = $("busy-log").textContent.trim().split("\n").slice(-25).join("\n");
+    $("busy-log").hidden = true;
+    showError(e);
+    if (log) $("error-detail").textContent = ($("error-detail").textContent ? $("error-detail").textContent + "\n\n" : "") + log;
+  }
 }
 
 async function runCapture() {
@@ -2834,6 +2950,9 @@ function bind() {
   $("cap-dir").addEventListener("click", () => chooseCapture(true));
   $("cap-file").addEventListener("click", () => chooseCapture(false));
   $("cap-go").addEventListener("click", runCapture);
+  $("cap-install-go").addEventListener("click", installSource);
+  $("cap-read").addEventListener("click", readSource);
+  $("cap-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); readSource(); } });
   ["cap-install", "cap-name"].forEach(id => $(id).addEventListener("input", syncCaptureGo));
   $("multi-folder").addEventListener("click", chooseMultiFolder);
   $("multi-files").addEventListener("click", chooseMultiFiles);
