@@ -410,10 +410,22 @@ impl Net {
         }
         crate::vlog!("suivi", "{method} {url}");
         let req = self.agent.request(method, url).set("Accept", "*/*");
-        let req = if url.starts_with("https://api.github.com/") { req.set("Accept", "application/vnd.github+json") } else { req };
+        let api = url.starts_with("https://api.github.com/");
+        let req = if api { req.set("Accept", "application/vnd.github+json") } else { req };
+        // Jeton GitHub donné par l'utilisateur (GITHUB_TOKEN ou GH_TOKEN) : plus de 60 questions par heure.
+        // Envoyé seulement à l'API de GitHub.
+        let token = if api { ["GITHUB_TOKEN", "GH_TOKEN"].iter().find_map(|v| std::env::var(v).ok().filter(|t| !t.trim().is_empty())) } else { None };
+        let req = match &token {
+            Some(t) => req.set("Authorization", &format!("Bearer {}", t.trim())),
+            None => req,
+        };
         match req.call() {
             Ok(r) => Ok(Some(r)),
             Err(ureq::Error::Status(404, _)) | Err(ureq::Error::Status(410, _)) => Ok(None),
+            Err(ureq::Error::Status(code, r)) if api && (code == 429 || (code == 403 && r.header("x-ratelimit-remaining") == Some("0"))) => {
+                crate::vlog!("suivi", "HTTP {code} : limite de GitHub atteinte / GitHub rate limit");
+                bail!("err.github_limit")
+            }
             Err(ureq::Error::Status(code, _)) => bail!("HTTP {code} : {url}"),
             Err(e) => bail!("réseau / network : {e}"),
         }

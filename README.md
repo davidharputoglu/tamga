@@ -49,6 +49,15 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
 
+### What's new in 0.1.21
+
+- **Signatures**: an AppImage signed by its publisher shows “✓ Signed by the publisher” on the package screen
+  (and a “Signed” tag in “My AppImages”); one changed after signing shows a red warning. A signed AppImage is
+  only updated by a new version signed with the same key. For software followed on GitHub, TAMGA also reads
+  the files published next to the program (signature `.asc`/`.sig`, checksum lists such as `SHA256SUMS` or
+  `.DIGEST`), finds the publisher's key by itself and checks everything before installing.
+- Fixed: followed software that only publishes an AppImage (KeePassXC…) is now installed.
+
 ### What's new in 0.1.20
 
 - **One-click install from the package screen**: after dropping a file on TAMGA, one question — “What do you
@@ -527,6 +536,16 @@ The runes use the Noto Sans Old Turkic font, under the
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
+
+### Nouveautés de la 0.1.21
+
+- **Signatures** : une AppImage signée par son éditeur affiche « ✓ Signée par l'éditeur » sur l'écran du
+  paquet (et l'étiquette « Signée » dans « Mes AppImage ») ; une AppImage modifiée après sa signature affiche
+  un avertissement en rouge. Une AppImage signée n'est mise à jour que par une version signée avec la même
+  clé. Pour un logiciel suivi sur GitHub, TAMGA lit aussi les fichiers publiés à côté du programme (signature
+  `.asc`/`.sig`, listes d'empreintes comme `SHA256SUMS` ou `.DIGEST`), trouve tout seul la clé de l'éditeur et
+  vérifie tout avant d'installer.
+- Corrigé : un logiciel suivi qui ne publie qu'une AppImage (KeePassXC…) est maintenant installé.
 
 ### Nouveautés de la 0.1.20
 
@@ -1032,6 +1051,16 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
+
+### 0.1.21 sürümündeki yenilikler
+
+- **İmzalar**: yayıncısı tarafından imzalanmış bir AppImage, paket ekranında « ✓ Yayıncı tarafından imzalı »
+  gösterir (« AppImage'larım » ekranında da « İmzalı » etiketi); imzalandıktan sonra değiştirilmiş bir AppImage
+  kırmızı bir uyarı gösterir. İmzalı bir AppImage yalnızca aynı anahtarla imzalanmış bir sürümle güncellenir.
+  GitHub'da takip edilen yazılımlar için TAMGA, programın yanında yayımlanan dosyaları da okur (imza
+  `.asc`/`.sig`, `SHA256SUMS` veya `.DIGEST` gibi özet listeleri), yayıncının anahtarını kendisi bulur ve
+  kurmadan önce her şeyi doğrular.
+- Düzeltildi: yalnızca AppImage yayımlayan takip edilen bir yazılım (KeePassXC…) artık kuruluyor.
 
 ### 0.1.20 sürümündeki yenilikler
 

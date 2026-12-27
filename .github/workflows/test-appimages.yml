@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+# Jeton du test pour l'API de GitHub (TAMGA l'utilise s'il est là) : pas de limite de 60 questions par heure.
+env:
+  GITHUB_TOKEN: ${{ github.token }}
+
 jobs:
   appimages:
     runs-on: ubuntu-24.04

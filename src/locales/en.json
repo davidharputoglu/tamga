@@ -1043,6 +1043,7 @@
   "sig.ok": "✓ Signed by the publisher: {n}. The signature matches the file.",
   "sig.bad": "⚠ This AppImage was changed after being signed by {n}: the signature no longer matches. Do not install it unless you are sure where it comes from.",
   "sig.chip": "Signed",
+  "err.github_limit": "GitHub received too many requests from this computer: try again in an hour.",
   "err.appimage_bad_signature": "The new version does not match its signature: it was not installed.",
   "err.appimage_other_key": "The new version is signed with a different key than the old one: to be safe, it was not installed.",
   "err.appimage_unsigned_now": "The old version was signed, the new one is not: to be safe, it was not installed.",

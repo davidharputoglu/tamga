@@ -1043,6 +1043,7 @@
   "sig.ok": "✓ Firmata dall'editore: {n}. La firma corrisponde al file.",
   "sig.bad": "⚠ Questa AppImage è stata modificata dopo essere stata firmata da {n}: la firma non corrisponde più. Non installatela se non siete sicuri della sua provenienza.",
   "sig.chip": "Firmata",
+  "err.github_limit": "GitHub ha ricevuto troppe richieste da questo computer: riprova tra un'ora.",
   "err.appimage_bad_signature": "La nuova versione non corrisponde alla sua firma: non è stata installata.",
   "err.appimage_other_key": "La nuova versione è firmata con una chiave diversa dalla vecchia: per prudenza non è stata installata.",
   "err.appimage_unsigned_now": "La vecchia versione era firmata, la nuova no: per prudenza non è stata installata.",

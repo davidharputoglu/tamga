@@ -1043,6 +1043,7 @@
   "sig.ok": "✓ Signée par l'éditeur : {n}. La signature correspond au fichier.",
   "sig.bad": "⚠ Cette AppImage a été modifiée après avoir été signée par {n} : la signature ne correspond plus. Ne l'installez pas si vous n'êtes pas sûr de sa provenance.",
   "sig.chip": "Signée",
+  "err.github_limit": "GitHub a reçu trop de demandes de cet ordinateur : réessayez dans une heure.",
   "err.appimage_bad_signature": "La nouvelle version ne correspond pas à sa signature : elle n'a pas été installée.",
   "err.appimage_other_key": "La nouvelle version est signée par une autre clé que l'ancienne : par prudence, elle n'a pas été installée.",
   "err.appimage_unsigned_now": "L'ancienne version était signée, la nouvelle ne l'est pas : par prudence, elle n'a pas été installée.",
