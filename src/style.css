@@ -908,3 +908,10 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .busy-details:has(> #busy-log[hidden]) { display: none; }
 .cap-summary { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--turquoise-doux); }
 .cap-summary p { margin: 2px 0; }
+
+/* --- Mes AppImage */
+.ai-folders { margin: 8px 0; padding-left: 1.2em; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.ai-folders button { margin-left: 8px; }
+.ai-source { display: flex; gap: 8px; margin-top: 6px; }
+.ai-source input { flex: 1; min-width: 0; }
+.ai-note { margin-top: 4px; }

@@ -1,0 +1,35 @@
+# « Mettre à jour mes AppImage » avec une vraie AppImage (linuxdeploy) : trouvée dans ~/Applications,
+# vérifiée, mise à jour à la même place, ancienne version remise puis mise à la Corbeille.
+
+name: Test des AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [essai-appimages]
+
+permissions:
+  contents: read
+
+jobs:
+  appimages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core -> target
+      - name: TAMGA (outil en ligne de commande)
+        working-directory: core
+        run: cargo build --release --bin tamga-cli
+      - name: Tests unitaires
+        working-directory: core
+        run: cargo test --release --lib -- appimages appimageupdate terminal
+      - name: Mettre à jour une vraie AppImage
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/conf
+        run: |
+          mkdir -p essai && cd essai
+          T=$PWD/../core/target/release/tamga-cli bash ../tests/appimages/essai.sh

@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.16" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.17" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -283,6 +283,24 @@ libasound2t64, libgbm1… ekler → freebuff_0.0.211-1_amd64.deb
 .TP
 .B tamga repair monappli.rpm --install
 onar, sonra dnf ya da zypper ile kur
+.SS appimages
+\fItamga appimages [list | check | update [DOSYA…] | restore DOSYA | remove-old DOSYA | source DOSYA https://github.com/… | folder YOL] [--json]\fR
+.PP
+AppImage'larınızı günceller (Fransızca sözcükler de çalışır: « liste », « verifier », « maj »…). TAMGA AppImageLauncher'ın klasörüne (ve izlediği klasörlere, ~/.config/appimagelauncher.cfg dosyasından okunur), ~/Applications, ~/AppImages, İndirilenler, Masaüstü, ~/.local/bin, ~/bin, /opt ve eklediğiniz klasörlere bakar. Birçok AppImage yeni sürümlerinin nerede çıktığını söyler (zsync ya da GitHub sürümleri); diğerleri için « source » ile GitHub projesini verin. TAMGA dosyanın özetini son sürümünkiyle karşılaştırır, yenisini indirir, doğrular ve eskisinin yerine koyar — aynı klasör, aynı ad: menü kısayolları çalışmaya devam eder. Eski sürüm bir kenarda saklanır: « restore » onu geri getirir, « remove-old » Çöp'e taşır.
+.TP
+.B --json
+list ve check ile: programların okuyabileceği sonuç
+.PP
+Örnekler:
+.TP
+.B tamga appimages check
+hangi AppImage'ların yeni sürümü var
+.TP
+.B tamga appimages update
+hepsini güncelle (eski sürümler bir kenarda saklanır)
+.TP
+.B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
+TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle
 .SS follow
 \fItamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] | take-back <ad> | remove <ad>\fR
 .PP

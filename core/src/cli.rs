@@ -56,7 +56,7 @@ fn help_lang() -> String {
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "port" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "appimages" | "port" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -394,6 +394,14 @@ fn run_inner(args: &[String]) -> Result<()> {
             return Ok(());
         }
         return follow_cmd(&args[1..]);
+    }
+    // « tamga appimages … » : mettre à jour ses AppImage.
+    if let Some(c @ "appimages") = args.first().map(String::as_str) {
+        if args.iter().any(|x| x == "--help" || x == "-h") {
+            print!("{}", crate::clihelp::help(c, &help_lang()).unwrap_or_else(|| USAGE.to_string()));
+            return Ok(());
+        }
+        return appimages_cmd(&args[1..]);
     }
     let a = parse(args)?;
     if a.verbose {
@@ -1198,6 +1206,25 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             if json {
                 println!("{}", serde_json::to_string(&updates)?);
             }
+            // En arrière-plan : les AppImage aussi (notification seulement ; la mise à jour se fait dans
+            // TAMGA → Mes AppImage, ou avec « tamga appimages maj »).
+            if notify && pos.len() < 2 {
+                let ast = crate::appimageupdate::load_settings();
+                let news: Vec<String> = crate::appimageupdate::list(&ast)
+                    .iter()
+                    .filter(|a| a.source.is_some())
+                    .filter_map(|a| {
+                        let c = crate::appimageupdate::check(&net, a, &sys);
+                        (c.status == "available").then(|| format!("{} {} → {}", a.name, a.version, c.version.unwrap_or_default()))
+                    })
+                    .collect();
+                if !news.is_empty() {
+                    let fr = help_lang().starts_with("fr");
+                    let title = if fr { "TAMGA : nouvelles versions de vos AppImage" } else { "TAMGA: new versions of your AppImages" };
+                    let tail = if fr { "Ouvrez TAMGA → Mettre à jour mes AppImage." } else { "Open TAMGA → Update my AppImages." };
+                    follow::notify(title, &format!("{}\n{tail}", news.join("\n")));
+                }
+            }
             // En arrière-plan (minuteur) : notification, et installation si l'utilisateur l'a choisie.
             if notify && !updates.is_empty() {
                 let lines: Vec<String> = st
@@ -1339,5 +1366,155 @@ fn follow_cmd(args: &[String]) -> Result<()> {
             Ok(())
         }
         a => bail!("action inconnue / unknown action : {a} (ajouter, liste, verifier, installer, systeme, reprendre, retirer)"),
+    }
+}
+
+/// tamga appimages [liste|verifier|maj [FICHIER…]|ancienne FICHIER|corbeille FICHIER|source FICHIER ADRESSE|dossier CHEMIN]
+fn appimages_cmd(args: &[String]) -> Result<()> {
+    use crate::appimageupdate as au;
+    let mut pos: Vec<String> = Vec::new();
+    let (mut json, mut yes) = (false, false);
+    for x in args {
+        match x.as_str() {
+            "--json" => json = true,
+            "--oui" | "--yes" | "-y" => yes = true,
+            "--verbose" | "-v" => {
+                let _ = crate::journal::enable(true, true);
+            }
+            o if o.starts_with('-') && o.len() > 1 => bail!("option inconnue / unknown option : {o}"),
+            _ => pos.push(x.clone()),
+        }
+    }
+    let sys = SystemInfo::detect();
+    let net = crate::follow::Net::new();
+    let mut st = au::load_settings();
+    let action = pos.first().map(String::as_str).unwrap_or("liste");
+    let pick = |items: &[au::AppImage], wanted: &[String]| -> Vec<au::AppImage> {
+        if wanted.is_empty() {
+            return items.to_vec();
+        }
+        items
+            .iter()
+            .filter(|a| wanted.iter().any(|w| {
+                let full = std::fs::canonicalize(w).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+                a.path == *w || a.path == full || a.file == *w || a.name.eq_ignore_ascii_case(w)
+            }))
+            .cloned()
+            .collect()
+    };
+    let src_text = |a: &au::AppImage| match &a.source {
+        Some(au::UpdateSource::Zsync { url }) => format!("zsync {url}"),
+        Some(au::UpdateSource::GithubZsync { repo, tag, .. }) => format!("GitHub {repo} ({tag})"),
+        Some(au::UpdateSource::Github { repo }) => format!("GitHub {repo}"),
+        None => "? (tamga appimages source FICHIER https://github.com/…)".into(),
+    };
+    match action {
+        "liste" | "list" => {
+            let items = au::list(&st);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&items)?);
+                return Ok(());
+            }
+            for f in crate::appimages::folders(&st.folders) {
+                eprintln!("Dossier / folder : {}  ({})", f.path.display(), f.why);
+            }
+            for a in &items {
+                println!("{}  {}  {}", a.name, if a.version.is_empty() { "?" } else { &a.version }, a.path);
+                eprintln!("    mises à jour / updates : {}", src_text(a));
+            }
+            if items.is_empty() {
+                eprintln!("Aucune AppImage trouvée / no AppImage found.");
+            }
+            Ok(())
+        }
+        "verifier" | "vérifier" | "check" => {
+            let items = pick(&au::list(&st), &pos[1..]);
+            let checks: Vec<au::Check> = items.iter().map(|a| au::check(&net, a, &sys)).collect();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&checks)?);
+                return Ok(());
+            }
+            for (a, c) in items.iter().zip(&checks) {
+                let what = match c.status.as_str() {
+                    "up_to_date" => "à jour / up to date".to_string(),
+                    "available" => format!("nouvelle version / new version {}", c.version.clone().unwrap_or_default()),
+                    "no_source" => "ne dit pas où paraissent ses mises à jour / does not say where its updates are".to_string(),
+                    _ => format!("erreur / error : {}", c.error.clone().unwrap_or_default()),
+                };
+                println!("{}  {}  {}", a.name, if a.version.is_empty() { "?" } else { &a.version }, what);
+            }
+            Ok(())
+        }
+        "maj" | "mettre-a-jour" | "update" => {
+            let items = pick(&au::list(&st), &pos[1..]);
+            let mut failed = 0;
+            for a in &items {
+                let c = au::check(&net, a, &sys);
+                match c.status.as_str() {
+                    "available" => {
+                        eprintln!("→ {} {} → {}", a.name, a.version, c.version.clone().unwrap_or_default());
+                        match au::update(&net, a, &c, &|_, _| {}) {
+                            Ok(b) => {
+                                println!("{}  {}", a.path, c.version.clone().unwrap_or_default());
+                                eprintln!("  Ancienne version gardée / old version kept : {b}");
+                                eprintln!("  tamga appimages corbeille {:?} (quand la nouvelle marche / when the new one works)", a.path);
+                            }
+                            Err(e) => {
+                                failed += 1;
+                                eprintln!("  {}", explain(&format!("{e:#}")));
+                            }
+                        }
+                    }
+                    "up_to_date" => eprintln!("{} : à jour / up to date", a.name),
+                    "no_source" => eprintln!("{} : ne dit pas où paraissent ses mises à jour / does not say where its updates are", a.name),
+                    _ => {
+                        failed += 1;
+                        eprintln!("{} : {}", a.name, c.error.clone().unwrap_or_default());
+                    }
+                }
+            }
+            if failed > 0 {
+                bail!("{failed} AppImage non mise(s) à jour / not updated");
+            }
+            Ok(())
+        }
+        "ancienne" | "restore" => {
+            let p = pos.get(1).context("tamga appimages ancienne FICHIER")?;
+            let a = pick(&au::list(&st), std::slice::from_ref(p)).into_iter().next().context("err.appimage_unknown")?;
+            au::restore(&a.path)?;
+            eprintln!("Ancienne version remise / old version restored : {}", a.path);
+            Ok(())
+        }
+        "corbeille" | "remove-old" => {
+            let p = pos.get(1).context("tamga appimages corbeille FICHIER")?;
+            let a = pick(&au::list(&st), std::slice::from_ref(p)).into_iter().next().context("err.appimage_unknown")?;
+            au::remove_old(&a.path)?;
+            eprintln!("Ancienne version mise à la Corbeille / old version moved to the Trash : {}", a.name);
+            Ok(())
+        }
+        "source" => {
+            let (p, url) = (pos.get(1).context("tamga appimages source FICHIER https://github.com/…")?, pos.get(2).context("https://github.com/…")?);
+            let a = pick(&au::list(&st), std::slice::from_ref(p)).into_iter().next().context("err.appimage_unknown")?;
+            let repo = match crate::sourcefetch::classify(url)? {
+                crate::sourcefetch::Link::GitHub { repo, .. } => repo,
+                _ => bail!("err.appimage_github_only"),
+            };
+            st.sources.insert(a.path.clone(), au::UpdateSource::Github { repo: repo.clone() });
+            au::save_settings(&st)?;
+            eprintln!("{} : GitHub {repo}", a.name);
+            Ok(())
+        }
+        "dossier" | "folder" => {
+            let p = pos.get(1).context("tamga appimages dossier CHEMIN")?;
+            let full = std::fs::canonicalize(p)?;
+            if !st.folders.contains(&full) {
+                st.folders.push(full.clone());
+            }
+            au::save_settings(&st)?;
+            eprintln!("Dossier ajouté / folder added : {}", full.display());
+            let _ = yes;
+            Ok(())
+        }
+        o => bail!("action inconnue / unknown action : {o}"),
     }
 }

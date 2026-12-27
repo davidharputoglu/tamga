@@ -283,6 +283,25 @@ CMDS = [
         ],
     },
     {
+        "name": "appimages",
+        "aliases": [],
+        "names": {"en": "appimages", "fr": "appimages", "tr": "appimages"},
+        "syntax": {"en": "tamga appimages [list | check | update [FILE…] | restore FILE | remove-old FILE | source FILE https://github.com/… | folder PATH] [--json]",
+                   "fr": "tamga appimages [liste | verifier | maj [FICHIER…] | ancienne FICHIER | corbeille FICHIER | source FICHIER https://github.com/… | dossier CHEMIN] [--json]",
+                   "tr": "tamga appimages [list | check | update [DOSYA…] | restore DOSYA | remove-old DOSYA | source DOSYA https://github.com/… | folder YOL] [--json]"},
+        "desc": {"en": "Updates your AppImages (the French words also work: \"liste\", \"verifier\", \"maj\"…). TAMGA looks in AppImageLauncher's folder (and the folders it watches, read in ~/.config/appimagelauncher.cfg), ~/Applications, ~/AppImages, Downloads, Desktop, ~/.local/bin, ~/bin, /opt and the folders you add. Many AppImages say where their new versions appear (zsync or GitHub releases); for the others, give the GitHub project with \"source\". TAMGA compares the file's checksum with the latest version's, downloads the new one, checks it, and puts it in place of the old one — same folder, same name, so menu shortcuts keep working. The old version is kept aside: \"restore\" brings it back, \"remove-old\" sends it to the Trash.",
+                 "fr": "Met à jour vos AppImage (les mots anglais marchent aussi : « list », « check », « update »…). TAMGA regarde dans le dossier d'AppImageLauncher (et les dossiers qu'il surveille, lus dans ~/.config/appimagelauncher.cfg), ~/Applications, ~/AppImages, Téléchargements, Bureau, ~/.local/bin, ~/bin, /opt et les dossiers que vous ajoutez. Beaucoup d'AppImage disent où paraissent leurs nouvelles versions (zsync ou versions GitHub) ; pour les autres, donnez le projet GitHub avec « source ». TAMGA compare l'empreinte du fichier avec celle de la dernière version, télécharge la nouvelle, la vérifie et la met à la place de l'ancienne — même dossier, même nom : les raccourcis du menu marchent toujours. L'ancienne version est gardée de côté : « ancienne » la remet, « corbeille » la met à la Corbeille.",
+                 "tr": "AppImage'larınızı günceller (Fransızca sözcükler de çalışır: « liste », « verifier », « maj »…). TAMGA AppImageLauncher'ın klasörüne (ve izlediği klasörlere, ~/.config/appimagelauncher.cfg dosyasından okunur), ~/Applications, ~/AppImages, İndirilenler, Masaüstü, ~/.local/bin, ~/bin, /opt ve eklediğiniz klasörlere bakar. Birçok AppImage yeni sürümlerinin nerede çıktığını söyler (zsync ya da GitHub sürümleri); diğerleri için « source » ile GitHub projesini verin. TAMGA dosyanın özetini son sürümünkiyle karşılaştırır, yenisini indirir, doğrular ve eskisinin yerine koyar — aynı klasör, aynı ad: menü kısayolları çalışmaya devam eder. Eski sürüm bir kenarda saklanır: « restore » onu geri getirir, « remove-old » Çöp'e taşır."},
+        "options": [
+            ({"en": "--json", "fr": "--json", "tr": "--json"}, {"en": "with list and check: machine-readable result", "fr": "avec liste et verifier : résultat lisible par un programme", "tr": "list ve check ile: programların okuyabileceği sonuç"}),
+        ],
+        "examples": [
+            ({"en": "tamga appimages check", "fr": "tamga appimages verifier"}, {"en": "which AppImages have a new version", "fr": "quelles AppImage ont une nouvelle version", "tr": "hangi AppImage'ların yeni sürümü var"}),
+            ({"en": "tamga appimages update", "fr": "tamga appimages maj"}, {"en": "update all of them (the old versions are kept aside)", "fr": "toutes les mettre à jour (les anciennes versions sont gardées de côté)", "tr": "hepsini güncelle (eski sürümler bir kenarda saklanır)"}),
+            ({"en": "tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases", "fr": "tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases"}, {"en": "tell TAMGA where an AppImage's updates appear", "fr": "dire à TAMGA où paraissent les mises à jour d'une AppImage", "tr": "TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle"}),
+        ],
+    },
+    {
         "name": "suivre",
         "aliases": ["follow"],
         "names": {"en": "follow", "fr": "suivre", "tr": "follow"},
@@ -405,7 +424,7 @@ def man(lang):
     h = {"en": ("NAME", "SYNOPSIS", "DESCRIPTION", "COMMANDS", "OPTIONS", "FILES", "SEE ALSO"),
          "fr": ("NOM", "SYNOPSIS", "DESCRIPTION", "COMMANDES", "OPTIONS", "FICHIERS", "VOIR AUSSI"),
          "tr": ("AD", "KULLANIM", "AÇIKLAMA", "KOMUTLAR", "SEÇENEKLER", "DOSYALAR", "AYRICA BAKINIZ")}[lang]
-    o = [f'.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.16" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
+    o = [f'.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.17" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
          ".B tamga", "\\fIcommand\\fR [\\fIoptions\\fR]" if lang == "en" else ("\\fIcommande\\fR [\\fIoptions\\fR]" if lang == "fr" else "\\fIkomut\\fR [\\fIseçenekler\\fR]"),
          f".SH {h[2]}", roff(T["intro"][lang]), ".PP", roff(T["formats_text"][lang]), f".SH {h[3]}"]
     for c in CMDS:

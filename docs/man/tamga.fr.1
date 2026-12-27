@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.16" "TAMGA en ligne de commande"
+.TH TAMGA 1 "2026-12-27" "TAMGA 0.1.17" "TAMGA en ligne de commande"
 .SH NOM
 tamga \- convertir les paquets Linux, faire des installateurs
 .SH SYNOPSIS
@@ -283,6 +283,24 @@ ajoute libasound2t64, libgbm1… → freebuff_0.0.211-1_amd64.deb
 .TP
 .B tamga repair monappli.rpm --install
 réparer, puis installer avec dnf ou zypper
+.SS appimages
+\fItamga appimages [liste | verifier | maj [FICHIER…] | ancienne FICHIER | corbeille FICHIER | source FICHIER https://github.com/… | dossier CHEMIN] [--json]\fR
+.PP
+Met à jour vos AppImage (les mots anglais marchent aussi : « list », « check », « update »…). TAMGA regarde dans le dossier d'AppImageLauncher (et les dossiers qu'il surveille, lus dans ~/.config/appimagelauncher.cfg), ~/Applications, ~/AppImages, Téléchargements, Bureau, ~/.local/bin, ~/bin, /opt et les dossiers que vous ajoutez. Beaucoup d'AppImage disent où paraissent leurs nouvelles versions (zsync ou versions GitHub) ; pour les autres, donnez le projet GitHub avec « source ». TAMGA compare l'empreinte du fichier avec celle de la dernière version, télécharge la nouvelle, la vérifie et la met à la place de l'ancienne — même dossier, même nom : les raccourcis du menu marchent toujours. L'ancienne version est gardée de côté : « ancienne » la remet, « corbeille » la met à la Corbeille.
+.TP
+.B --json
+avec liste et verifier : résultat lisible par un programme
+.PP
+Exemples :
+.TP
+.B tamga appimages verifier
+quelles AppImage ont une nouvelle version
+.TP
+.B tamga appimages maj
+toutes les mettre à jour (les anciennes versions sont gardées de côté)
+.TP
+.B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
+dire à TAMGA où paraissent les mises à jour d'une AppImage
 .SS suivre
 \fItamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | systeme [<nom>] | reprendre <nom> | retirer <nom>\fR
 .PP

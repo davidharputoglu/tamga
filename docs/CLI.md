@@ -20,6 +20,7 @@ Everything TAMGA does in its window can also be done in a terminal, with the `ta
 | [`tamga capture`](#capture-en) | Captured installation, like checkinstall. |
 | [`tamga port`](#port-en) | Windows only. |
 | [`tamga repair`](#repair-en) | Repairs a package that forgot some of its dependencies ("reparer" also works): its program uses a library, but the package does not ask for it, so the program does not start (for example a .deb that needs libasound2 without declaring it). |
+| [`tamga appimages`](#appimages-en) | Updates your AppImages (the French words also work: "liste", "verifier", "maj"…). |
 | [`tamga follow`](#suivre-en) | Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). |
 | [`tamga installer`](#installer-en) | Builds all the installers of a Java program at once: Linux packages, Windows setup.exe and portable version. |
 | [`tamga windows`](#windows-en) | Makes a Windows installer (setup.exe: 7 languages, license, shortcuts, uninstaller in Windows "Apps") and a portable version from a Windows program (.exe or its folder). |
@@ -261,6 +262,27 @@ tamga repair Freebuff-0_0_211-linux-amd64.deb    # adds libasound2t64, libgbm1�
 tamga repair monappli.rpm --install    # repair, then install with dnf or zypper
 ```
 
+<a id="appimages-en"></a>
+#### `tamga appimages`
+
+Updates your AppImages (the French words also work: "liste", "verifier", "maj"…). TAMGA looks in AppImageLauncher's folder (and the folders it watches, read in ~/.config/appimagelauncher.cfg), ~/Applications, ~/AppImages, Downloads, Desktop, ~/.local/bin, ~/bin, /opt and the folders you add. Many AppImages say where their new versions appear (zsync or GitHub releases); for the others, give the GitHub project with "source". TAMGA compares the file's checksum with the latest version's, downloads the new one, checks it, and puts it in place of the old one — same folder, same name, so menu shortcuts keep working. The old version is kept aside: "restore" brings it back, "remove-old" sends it to the Trash.
+
+```
+tamga appimages [list | check | update [FILE…] | restore FILE | remove-old FILE | source FILE https://github.com/… | folder PATH] [--json]
+```
+
+| Options | |
+|---|---|
+| `--json` | with list and check: machine-readable result |
+
+Examples:
+
+```sh
+tamga appimages check    # which AppImages have a new version
+tamga appimages update    # update all of them (the old versions are kept aside)
+tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases    # tell TAMGA where an AppImage's updates appear
+```
+
 <a id="suivre-en"></a>
 #### `tamga follow`
 
@@ -395,6 +417,7 @@ Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, av
 | [`tamga capture`](#capture-fr) | Installation capturée, comme checkinstall. |
 | [`tamga port`](#port-fr) | Windows seulement. |
 | [`tamga repair`](#repair-fr) | Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) : son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas (par exemple un .deb qui a besoin de libasound2 sans le dire). |
+| [`tamga appimages`](#appimages-fr) | Met à jour vos AppImage (les mots anglais marchent aussi : « list », « check », « update »…). |
 | [`tamga suivre`](#suivre-fr) | Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). |
 | [`tamga installer`](#installer-fr) | Crée d'un coup tous les installateurs d'un programme Java : paquets Linux, setup.exe et version portable pour Windows. |
 | [`tamga windows`](#windows-fr) | Fait un installateur Windows (setup.exe : 7 langues, licence, raccourcis, désinstallation dans « Applications ») et une version portable à partir d'un programme Windows (.exe ou son dossier). |
@@ -636,6 +659,27 @@ tamga repair Freebuff-0_0_211-linux-amd64.deb    # ajoute libasound2t64, libgbm1
 tamga repair monappli.rpm --install    # réparer, puis installer avec dnf ou zypper
 ```
 
+<a id="appimages-fr"></a>
+#### `tamga appimages`
+
+Met à jour vos AppImage (les mots anglais marchent aussi : « list », « check », « update »…). TAMGA regarde dans le dossier d'AppImageLauncher (et les dossiers qu'il surveille, lus dans ~/.config/appimagelauncher.cfg), ~/Applications, ~/AppImages, Téléchargements, Bureau, ~/.local/bin, ~/bin, /opt et les dossiers que vous ajoutez. Beaucoup d'AppImage disent où paraissent leurs nouvelles versions (zsync ou versions GitHub) ; pour les autres, donnez le projet GitHub avec « source ». TAMGA compare l'empreinte du fichier avec celle de la dernière version, télécharge la nouvelle, la vérifie et la met à la place de l'ancienne — même dossier, même nom : les raccourcis du menu marchent toujours. L'ancienne version est gardée de côté : « ancienne » la remet, « corbeille » la met à la Corbeille.
+
+```
+tamga appimages [liste | verifier | maj [FICHIER…] | ancienne FICHIER | corbeille FICHIER | source FICHIER https://github.com/… | dossier CHEMIN] [--json]
+```
+
+| Options | |
+|---|---|
+| `--json` | avec liste et verifier : résultat lisible par un programme |
+
+Exemples :
+
+```sh
+tamga appimages verifier    # quelles AppImage ont une nouvelle version
+tamga appimages maj    # toutes les mettre à jour (les anciennes versions sont gardées de côté)
+tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases    # dire à TAMGA où paraissent les mises à jour d'une AppImage
+```
+
 <a id="suivre-fr"></a>
 #### `tamga suivre`
 
@@ -770,6 +814,7 @@ TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla 
 | [`tamga capture`](#capture-tr) | checkinstall gibi kaydedilmiş kurulum. |
 | [`tamga port`](#port-tr) | Yalnızca Windows. |
 | [`tamga repair`](#repair-tr) | Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı, paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç duyup bunu belirtmeyen bir .deb). |
+| [`tamga appimages`](#appimages-tr) | AppImage'larınızı günceller (Fransızca sözcükler de çalışır: « liste », « verifier », « maj »…). |
 | [`tamga follow`](#suivre-tr) | Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). |
 | [`tamga installer`](#installer-tr) | Bir Java programının tüm yükleyicilerini tek seferde yapar: Linux paketleri, Windows setup.exe'si ve taşınabilir sürüm. |
 | [`tamga windows`](#windows-tr) | Bir Windows programından (.exe ya da klasörü) bir Windows yükleyicisi (setup.exe: 7 dil, lisans, kısayollar, « Uygulamalar »da kaldırıcı) ve taşınabilir bir sürüm yapar. |
@@ -1009,6 +1054,27 @@ tamga repair <paket.deb|.rpm|.pkg.tar.zst> … [--distro D] [--out klasör] [--o
 ```sh
 tamga repair Freebuff-0_0_211-linux-amd64.deb    # libasound2t64, libgbm1… ekler → freebuff_0.0.211-1_amd64.deb
 tamga repair monappli.rpm --install    # onar, sonra dnf ya da zypper ile kur
+```
+
+<a id="appimages-tr"></a>
+#### `tamga appimages`
+
+AppImage'larınızı günceller (Fransızca sözcükler de çalışır: « liste », « verifier », « maj »…). TAMGA AppImageLauncher'ın klasörüne (ve izlediği klasörlere, ~/.config/appimagelauncher.cfg dosyasından okunur), ~/Applications, ~/AppImages, İndirilenler, Masaüstü, ~/.local/bin, ~/bin, /opt ve eklediğiniz klasörlere bakar. Birçok AppImage yeni sürümlerinin nerede çıktığını söyler (zsync ya da GitHub sürümleri); diğerleri için « source » ile GitHub projesini verin. TAMGA dosyanın özetini son sürümünkiyle karşılaştırır, yenisini indirir, doğrular ve eskisinin yerine koyar — aynı klasör, aynı ad: menü kısayolları çalışmaya devam eder. Eski sürüm bir kenarda saklanır: « restore » onu geri getirir, « remove-old » Çöp'e taşır.
+
+```
+tamga appimages [list | check | update [DOSYA…] | restore DOSYA | remove-old DOSYA | source DOSYA https://github.com/… | folder YOL] [--json]
+```
+
+| Seçenekler | |
+|---|---|
+| `--json` | list ve check ile: programların okuyabileceği sonuç |
+
+Örnekler:
+
+```sh
+tamga appimages check    # hangi AppImage'ların yeni sürümü var
+tamga appimages update    # hepsini güncelle (eski sürümler bir kenarda saklanır)
+tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases    # TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle
 ```
 
 <a id="suivre-tr"></a>

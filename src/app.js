@@ -1519,6 +1519,183 @@ async function runCapture() {
   }
 }
 
+/* --- Mes AppImage : trouver, vérifier, mettre à jour ------------------------------------- */
+// Une ligne par AppImage : son état en mots simples et un bouton. Après une mise à jour, l'ancienne
+// version reste de côté : « Lancer pour essayer », « Supprimer l'ancienne version » (Corbeille),
+// « Revenir à l'ancienne ».
+const ai = { view: null, checks: {}, busy: null, launched: {} };
+
+async function openAppImages() {
+  ai.checks = {};
+  aiStatus("");
+  show("screen-appimages");
+  await loadAppImages();
+  // Première visite : les nouvelles versions sont cherchées tout de suite.
+  if (ai.view && ai.view.items.length) checkAppImages();
+}
+
+function aiStatus(text, cls) {
+  const st = $("ai-status");
+  st.hidden = !text;
+  st.className = "install-status" + (cls ? " " + cls : "");
+  st.textContent = text || "";
+}
+
+async function loadAppImages() {
+  try { ai.view = await invoke("appimages_list"); } catch (e) { ai.view = { items: [], folders: [], added: [], auto_remove_old: false }; aiStatus(errText(e), "bad"); }
+  renderAppImages();
+}
+
+async function checkAppImages() {
+  $("ai-check").disabled = true;
+  aiStatus(t("ai.checking"));
+  try {
+    const list = await invoke("appimages_check", {});
+    list.forEach(c => { ai.checks[c.path] = c; });
+    const n = list.filter(c => c.status === "available").length;
+    aiStatus(n ? t("ai.found_n", { n }) : t("ai.all_up_to_date"), n ? "" : "ok");
+  } catch (e) { aiStatus(errText(e), "bad"); }
+  $("ai-check").disabled = false;
+  renderAppImages();
+}
+
+function renderAppImages() {
+  const v = ai.view || { items: [], folders: [], added: [] };
+  const box = $("ai-list");
+  box.innerHTML = "";
+  $("ai-count").textContent = v.items.length ? "(" + v.items.length + ")" : "";
+  if (!v.items.length) box.appendChild(el("li", "muted", t("ai.none")));
+  v.items.forEach(a => {
+    const c = ai.checks[a.path];
+    const li = el("li", "installed-item follow-item");
+    const top = el("div", "installed-top");
+    top.appendChild(el("span", "installed-name", a.name));
+    if (ai.busy === a.path) top.appendChild(el("span", "chip estimated", t("ai.updating")));
+    else if (c && c.status === "available") top.appendChild(el("span", "chip available", t("ai.new_version", { v: c.version || "" })));
+    else if (c && c.status === "up_to_date") top.appendChild(el("span", "chip installed", t("follow.up_to_date")));
+    else if (!a.source || (c && c.status === "no_source")) top.appendChild(el("span", "chip missing", t("ai.no_source")));
+    else if (c && c.status === "error") top.appendChild(el("span", "chip missing", t("follow.error")));
+    li.appendChild(top);
+    li.appendChild(el("div", "small muted", (a.version ? t("ai.version", { v: a.version }) + " · " : "") + a.path));
+    if (c && c.status === "error" && c.error) li.appendChild(el("div", "small follow-err", errText(c.error)));
+    const act = el("div", "follow-actions");
+    const btn = (key, cls, fn, title) => { const b = el("button", "btn small " + (cls || ""), t(key)); b.type = "button"; b.disabled = !!ai.busy; if (title) b.title = t(title); b.addEventListener("click", fn); act.appendChild(b); return b; };
+    if (c && c.status === "available") btn("ai.update", "primary", () => updateAppImage(a.path));
+    if (a.backup) {
+      li.appendChild(el("div", "small ai-note", t(ai.launched[a.path] ? "ai.old_kept_tried" : "ai.old_kept")));
+      btn("ai.try", "", () => launchAppImage(a.path));
+      btn("ai.remove_old", "", () => removeOldAppImage(a.path), "ai.remove_old_hint");
+      btn("ai.restore", "ghost", () => restoreAppImage(a.path));
+    }
+    if (!a.source) {
+      // Une AppImage qui ne dit pas où paraissent ses mises à jour : l'adresse de son projet GitHub.
+      const b = btn("ai.where", "ghost", () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); });
+      b.title = t("ai.where_hint");
+      const form = el("div", "ai-source");
+      form.hidden = true;
+      const input = el("input", "mono");
+      input.type = "text"; input.spellcheck = false; input.placeholder = "https://github.com/…";
+      const ok = el("button", "btn small", t("ai.where_save"));
+      ok.type = "button";
+      ok.addEventListener("click", async () => {
+        try {
+          await invoke("appimage_set_source", { path: a.path, url: input.value.trim() });
+          await loadAppImages();
+          const list = await invoke("appimages_check", { paths: [a.path] });
+          list.forEach(x => { ai.checks[x.path] = x; });
+          renderAppImages();
+        } catch (e) { toast(errText(e), "warning"); }
+      });
+      form.appendChild(input);
+      form.appendChild(ok);
+      li.appendChild(act);
+      li.appendChild(form);
+    } else li.appendChild(act);
+    box.appendChild(li);
+  });
+  const avail = v.items.filter(a => ai.checks[a.path] && ai.checks[a.path].status === "available");
+  $("ai-all").disabled = !!ai.busy || !avail.length;
+  // Dossiers regardés (ceux ajoutés peuvent être retirés).
+  const fl = $("ai-folders");
+  fl.innerHTML = "";
+  (v.folders || []).forEach(f => {
+    const li = el("li", "", f.path);
+    if (f.why === "added") {
+      const r = el("button", "btn small ghost", t("ai.remove_folder"));
+      r.type = "button";
+      r.addEventListener("click", async () => { await invoke("appimages_settings", { removeFolder: f.path }); await loadAppImages(); });
+      li.appendChild(r);
+    } else if (f.why === "appimagelauncher") li.title = "AppImageLauncher";
+    fl.appendChild(li);
+  });
+  $("ai-auto-remove").checked = !!v.auto_remove_old;
+}
+
+async function updateAppImage(path) {
+  if (ai.busy) return;
+  ai.busy = path;
+  renderAppImages();
+  const a = ai.view.items.find(x => x.path === path) || { name: path };
+  aiStatus(t("ai.downloading", { n: a.name }));
+  let un = null;
+  if (TAURI && TAURI.event) un = await TAURI.event.listen("appimage-progress", ev => {
+    const p = ev.payload || {};
+    if (p.path === path && p.total) aiStatus(t("ai.downloading", { n: a.name }) + " " + Math.floor(p.done * 100 / p.total) + " %");
+  });
+  try {
+    await invoke("appimage_update", { path });
+    if (un) un();
+    ai.busy = null;
+    await loadAppImages();
+    ai.checks[path] = { path, status: "up_to_date" };
+    aiStatus(t("ai.updated", { n: a.name }), "ok");
+    if (typeof Sons !== "undefined") Sons.play("success");
+  } catch (e) {
+    if (un) un();
+    ai.busy = null;
+    aiStatus(a.name + " : " + errText(e), "bad");
+    if (typeof Sons !== "undefined") Sons.play("error");
+  }
+  renderAppImages();
+}
+
+async function updateAllAppImages() {
+  const v = ai.view || { items: [] };
+  for (const a of v.items.filter(x => ai.checks[x.path] && ai.checks[x.path].status === "available")) {
+    await updateAppImage(a.path);
+  }
+}
+
+async function launchAppImage(path) {
+  aiStatus(t("ai.launching"));
+  try {
+    const ok = await invoke("appimage_launch", { path });
+    ai.launched[path] = ok;
+    await loadAppImages();
+    const a = ai.view.items.find(x => x.path === path);
+    aiStatus(t(ok ? (a && a.backup ? "ai.started" : "ai.started_cleaned") : "ai.not_started"), ok ? "ok" : "bad");
+  } catch (e) { aiStatus(errText(e), "bad"); }
+  renderAppImages();
+}
+
+async function removeOldAppImage(path) {
+  try { await invoke("appimage_remove_old", { path }); aiStatus(t("ai.old_trashed"), "ok"); } catch (e) { aiStatus(errText(e), "bad"); }
+  await loadAppImages();
+}
+
+async function restoreAppImage(path) {
+  try { await invoke("appimage_restore", { path }); aiStatus(t("ai.restored"), "ok"); } catch (e) { aiStatus(errText(e), "bad"); }
+  delete ai.checks[path];
+  await loadAppImages();
+}
+
+async function addAppImageFolder() {
+  const d = await TAURI.dialog.open({ directory: true, multiple: false, title: t("ai.add_folder") });
+  if (!d) return;
+  await invoke("appimages_settings", { addFolder: d });
+  await loadAppImages();
+}
+
 /* --- Installer plusieurs paquets d'un coup (le dossier DEBS de LibreOffice…) ---------- */
 const multi = { view: null, running: false };
 
@@ -2947,6 +3124,11 @@ function bind() {
   $("btn-open-winconvert").addEventListener("click", chooseLinuxPackages);
   $("pf-go").addEventListener("click", runProgFolder);
   $("btn-open-capture").addEventListener("click", openCapture);
+  $("btn-open-appimages").addEventListener("click", openAppImages);
+  $("ai-check").addEventListener("click", checkAppImages);
+  $("ai-all").addEventListener("click", updateAllAppImages);
+  $("ai-add-folder").addEventListener("click", addAppImageFolder);
+  $("ai-auto-remove").addEventListener("change", () => invoke("appimages_settings", { autoRemoveOld: $("ai-auto-remove").checked }).catch(e => toast(errText(e), "warning")));
   $("cap-dir").addEventListener("click", () => chooseCapture(true));
   $("cap-file").addEventListener("click", () => chooseCapture(false));
   $("cap-go").addEventListener("click", runCapture);

@@ -232,6 +232,133 @@ async fn source_install(guess: tamga_core::capture::CaptureGuess, choices: tamga
     .map_err(|e| e.to_string())?
 }
 
+/* ------------------------------------------------------------------ mes AppImage */
+
+/// Écran « Mes AppImage » : les AppImage trouvées, les dossiers regardés, le réglage de la Corbeille.
+#[tauri::command]
+async fn appimages_list() -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let st = tamga_core::appimageupdate::load_settings();
+        let items = tamga_core::appimageupdate::list(&st);
+        let folders = tamga_core::appimages::folders(&st.folders);
+        Ok(serde_json::json!({ "items": items, "folders": folders, "added": st.folders, "auto_remove_old": st.auto_remove_old }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Cherche les nouvelles versions (toutes, ou celles données).
+#[tauri::command]
+async fn appimages_check(paths: Option<Vec<String>>, state: State<'_, AppState>) -> Result<Vec<tamga_core::appimageupdate::Check>, String> {
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let st = tamga_core::appimageupdate::load_settings();
+        let net = tamga_core::follow::Net::new();
+        let items: Vec<_> = tamga_core::appimageupdate::list(&st).into_iter().filter(|a| paths.as_ref().map(|p| p.contains(&a.path)).unwrap_or(true)).collect();
+        // La vérification en arrière-plan (toutes les 12 heures) regarde aussi les AppImage.
+        if !items.is_empty() && !tamga_core::follow::scheduled() {
+            let _ = tamga_core::follow::schedule(true);
+        }
+        // Plusieurs à la fois : chaque AppImage est lue et comparée en parallèle (4 au plus).
+        let mut out = Vec::new();
+        for chunk in items.chunks(4) {
+            let r: Vec<_> = std::thread::scope(|sc| {
+                let hs: Vec<_> = chunk.iter().map(|a| sc.spawn(|| tamga_core::appimageupdate::check(&net, a, &sys))).collect();
+                hs.into_iter().filter_map(|h| h.join().ok()).collect()
+            });
+            out.extend(r);
+        }
+        Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Met à jour une AppImage : téléchargement vérifié, l'ancienne gardée de côté, la nouvelle à sa place.
+/// Avancement envoyé à l'interface (« appimage-progress »).
+#[tauri::command]
+async fn appimage_update(path: String, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<String, String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let st = tamga_core::appimageupdate::load_settings();
+        let a = tamga_core::appimageupdate::describe(Path::new(&path), &st);
+        let net = tamga_core::follow::Net::new();
+        let c = tamga_core::appimageupdate::check(&net, &a, &sys);
+        if c.status != "available" {
+            return Err(c.error.unwrap_or_else(|| "err.appimage_nothing_new".into()));
+        }
+        let p2 = path.clone();
+        tamga_core::appimageupdate::update(&net, &a, &c, &move |done, total| {
+            let _ = app.emit("appimage-progress", serde_json::json!({ "path": p2, "done": done, "total": total }));
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Revient à l'ancienne version.
+#[tauri::command]
+fn appimage_restore(path: String) -> Result<(), String> {
+    tamga_core::appimageupdate::restore(&path).map_err(err_string)
+}
+
+/// Met l'ancienne version à la Corbeille.
+#[tauri::command]
+fn appimage_remove_old(path: String) -> Result<(), String> {
+    tamga_core::appimageupdate::remove_old(&path).map_err(err_string)
+}
+
+/// Lance une AppImage pour l'essayer. Si elle démarre et que le réglage le demande, son ancienne version
+/// part à la Corbeille. Retourne vrai si elle a démarré.
+#[tauri::command]
+async fn appimage_launch(path: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<bool, String> {
+        let ok = tamga_core::appimageupdate::try_launch(&path).map_err(err_string)?;
+        let st = tamga_core::appimageupdate::load_settings();
+        if ok && st.auto_remove_old && st.backups.contains_key(&path) {
+            tamga_core::appimageupdate::remove_old(&path).map_err(err_string)?;
+        }
+        Ok(ok)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Dit où paraissent les mises à jour d'une AppImage qui ne le dit pas (projet GitHub).
+#[tauri::command]
+fn appimage_set_source(path: String, url: String) -> Result<(), String> {
+    use tamga_core::appimageupdate as au;
+    let repo = match tamga_core::sourcefetch::classify(&url).map_err(err_string)? {
+        tamga_core::sourcefetch::Link::GitHub { repo, .. } => repo,
+        _ => return Err("err.appimage_github_only".into()),
+    };
+    let mut st = au::load_settings();
+    st.sources.insert(path, au::UpdateSource::Github { repo });
+    au::save_settings(&st).map_err(err_string)
+}
+
+/// Ajoute ou retire un dossier à regarder ; réglage « l'ancienne version à la Corbeille toute seule ».
+#[tauri::command]
+fn appimages_settings(add_folder: Option<String>, remove_folder: Option<String>, auto_remove_old: Option<bool>) -> Result<(), String> {
+    use tamga_core::appimageupdate as au;
+    let mut st = au::load_settings();
+    if let Some(f) = add_folder {
+        let p = PathBuf::from(f);
+        if !st.folders.contains(&p) {
+            st.folders.push(p);
+        }
+    }
+    if let Some(f) = remove_folder {
+        st.folders.retain(|p| p != Path::new(&f));
+    }
+    if let Some(a) = auto_remove_old {
+        st.auto_remove_old = a;
+    }
+    au::save_settings(&st).map_err(err_string)
+}
+
 /// Java (Gradle, Maven) : fabrique le programme et retourne le .jar obtenu (l'interface l'ouvre ensuite
 /// comme un .jar). Lignes de la fabrication envoyées à l'interface (« install-log »).
 #[tauri::command]
@@ -508,6 +635,14 @@ pub fn run() {
             capture_guess,
             capture_run,
             source_open,
+            appimages_list,
+            appimages_check,
+            appimage_update,
+            appimage_restore,
+            appimage_remove_old,
+            appimage_launch,
+            appimage_set_source,
+            appimages_settings,
             source_install,
             capture_build_artifact,
             settings_read,

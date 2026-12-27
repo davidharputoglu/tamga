@@ -949,6 +949,95 @@ Seçenekler:
 
 Tam kılavuz: man tamga
 "],
+        "appimages" => ["tamga appimages
+
+Updates your AppImages (the French words also work: \"liste\", \"verifier\", \"maj\"…). TAMGA
+looks in AppImageLauncher's folder (and the folders it watches, read in
+~/.config/appimagelauncher.cfg), ~/Applications, ~/AppImages, Downloads, Desktop,
+~/.local/bin, ~/bin, /opt and the folders you add. Many AppImages say where their new
+versions appear (zsync or GitHub releases); for the others, give the GitHub project with
+\"source\". TAMGA compares the file's checksum with the latest version's, downloads the
+new one, checks it, and puts it in place of the old one — same folder, same name, so
+menu shortcuts keep working. The old version is kept aside: \"restore\" brings it back,
+\"remove-old\" sends it to the Trash.
+
+Usage:
+  tamga appimages [list | check | update [FILE…] | restore FILE | remove-old FILE |
+      source FILE https://github.com/… | folder PATH] [--json]
+
+Options:
+  --json
+      with list and check: machine-readable result
+
+Examples:
+  tamga appimages check
+      which AppImages have a new version
+  tamga appimages update
+      update all of them (the old versions are kept aside)
+  tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
+      tell TAMGA where an AppImage's updates appear
+
+Full guide: man tamga
+", "tamga appimages
+
+Met à jour vos AppImage (les mots anglais marchent aussi : « list », « check », « update
+»…). TAMGA regarde dans le dossier d'AppImageLauncher (et les dossiers qu'il surveille,
+lus dans ~/.config/appimagelauncher.cfg), ~/Applications, ~/AppImages, Téléchargements,
+Bureau, ~/.local/bin, ~/bin, /opt et les dossiers que vous ajoutez. Beaucoup d'AppImage
+disent où paraissent leurs nouvelles versions (zsync ou versions GitHub) ; pour les
+autres, donnez le projet GitHub avec « source ». TAMGA compare l'empreinte du fichier
+avec celle de la dernière version, télécharge la nouvelle, la vérifie et la met à la
+place de l'ancienne — même dossier, même nom : les raccourcis du menu marchent toujours.
+L'ancienne version est gardée de côté : « ancienne » la remet, « corbeille » la met à la
+Corbeille.
+
+Utilisation :
+  tamga appimages [liste | verifier | maj [FICHIER…] | ancienne FICHIER | corbeille
+      FICHIER | source FICHIER https://github.com/… | dossier CHEMIN] [--json]
+
+Options :
+  --json
+      avec liste et verifier : résultat lisible par un programme
+
+Exemples :
+  tamga appimages verifier
+      quelles AppImage ont une nouvelle version
+  tamga appimages maj
+      toutes les mettre à jour (les anciennes versions sont gardées de côté)
+  tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
+      dire à TAMGA où paraissent les mises à jour d'une AppImage
+
+Guide complet : man tamga
+", "tamga appimages
+
+AppImage'larınızı günceller (Fransızca sözcükler de çalışır: « liste », « verifier », «
+maj »…). TAMGA AppImageLauncher'ın klasörüne (ve izlediği klasörlere,
+~/.config/appimagelauncher.cfg dosyasından okunur), ~/Applications, ~/AppImages,
+İndirilenler, Masaüstü, ~/.local/bin, ~/bin, /opt ve eklediğiniz klasörlere bakar.
+Birçok AppImage yeni sürümlerinin nerede çıktığını söyler (zsync ya da GitHub
+sürümleri); diğerleri için « source » ile GitHub projesini verin. TAMGA dosyanın özetini
+son sürümünkiyle karşılaştırır, yenisini indirir, doğrular ve eskisinin yerine koyar —
+aynı klasör, aynı ad: menü kısayolları çalışmaya devam eder. Eski sürüm bir kenarda
+saklanır: « restore » onu geri getirir, « remove-old » Çöp'e taşır.
+
+Kullanım:
+  tamga appimages [list | check | update [DOSYA…] | restore DOSYA | remove-old DOSYA |
+      source DOSYA https://github.com/… | folder YOL] [--json]
+
+Seçenekler:
+  --json
+      list ve check ile: programların okuyabileceği sonuç
+
+Örnekler:
+  tamga appimages check
+      hangi AppImage'ların yeni sürümü var
+  tamga appimages update
+      hepsini güncelle (eski sürümler bir kenarda saklanır)
+  tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
+      TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle
+
+Tam kılavuz: man tamga
+"],
         "suivre" | "follow" => ["tamga follow
 
 Follows software its publisher only releases for some distributions (the French words
@@ -1345,4 +1434,4 @@ Tam kılavuz: man tamga
 }
 
 /// Commandes qui ont une aide.
-pub const COMMANDS: &[&str] = &["convert", "analyze", "deps", "install", "installed", "repack", "folder", "capture", "port", "repair", "suivre", "installer", "windows", "jar", "system", "update"];
+pub const COMMANDS: &[&str] = &["convert", "analyze", "deps", "install", "installed", "repack", "folder", "capture", "port", "repair", "appimages", "suivre", "installer", "windows", "jar", "system", "update"];

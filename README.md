@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1.16-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.17-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -48,6 +48,16 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 
 Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
+
+### What's new in 0.1.17
+
+- **Update my AppImages**: TAMGA finds the AppImages on this computer (AppImageLauncher's folder and the
+  folders it watches, ~/Applications, Downloads, Desktop… and the folders you add), reads where their new
+  versions appear (written in the AppImage itself, or the GitHub page you give), downloads the new version,
+  **checks it**, and puts it **in the same place under the same name** — menu shortcuts keep working. The
+  old version is kept aside: “Launch to try it”, “Delete the old version” (it goes to the **Trash**), or “Go
+  back to the old one”. One button per AppImage, and “Update all”; a notification tells you about new
+  versions. Same with `tamga appimages`. Tested on GitHub with a real AppImage (linuxdeploy).
 
 ### What's new in 0.1.16
 
@@ -328,15 +338,15 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1.16-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.16-1.x86_64.rpm` |
-| `TAMGA_0.1.16_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.16_amd64.deb` |
-| `TAMGA_0.1.16_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.16_amd64.AppImage && ./TAMGA_0.1.16_amd64.AppImage` |
-| `tamga-0.1.16-x86_64.sh` | all distributions | `sh tamga-0.1.16-x86_64.sh` |
-| `tamga-0.1.16-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.17-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.17-1.x86_64.rpm` |
+| `TAMGA_0.1.17_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.17_amd64.deb` |
+| `TAMGA_0.1.17_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.17_amd64.AppImage && ./TAMGA_0.1.17_amd64.AppImage` |
+| `tamga-0.1.17-x86_64.sh` | all distributions | `sh tamga-0.1.17-x86_64.sh` |
+| `tamga-0.1.17-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1.16_arm64.deb`, `TAMGA-0.1.16-1.aarch64.rpm`, `TAMGA_0.1.16_aarch64.AppImage`, `tamga-0.1.16-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1.16_armhf.deb`, `TAMGA-0.1.16-1.armhfp.rpm`, `tamga-0.1.16-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.17_arm64.deb`, `TAMGA-0.1.17-1.aarch64.rpm`, `TAMGA_0.1.17_aarch64.AppImage`, `tamga-0.1.17-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.17_armhf.deb`, `TAMGA-0.1.17-1.armhfp.rpm`, `tamga-0.1.17-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -348,8 +358,8 @@ Arch, AppImage, Snap…) to install them on a Linux computer: a warning explains
 
 | File | What it is |
 |---|---|
-| `tamga-0.1.16-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1.16-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.17-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.17-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -400,7 +410,7 @@ Turkish), also shown by `man tamga` once TAMGA is installed.
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1.16 && git push origin v0.1.16`.
+2. or by pushing a version tag: `git tag v0.1.17 && git push origin v0.1.17`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -440,7 +450,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.16-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.17-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -453,6 +463,7 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   src/prefs.rs                              settings file (settings.json)
   src/terminal.rs                           terminals for the verbose mode (Hyper included)
   src/appimages.rs                          AppImages on this computer (AppImageLauncher's folder, ~/Applications…)
+  src/appimageupdate.rs                     updating AppImages (zsync, GitHub), old version kept, Trash
   src/deps.rs, mapping.rs, distro.rs        dependency translation
   src/java.rs, winprog.rs, winpack.rs       Java programs, Windows programs, setup.exe / portable
   src/appimage.rs                           reading and writing AppImages
@@ -493,6 +504,17 @@ The runes use the Noto Sans Old Turkic font, under the
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
+
+### Nouveautés de la 0.1.17
+
+- **Mettre à jour mes AppImage** : TAMGA trouve les AppImage de cet ordinateur (dossier d'AppImageLauncher
+  et les dossiers qu'il surveille, ~/Applications, Téléchargements, Bureau… et les dossiers que vous
+  ajoutez), lit où paraissent leurs nouvelles versions (écrit dans l'AppImage elle-même, ou la page GitHub
+  que vous donnez), télécharge la nouvelle version, **la vérifie** et la met **au même endroit et sous le
+  même nom** — les raccourcis du menu marchent toujours. L'ancienne version est gardée de côté : « Lancer
+  pour essayer », « Supprimer l'ancienne version » (elle part à la **Corbeille**) ou « Revenir à l'ancienne ».
+  Un bouton par AppImage, et « Tout mettre à jour » ; une notification prévient des nouvelles versions.
+  Pareil avec `tamga appimages`. Testé sur GitHub avec une vraie AppImage (linuxdeploy).
 
 ### Nouveautés de la 0.1.16
 
@@ -792,15 +814,15 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1.16-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.16-1.x86_64.rpm` |
-| `TAMGA_0.1.16_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.16_amd64.deb` |
-| `TAMGA_0.1.16_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.16_amd64.AppImage && ./TAMGA_0.1.16_amd64.AppImage` |
-| `tamga-0.1.16-x86_64.sh` | toutes distributions | `sh tamga-0.1.16-x86_64.sh` |
-| `tamga-0.1.16-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.17-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.17-1.x86_64.rpm` |
+| `TAMGA_0.1.17_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.17_amd64.deb` |
+| `TAMGA_0.1.17_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.17_amd64.AppImage && ./TAMGA_0.1.17_amd64.AppImage` |
+| `tamga-0.1.17-x86_64.sh` | toutes distributions | `sh tamga-0.1.17-x86_64.sh` |
+| `tamga-0.1.17-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.16_arm64.deb`, `TAMGA-0.1.16-1.aarch64.rpm`, `TAMGA_0.1.16_aarch64.AppImage`, `tamga-0.1.16-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1.16_armhf.deb`, `TAMGA-0.1.16-1.armhfp.rpm`, `tamga-0.1.16-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.17_arm64.deb`, `TAMGA-0.1.17-1.aarch64.rpm`, `TAMGA_0.1.17_aarch64.AppImage`, `tamga-0.1.17-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.17_armhf.deb`, `TAMGA-0.1.17-1.armhfp.rpm`, `tamga-0.1.17-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -812,8 +834,8 @@ explique ce qui ne peut se faire que là-bas (installer le paquet, le dossier de
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1.16-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1.16-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.17-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.17-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -868,7 +890,7 @@ Toutes les commandes, options et exemples sont expliqués dans le **[guide de la
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1.16 && git push origin v0.1.16`.
+2. ou en poussant une étiquette de version : `git tag v0.1.17 && git push origin v0.1.17`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -909,7 +931,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.16-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.17-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -922,6 +944,7 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   src/prefs.rs                              fichier des paramètres (settings.json)
   src/terminal.rs                           terminaux du mode verbeux (Hyper compris)
   src/appimages.rs                          AppImage de cet ordinateur (dossier d'AppImageLauncher, ~/Applications…)
+  src/appimageupdate.rs                     mise à jour des AppImage (zsync, GitHub), ancienne version gardée, Corbeille
   src/deps.rs, mapping.rs, distro.rs        traduction des dépendances
   src/java.rs, winprog.rs, winpack.rs       programmes Java, programmes Windows, setup.exe / portable
   src/appimage.rs                           lecture et création des AppImage
@@ -962,6 +985,16 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
+
+### 0.1.17 sürümündeki yenilikler
+
+- **AppImage'larımı güncelle**: TAMGA bu bilgisayardaki AppImage'ları bulur (AppImageLauncher'ın klasörü ve
+  izlediği klasörler, ~/Applications, İndirilenler, Masaüstü… ve eklediğiniz klasörler), yeni sürümlerinin
+  nerede çıktığını okur (AppImage'ın içinde yazan ya da verdiğiniz GitHub sayfası), yeni sürümü indirir,
+  **doğrular** ve onu **aynı yere, aynı adla** koyar — menü kısayolları çalışmaya devam eder. Eski sürüm
+  bir kenarda saklanır: « Denemek için başlat », « Eski sürümü sil » (**Çöp**'e gider) ya da « Eskisine dön ».
+  Her AppImage için bir düğme ve « Hepsini güncelle »; yeni sürümler bir bildirimle haber verilir.
+  `tamga appimages` ile de aynı. GitHub'da gerçek bir AppImage (linuxdeploy) ile denendi.
 
 ### 0.1.16 sürümündeki yenilikler
 
@@ -1249,15 +1282,15 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1.16-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.16-1.x86_64.rpm` |
-| `TAMGA_0.1.16_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.16_amd64.deb` |
-| `TAMGA_0.1.16_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.16_amd64.AppImage && ./TAMGA_0.1.16_amd64.AppImage` |
-| `tamga-0.1.16-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.16-x86_64.sh` |
-| `tamga-0.1.16-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.17-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.17-1.x86_64.rpm` |
+| `TAMGA_0.1.17_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.17_amd64.deb` |
+| `TAMGA_0.1.17_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.17_amd64.AppImage && ./TAMGA_0.1.17_amd64.AppImage` |
+| `tamga-0.1.17-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.17-x86_64.sh` |
+| `tamga-0.1.17-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1.16_arm64.deb`, `TAMGA-0.1.16-1.aarch64.rpm`, `TAMGA_0.1.16_aarch64.AppImage`, `tamga-0.1.16-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1.16_armhf.deb`, `TAMGA-0.1.16-1.armhfp.rpm`, `tamga-0.1.16-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.17_arm64.deb`, `TAMGA-0.1.17-1.aarch64.rpm`, `TAMGA_0.1.17_aarch64.AppImage`, `tamga-0.1.17-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.17_armhf.deb`, `TAMGA-0.1.17-1.armhfp.rpm`, `tamga-0.1.17-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -1269,8 +1302,8 @@ yapılabilenleri (paketi kurmak, yapım klasörü, Flatpak…) açıklar.
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1.16-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1.16-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.17-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.17-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -1322,7 +1355,7 @@ Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de g�
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1.16 && git push origin v0.1.16`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.17 && git push origin v0.1.17`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -1362,7 +1395,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.16-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.17-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 
@@ -1375,6 +1408,7 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   src/prefs.rs                              ayarlar dosyası (settings.json)
   src/terminal.rs                           ayrıntılı mod terminalleri (Hyper dahil)
   src/appimages.rs                          bu bilgisayardaki AppImage'lar (AppImageLauncher klasörü, ~/Applications…)
+  src/appimageupdate.rs                     AppImage güncelleme (zsync, GitHub), eski sürüm saklanır, Çöp
   src/deps.rs, mapping.rs, distro.rs        bağımlılık çevirisi
   src/java.rs, winprog.rs, winpack.rs       Java programları, Windows programları, setup.exe / taşınabilir
   src/appimage.rs                           AppImage okuma ve oluşturma

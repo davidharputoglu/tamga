@@ -3,6 +3,33 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.17] - 2026-12-27 — Mettre à jour ses AppImage
+
+### Ajouté
+- **« Mettre à jour mes AppImage »** (accueil, et `tamga appimages`) : TAMGA trouve les AppImage de cet
+  ordinateur — dossier d'AppImageLauncher et ses « dossiers à surveiller » (lus dans
+  `~/.config/appimagelauncher.cfg`), `~/Applications`, `~/AppImages`, Téléchargements, Bureau, `~/.local/bin`,
+  `~/bin`, `/opt`, et les dossiers ajoutés (« Ajouter un dossier… ») — avec leur nom et leur version (lus
+  dans l'AppImage, sans la lancer).
+- **Où paraissent leurs nouvelles versions** : lu dans l'AppImage elle-même (section « .upd_info » :
+  `zsync|…` ou `gh-releases-zsync|…`) ; pour une AppImage qui ne le dit pas, « Où trouver ses mises à jour ? »
+  permet de donner la page GitHub du programme (`tamga appimages source`).
+- **Mise à jour vérifiée** : TAMGA compare l'empreinte du fichier avec celle de la dernière version (SHA-1 du
+  fichier .zsync, ou SHA-256 publiée par GitHub), télécharge la nouvelle, la vérifie, et la met **à la même
+  place et sous le même nom** : les raccourcis du menu (AppImageLauncher) marchent toujours. Un bouton par
+  AppImage, et « Tout mettre à jour ».
+- **L'ancienne version est gardée de côté** (hors des dossiers surveillés) : « Lancer pour essayer »,
+  « Supprimer l'ancienne version » (elle part à la **Corbeille**, d'où on peut la reprendre), « Revenir à
+  l'ancienne ». Réglage : « Mettre l'ancienne version à la Corbeille toute seule quand la nouvelle a
+  démarré ».
+- **Vérification en arrière-plan** : toutes les 12 heures, une notification dit quelles AppImage ont une
+  nouvelle version.
+
+### Tests
+- Sur GitHub, avec une vraie AppImage (linuxdeploy) : trouvée dans `~/Applications`, nouvelle version vue
+  (empreinte différente), mise à jour vérifiée à la même place, ancienne version remise, puis mise à la
+  Corbeille ; la nouvelle version démarre.
+
 ## [0.1.16] - 2026-12-27 — Installer un programme depuis son code source : un lien, un bouton, un mot de passe
 
 ### Modifié
