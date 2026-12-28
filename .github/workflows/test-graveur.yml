@@ -281,6 +281,45 @@ jobs:
           truncate -s 10M p.img
           if TAMGA_USB_TEST=file:$PWD/p.img $T cle ecrire hyb.iso --effacer 2> e3.txt; then exit 1; fi
           grep -qi "too small\|trop petite" e3.txt
+      - name: Clé d'installation de Windows — FAT32, fichiers copiés, install.wim découpé (disque d'essai loop)
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          # Une fausse ISO d'installation de Windows, avec un vrai install.wim (wimlib).
+          sudo apt-get install -y -qq wimtools >/dev/null
+          mkdir -p winiso/efi/boot winiso/boot winiso/sources wimsrc
+          head -c 1000000 /dev/urandom > winiso/efi/boot/bootx64.efi
+          head -c 400000 /dev/urandom > winiso/bootmgr
+          head -c 65536 /dev/urandom > winiso/boot/bcd
+          head -c 5000000 /dev/urandom > winiso/sources/boot.wim
+          head -c 7000000 /dev/urandom > wimsrc/donnees.bin
+          wimlib-imagex capture wimsrc winiso/sources/install.wim "Essai" --compress=none
+          $T disque iso winiso --nom CCCOMA_X64FRE_TEST --out win.iso
+          $T cle image win.iso | tee w1.txt
+          grep -qi "windows" w1.txt
+          # Sans dosfstools : TAMGA l'installe (--oui) ; sans --oui, il le dit et n'écrit rien.
+          sudo apt-get remove -y -qq dosfstools >/dev/null 2>&1 || true
+          ! command -v mkfs.vfat
+          truncate -s 200M wcle.img
+          L=$(sudo losetup -fP --show wcle.img)
+          export TAMGA_USB_TEST=dev:$L TAMGA_USB_SPLIT_MB=2
+          if sudo -E $T cle ecrire win.iso --effacer < /dev/null 2> w2.txt; then exit 1; fi
+          cat w2.txt
+          sudo -E $T cle ecrire win.iso --effacer --oui
+          command -v mkfs.vfat
+          sudo sfdisk -d "$L" | grep -q "type=c, bootable"
+          sudo mkdir -p /mnt/w && sudo mount "${L}p1" /mnt/w
+          sudo blkid "${L}p1" | grep -q 'TYPE="vfat"'
+          sudo cmp /mnt/w/efi/boot/bootx64.efi winiso/efi/boot/bootx64.efi
+          sudo cmp /mnt/w/bootmgr winiso/bootmgr
+          ls -la /mnt/w/sources/
+          test ! -e /mnt/w/sources/install.wim
+          test -e /mnt/w/sources/install2.swm
+          mkdir -p wout
+          sudo wimlib-imagex apply /mnt/w/sources/install.swm 1 wout --ref="/mnt/w/sources/install*.swm"
+          sudo cmp wout/donnees.bin wimsrc/donnees.bin
+          sudo umount /mnt/w
+          sudo losetup -d "$L"
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -466,6 +505,36 @@ jobs:
           python -c "open('p.img','wb').truncate(4096)"
           & $T cle ecrire hyb.iso --effacer 2>&1 | Out-Null
           if ($LASTEXITCODE -eq 0) { "clé trop petite acceptée"; exit 1 }
+          exit 0
+      - name: Clé d'installation de Windows — FAT32, fichiers copiés, install.wim découpé (disque virtuel)
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          New-Item -ItemType Directory -Force winiso\efi\boot, winiso\boot, winiso\sources, wimsrc | Out-Null
+          python -c "import os; open('winiso/efi/boot/bootx64.efi','wb').write(os.urandom(1000000)); open('winiso/bootmgr','wb').write(os.urandom(400000)); open('winiso/boot/bcd','wb').write(os.urandom(65536)); open('winiso/sources/boot.wim','wb').write(os.urandom(5000000)); open('wimsrc/donnees.bin','wb').write(os.urandom(7000000))"
+          dism /Capture-Image "/ImageFile:$PWD\winiso\sources\install.wim" "/CaptureDir:$PWD\wimsrc" /Name:Essai /Compress:none
+          if ($LASTEXITCODE -ne 0) { "dism capture échoué"; exit 1 }
+          & $T disque iso "$PWD\winiso" --nom CCCOMA_X64FRE_TEST --out "$PWD\win.iso"
+          & $T cle image win.iso
+          $vhd = "$env:RUNNER_TEMP\wcle.vhd"
+          "create vdisk file=`"$vhd`" maximum=200 type=fixed`r`nattach vdisk" | Set-Content -Encoding ascii dp3.txt
+          diskpart /s dp3.txt
+          Start-Sleep -Seconds 3
+          $n = (Get-DiskImage -ImagePath $vhd | Get-Disk).Number
+          $env:TAMGA_USB_TEST = "disk:$n"
+          $env:TAMGA_USB_SPLIT_MB = "2"
+          & $T cle ecrire win.iso --cle "disk:$n" --effacer
+          if ($LASTEXITCODE -ne 0) { "clé d'installation échouée"; exit 1 }
+          $l = (Get-Partition -DiskNumber $n | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
+          if (-not $l) { "pas de lettre pour la clé"; exit 1 }
+          $d = [string]$l + ':\'
+          Get-ChildItem -Recurse $d | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          if ((Get-Volume -DriveLetter $l).FileSystem -ne 'FAT32') { "pas FAT32"; exit 1 }
+          if (Test-Path ($d + 'sources\install.wim')) { "install.wim pas découpé"; exit 1 }
+          if (-not (Test-Path ($d + 'sources\install2.swm'))) { "install2.swm manquant"; exit 1 }
+          if ((Get-FileHash ($d + 'efi\boot\bootx64.efi')).Hash -ne (Get-FileHash winiso\efi\boot\bootx64.efi).Hash) { "bootx64.efi différent"; exit 1 }
+          dism /Get-WimInfo ("/WimFile:" + $d + "sources\install.swm")
+          if ($LASTEXITCODE -ne 0) { "install.swm illisible"; exit 1 }
+          if (-not (Get-Partition -DiskNumber $n | Where-Object IsActive)) { "partition non démarrable"; exit 1 }
           exit 0
       - name: Images des autres programmes (.cue/.bin, .nrg, .ccd) — décrire, convertir ; CD mixte refusé clairement
         run: |

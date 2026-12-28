@@ -718,6 +718,33 @@ async fn usb_image_info(path: String) -> Result<tamga_core::usb::Image, String> 
     tauri::async_runtime::spawn_blocking(move || tamga_core::usb::image_info(std::path::Path::new(&path)).map_err(err_string)).await.map_err(|e| e.to_string())?
 }
 
+/// Linux : les outils qui manquent pour mettre cette image sur une clé (clé d'installation de Windows).
+#[tauri::command]
+async fn usb_tools(path: String) -> Vec<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::usb::image_info(std::path::Path::new(&path)).map(|i| tamga_core::usb::tools_missing(&i).iter().map(|t| t.to_string()).collect()).unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// Installe ces outils (mot de passe d'administrateur).
+#[tauri::command]
+async fn usb_tools_install(path: String, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let img = tamga_core::usb::image_info(std::path::Path::new(&path)).map_err(err_string)?;
+        let a2 = app.clone();
+        tamga_core::usb::install_tools(&img, &sys, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Met l'image sur la clé (mot de passe d'administrateur), puis la relit pour comparer.
 #[tauri::command]
 async fn usb_write(id: String, path: String, app: tauri::AppHandle) -> Result<(), String> {
@@ -957,6 +984,8 @@ pub fn run() {
             disc_copy,
             usb_sticks,
             usb_image_info,
+            usb_tools,
+            usb_tools_install,
             usb_write,
             clear_cache,
             follow_list,

@@ -3,6 +3,34 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.40] - 2026-12-28 — Clé USB d'installation de Windows (et autres .iso qui démarrent en UEFI)
+
+### Ajouté
+- « Mettre une image sur une clé USB » accepte maintenant les **.iso d'installation de Windows** (10, 11), et
+  les autres .iso qui démarrent un ordinateur UEFI sans être la copie d'un disque (\EFI\BOOT\BOOT….EFI
+  dedans) :
+  - la clé est **formatée en FAT32** (une partition démarrable ; 32 Go au plus sous Windows) et les fichiers de
+    l'image y sont **copiés** ;
+  - **install.wim**, trop gros pour FAT32 (4 Go au plus par fichier), est **découpé** en install.swm,
+    install2.swm… : l'installation de Windows les lit telle quelle ;
+  - puis tout est relu : mêmes fichiers, mêmes tailles ; ceux qui démarrent l'ordinateur (efi, boot), octet
+    pour octet.
+- La clé démarre les ordinateurs **UEFI** (presque tous ceux d'après 2012) : TAMGA le dit avant d'écrire.
+- Linux : formatage (sfdisk, mkfs.vfat), image montée, fichiers copiés, découpe avec wimlib ; s'il manque
+  dosfstools, fdisk ou wimlib, TAMGA les installe (étape « Installation des outils pour la clé », un mot de
+  passe ; `--oui` en ligne de commande). Windows : Initialize-Disk, New-Partition, Format-Volume, image
+  montée, robocopy, découpe avec dism (tout est déjà dans Windows).
+- Un fichier de 4 Go ou plus, autre que install.wim : expliqué clairement (il ne tient pas sur une clé FAT32).
+
+### Tests
+- Unitaires : ISO qui démarre en UEFI sans être hybride (dossiers EFI\BOOT lus dans l'ISO), place nécessaire,
+  nom du volume.
+- Test du graveur, Linux : une fausse ISO de Windows avec un vrai install.wim, écrite sur un disque d'essai
+  (loop) avec une découpe à 2 Mo ; sans dosfstools, TAMGA refuse sans `--oui` puis l'installe avec ; partition
+  FAT32 démarrable, bootx64.efi et bootmgr identiques, install.wim découpé et relu par wimlib (données
+  identiques). Windows : la même chose sur un disque virtuel (VHD), install.wim fait par dism, install.swm relu
+  par dism.
+
 ## [0.1.39] - 2026-12-28 — Mettre une image sur une clé USB (pour démarrer un PC)
 
 ### Ajouté

@@ -37,10 +37,18 @@ pub struct Image {
     pub path: String,
     pub name: String,
     pub bytes: u64,
-    /// « boot » : démarre depuis une clé (table de partitions) ; « windows » : installation de Windows ;
-    /// « data » : image de disque qui ne démarre pas depuis une clé.
+    /// « boot » : démarre depuis une clé telle quelle (table de partitions) ; « windows » : installation
+    /// de Windows ; « efi » : démarre un ordinateur UEFI si ses fichiers sont sur la clé ; « data » : image
+    /// de disque qui ne démarre pas depuis une clé.
     pub kind: &'static str,
+    /// « raw » : copiée telle quelle ; « files » : clé formatée en FAT32, fichiers copiés (UEFI).
+    pub way: &'static str,
     pub label: String,
+}
+
+/// Les fichiers plus gros que ceci sont découpés (FAT32 ne garde pas de fichier de 4 Go ou plus).
+fn split_mb() -> u64 {
+    std::env::var("TAMGA_USB_SPLIT_MB").ok().and_then(|v| v.parse().ok()).filter(|&v| v > 0).unwrap_or(3800)
 }
 
 fn read_at(f: &mut std::fs::File, at: u64, buf: &mut [u8]) -> usize {
@@ -65,15 +73,19 @@ fn has_partitions(head: &[u8]) -> bool {
     head.len() >= 512 && head[510] == 0x55 && head[511] == 0xAA && (0..4).any(|i| head[446 + i * 16 + 4] != 0)
 }
 
-/// Les noms à la racine de la partie ISO 9660 (sans « ;1 »).
-fn iso_root(f: &mut std::fs::File, pvd: &[u8]) -> Vec<String> {
-    let rec = &pvd[156..190];
-    let lba = u32::from_le_bytes(rec[2..6].try_into().unwrap()) as u64;
-    let len = (u32::from_le_bytes(rec[10..14].try_into().unwrap()) as usize).min(64 * 2048);
-    let mut dir = vec![0u8; len];
+/// Une entrée d'un dossier ISO 9660 : nom (sans « ;1 », en majuscules), position, taille, dossier ?
+struct Entry {
+    name: String,
+    lba: u64,
+    len: u64,
+    dir: bool,
+}
+
+fn iso_dir(f: &mut std::fs::File, lba: u64, len: u64) -> Vec<Entry> {
+    let mut dir = vec![0u8; len.min(64 * 2048) as usize];
     let n = read_at(f, lba * 2048, &mut dir);
     dir.truncate(n);
-    let mut names = Vec::new();
+    let mut out = Vec::new();
     let mut i = 0;
     while i < dir.len() {
         let l = dir[i] as usize;
@@ -85,14 +97,33 @@ fn iso_root(f: &mut std::fs::File, pvd: &[u8]) -> Vec<String> {
         if i + 33 > dir.len() || i + l > dir.len() {
             break;
         }
-        let nl = dir[i + 32] as usize;
-        let name = &dir[i + 33..(i + 33 + nl).min(i + l)];
+        let r = &dir[i..i + l];
+        let nl = r[32] as usize;
+        let name = &r[33..(33 + nl).min(l)];
         if !(nl == 1 && name[0] <= 1) {
-            names.push(String::from_utf8_lossy(name).split(';').next().unwrap_or("").to_uppercase());
+            out.push(Entry {
+                name: String::from_utf8_lossy(name).split(';').next().unwrap_or("").to_uppercase(),
+                lba: u32::from_le_bytes(r[2..6].try_into().unwrap()) as u64,
+                len: u32::from_le_bytes(r[10..14].try_into().unwrap()) as u64,
+                dir: r[25] & 2 != 0,
+            });
         }
         i += l;
     }
-    names
+    out
+}
+
+fn iso_root(f: &mut std::fs::File, pvd: &[u8]) -> Vec<Entry> {
+    let rec = &pvd[156..190];
+    iso_dir(f, u32::from_le_bytes(rec[2..6].try_into().unwrap()) as u64, u32::from_le_bytes(rec[10..14].try_into().unwrap()) as u64)
+}
+
+/// \EFI\BOOT\BOOT….EFI : le programme qu'un ordinateur UEFI lance depuis une clé.
+fn has_efi_loader(f: &mut std::fs::File, pvd: &[u8]) -> bool {
+    let root = iso_root(f, pvd);
+    let Some(efi) = root.iter().find(|e| e.dir && e.name == "EFI") else { return false };
+    let Some(boot) = iso_dir(f, efi.lba, efi.len).into_iter().find(|e| e.dir && e.name == "BOOT") else { return false };
+    iso_dir(f, boot.lba, boot.len).iter().any(|e| !e.dir && e.name.starts_with("BOOT") && e.name.ends_with(".EFI"))
 }
 
 /// Ce qu'est l'image : démarre-t-elle si on la copie sur une clé ?
@@ -102,39 +133,89 @@ pub fn image_info(path: &Path) -> Result<Image> {
     let mut head = vec![0u8; 64 * 1024];
     let n = read_at(&mut f, 0, &mut head);
     head.truncate(n);
-    let pvd = head.get(32768..32768 + 2048).filter(|p| p[0] == 1 && &p[1..6] == b"CD001");
-    let label = pvd.map(|p| String::from_utf8_lossy(&p[40..72]).trim().to_string()).unwrap_or_default();
+    let pvd = head.get(32768..32768 + 2048).filter(|p| p[0] == 1 && &p[1..6] == b"CD001").map(|p| p.to_vec());
+    let label = pvd.as_ref().map(|p| String::from_utf8_lossy(&p[40..72]).trim().to_string()).unwrap_or_default();
     // UDF (les ISO d'installation de Windows) : « NSR02 » ou « NSR03 » dans les secteurs 16 à 31.
     let udf = (16..32).any(|s| head.get(s * 2048 + 1..s * 2048 + 6).is_some_and(|m| m == b"NSR02" || m == b"NSR03"));
     let windows = {
         let up = label.to_uppercase();
         let named = ["CCCOMA", "CPBA", "CENA", "CCSA", "CPRA", "SSS_", "GRMC", "GSP1", "IR3_", "IR4_", "IR5_", "IR6_", "J_CCSA", "ESD-ISO"].iter().any(|p| up.starts_with(p))
             || ["X64FRE", "X86FRE", "A64FRE", "ARM64FRE", "X64CHK"].iter().any(|p| up.contains(p));
-        let readme = udf && pvd.is_some_and(|p| iso_root(&mut f, p) == ["README.TXT"]);
+        let readme = udf && pvd.as_ref().is_some_and(|p| iso_root(&mut f, p).iter().map(|e| e.name.as_str()).eq(["README.TXT"]));
         named || readme
     };
-    let kind = if has_partitions(&head) {
-        "boot"
+    let (kind, way) = if has_partitions(&head) {
+        ("boot", "raw")
     } else if windows && pvd.is_some() {
-        "windows"
+        ("windows", "files")
+    } else if pvd.as_ref().is_some_and(|p| has_efi_loader(&mut f, p)) {
+        ("efi", "files")
     } else if pvd.is_some() || udf {
-        "data"
+        ("data", "raw")
     } else {
         bail!("err.usb_not_image");
     };
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    Ok(Image { path: path.to_string_lossy().into_owned(), name, bytes, kind, label })
+    Ok(Image { path: path.to_string_lossy().into_owned(), name, bytes, kind, way, label })
+}
+
+/// La place qu'il faut sur la clé : l'image, ou ses fichiers et le système de fichiers FAT32.
+pub fn needed(img: &Image) -> u64 {
+    if img.way == "files" {
+        img.bytes + img.bytes / 50 + 64 * 1024 * 1024
+    } else {
+        img.bytes
+    }
 }
 
 /// Pourquoi l'image ne peut pas aller sur cette clé (ou rien).
 pub fn problem(stick: Option<&Stick>, img: &Image) -> Option<&'static str> {
-    match img.kind {
-        "windows" => return Some("err.usb_windows"),
-        "data" => return Some("err.usb_not_boot"),
-        _ => {}
+    if img.kind == "data" {
+        return Some("err.usb_not_boot");
     }
     let s = stick?;
-    (img.bytes > s.size).then_some("err.usb_too_small")
+    if img.way == "files" && s.id.starts_with("file:") {
+        // Une clé d'essai « fichier » ne se formate pas.
+        return Some("err.usb_test_files");
+    }
+    (needed(img) > s.size).then_some("err.usb_too_small")
+}
+
+/// Le nom du volume FAT32 (11 caractères au plus).
+fn fat_label(img: &Image) -> String {
+    if img.kind == "windows" {
+        return "WINDOWS".into();
+    }
+    let l: String = img.label.to_uppercase().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(11).collect();
+    if l.is_empty() { "TAMGA".into() } else { l }
+}
+
+/// Linux : les outils qui manquent pour cette image (rien quand elle est copiée telle quelle).
+pub fn tools_missing(img: &Image) -> Vec<&'static str> {
+    if cfg!(windows) || img.way != "files" {
+        return Vec::new();
+    }
+    let mut need = vec!["mkfs.vfat", "sfdisk"];
+    if img.kind == "windows" {
+        need.push("wimlib-imagex");
+    }
+    need.into_iter().filter(|t| crate::distro::which(t).is_none()).collect()
+}
+
+/// Installe les outils qui manquent (Linux, mot de passe d'administrateur).
+pub fn install_tools(img: &Image, sys: &crate::distro::SystemInfo, elevation: crate::install::Elevation, on_line: impl FnMut(String) + Send + 'static) -> Result<()> {
+    let missing = tools_missing(img);
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let Some(m) = crate::sysrepo::Manager::detect(sys) else { bail!("err.usb_need_tools: {}", missing.join(", ")) };
+    let needs: Vec<crate::builddeps::Need> = missing.iter().map(|t| crate::builddeps::Need::Tool(t.to_string())).collect();
+    crate::builddeps::install(&needs, m, elevation, on_line)?;
+    let still = tools_missing(img);
+    if !still.is_empty() {
+        bail!("err.usb_need_tools: {}", still.join(", "));
+    }
+    Ok(())
 }
 
 /* ------------------------------------------------------------------ les clés */
@@ -304,11 +385,12 @@ pub fn sticks_from_json(text: &str) -> Vec<Stick> {
 
 /* ------------------------------------------------------------------ écrire */
 
-/// Linux : le script qui écrit (en administrateur). Arguments : disque, image, taille de l'image,
-/// taille et numéro de série attendus, « usb » / « test » (disque qui n'est pas USB) / « file ».
-/// Lignes « TAMGA-USB step|write|verify … ».
+/// Linux : le début des scripts (en administrateur). Arguments : disque, image, taille de l'image, taille et
+/// numéro de série attendus, « usb » / « test » (disque qui n'est pas USB) / « file », puis nom du volume
+/// et taille de découpe (Mo) pour la copie des fichiers. Vérifie que c'est la même clé, la démonte, efface
+/// ses anciennes signatures. Lignes « TAMGA-USB step|write|copied|verify … ».
 #[cfg(not(windows))]
-const LINUX_SH: &str = r#"dev=$1 img=$2 size=$3 want=$4 serial=$5 mode=$6
+const CHECK_SH: &str = r#"dev=$1 img=$2 size=$3 want=$4 serial=$5 mode=$6 label=$7 split_mb=$8
 say() { printf 'TAMGA-USB %s\n' "$*"; }
 if [ "$mode" != file ]; then
   [ -b "$dev" ] || { say changed; exit 3; }
@@ -326,7 +408,11 @@ if [ "$mode" != file ]; then
   for p in $(lsblk -ln -o PATH "$dev" | tail -n +2); do wipefs -a -q "$p" >/dev/null 2>&1; done
   wipefs -a -q "$dev" >/dev/null 2>&1 || dd if=/dev/zero of="$dev" bs=1M count=1 conv=fsync status=none
 fi
-say step write
+"#;
+
+/// Linux : l'image copiée telle quelle, par morceaux de 32 Mo, puis relue sans le cache et comparée.
+#[cfg(not(windows))]
+const RAW_SH: &str = r#"say step write
 mb=1048576 chunk=32
 n=$(( (size + mb * chunk - 1) / (mb * chunk) ))
 i=0
@@ -352,6 +438,71 @@ done
 say done
 "#;
 
+/// Linux : la clé formatée en FAT32 (une partition, démarrable), les fichiers de l'image copiés ; un
+/// install.wim trop gros pour FAT32 est découpé (install.swm, install2.swm… : Windows les lit). Puis les
+/// fichiers relus : mêmes noms, mêmes tailles ; ceux qui démarrent l'ordinateur, octet pour octet.
+#[cfg(not(windows))]
+const FILES_SH: &str = r#"say step write
+printf 'label: dos\n,,c,*\n' | sfdisk -q --wipe always "$dev" >/dev/null 2>&1 || { say write_error; exit 4; }
+udevadm settle >/dev/null 2>&1; blockdev --rereadpt "$dev" >/dev/null 2>&1
+part=
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  part=$(lsblk -lnp -o PATH,TYPE "$dev" 2>/dev/null | awk '$2=="part"{print $1; exit}')
+  [ -n "$part" ] && [ -b "$part" ] && break
+  # La nouvelle partition pas encore vue : la redemander au noyau.
+  part=; partx -u "$dev" >/dev/null 2>&1 || partprobe "$dev" >/dev/null 2>&1; udevadm settle >/dev/null 2>&1; sleep 1
+done
+[ -n "$part" ] || { say write_error; exit 4; }
+mkfs.vfat -F 32 -n "$label" "$part" >/dev/null 2>&1 || { say write_error; exit 4; }
+m1=$(mktemp -d) m2=$(mktemp -d)
+cleanup() { umount "$m2" 2>/dev/null; umount "$m1" 2>/dev/null; rmdir "$m1" "$m2" 2>/dev/null; }
+trap cleanup EXIT
+mount -o loop,ro "$img" "$m1" || { say write_error; exit 4; }
+mount "$part" "$m2" || { say write_error; exit 4; }
+wim="$m1/sources/install.wim"
+big=$(find "$m1" -type f -size +4194303k ! -path "$wim" | head -n 1)
+[ -z "$big" ] || { say file_too_big; exit 7; }
+split=
+if [ -f "$wim" ] && [ "$(stat -c %s "$wim")" -gt $((split_mb * 1048576)) ]; then split=1; fi
+total=$(du -sb "$m1" | cut -f1)
+copy() {
+  for f in "$m1"/* "$m1"/.[!.]*; do
+    [ -e "$f" ] || continue
+    if [ "${f##*/}" = sources ] && [ -n "$split" ]; then
+      mkdir -p "$m2/sources" || return 1
+      for g in "$m1"/sources/* "$m1"/sources/.[!.]*; do
+        [ -e "$g" ] || continue
+        [ "$g" = "$wim" ] || cp -r "$g" "$m2/sources/" || return 1
+      done
+    else
+      cp -r "$f" "$m2/" || return 1
+    fi
+  done
+  if [ -n "$split" ]; then wimlib-imagex split "$wim" "$m2/sources/install.swm" "$split_mb" >/dev/null || return 1; fi
+  sync
+}
+copy &
+pid=$!
+while kill -0 "$pid" 2>/dev/null; do say copied "$(du -sb "$m2" | cut -f1)" "$total"; sleep 1; done
+wait "$pid" || { say write_error; exit 4; }
+say copied "$total" "$total"
+say step verify
+a=$(cd "$m1" && find . -type f ! -path ./sources/install.wim -printf '%s %p\n' | LC_ALL=C sort)
+b=$(cd "$m2" && find . -type f ! -path './sources/install*.swm' -printf '%s %p\n' | LC_ALL=C sort)
+[ "$a" = "$b" ] || { say verify_error; exit 6; }
+say verify 50
+for d in efi EFI boot BOOT; do
+  [ -d "$m1/$d" ] || continue
+  (cd "$m1/$d" && find . -type f) | while IFS= read -r f; do cmp -s "$m1/$d/$f" "$m2/$d/$f" || exit 1; done || { say verify_error; exit 6; }
+done
+if [ -n "$split" ]; then ls "$m2"/sources/install*.swm >/dev/null 2>&1 || { say verify_error; exit 6; }; fi
+cleanup
+trap - EXIT
+sync
+say verify 100
+say done
+"#;
+
 /// La ligne d'avancement du script : (étape, pour cent).
 fn progress_line(line: &str, total: u64) -> Option<(&'static str, u32)> {
     let rest = line.trim().strip_prefix("TAMGA-USB ")?;
@@ -365,6 +516,11 @@ fn progress_line(line: &str, total: u64) -> Option<(&'static str, u32)> {
             _ => None,
         },
         "write" => Some(("write", pct(w.next())?)),
+        "copied" => {
+            let done: u64 = w.next()?.parse().ok()?;
+            let all: u64 = w.next().and_then(|v| v.parse().ok()).unwrap_or(total).max(1);
+            Some(("write", (done.min(all) * 100 / all) as u32))
+        }
         "verify" => Some(("verify", pct(w.next())?)),
         "pct-write" => Some(("write", w.next()?.parse().ok()?)),
         "pct-verify" => Some(("verify", w.next()?.parse().ok()?)),
@@ -382,6 +538,7 @@ fn exit_error(code: i32, log: &[String]) -> anyhow::Error {
         3 => "err.usb_changed",
         5 => "err.usb_busy",
         6 => "err.usb_verify",
+        7 => "err.usb_file_too_big",
         _ => "err.usb_write",
     };
     if tail.is_empty() || key != "err.usb_write" {
@@ -399,26 +556,45 @@ pub fn write(id: &str, image: &Path, elevation: crate::install::Elevation, progr
     if let Some(p) = problem(Some(&stick), &img) {
         bail!("{p}");
     }
+    let missing = tools_missing(&img);
+    if !missing.is_empty() {
+        bail!("err.usb_need_tools: {}", missing.join(", "));
+    }
     let image = std::path::absolute(image)?;
     #[cfg(windows)]
     {
         let _ = elevation;
-        write_windows(&stick, &image, img.bytes, progress)
+        write_windows(&stick, &image, &img, progress)
     }
     #[cfg(not(windows))]
     {
-        write_linux(&stick, &image, img.bytes, elevation, progress)
+        write_linux(&stick, &image, &img, elevation, progress)
     }
 }
 
 #[cfg(not(windows))]
-fn write_linux(stick: &Stick, image: &Path, bytes: u64, elevation: crate::install::Elevation, progress: &dyn Fn(&str, u32)) -> Result<()> {
+fn write_linux(stick: &Stick, image: &Path, img: &Image, elevation: crate::install::Elevation, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    let bytes = img.bytes;
     let (dev, mode) = match stick.id.strip_prefix("file:") {
         Some(f) => (f.to_string(), "file"),
         None if test_target().as_deref() == Some(&format!("dev:{}", stick.id)) => (stick.id.clone(), "test"),
         None => (stick.id.clone(), "usb"),
     };
-    let mut argv: Vec<String> = vec!["sh".into(), "-c".into(), LINUX_SH.into(), "tamga-usb".into(), dev, image.to_string_lossy().into_owned(), bytes.to_string(), stick.size.to_string(), stick.serial.clone(), mode.into()];
+    let script = format!("{CHECK_SH}{}", if img.way == "files" { FILES_SH } else { RAW_SH });
+    let mut argv: Vec<String> = vec![
+        "sh".into(),
+        "-c".into(),
+        script,
+        "tamga-usb".into(),
+        dev,
+        image.to_string_lossy().into_owned(),
+        bytes.to_string(),
+        stick.size.to_string(),
+        stick.serial.clone(),
+        mode.into(),
+        fat_label(img),
+        split_mb().to_string(),
+    ];
     if mode != "file" && !crate::install::is_root() {
         match elevation {
             crate::install::Elevation::Pkexec => {
@@ -490,6 +666,67 @@ try {
     Say 'step prepare'
     try { Get-Disk -Number $P.disk | Clear-Disk -RemoveData -RemoveOEM -Confirm:$false } catch { }
     $target = '\\.\PhysicalDrive' + $P.disk
+  }
+  if ($P.way -eq 'files') {
+    # Clé formatée en FAT32 (une partition démarrable, 32 Go au plus : la limite de Windows), fichiers copiés.
+    if ($P.disk -lt 0) { Say 'write_error'; exit 4 }
+    Say 'step write'
+    $n = [int]$P.disk
+    $disk = Get-Disk -Number $n
+    if ($disk.PartitionStyle -eq 'RAW') { Initialize-Disk -Number $n -PartitionStyle MBR | Out-Null }
+    $psize = [int64]$disk.Size - 4MB
+    if ($psize -gt 32GB) { $psize = 32GB }
+    $part = New-Partition -DiskNumber $n -Size $psize -IsActive -MbrType FAT32
+    Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel $P.label -Confirm:$false -Force | Out-Null
+    $letter = $null
+    for ($i = 0; $i -lt 10 -and -not $letter; $i++) {
+      $letter = (Get-Partition -DiskNumber $n -PartitionNumber $part.PartitionNumber).DriveLetter
+      if (-not $letter) { try { $part | Add-PartitionAccessPath -AssignDriveLetter } catch { }; Start-Sleep -Seconds 1 }
+    }
+    if (-not $letter) { Say 'write_error'; exit 4 }
+    $dst = [string]$letter + ':\'
+    $di = Get-DiskImage -ImagePath $P.image
+    $was = $di.Attached
+    if (-not $was) { $di = Mount-DiskImage -ImagePath $P.image -PassThru }
+    $il = $null
+    for ($i = 0; $i -lt 10 -and -not $il; $i++) { $il = (Get-DiskImage -ImagePath $P.image | Get-Volume).DriveLetter; if (-not $il) { Start-Sleep -Seconds 1 } }
+    if (-not $il) { Say 'write_error'; exit 4 }
+    $src = [string]$il + ':\'
+    $code = 0
+    $wim = $src + 'sources\install.wim'
+    $big = Get-ChildItem $src -Recurse -File -Force | Where-Object { $_.Length -ge 4GB -and $_.FullName -ne $wim }
+    if ($big) { Say 'file_too_big'; $code = 7 }
+    if ($code -eq 0) {
+      $split = (Test-Path $wim) -and ((Get-Item $wim).Length -gt ([int64]$P.split_mb * 1MB))
+      $total = [int64](Get-ChildItem $src -Recurse -File -Force | Measure-Object Length -Sum).Sum
+      $rargs = @($src + '.', $dst + '.', '/E', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+      if ($split) { $rargs += @('/XF', 'install.wim') }
+      $rc = Start-Process robocopy -ArgumentList $rargs -PassThru -WindowStyle Hidden
+      $null = $rc.Handle
+      while (-not $rc.HasExited) {
+        $done = [int64](Get-ChildItem $dst -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+        Say ('copied ' + $done + ' ' + $total)
+        Start-Sleep -Seconds 1
+      }
+      $rc.WaitForExit()
+      if ($rc.ExitCode -ge 8) { Say 'write_error'; $code = 4 }
+    }
+    if ($code -eq 0 -and $split) {
+      & dism.exe /Split-Image ('/ImageFile:' + $wim) ('/SWMFile:' + $dst + 'sources\install.swm') ('/FileSize:' + $P.split_mb) | Out-Null
+      if ($LASTEXITCODE -ne 0) { Say 'write_error'; $code = 4 }
+    }
+    if ($code -eq 0) {
+      Say ('copied ' + $total + ' ' + $total)
+      Say 'step verify'
+      # Mêmes noms, mêmes tailles (sauf install.wim, découpé en install.swm, install2.swm…).
+      $a = Get-ChildItem $src -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($src.Length).ToLower() + ' ' + $_.Length } | Where-Object { $_ -notlike 'sources\install.wim *' } | Sort-Object
+      $b = Get-ChildItem $dst -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($dst.Length).ToLower() + ' ' + $_.Length } | Where-Object { $_ -notlike 'sources\install*.swm *' } | Sort-Object
+      if ((@($a) -join "`n") -ne (@($b) -join "`n")) { Say 'verify_error'; $code = 6 }
+      if ($code -eq 0 -and $split -and -not (Test-Path ($dst + 'sources\install.swm'))) { Say 'verify_error'; $code = 6 }
+    }
+    if (-not $was) { Dismount-DiskImage -ImagePath $P.image | Out-Null }
+    if ($code -eq 0) { Say 'pct-verify 100'; Say 'done' }
+    exit $code
   }
   Add-Type -TypeDefinition @'
 using System;
@@ -607,7 +844,8 @@ public static class TamgaUsb {
 "#;
 
 #[cfg(windows)]
-fn write_windows(stick: &Stick, image: &Path, bytes: u64, progress: &dyn Fn(&str, u32)) -> Result<()> {
+fn write_windows(stick: &Stick, image: &Path, img: &Image, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    let bytes = img.bytes;
     let dir = tempfile::Builder::new().prefix("tamga-usb-").tempdir()?;
     let script = dir.path().join("usb.ps1");
     let params = dir.path().join("usb.json");
@@ -625,6 +863,7 @@ fn write_windows(stick: &Stick, image: &Path, bytes: u64, progress: &dyn Fn(&str
     let p = serde_json::json!({
         "disk": disk, "target": target, "image": image.to_string_lossy(), "size": bytes,
         "want": stick.size, "serial": stick.serial, "test": test, "log": log.to_string_lossy(),
+        "way": img.way, "label": fat_label(img), "split_mb": split_mb(),
     });
     std::fs::write(&params, serde_json::to_vec(&p)?)?;
     let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
@@ -763,6 +1002,35 @@ mod tests {
         b
     }
 
+    /// Un enregistrement de dossier ISO 9660.
+    fn rec(name: &[u8], lba: u32, len: u32, dir: bool) -> Vec<u8> {
+        let l = 33 + name.len() + (name.len() + 1) % 2;
+        let mut r = vec![0u8; l];
+        r[0] = l as u8;
+        r[2..6].copy_from_slice(&lba.to_le_bytes());
+        r[10..14].copy_from_slice(&len.to_le_bytes());
+        r[25] = if dir { 2 } else { 0 };
+        r[32] = name.len() as u8;
+        r[33..33 + name.len()].copy_from_slice(name);
+        r
+    }
+
+    /// Une ISO qui n'est pas hybride, avec \EFI\BOOT\BOOTX64.EFI (démarre un ordinateur UEFI).
+    fn efi_iso() -> Vec<u8> {
+        let mut b = iso("SECOURS", &[], false, false);
+        let put = |b: &mut Vec<u8>, sector: usize, recs: Vec<Vec<u8>>| {
+            let mut at = sector * 2048;
+            for r in recs {
+                b[at..at + r.len()].copy_from_slice(&r);
+                at += r.len();
+            }
+        };
+        put(&mut b, 20, vec![rec(&[0], 20, 2048, true), rec(&[1], 20, 2048, true), rec(b"EFI", 21, 2048, true), rec(b"README.TXT;1", 30, 10, false)]);
+        put(&mut b, 21, vec![rec(&[0], 21, 2048, true), rec(&[1], 20, 2048, true), rec(b"BOOT", 22, 2048, true)]);
+        put(&mut b, 22, vec![rec(&[0], 22, 2048, true), rec(&[1], 21, 2048, true), rec(b"BOOTX64.EFI;1", 31, 2048, false)]);
+        b
+    }
+
     #[test]
     fn image_kinds() {
         let d = tempfile::tempdir().unwrap();
@@ -773,10 +1041,23 @@ mod tests {
         };
         // Ubuntu, Fedora… : hybride (table de partitions) → démarre.
         let u = w("ubuntu.iso", iso("Ubuntu 24.04 LTS amd64", &["BOOT", "CASPER", "EFI"], false, true));
-        assert_eq!((u.kind, u.label.as_str()), ("boot", "Ubuntu 24.04 LTS amd64"));
-        // Windows : par son nom, ou par sa racine ISO 9660 qui ne contient que README.TXT (avec UDF).
-        assert_eq!(w("win.iso", iso("CCCOMA_X64FRE_FR-FR_DV9", &["README.TXT;1"], true, false)).kind, "windows");
+        assert_eq!((u.kind, u.way, u.label.as_str()), ("boot", "raw", "Ubuntu 24.04 LTS amd64"));
+        assert_eq!(needed(&u), u.bytes);
+        // Windows : par son nom, ou par sa racine ISO 9660 qui ne contient que README.TXT (avec UDF) ; ses
+        // fichiers sont copiés sur une clé FAT32.
+        let win = w("win.iso", iso("CCCOMA_X64FRE_FR-FR_DV9", &["README.TXT;1"], true, false));
+        assert_eq!((win.kind, win.way), ("windows", "files"));
         assert_eq!(w("win2.iso", iso("MON_WINDOWS", &["README.TXT;1"], true, false)).kind, "windows");
+        assert_eq!(fat_label(&win), "WINDOWS");
+        let grande = Stick { id: "/dev/sdz".into(), name: "x".into(), size: 64_000_000_000, serial: String::new(), volumes: vec![], big: false };
+        assert_eq!(problem(Some(&grande), &win), None);
+        assert!(needed(&win) > win.bytes + 60 * 1024 * 1024);
+        let essai = Stick { id: "file:/tmp/x".into(), ..grande.clone() };
+        assert_eq!(problem(Some(&essai), &win), Some("err.usb_test_files"));
+        // Une ISO de secours qui démarre en UEFI (\EFI\BOOT\BOOTX64.EFI), sans table de partitions.
+        let e = w("secours.iso", efi_iso());
+        assert_eq!((e.kind, e.way), ("efi", "files"));
+        assert_eq!(fat_label(&e), "SECOURS");
         // Un simple disque de données.
         let v = w("vacances.iso", iso("VACANCES", &["PHOTOS"], false, false));
         assert_eq!(v.kind, "data");
@@ -806,7 +1087,8 @@ mod tests {
         std::fs::write(&cle, vec![0xEEu8; 100 * 1024 * 1024]).unwrap();
         let st = test_file_stick(&cle.to_string_lossy()).unwrap();
         let steps = std::sync::Mutex::new(Vec::new());
-        write_linux(&st, &img, image.len() as u64, crate::install::Elevation::Sudo, &|s, p| steps.lock().unwrap().push((s.to_string(), p))).unwrap();
+        let info = image_info(&img).unwrap();
+        write_linux(&st, &img, &info, crate::install::Elevation::Sudo, &|s, p| steps.lock().unwrap().push((s.to_string(), p))).unwrap();
         let got = std::fs::read(&cle).unwrap();
         assert!(got[..image.len()] == image[..]);
         assert!(got[image.len()..].iter().all(|&b| b == 0xEE));

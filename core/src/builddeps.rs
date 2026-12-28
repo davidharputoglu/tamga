@@ -604,6 +604,10 @@ fn tool_package(t: &str, m: Manager) -> Option<String> {
         // Graveur : xorriso (images ISO, CD, DVD, Blu-ray) ; Arch le range dans libisoburn.
         "xorriso" => ("xorriso", "xorriso", "libisoburn"),
         "cdrskin" => ("cdrskin", "cdrskin", "libburn"),
+        // Clé USB d'installation de Windows : FAT32, et install.wim découpé (Fedora : wimlib-utils).
+        "mkfs.vfat" => ("dosfstools", "dosfstools", "dosfstools"),
+        "sfdisk" => ("fdisk", "util-linux", "util-linux"),
+        "wimlib-imagex" => ("wimtools", "/usr/bin/wimlib-imagex", "wimlib"),
         _ => return match m {
             // dnf et zypper savent installer « le paquet qui fournit /usr/bin/x ».
             Manager::Dnf | Manager::Zypper => Some(format!("/usr/bin/{t}")),

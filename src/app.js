@@ -3626,12 +3626,16 @@ function usbStickLine(s) {
   return s.name + " — " + fmtDisc(s.size) + vols;
 }
 
+/** La place qu'il faut : l'image, ou ses fichiers et le système de fichiers FAT32 (comme usb.rs). */
+function usbNeeded(img) {
+  return img.way === "files" ? img.bytes + img.bytes / 50 + 64 * 1024 * 1024 : img.bytes;
+}
+
 /** Ce qui empêche de mettre l'image sur la clé (clé de traduction), ou rien. */
 function usbProblem(img, s) {
   if (!img) return "";
-  if (img.kind === "windows") return "err.usb_windows";
-  if (img.kind !== "boot") return "err.usb_not_boot";
-  if (s && img.bytes > s.size) return "err.usb_too_small";
+  if (img.kind === "data") return "err.usb_not_boot";
+  if (s && usbNeeded(img) > s.size) return "err.usb_too_small";
   return "";
 }
 
@@ -3641,7 +3645,7 @@ function renderUsb() {
   $("usb-info").hidden = !img;
   if (img) {
     $("usb-name").textContent = img.name;
-    const kind = t({ boot: "usb.kind_boot", windows: "usb.kind_windows" }[img.kind] || "usb.kind_data");
+    const kind = t({ boot: "usb.kind_boot", windows: "usb.kind_windows", efi: "usb.kind_efi" }[img.kind] || "usb.kind_data");
     $("usb-stats").textContent = [kind, img.label ? "« " + img.label + " »" : "", fmtDiscSize(img.bytes)].filter(Boolean).join(" — ");
   }
   const sel = $("usb-stick");
@@ -3654,18 +3658,19 @@ function renderUsb() {
   $("usb-stick-one").textContent = usb.sticks.length === 1 ? t("usb.stick") + " : " + usbStickLine(usb.sticks[0]) : usb.sticks.length ? "" : t("usb.none_ui");
   // Remplissage : l'image sur la clé.
   const box = $("usb-fill");
-  box.hidden = !(img && s && img.kind === "boot");
+  box.hidden = !(img && s && img.kind !== "data");
   if (!box.hidden) {
-    const pct = img.bytes * 100 / s.size;
-    const over = img.bytes > s.size;
+    const need = usbNeeded(img);
+    const pct = need * 100 / s.size;
+    const over = need > s.size;
     box.className = "disc-fill " + (over ? "over" : pct > 90 ? "warn" : "ok");
     $("usb-fill-used").style.width = Math.min(100, Math.max(1, pct)).toFixed(1) + "%";
     $("usb-fill-bar").setAttribute("aria-valuenow", String(Math.round(Math.min(100, pct))));
     $("usb-fill-text").textContent = over ? t("err.usb_too_small")
-      : t("disc.fill_text", { u: fmtDiscSize(img.bytes), c: fmtDiscSize(s.size), d: s.name, r: fmtDiscSize(Math.max(0, s.size - img.bytes)) });
+      : t("disc.fill_text", { u: fmtDiscSize(need), c: fmtDiscSize(s.size), d: s.name, r: fmtDiscSize(Math.max(0, s.size - need)) });
   }
   const why = usbProblem(img, s);
-  const notes = [why ? t(why) : "", s && s.big && !why ? t("warn.usb_big") : ""].filter(Boolean);
+  const notes = [why ? t(why) : "", s && s.big && !why ? t("warn.usb_big") : "", img && img.way === "files" && !why ? t("usb.uefi_note") : ""].filter(Boolean);
   $("usb-why").hidden = !notes.length;
   $("usb-why").textContent = notes.join("\n\n");
   const ready = !!(img && s && !why);
@@ -3682,8 +3687,10 @@ async function usbGo() {
   if (!img || !s || usb.running || usbProblem(img, s) || !$("usb-erase").checked) return;
   $("busy-log").textContent = "";
   $("busy-log").hidden = true;
+  const files = img.way === "files";
+  const missing = files ? await invoke("usb_tools", { path: img.path }).catch(() => []) : [];
   busy("usb.busy", s.name);
-  const keys = ["usb.step_prepare", "usb.step_write", "usb.step_verify"];
+  const keys = (missing.length ? ["usb.step_tools"] : []).concat(["usb.step_prepare", files ? "usb.step_copy" : "usb.step_write", "usb.step_verify"]);
   const ol = $("busy-steps");
   ol.innerHTML = "";
   keys.forEach((k, n) => { const li = el("li", n ? "" : "now", t(k)); li.dataset.key = k; ol.appendChild(li); });
@@ -3693,11 +3700,17 @@ async function usbGo() {
   let un = null;
   if (TAURI && TAURI.event) un = await TAURI.event.listen("usb-write", ev => {
     const p = ev.payload || {};
-    step({ prepare: "usb.step_prepare", write: "usb.step_write", verify: "usb.step_verify" }[p.stage] || "usb.step_write");
+    step({ prepare: "usb.step_prepare", write: files ? "usb.step_copy" : "usb.step_write", verify: "usb.step_verify" }[p.stage] || "usb.step_prepare");
     $("busy-file").textContent = s.name + (p.stage === "prepare" ? "" : " — " + p.pct + " %");
   });
   let ok = false, msg = "";
   try {
+    if (missing.length) {
+      $("busy-log").hidden = false;
+      await invoke("usb_tools_install", { path: img.path });
+      $("busy-log").hidden = true;
+      step("usb.step_prepare");
+    }
     await invoke("usb_write", { id: s.id, path: img.path });
     ok = true;
     msg = t("usb.done") + (onWindows() ? "\n\n" + t("usb.windows_note") : "");

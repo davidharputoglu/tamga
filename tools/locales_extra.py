@@ -5775,3 +5775,49 @@ _D39 = {
 for _key, _vals in _D39.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.40 : clé d'installation de Windows (et autres .iso qui démarrent en UEFI) : FAT32, fichiers copiés,
+# install.wim découpé.
+_D40 = {
+"usb.intro": (
+    "Une image .iso de Linux (Ubuntu, Fedora, Mint, Debian…) ou d'installation de Windows (10, 11), ou une image de disque .img (Raspberry Pi…), est mise sur une clé USB, pour démarrer un ordinateur avec. Tout ce qu'il y a sur la clé est effacé.",
+    "A Linux .iso image (Ubuntu, Fedora, Mint, Debian…) or a Windows installation one (10, 11), or a disk .img image (Raspberry Pi…), is put on a USB stick, to start a computer with it. Everything on the stick is erased.",
+    "Bir Linux .iso kalıbı (Ubuntu, Fedora, Mint, Debian…) ya da bir Windows kurulum kalıbı (10, 11) veya bir disk .img kalıbı (Raspberry Pi…), bir bilgisayarı başlatmak için USB belleğe konur. Bellekteki her şey silinir.",
+    "توضع صورة ‎.iso للينكس (Ubuntu وFedora وMint وDebian…) أو لتثبيت ويندوز (10، 11)، أو صورة قرص ‎.img ‏(Raspberry Pi…)، على مفتاح USB لتشغيل حاسوب به. يُمحى كل ما على المفتاح.",
+    "Un'immagine .iso di Linux (Ubuntu, Fedora, Mint, Debian…) o di installazione di Windows (10, 11), o un'immagine disco .img (Raspberry Pi…), viene messa su una chiavetta USB, per avviare un computer. Tutto ciò che c'è sulla chiavetta viene cancellato.",
+    "Uma imagem .iso de Linux (Ubuntu, Fedora, Mint, Debian…) ou de instalação do Windows (10, 11), ou uma imagem de disco .img (Raspberry Pi…), é posta numa pen USB, para arrancar um computador com ela. Tudo o que está na pen é apagado.",
+    "Una imagen .iso de Linux (Ubuntu, Fedora, Mint, Debian…) o de instalación de Windows (10, 11), o una imagen de disco .img (Raspberry Pi…), se pone en una memoria USB, para arrancar un ordenador con ella. Todo lo que hay en la memoria se borra."),
+"usb.kind_windows": ("Installation de Windows : ses fichiers seront copiés sur la clé (FAT32)", "Windows installation: its files will be copied to the stick (FAT32)", "Windows kurulumu: dosyaları belleğe kopyalanacak (FAT32)", "تثبيت ويندوز: ستُنسخ ملفاته على المفتاح (FAT32)", "Installazione di Windows: i suoi file verranno copiati sulla chiavetta (FAT32)", "Instalação do Windows: os seus ficheiros serão copiados para a pen (FAT32)", "Instalación de Windows: sus archivos se copiarán en la memoria (FAT32)"),
+"usb.kind_efi": ("Démarre un ordinateur UEFI : ses fichiers seront copiés sur la clé (FAT32)", "Starts a UEFI computer: its files will be copied to the stick (FAT32)", "Bir UEFI bilgisayarı başlatır: dosyaları belleğe kopyalanacak (FAT32)", "يشغّل حاسوبًا بنظام UEFI: ستُنسخ ملفاته على المفتاح (FAT32)", "Avvia un computer UEFI: i suoi file verranno copiati sulla chiavetta (FAT32)", "Arranca um computador UEFI: os seus ficheiros serão copiados para a pen (FAT32)", "Arranca un ordenador UEFI: sus archivos se copiarán en la memoria (FAT32)"),
+"usb.uefi_note": (
+    "Cette clé démarrera les ordinateurs UEFI (presque tous ceux d'après 2012), pas les très vieux ordinateurs (BIOS).",
+    "This stick will start UEFI computers (nearly all made after 2012), not very old ones (BIOS).",
+    "Bu bellek UEFI bilgisayarları (2012'den sonra yapılanların neredeyse hepsi) başlatacak, çok eski olanları (BIOS) değil.",
+    "سيشغّل هذا المفتاح الحواسيب بنظام UEFI (أغلب ما صُنع بعد 2012)، لا الحواسيب القديمة جدًا (BIOS).",
+    "Questa chiavetta avvierà i computer UEFI (quasi tutti quelli dopo il 2012), non quelli molto vecchi (BIOS).",
+    "Esta pen vai arrancar os computadores UEFI (quase todos os posteriores a 2012), não os muito antigos (BIOS).",
+    "Esta memoria arrancará los ordenadores UEFI (casi todos los posteriores a 2012), no los muy antiguos (BIOS)."),
+"usb.step_copy": ("Copier les fichiers", "Copy the files", "Dosyaları kopyala", "نسخ الملفات", "Copiare i file", "Copiar os ficheiros", "Copiar los archivos"),
+"usb.step_tools": ("Installation des outils pour la clé (mot de passe administrateur)", "Installing the tools for the stick (administrator password)", "Bellek için araçlar kuruluyor (yönetici parolası)", "تثبيت أدوات المفتاح (كلمة مرور المسؤول)", "Installazione degli strumenti per la chiavetta (password di amministratore)", "A instalar as ferramentas para a pen (palavra-passe de administrador)", "Instalando las herramientas para la memoria (contraseña de administrador)"),
+"err.usb_need_tools": ("Il manque un outil pour préparer cette clé (formater en FAT32, découper un gros fichier)", "A tool is missing to prepare this stick (format in FAT32, split a big file)", "Bu belleği hazırlamak için bir araç eksik (FAT32 ile biçimlendirme, büyük bir dosyayı bölme)", "تنقص أداة لتحضير هذا المفتاح (التهيئة بـFAT32، تقسيم ملف كبير)", "Manca uno strumento per preparare questa chiavetta (formattare in FAT32, dividere un file grande)", "Falta uma ferramenta para preparar esta pen (formatar em FAT32, dividir um ficheiro grande)", "Falta una herramienta para preparar esta memoria (formatear en FAT32, dividir un archivo grande)"),
+"err.usb_test_files": ("Une clé d'essai « fichier » ne peut pas recevoir les fichiers d'une image : il faut un vrai disque.", "A test “file” stick cannot receive the files of an image: a real disk is needed.", "Bir deneme « dosya » belleği bir kalıbın dosyalarını alamaz: gerçek bir disk gerekir.", "لا يستقبل مفتاح التجربة « ملف » ملفات صورة: يلزم قرص حقيقي.", "Una chiavetta di prova « file » non può ricevere i file di un'immagine: serve un disco vero.", "Uma pen de teste « ficheiro » não pode receber os ficheiros de uma imagem: é precisa um disco verdadeiro.", "Una memoria de prueba « archivo » no puede recibir los archivos de una imagen: hace falta un disco de verdad."),
+"err.usb_file_too_big": (
+    "Un fichier de l'image fait 4 Go ou plus : il ne tient pas sur une clé FAT32 (seul install.wim peut être découpé).",
+    "A file of the image is 4 GB or more: it does not fit on a FAT32 stick (only install.wim can be split).",
+    "Kalıbın bir dosyası 4 GB ya da daha büyük: FAT32 belleğe sığmaz (yalnızca install.wim bölünebilir).",
+    "حجم أحد ملفات الصورة 4 جيجابايت أو أكثر: لا يتسع على مفتاح FAT32 (وحده install.wim يمكن تقسيمه).",
+    "Un file dell'immagine è di 4 GB o più: non entra su una chiavetta FAT32 (solo install.wim può essere diviso).",
+    "Um ficheiro da imagem tem 4 GB ou mais: não cabe numa pen FAT32 (só o install.wim pode ser dividido).",
+    "Un archivo de la imagen tiene 4 GB o más: no cabe en una memoria FAT32 (solo install.wim se puede dividir)."),
+"guide.usb.w": (
+    "Une clé qui démarre un ordinateur, pour installer Linux (Ubuntu, Fedora, Mint…) ou Windows (10, 11), ou pour essayer Linux.",
+    "A stick that starts a computer, to install Linux (Ubuntu, Fedora, Mint…) or Windows (10, 11), or to try Linux.",
+    "Bir bilgisayarı başlatan bir bellek: Linux (Ubuntu, Fedora, Mint…) ya da Windows (10, 11) kurmak, veya Linux'u denemek için.",
+    "مفتاح يشغّل حاسوبًا، لتثبيت لينكس (Ubuntu وFedora وMint…) أو ويندوز (10، 11)، أو لتجربة لينكس.",
+    "Una chiavetta che avvia un computer, per installare Linux (Ubuntu, Fedora, Mint…) o Windows (10, 11), o per provare Linux.",
+    "Uma pen que arranca um computador, para instalar Linux (Ubuntu, Fedora, Mint…) ou Windows (10, 11), ou para experimentar Linux.",
+    "Una memoria que arranca un ordenador, para instalar Linux (Ubuntu, Fedora, Mint…) o Windows (10, 11), o para probar Linux."),
+}
+for _key, _vals in _D40.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

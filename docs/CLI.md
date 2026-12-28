@@ -323,15 +323,16 @@ tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # chosen name and pl
 <a id="cle-en"></a>
 #### `tamga usb`
 
-Put an image on a USB stick, to start a computer with it (the French words also work: "tamga cle ecrire", "--effacer"…). A Linux .iso (Ubuntu, Fedora, Mint, Debian…) or a disk .img (Raspberry Pi…) is copied as it is to the stick, then read back and compared with the image. Everything on the stick is erased, so --erase is needed. Only USB drives are offered, never the system disk; with several sticks, --stick chooses one. Just before writing, TAMGA checks again that it is the same stick (size, serial number). The administrator password is asked (Linux: sudo; Windows: the "Do you want to allow…" window). A Windows installation .iso cannot be copied like this: it would not start.
+Put an image on a USB stick, to start a computer with it (the French words also work: "tamga cle ecrire", "--effacer"…). A Linux .iso (Ubuntu, Fedora, Mint, Debian…) or a disk .img (Raspberry Pi…) is copied as it is to the stick, then read back and compared with the image. Everything on the stick is erased, so --erase is needed. Only USB drives are offered, never the system disk; with several sticks, --stick chooses one. Just before writing, TAMGA checks again that it is the same stick (size, serial number). The administrator password is asked (Linux: sudo; Windows: the "Do you want to allow…" window). A Windows installation .iso (10, 11), or another .iso that starts UEFI computers without being a copy of a disk, is prepared differently: the stick is formatted in FAT32 and the files are copied; install.wim, too big for FAT32, is split into install.swm, install2.swm… (Windows Setup reads them). Such a stick starts UEFI computers (nearly all since 2012). Linux needs dosfstools and wimlib for this: --yes installs them.
 
 ```
-tamga usb list | image <image> | write <image> [--stick ID] --erase
+tamga usb list | image <image> | write <image> [--stick ID] --erase [--yes]
 ```
 
 | Options | |
 |---|---|
 | `--stick ID` | the stick (as shown by "list": /dev/sdb on Linux, disk:2 on Windows) |
+| `--yes` | Linux: install what is missing without asking (dosfstools, wimlib, for a Windows installation stick) |
 | `--erase` | with write: you agree that everything on the stick is erased (without it, nothing is written) |
 
 Examples:
@@ -341,6 +342,7 @@ tamga usb list    # the USB sticks plugged in
 tamga usb image ubuntu-24.04.3-desktop-amd64.iso    # does this image start from a stick?
 tamga usb write ubuntu-24.04.3-desktop-amd64.iso --erase    # a stick that starts Ubuntu
 tamga usb write Fedora-Workstation-Live-43.iso --stick /dev/sdc --erase    # on the chosen stick
+tamga usb write Win11_25H2_French_x64.iso --erase --yes    # a Windows 11 installation stick
 ```
 
 <a id="suivre-en"></a>
@@ -782,15 +784,16 @@ tamga disque iso ./site --nom MON_SITE --out /tmp/site.iso    # nom et emplaceme
 <a id="cle-fr"></a>
 #### `tamga cle`
 
-Mettre une image sur une clé USB, pour démarrer un ordinateur avec (les mots anglais marchent aussi : « tamga usb write », « --erase »…). Une .iso de Linux (Ubuntu, Fedora, Mint, Debian…) ou une image de disque .img (Raspberry Pi…) est copiée telle quelle sur la clé, puis relue et comparée à l'image. Tout ce qu'il y a sur la clé est effacé : il faut --effacer. Seules les clés et disques USB sont proposés, jamais le disque du système ; avec plusieurs clés, --cle en choisit une. Juste avant d'écrire, TAMGA vérifie encore que c'est la même clé (taille, numéro de série). Le mot de passe d'administrateur est demandé (Linux : sudo ; Windows : la fenêtre « Voulez-vous autoriser… »). Une .iso d'installation de Windows ne peut pas être copiée ainsi : elle ne démarrerait pas.
+Mettre une image sur une clé USB, pour démarrer un ordinateur avec (les mots anglais marchent aussi : « tamga usb write », « --erase »…). Une .iso de Linux (Ubuntu, Fedora, Mint, Debian…) ou une image de disque .img (Raspberry Pi…) est copiée telle quelle sur la clé, puis relue et comparée à l'image. Tout ce qu'il y a sur la clé est effacé : il faut --effacer. Seules les clés et disques USB sont proposés, jamais le disque du système ; avec plusieurs clés, --cle en choisit une. Juste avant d'écrire, TAMGA vérifie encore que c'est la même clé (taille, numéro de série). Le mot de passe d'administrateur est demandé (Linux : sudo ; Windows : la fenêtre « Voulez-vous autoriser… »). Une .iso d'installation de Windows (10, 11), ou une autre .iso qui démarre les ordinateurs UEFI sans être la copie d'un disque, est préparée autrement : la clé est formatée en FAT32 et les fichiers sont copiés ; install.wim, trop gros pour FAT32, est découpé en install.swm, install2.swm… (l'installation de Windows les lit). Cette clé démarre les ordinateurs UEFI (presque tous depuis 2012). Linux a besoin pour cela de dosfstools et de wimlib : --oui les installe.
 
 ```
-tamga cle liste | image <image> | ecrire <image> [--cle ID] --effacer
+tamga cle liste | image <image> | ecrire <image> [--cle ID] --effacer [--oui]
 ```
 
 | Options | |
 |---|---|
 | `--cle ID` | la clé (comme la montre « liste » : /dev/sdb sous Linux, disk:2 sous Windows) |
+| `--oui` | Linux : installer ce qui manque sans demander (dosfstools, wimlib, pour une clé d'installation de Windows) |
 | `--effacer` | avec ecrire : tu acceptes que tout ce qu'il y a sur la clé soit effacé (sans lui, rien n'est écrit) |
 
 Exemples :
@@ -800,6 +803,7 @@ tamga cle liste    # les clés USB branchées
 tamga cle image ubuntu-24.04.3-desktop-amd64.iso    # cette image démarre-t-elle depuis une clé ?
 tamga cle ecrire ubuntu-24.04.3-desktop-amd64.iso --effacer    # une clé qui démarre Ubuntu
 tamga cle ecrire Fedora-Workstation-Live-43.iso --cle /dev/sdc --effacer    # sur la clé choisie
+tamga cle ecrire Win11_25H2_French_x64.iso --effacer --oui    # une clé d'installation de Windows 11
 ```
 
 <a id="suivre-fr"></a>
@@ -1241,15 +1245,16 @@ tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # seçilen ad ve yer
 <a id="cle-tr"></a>
 #### `tamga usb`
 
-Bir bilgisayarı başlatmak için bir kalıbı USB belleğe koyar (Fransızca sözcükler de çalışır: « tamga cle ecrire », « --effacer »…). Bir Linux .iso'su (Ubuntu, Fedora, Mint, Debian…) ya da bir disk kalıbı .img (Raspberry Pi…) olduğu gibi belleğe kopyalanır, sonra yeniden okunup kalıpla karşılaştırılır. Bellekteki her şey silinir: --erase gerekir. Yalnızca USB bellekler ve diskler önerilir, sistem diski asla; birden çok bellek varsa --stick birini seçer. Yazmadan hemen önce TAMGA bunun aynı bellek olduğunu yeniden denetler (boyut, seri numarası). Yönetici parolası sorulur (Linux: sudo; Windows: « İzin vermek istiyor musunuz… » penceresi). Bir Windows kurulum .iso'su böyle kopyalanamaz: başlamaz.
+Bir bilgisayarı başlatmak için bir kalıbı USB belleğe koyar (Fransızca sözcükler de çalışır: « tamga cle ecrire », « --effacer »…). Bir Linux .iso'su (Ubuntu, Fedora, Mint, Debian…) ya da bir disk kalıbı .img (Raspberry Pi…) olduğu gibi belleğe kopyalanır, sonra yeniden okunup kalıpla karşılaştırılır. Bellekteki her şey silinir: --erase gerekir. Yalnızca USB bellekler ve diskler önerilir, sistem diski asla; birden çok bellek varsa --stick birini seçer. Yazmadan hemen önce TAMGA bunun aynı bellek olduğunu yeniden denetler (boyut, seri numarası). Yönetici parolası sorulur (Linux: sudo; Windows: « İzin vermek istiyor musunuz… » penceresi). Bir Windows kurulum .iso'su (10, 11) ya da bir diskin kopyası olmadan UEFI bilgisayarları başlatan başka bir .iso farklı hazırlanır: bellek FAT32 ile biçimlendirilir ve dosyalar kopyalanır; FAT32 için fazla büyük olan install.wim, install.swm, install2.swm… olarak bölünür (Windows kurulumu bunları okur). Bu bellek UEFI bilgisayarları başlatır (2012'den beri neredeyse hepsi). Linux bunun için dosfstools ve wimlib ister: --yes bunları kurar.
 
 ```
-tamga usb list | image <kalıp> | write <kalıp> [--stick KİMLİK] --erase
+tamga usb list | image <kalıp> | write <kalıp> [--stick KİMLİK] --erase [--yes]
 ```
 
 | Seçenekler | |
 |---|---|
 | `--stick KİMLİK` | bellek (« list » komutunun gösterdiği gibi: Linux'ta /dev/sdb, Windows'ta disk:2) |
+| `--yes` | Linux: eksik olanı sormadan kur (bir Windows kurulum belleği için dosfstools, wimlib) |
 | `--erase` | write ile: bellekteki her şeyin silinmesini kabul edersiniz (verilmezse hiçbir şey yazılmaz) |
 
 Örnekler:
@@ -1259,6 +1264,7 @@ tamga usb list    # takılı USB bellekler
 tamga usb image ubuntu-24.04.3-desktop-amd64.iso    # bu kalıp bellekten başlar mı?
 tamga usb write ubuntu-24.04.3-desktop-amd64.iso --erase    # Ubuntu'yu başlatan bir bellek
 tamga usb write Fedora-Workstation-Live-43.iso --stick /dev/sdc --erase    # seçilen belleğe
+tamga usb write Win11_25H2_French_x64.iso --erase --yes    # bir Windows 11 kurulum belleği
 ```
 
 <a id="suivre-tr"></a>

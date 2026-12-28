@@ -1432,7 +1432,8 @@ fn follow_cmd(args: &[String]) -> Result<()> {
 fn usb_kind_text(i: &crate::usb::Image) -> String {
     let what = match i.kind {
         "boot" => "démarre un ordinateur depuis une clé USB / starts a computer from a USB stick",
-        "windows" => "installation de Windows / Windows installation",
+        "windows" => "installation de Windows : fichiers copiés sur la clé (FAT32, ordinateurs UEFI) / Windows installation: files copied to the stick (FAT32, UEFI computers)",
+        "efi" => "démarre les ordinateurs UEFI : fichiers copiés sur la clé (FAT32) / starts UEFI computers: files copied to the stick (FAT32)",
         _ => "image de disque qui ne démarre pas depuis une clé / disc image that does not start from a stick",
     };
     let label = if i.label.is_empty() { String::new() } else { format!(" « {} »", i.label) };
@@ -1446,12 +1447,13 @@ fn usb_stick_text(s: &crate::usb::Stick) -> String {
 
 fn usb_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
-    let (mut stick, mut erase) = (None::<String>, false);
+    let (mut stick, mut erase, mut yes) = (None::<String>, false, false);
     let mut it = args.iter();
     while let Some(x) = it.next() {
         match x.as_str() {
             "--cle" | "--clé" | "--stick" | "--usb" => stick = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : clé manquante / missing stick"))?),
             "--effacer" | "--erase" => erase = true,
+            "--oui" | "--yes" | "-y" => yes = true,
             "--verbose" | "-v" => {
                 let _ = crate::journal::enable(true, true);
             }
@@ -1514,6 +1516,15 @@ fn usb_cmd(args: &[String]) -> Result<()> {
             }
             if !erase {
                 bail!("err.usb_erase_cli");
+            }
+            // Linux, clé d'installation (fichiers copiés) : FAT32 et découpe de install.wim.
+            let missing = crate::usb::tools_missing(&i);
+            if !missing.is_empty() {
+                eprintln!("{}", say("err.usb_need_tools"));
+                if !ask_yes(&format!("Installer / install {} ?", missing.join(", ")), yes)? {
+                    bail!("err.usb_need_tools: {}", missing.join(", "));
+                }
+                crate::usb::install_tools(&i, &SystemInfo::detect(), crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
             }
             let last = std::sync::Mutex::new((String::new(), 0u32));
             crate::usb::write(&s.id, &img, crate::install::Elevation::Sudo, &|stage, p| {
