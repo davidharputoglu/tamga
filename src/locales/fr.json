@@ -1240,5 +1240,15 @@
   "disc.password": "Mot de passe de l'image",
   "disc.password_ok": "Ouvrir",
   "err.discimg_password": "Cette image est protégée par un mot de passe : tapez celui choisi quand elle a été faite.",
-  "err.discimg_bad_password": "Ce mot de passe n'est pas le bon."
+  "err.discimg_bad_password": "Ce mot de passe n'est pas le bon.",
+  "disc.fill_text": "{u} sur {c} ({d}) — il reste {r}",
+  "disc.fill_guess": "Sans disque : {u} sur un {d} de {c} — il resterait {r}",
+  "disc.fill_over": "{u} sur {c} ({d}) — {x} de trop : enlevez des fichiers ou mettez un disque plus grand.",
+  "disc.fill_over_none": "{u} : trop pour un {d} ({c}) — {x} de trop.",
+  "disc.size_cd": "CD",
+  "disc.size_dvd": "DVD",
+  "disc.size_dvd_dl": "DVD double couche",
+  "disc.size_bd": "Blu-ray",
+  "disc.size_bd_dl": "Blu-ray double couche",
+  "disc.size_bd_xl": "Blu-ray XL"
 }

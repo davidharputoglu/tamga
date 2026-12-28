@@ -661,6 +661,23 @@ pub fn burn_problem(m: Option<&Media>, bytes: u64, way: Way) -> Option<&'static 
     None
 }
 
+/// Barre de remplissage : (place prise, place du disque) en octets, si on connaît la place du disque.
+/// La place prise compte un peu de marge pour le système de fichiers, comme `burn_problem`.
+pub fn fill(m: Option<&Media>, bytes: u64, way: Way) -> Option<(u64, u64)> {
+    let m = m?;
+    let need = bytes + bytes / 50 + 2 * 1024 * 1024;
+    let room = if m.blank {
+        m.free.or(m.capacity)
+    } else if way == Way::Append && m.appendable {
+        m.free
+    } else if m.erasable {
+        m.capacity.or(m.free)
+    } else {
+        None
+    }?;
+    Some((need, room))
+}
+
 /// Graveur proposé d'avance : celui qui a un disque vierge où tout tient, sinon un disque réinscriptible,
 /// sinon le préféré (le dernier utilisé), sinon le premier graveur.
 pub fn pick_drive<'a>(drives: &'a [Drive], bytes: u64, preferred: Option<&str>) -> Option<&'a Drive> {
@@ -1684,6 +1701,17 @@ mod tests {
         assert_eq!(label_for("a").len(), 1);
         assert!(label_for(&"x".repeat(80)).len() <= 32);
         assert_eq!(label_for("debian-13.2.0-amd64-netinst"), "DEBIAN_13_2_0_AMD64_NETINST");
+    }
+
+    #[test]
+    fn fill_bar() {
+        let dvd = Media { kind: "DVD+R".into(), family: "dvd".into(), blank: true, erasable: false, writable: true, appendable: false, closed: false, free: Some(4_700_372_992), capacity: Some(4_700_372_992) };
+        let (need, room) = fill(Some(&dvd), 2_000_000_000, Way::New).unwrap();
+        assert_eq!(room, 4_700_372_992);
+        assert!(need > 2_000_000_000 && need < 2_050_000_000);
+        assert!(fill(None, 1, Way::New).is_none());
+        let closed = Media { blank: false, writable: false, closed: true, free: None, ..dvd.clone() };
+        assert!(fill(Some(&closed), 1, Way::New).is_none());
     }
 
     #[test]

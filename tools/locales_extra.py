@@ -5598,3 +5598,20 @@ _D35 = {
 for _key, _vals in _D35.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.36 : barre de remplissage du disque.
+_D36 = {
+"disc.fill_text": ("{u} sur {c} ({d}) — il reste {r}","{u} of {c} ({d}) — {r} left","{u} / {c} ({d}) — {r} boş","{u} من {c} ({d}) — يتبقى {r}","{u} su {c} ({d}) — restano {r}","{u} de {c} ({d}) — restam {r}","{u} de {c} ({d}) — quedan {r}"),
+"disc.fill_guess": ("Sans disque : {u} sur un {d} de {c} — il resterait {r}","No disc yet: {u} of a {c} {d} — {r} would be left","Disk yok: {c} {d} üzerinde {u} — {r} boş kalırdı","بلا قرص: {u} من {d} سعته {c} — سيتبقى {r}","Senza disco: {u} su un {d} da {c} — resterebbero {r}","Sem disco: {u} de um {d} de {c} — restariam {r}","Sin disco: {u} de un {d} de {c} — quedarían {r}"),
+"disc.fill_over": ("{u} sur {c} ({d}) — {x} de trop : enlevez des fichiers ou mettez un disque plus grand.","{u} of {c} ({d}) — {x} too much: remove files or insert a bigger disc.","{u} / {c} ({d}) — {x} fazla: dosya çıkarın ya da daha büyük bir disk takın.","{u} من {c} ({d}) — {x} زيادة: أزل ملفات أو ضع قرصًا أكبر.","{u} su {c} ({d}) — {x} di troppo: togliete dei file o inserite un disco più grande.","{u} de {c} ({d}) — {x} a mais: retire ficheiros ou ponha um disco maior.","{u} de {c} ({d}) — sobran {x}: quite archivos o introduzca un disco más grande."),
+"disc.fill_over_none": ("{u} : trop pour un {d} ({c}) — {x} de trop.","{u}: too much for a {d} ({c}) — {x} too much.","{u}: bir {d} için fazla ({c}) — {x} fazla.","{u}: أكثر مما يتسع له {d} ({c}) — {x} زيادة.","{u}: troppo per un {d} ({c}) — {x} di troppo.","{u}: demasiado para um {d} ({c}) — {x} a mais.","{u}: demasiado para un {d} ({c}) — sobran {x}."),
+"disc.size_cd": ("CD","CD","CD","CD","CD","CD","CD"),
+"disc.size_dvd": ("DVD","DVD","DVD","DVD","DVD","DVD","DVD"),
+"disc.size_dvd_dl": ("DVD double couche","dual-layer DVD","çift katmanlı DVD","DVD مزدوج الطبقة","DVD doppio strato","DVD de dupla camada","DVD de doble capa"),
+"disc.size_bd": ("Blu-ray","Blu-ray","Blu-ray","Blu-ray","Blu-ray","Blu-ray","Blu-ray"),
+"disc.size_bd_dl": ("Blu-ray double couche","dual-layer Blu-ray","çift katmanlı Blu-ray","Blu-ray مزدوج الطبقة","Blu-ray doppio strato","Blu-ray de dupla camada","Blu-ray de doble capa"),
+"disc.size_bd_xl": ("Blu-ray XL","Blu-ray XL","Blu-ray XL","Blu-ray XL","Blu-ray XL","Blu-ray XL","Blu-ray XL"),
+}
+for _key, _vals in _D36.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

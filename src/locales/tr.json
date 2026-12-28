@@ -1240,5 +1240,15 @@
   "disc.password": "Kalıbın parolası",
   "disc.password_ok": "Aç",
   "err.discimg_password": "Bu kalıp bir parolayla korunuyor: oluşturulurken seçilen parolayı yazın.",
-  "err.discimg_bad_password": "Bu parola doğru değil."
+  "err.discimg_bad_password": "Bu parola doğru değil.",
+  "disc.fill_text": "{u} / {c} ({d}) — {r} boş",
+  "disc.fill_guess": "Disk yok: {c} {d} üzerinde {u} — {r} boş kalırdı",
+  "disc.fill_over": "{u} / {c} ({d}) — {x} fazla: dosya çıkarın ya da daha büyük bir disk takın.",
+  "disc.fill_over_none": "{u}: bir {d} için fazla ({c}) — {x} fazla.",
+  "disc.size_cd": "CD",
+  "disc.size_dvd": "DVD",
+  "disc.size_dvd_dl": "çift katmanlı DVD",
+  "disc.size_bd": "Blu-ray",
+  "disc.size_bd_dl": "çift katmanlı Blu-ray",
+  "disc.size_bd_xl": "Blu-ray XL"
 }

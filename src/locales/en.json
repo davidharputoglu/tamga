@@ -1240,5 +1240,15 @@
   "disc.password": "Image password",
   "disc.password_ok": "Open",
   "err.discimg_password": "This image is protected by a password: type the one chosen when it was made.",
-  "err.discimg_bad_password": "This password is not the right one."
+  "err.discimg_bad_password": "This password is not the right one.",
+  "disc.fill_text": "{u} of {c} ({d}) — {r} left",
+  "disc.fill_guess": "No disc yet: {u} of a {c} {d} — {r} would be left",
+  "disc.fill_over": "{u} of {c} ({d}) — {x} too much: remove files or insert a bigger disc.",
+  "disc.fill_over_none": "{u}: too much for a {d} ({c}) — {x} too much.",
+  "disc.size_cd": "CD",
+  "disc.size_dvd": "DVD",
+  "disc.size_dvd_dl": "dual-layer DVD",
+  "disc.size_bd": "Blu-ray",
+  "disc.size_bd_dl": "dual-layer Blu-ray",
+  "disc.size_bd_xl": "Blu-ray XL"
 }

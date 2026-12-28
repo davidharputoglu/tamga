@@ -969,3 +969,12 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 /* Mot de passe d'une image protégée (ISZ) : le champ et le bouton sur une ligne. */
 .disc-password { display: flex; align-items: flex-end; gap: 10px; margin: 10px 0; }
 .disc-password .field { flex: 1; max-width: 360px; margin: 0; }
+
+/* Barre de remplissage du disque : vert (ça tient), orange (presque plein), rouge (trop plein). */
+.disc-fill { margin: 12px 0 8px; }
+.disc-fill-bar { height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); overflow: hidden; }
+.disc-fill-bar span { display: block; height: 100%; width: 0; border-radius: 7px; background: #2ec27e; transition: width 0.3s ease, background 0.3s ease; }
+.disc-fill.warn .disc-fill-bar span { background: #f5a623; }
+.disc-fill.over .disc-fill-bar span { background: #e5484d; }
+.disc-fill p { margin: 6px 0 0; }
+.disc-fill.over p { color: #ff8a8d; font-weight: 600; }

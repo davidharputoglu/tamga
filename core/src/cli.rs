@@ -1535,6 +1535,10 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             let media = crate::disc::probe(&drive)?;
             eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
             let way = if erase { crate::disc::Way::Erase } else if append { crate::disc::Way::Append } else { crate::disc::Way::New };
+            if let Some((need, room)) = crate::disc::fill(media.as_ref(), bytes, way) {
+                let over = if need > room { format!(" — {} de trop / too much", crate::journal::size(need - room)) } else { String::new() };
+                eprintln!("Place / room : {} sur / of {} ({} %){over}", crate::journal::size(need), crate::journal::size(room), need * 100 / room.max(1));
+            }
             if let Some(k) = crate::disc::burn_problem(media.as_ref(), bytes, way) {
                 if k == "err.disc_not_blank" {
                     eprintln!("{}", say(k));

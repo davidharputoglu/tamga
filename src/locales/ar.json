@@ -1240,5 +1240,15 @@
   "disc.password": "كلمة مرور الصورة",
   "disc.password_ok": "فتح",
   "err.discimg_password": "هذه الصورة محمية بكلمة مرور: اكتب الكلمة التي اختيرت عند إنشائها.",
-  "err.discimg_bad_password": "كلمة المرور هذه غير صحيحة."
+  "err.discimg_bad_password": "كلمة المرور هذه غير صحيحة.",
+  "disc.fill_text": "{u} من {c} ({d}) — يتبقى {r}",
+  "disc.fill_guess": "بلا قرص: {u} من {d} سعته {c} — سيتبقى {r}",
+  "disc.fill_over": "{u} من {c} ({d}) — {x} زيادة: أزل ملفات أو ضع قرصًا أكبر.",
+  "disc.fill_over_none": "{u}: أكثر مما يتسع له {d} ({c}) — {x} زيادة.",
+  "disc.size_cd": "CD",
+  "disc.size_dvd": "DVD",
+  "disc.size_dvd_dl": "DVD مزدوج الطبقة",
+  "disc.size_bd": "Blu-ray",
+  "disc.size_bd_dl": "Blu-ray مزدوج الطبقة",
+  "disc.size_bd_xl": "Blu-ray XL"
 }

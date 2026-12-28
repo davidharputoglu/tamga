@@ -3,6 +3,26 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.36] - 2026-12-28 — Barre de remplissage du disque
+
+### Ajouté
+- **Barre de remplissage** sous le graveur, dans « Graver des fichiers » et « Graver une image de disque » : elle
+  montre ce qui sera gravé sur la place du disque mis dans le graveur (« 2,25 Go sur 4,7 Go (DVD+R) — il reste
+  2,45 Go »), place libre comprise pour un disque resté ouvert.
+  - **Vert** : ça tient ; **orange** : plus de 90 % ; **rouge** : trop plein, avec ce qu'il y a de trop
+    (« 503,7 Mo de trop : enlevez des fichiers ou mettez un disque plus grand »), et « Graver » reste désactivé.
+  - Sans disque dans le graveur : la barre compte le plus petit disque qui suffit (« Sans disque : 2,25 Go sur un
+    DVD de 4,7 Go »). Une image avec de la musique se compte sur un CD.
+  - Les tailles sont écrites comme sur les boîtes des disques : un DVD fait 4,7 Go, un CD 700 Mo.
+- En ligne de commande, `tamga disque graver` écrit aussi la place prise : « Place : 2,2 Go sur 4,7 Go (47 %) ».
+
+### Modifié
+- La ligne du total ne répète plus « Tient sur un DVD » (la barre le montre) ; quand le disque est trop plein, la
+  barre rouge remplace le message en dessous.
+
+### Tests
+- Place prise et place du disque (disque vierge, resté ouvert, réinscriptible, clôturé, absent).
+
 ## [0.1.35] - 2026-12-28 — Images Alcohol (.mds/.mdf), DiscJuggler (.cdi), UltraISO (.isz), ECM et CHD
 
 ### Ajouté

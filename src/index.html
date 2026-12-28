@@ -119,7 +119,7 @@
         <button class="tool-btn" id="btn-open-disc-conv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.2"/><path d="M15 9h6l-2-2M21 15h-6l2 2"/></svg><span data-i18n="home.disc_conv">Convertir une image de disque (NRG, BIN/CUE… en ISO)</span></button>
         <button class="tool-btn" id="btn-open-disc-era" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5 5l14 14"/></svg><span data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.35</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.36</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -659,6 +659,10 @@
           <p class="small" id="disc-burn-drive-one"></p>
           <button class="link-btn small" id="disc-burn-refresh" type="button" data-i18n="disc.refresh">Actualiser</button>
         </div>
+        <div class="disc-fill" id="disc-burn-fill" hidden>
+          <div class="disc-fill-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="disc-burn-fill-bar"><span id="disc-burn-fill-used"></span></div>
+          <p class="small" id="disc-burn-fill-text"></p>
+        </div>
         <label class="field disc-label"><span data-i18n="disc.label">Nom du disque</span><input id="disc-burn-label" spellcheck="false" maxlength="32">
           <small class="muted" data-i18n="disc.label_hint"></small></label>
         <p class="note" id="disc-burn-why" hidden></p>
@@ -684,6 +688,10 @@
           <label class="field" id="disc-isob-drive-row" hidden><span data-i18n="disc.drive">Graveur</span><select id="disc-isob-drive"></select></label>
           <p class="small" id="disc-isob-drive-one"></p>
           <button class="link-btn small" id="disc-isob-refresh" type="button" data-i18n="disc.refresh">Actualiser</button>
+        </div>
+        <div class="disc-fill" id="disc-isob-fill" hidden>
+          <div class="disc-fill-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="disc-isob-fill-bar"><span id="disc-isob-fill-used"></span></div>
+          <p class="small" id="disc-isob-fill-text"></p>
         </div>
         <p class="note" id="disc-isob-why" hidden></p>
         <label class="check" id="disc-isob-erase-row" hidden><input type="checkbox" id="disc-isob-erase"><span data-i18n="disc.erase_ok">J'accepte d'effacer ce qu'il y a sur ce disque</span></label>
@@ -967,7 +975,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.35</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.36</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

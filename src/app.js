@@ -60,6 +60,20 @@ function fmtSize(n) {
   return num + " " + t("unit." + u[i]);
 }
 
+/** Taille d'un disque comme sur sa boîte (en milliers : un DVD fait 4,7 Go, un CD 700 Mo). */
+function fmtDisc(n) {
+  const u = ["o", "Ko", "Mo", "Go"];
+  let i = 0, v = n;
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  const num = i ? v.toLocaleString(currentLang, { maximumFractionDigits: v < 10 ? 2 : 1 }) : String(Math.round(v));
+  return num + " " + t("unit." + u[i]);
+}
+
+/** Tailles des écrans de gravure : comme sur les boîtes des disques (Go en 1000, Mo en 1024). */
+function fmtDiscSize(n) {
+  return n >= 1e9 ? fmtDisc(n) : fmtSize(n);
+}
+
 /** Pourcentage écrit à la manière de la langue choisie (60 %, 60%, ٪60…). */
 function pct(v) {
   try { return (Number(v) / 100).toLocaleString(currentLang, { style: "percent" }); } catch (e) { return v + " %"; }
@@ -3744,8 +3758,8 @@ function discMediaText(d) {
   if (!d.burner) return t("disc.reader");
   const m = discMedia(d);
   if (!m) return t("disc.media_none");
-  if (m.blank) return t("disc.media_blank", { k: m.kind }) + (m.free ? " — " + t("disc.media_free", { s: fmtSize(m.free) }) : "");
-  if (m.appendable && !m.erasable) return t("disc.media_open", { k: m.kind }) + (m.free ? " — " + t("disc.media_free", { s: fmtSize(m.free) }) : "");
+  if (m.blank) return t("disc.media_blank", { k: m.kind }) + (m.free ? " — " + t("disc.media_free", { s: fmtDiscSize(m.free) }) : "");
+  if (m.appendable && !m.erasable) return t("disc.media_open", { k: m.kind }) + (m.free ? " — " + t("disc.media_free", { s: fmtDiscSize(m.free) }) : "");
   if (m.writable) return t("disc.media_rw", { k: m.kind });
   return /ROM$/.test(m.kind) ? t("disc.media_rom", { k: m.kind }) : t("disc.media_done", { k: m.kind });
 }
@@ -3775,6 +3789,48 @@ async function discRefreshDrives() {
     }
   }
   renderDiscPanel();
+}
+
+/** Taille utile des disques, du plus petit au plus grand (comme dans core/src/disc.rs). */
+const DISC_SIZES = [["cd", 360000 * 2048], ["dvd", 2295104 * 2048], ["dvd_dl", 4173824 * 2048], ["bd", 12219392 * 2048], ["bd_dl", 24438784 * 2048], ["bd_xl", 48878592 * 2048]];
+
+/** Barre de remplissage : ce qui sera gravé, sur la place du disque mis (ou, sans disque, du plus petit
+ *  disque qui suffit). Vert : ça tient ; orange : plus de 90 % ; rouge : trop plein. */
+function renderDiscFill(panel, m, way) {
+  const P = DISC_PANELS[panel];
+  const box = $(P.prefix + "-fill");
+  if (!box) return;
+  const bytes = P.bytes();
+  if (!P.ready() || !bytes) { box.hidden = true; return; }
+  // Une image gravée secteur par secteur prend sa taille exacte ; des fichiers, un peu plus (le système
+  // de fichiers du disque).
+  const raw = panel === "isob" && (discRaw(disc.isoFile) || (disc.isoFile && disc.isoFile.format === "iso"));
+  const need = raw ? bytes : bytes + bytes / 50 + 2 * 1024 * 1024;
+  let room = 0, name = "";
+  if (m && m.writable) {
+    if (m.blank) room = m.free || m.capacity;
+    else if (way === "append" && m.appendable) room = m.free;
+    else if (m.erasable) room = m.capacity || m.free;
+    if (room) name = m.kind;
+  }
+  let guess = false;
+  if (!room) {
+    const sizes = panel === "isob" && discRaw(disc.isoFile) ? DISC_SIZES.slice(0, 1) : DISC_SIZES;
+    const f = sizes.find(([, c]) => need <= c) || sizes[sizes.length - 1];
+    room = f[1];
+    name = t("disc.size_" + f[0]);
+    guess = true;
+  }
+  const pct = need * 100 / room;
+  const over = need > room;
+  box.hidden = false;
+  box.className = "disc-fill " + (over ? "over" : pct > 90 ? "warn" : "ok");
+  $(P.prefix + "-fill-used").style.width = Math.min(100, Math.max(1, pct)).toFixed(1) + "%";
+  $(P.prefix + "-fill-bar").setAttribute("aria-valuenow", String(Math.round(Math.min(100, pct))));
+  // Comme sur la boîte : un CD « 700 Mo » se compte en 1024, un DVD « 4,7 Go » en 1000.
+  const fmt = room < 1e9 ? fmtSize : fmtDisc;
+  const v = { u: fmt(need), c: fmt(room), d: name, r: fmt(Math.max(0, room - need)), x: fmt(Math.max(0, need - room)), p: Math.round(pct) };
+  $(P.prefix + "-fill-text").textContent = t(over ? (guess ? "disc.fill_over_none" : "disc.fill_over") : guess ? "disc.fill_guess" : "disc.fill_text", v);
 }
 
 /** Graveur (un seul : une ligne ; plusieurs : une liste ; aucun : la phrase), accord d'effacement,
@@ -3831,6 +3887,8 @@ function renderDiscDrive(panel) {
   $(px + "-why").textContent = why ? t(why) : needErase ? t(warn) : "";
   if (needErase && !erase) why = warn;
   $(px + "-go").disabled = disc.running || !cur || !!why || !P.ready();
+  renderDiscFill(panel, m, way);
+  if (why === "err.disc_too_big" && $(px + "-fill") && !$(px + "-fill").hidden) $(px + "-why").hidden = true;
 }
 
 function renderDiscBurn() {
@@ -3840,7 +3898,7 @@ function renderDiscBurn() {
   (info ? info.items : []).forEach((it, i) => {
     const li = el("li");
     const name = el("div", "b-name", it.name);
-    name.appendChild(el("span", "b-detail", it.path + " — " + fmtSize(it.bytes)));
+    name.appendChild(el("span", "b-detail", it.path + " — " + fmtDiscSize(it.bytes)));
     const rm = el("button", "b-remove", "×");
     rm.type = "button";
     rm.addEventListener("click", () => { disc.burnItems.splice(i, 1); discUpdateItems(); });
@@ -3849,7 +3907,7 @@ function renderDiscBurn() {
   });
   ul.hidden = !ul.children.length;
   $("disc-burn-total").hidden = !info || !info.items.length;
-  if (info && info.items.length) $("disc-burn-total").textContent = t("disc.total", { n: info.items.length, s: fmtSize(info.bytes) }) + " — " + t("disc.fits_" + (info.fits || "none"));
+  if (info && info.items.length) $("disc-burn-total").textContent = t("disc.total", { n: info.items.length, s: fmtDiscSize(info.bytes) });
   renderDiscDrive("burn");
 }
 
@@ -3866,7 +3924,7 @@ function discImageText(f) {
     if (f.data) parts.push(t(f.data > 1 ? "disc.img_data_n" : "disc.img_data_1", { n: f.data }));
     if (f.audio) parts.push(t(f.audio > 1 ? "disc.img_audio_n" : "disc.img_audio_1", { n: f.audio, m: Math.floor(f.seconds / 60), s: String(f.seconds % 60).padStart(2, "0") }));
   }
-  parts.push(fmtSize(f.bytes));
+  parts.push(fmtDiscSize(f.bytes));
   parts.push(discRaw(f) ? t("disc.img_on_cd") : t("disc.fits_" + (f.fits || "none")));
   return parts.join(" — ");
 }
