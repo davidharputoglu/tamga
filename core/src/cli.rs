@@ -1632,6 +1632,7 @@ fn wait_next_disc(drive: &str, n: u32, total: u32, ok: &dyn Fn(Option<&crate::di
 fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
     let (mut speed, mut test, mut test_only, mut verify, mut copies) = (None::<String>, false, false, false, 1u32);
+    let (mut pause, mut cd_title, mut cd_artist, mut no_cdtext, mut list_only) = (2u32, None::<String>, None::<String>, false, false);
     let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);
     let (mut append, mut close) = (false, true);
     let mut password: Option<String> = None;
@@ -1651,6 +1652,13 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "--essai" | "--test" => test = true,
             "--essai-seul" | "--test-only" | "--simulation" | "--simulate" => test_only = true,
             "--verifier" | "--vérifier" | "--verify" => verify = true,
+            "--pause" => {
+                pause = it.next().and_then(|n| n.trim_end_matches('s').parse::<u32>().ok()).filter(|n| *n <= crate::audiocd::MAX_PAUSE).ok_or_else(|| anyhow::anyhow!("{x} : secondes de 0 à 10 / seconds from 0 to 10"))?;
+            }
+            "--titre" | "--title" => cd_title = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : titre manquant / missing title"))?),
+            "--artiste" | "--artist" => cd_artist = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : artiste manquant / missing artist"))?),
+            "--sans-titres" | "--no-cd-text" | "--no-cdtext" => no_cdtext = true,
+            "--liste" | "--list" => list_only = true,
             "--copies" => {
                 copies = it.next().and_then(|n| n.parse::<u32>().ok()).filter(|n| (1..=99).contains(n)).ok_or_else(|| anyhow::anyhow!("{x} : nombre de 1 à 99 / number from 1 to 99"))?;
             }
@@ -1761,6 +1769,94 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 None => eprintln!("Essai possible (--essai) / test possible (--test)"),
                 Some(k) => eprintln!("{}", say(k)),
             }
+            Ok(())
+        }
+        "cd-audio" | "audio-cd" | "musique" | "music" => {
+            let paths: Vec<PathBuf> = pos[1..].iter().map(PathBuf::from).collect();
+            if paths.is_empty() {
+                bail!("tamga disque cd-audio <morceaux ou dossiers…> [--pause N] [--titre T] [--artiste A] [--graveur ID] [--liste] [--oui]");
+            }
+            let missing = crate::audiocd::tools_missing();
+            if !missing.is_empty() {
+                eprintln!("{}", say("err.audio_need_ffmpeg").split(',').next().unwrap_or_default());
+                if !ask_yes(&format!("Installer / install {} ?", missing.join(", ")), yes)? {
+                    bail!("err.audio_need_ffmpeg");
+                }
+                crate::audiocd::install_tools(&SystemInfo::detect(), crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
+            }
+            let mut songs = Vec::new();
+            for f in crate::audiocd::expand(&paths) {
+                match crate::audiocd::song(&f) {
+                    Ok(s) => songs.push(s),
+                    Err(e) => eprintln!("  ✗ {} — {}", f.display(), say(e.to_string().split(':').next().unwrap_or_default())),
+                }
+            }
+            if songs.is_empty() {
+                bail!("err.audio_nothing");
+            }
+            if songs.len() > crate::audiocd::MAX_TRACKS {
+                bail!("err.audio_too_many");
+            }
+            let mmss = |sectors: u64| format!("{}:{:02}", sectors / 75 / 60, sectors / 75 % 60);
+            for (i, s) in songs.iter().enumerate() {
+                let title = if s.title.is_empty() { s.name.clone() } else { s.title.clone() };
+                let artist = if s.artist.is_empty() { String::new() } else { format!(" — {}", s.artist) };
+                println!("{:2}. {title}{artist}  {}", i + 1, mmss((s.seconds * 75.0).ceil() as u64));
+            }
+            let secs: Vec<f64> = songs.iter().map(|s| s.seconds).collect();
+            let sectors = crate::audiocd::total_sectors(&secs, pause);
+            eprintln!("Total : {} (pause {pause} s) — CD de 80 min : {}", mmss(sectors), if sectors <= 360_000 { "ça tient / fits".to_string() } else { format!("{} de trop / too much", mmss(sectors - 360_000)) });
+            if list_only {
+                return Ok(());
+            }
+            let drive = match drive {
+                Some(d) => d,
+                None => {
+                    let list = crate::disc::drives();
+                    crate::disc::pick_drive(&list, sectors * 2048, None).map(|d| d.id.clone()).ok_or_else(|| anyhow::anyhow!("err.disc_no_drive"))?
+                }
+            };
+            let media = crate::disc::probe(&drive)?;
+            eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
+            if let Some(k) = crate::disc::raw_problem(media.as_ref(), sectors, erase) {
+                if k == "err.disc_not_blank" {
+                    eprintln!("{}", say(k));
+                    bail!("err.disc_not_blank_cli");
+                }
+                bail!("{}", if k == "err.discimg_needs_cd" { "err.audio_needs_cd" } else { k });
+            }
+            let first = &songs[0];
+            let plan = crate::audiocd::Plan {
+                songs: songs.iter().map(|s| crate::audiocd::PlanSong { path: s.path.clone(), title: if s.title.is_empty() { s.name.clone() } else { s.title.clone() }, artist: s.artist.clone() }).collect(),
+                pause,
+                title: cd_title.clone().unwrap_or_else(|| first.album.clone()),
+                artist: cd_artist.clone().unwrap_or_else(|| first.artist.clone()),
+                cdtext: !no_cdtext && !cfg!(windows),
+            };
+            if plan.cdtext {
+                eprintln!("CD-TEXT : « {} » — {}", plan.title, plan.artist);
+            }
+            tell_options(&options(&media, false)?, &media);
+            for n in 1..=copies {
+                let erase = if n > 1 {
+                    wait_next_disc(&drive, n, copies, &|m| crate::disc::raw_problem(m, sectors, false).is_none());
+                    false
+                } else {
+                    erase
+                };
+                if test || test_only {
+                    let pr = BurnPrinter::new(true);
+                    crate::disc::with_options(options(&media, true)?, || crate::audiocd::burn(&drive, &plan, erase, &|s, p| pr.show(s, p)))?;
+                    eprintln!("Essai réussi, rien n'a été écrit / test passed, nothing was written.");
+                    if test_only {
+                        return Ok(());
+                    }
+                }
+                let pr = BurnPrinter::new(false);
+                crate::disc::with_options(options(&media, false)?, || crate::audiocd::burn(&drive, &plan, erase, &|s, p| pr.show(s, p)))?;
+                eprintln!("CD audio gravé, disque éjecté / audio CD burned, disc ejected.");
+            }
+            crate::audiocd::forget();
             Ok(())
         }
         "lecteurs" | "drives" | "graveurs" => {

@@ -1667,6 +1667,24 @@ pub fn prepare_windows_audio(layout: &Layout) -> Result<Prepared> {
     Ok(Prepared { _dir: dir, toc, swap: false, tracks })
 }
 
+/// Un CD audio fait de morceaux déjà convertis (musique brute, octet faible d'abord, secteurs entiers) :
+/// une piste par morceau, `pause` secteurs de silence avant chaque piste sauf la première.
+pub fn audio_layout(raws: &[(PathBuf, u64)], pause: u64) -> Layout {
+    let tracks = raws
+        .iter()
+        .enumerate()
+        .map(|(i, (path, bytes))| {
+            let mut t = Track::new(i as u32 + 1, 1, Mode::Audio, 0);
+            t.segs.push(Seg::File { path: path.clone(), offset: 0, bytes: *bytes, big_endian: false });
+            if i > 0 {
+                t.zero_pregap = pause;
+            }
+            t
+        })
+        .collect();
+    Layout { format: "audio", tracks, catalog: None }
+}
+
 /// « Wrote 12 of 345 MB (Buffers 100%  99%). » (cdrdao) → 3.
 pub fn cdrdao_percent(line: &str) -> Option<u32> {
     let rest = line.trim().strip_prefix("Wrote ")?;

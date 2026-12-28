@@ -348,9 +348,50 @@ jobs:
           sudo cmp wout/donnees.bin wimsrc/donnees.bin
           sudo umount /mnt/w
           sudo losetup -d "$L"
+      - name: CD audio — sans ffmpeg, TAMGA l'installe (--oui) ; morceaux lus ; protégé refusé ; gravure jusqu'à cdrdao (faux graveur)
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          sudo apt-get remove -y -qq ffmpeg >/dev/null 2>&1 || true
+          ! command -v ffmpeg
+          python3 tools/audio_test_files.py musique
+          $T disque cd-audio musique --liste --oui 2>&1 | tee liste.txt
+          command -v ffmpeg
+          grep -q " 1\. 01 La" liste.txt
+          grep -q " 2\. 02 Mi" liste.txt
+          # Toutes sortes de musique, le son d'une vidéo, et un morceau protégé (.m4p).
+          ffmpeg -v error -f lavfi -i "sine=frequency=500:duration=5" -c:a libmp3lame -metadata title="Été indien" -metadata artist="Barış Manço" -metadata album="Essai" "musique/03 mp3.mp3"
+          ffmpeg -v error -f lavfi -i "sine=frequency=600:duration=5" -c:a flac "musique/04 flac.flac"
+          ffmpeg -v error -f lavfi -i "sine=frequency=700:duration=5" -c:a libopus "musique/05 opus.opus"
+          ffmpeg -v error -f lavfi -i "sine=frequency=800:duration=5" -c:a aac "musique/06 aac.m4a"
+          ffmpeg -v error -f lavfi -i testsrc=size=160x120:rate=10:duration=5 -f lavfi -i "sine=duration=5" -shortest film.mkv
+          cp "musique/03 mp3.mp3" "musique/07 protégé.m4p"
+          $T disque cd-audio musique film.mkv --liste --pause 0 2>&1 | tee liste2.txt
+          grep -q "Été indien — Barış Manço" liste2.txt
+          grep -q "protégé.m4p — .*\(DRM\|protégé\|protected\)" liste2.txt
+          grep -q " 7\. film" liste2.txt
+          # Gravure : un disque fichier présenté comme un CD-R, un faux cdrdao qui garde ce qu'il reçoit.
+          mkdir -p faux
+          printf '#!/bin/sh\necho "$@" >> %s/args.txt\nfor a; do last="$a"; done\ncp "$last" %s/disque.toc\n/usr/bin/cdrdao show-toc "$last" > /dev/null || exit 3\necho "Wrote 1 of 1 MB (Buffers 100%%  98%%)." >&2\n' "$PWD" "$PWD" > faux/cdrdao
+          chmod +x faux/cdrdao
+          truncate -s 50M /tmp/cd.img
+          if $T disque cd-audio musique --graveur stdio:/tmp/cd.img 2> pascd.txt; then exit 1; fi
+          cat pascd.txt; grep -q "pas sur un DVD\|not on a DVD" pascd.txt
+          PATH=$PWD/faux:$PATH TAMGA_DISC_TEST_KIND=CD-R $T disque cd-audio musique --graveur stdio:/tmp/cd.img --pause 3 --titre "Été à Metz" --artiste "Barış" --vitesse 10x --essai 2>&1 | tee cd.txt
+          grep -q "Essai réussi\|test passed" cd.txt
+          grep -q "CD audio gravé\|audio CD burned" cd.txt
+          cat args.txt
+          head -1 args.txt | grep -q -- "--speed 10 --simulate"
+          tail -1 args.txt | grep -q -- "--speed 10"
+          ! tail -1 args.txt | grep -q -- "--simulate"
+          cat disque.toc
+          grep -q 'TITLE "\\311t\\351 \\340 Metz"' disque.toc
+          grep -q 'PERFORMER "Baris"' disque.toc
+          grep -q "PREGAP 00:03:00" disque.toc
+          test "$(grep -c '^TRACK AUDIO' disque.toc)" = 6
       - name: Tests unitaires
         working-directory: core
-        run: cargo test --release --lib -- disc launch
+        run: cargo test --release --lib -- disc launch audiocd
 
   windows:
     runs-on: windows-latest
@@ -591,6 +632,34 @@ jobs:
           if ($LASTEXITCODE -eq 0) { "CD mixte accepté sous Windows"; exit 1 }
           if (-not (Select-String -Path mixte.txt -Pattern 'Windows ne sait pas|Windows cannot burn')) { "phrase attendue absente (CD mixte)"; exit 1 }
           exit 0
+      - name: CD audio — ffmpeg installé par TAMGA (winget), morceaux lus ; musique brute sans trou ajouté par Windows (IMAPI2)
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          python tools\audio_test_files.py musique
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $T disque cd-audio musique --liste --oui 2>&1 | Tee-Object liste.txt
+          if (-not (Select-String -Path liste.txt -Pattern ' 1\. 01 La')) {
+            # Sans winget sur la machine d'essai : ffmpeg pris ailleurs, puis lu par TAMGA.
+            if (-not (Select-String -Path liste.txt -Pattern 'winget')) { "ni liste ni phrase sur winget"; exit 1 }
+            choco install ffmpeg -y --no-progress | Select-Object -Last 3
+            Get-Command ffmpeg, ffprobe | Format-Table -AutoSize
+            & $T disque cd-audio musique --liste 2>&1 | Tee-Object liste.txt
+            if (-not (Select-String -Path liste.txt -Pattern ' 1\. 01 La')) { "morceaux non lus"; exit 1 }
+          }
+          if (-not (Select-String -Path liste.txt -Pattern ' 2\. 02 Mi')) { "second morceau absent"; exit 1 }
+          # Deux pistes de 5 s ou une de 10 s : même taille d'image (pas de trou de 2 s ajouté par Windows).
+          $src = Get-Content core\src\disc.rs -Raw
+          $m = [regex]::Match($src, "const BURN_PS1`: &str = r#`"(.*?)`"#;", 'Singleline')
+          Set-Content -Encoding UTF8 BURN_PS1.ps1 $m.Groups[1].Value
+          $env:TAMGA_MODE = 'rawimage'
+          $env:TAMGA_TRACKS = "$PWD\musique\piste1.raw`n$PWD\musique\piste2.raw"
+          $deux = powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2>&1 | Select-String 'TAMGA-RAWSIZE'
+          $env:TAMGA_TRACKS = "$PWD\musique\ensemble.raw"
+          $une = powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2>&1 | Select-String 'TAMGA-RAWSIZE'
+          Remove-Item Env:TAMGA_MODE, Env:TAMGA_TRACKS
+          "deux pistes : $deux ; une piste : $une"
+          if (-not $deux -or "$deux" -ne "$une") { "Windows a ajouté un silence entre les pistes"; exit 1 }
+          exit 0
       - name: Tests unitaires
         working-directory: core
-        run: cargo test --release --lib -- disc
+        run: cargo test --release --lib -- disc audiocd

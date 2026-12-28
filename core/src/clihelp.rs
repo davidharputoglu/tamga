@@ -1065,22 +1065,31 @@ those the burner accepts with the disc in it), --test (a test first with the las
 nothing written; Linux, CD-R/RW and DVD-R/RW), --verify (the disc read back and compared
 after burning), --copies N (TAMGA waits for each blank disc by itself); protection
 against write interruptions (Burn-Proof and others) is always on when the burner has it.
-\"image\" says what an image holds. \"convert\" turns an image into a .iso (disc of files),
-or into .bin + .cue when there is music (one .bin per track); the original image is not
-changed, the result goes next to it. \"erase\" empties a rewritable disc (CD-RW, DVD±RW,
-BD-RE) to use it again; --full rewrites every sector (longer, for a disc that causes
-trouble). \"copy\" copies a data CD, DVD or Blu-ray into an ISO image (Downloads, named
-after the disc); a disc burned in one go is copied sector by sector (a startable disc
-stays startable). Store-bought discs protected against copying and audio CDs are not
-copied.
+\"audio-cd\" (or \"music\") makes an audio CD that plays everywhere (hi-fi, car): music
+tracks of every kind (MP3, FLAC, WAV, OGG, Opus, AAC/M4A, ALAC, WMA, AIFF, APE…) or the
+sound of videos, converted to CD music by ffmpeg (installed with --yes if missing;
+Windows: with winget), in the order given (a folder gives its tracks in name order);
+--pause N puts N seconds of silence between tracks (0 to 10, 2 by default); the titles
+are written on the CD (CD-TEXT, Linux) from the tags of the files, --title and --artist
+name the CD; --list only shows the tracks and the total time. Copy-protected tracks
+(DRM) are refused clearly. \"image\" says what an image holds. \"convert\" turns an image
+into a .iso (disc of files), or into .bin + .cue when there is music (one .bin per
+track); the original image is not changed, the result goes next to it. \"erase\" empties a
+rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every sector
+(longer, for a disc that causes trouble). \"copy\" copies a data CD, DVD or Blu-ray into
+an ISO image (Downloads, named after the disc); a disc burned in one go is copied sector
+by sector (a startable disc stays startable). Store-bought discs protected against
+copying and audio CDs are not copied.
 
 Usage:
   tamga disc drives | speeds [--drive ID] | burn <files or folders…> [--drive ID]
       [--name NAME] [--add | --erase] [--no-close] [--speed 16x] [--test | --test-only]
       [--verify] [--copies N] [--yes] | burn-image <image> [--drive ID] [--erase]
       [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes]
-      | erase [--drive ID] [--full] [--yes] | copy [--drive ID] [--out FILE.iso] | image
-      <image> | convert <image> [--out FILE] | iso <folder> [--name NAME]
+      | audio-cd <tracks or folders…> [--pause N] [--title T] [--artist A]
+      [--no-cd-text] [--list] [--drive ID] [--erase] [--speed 16x] [--test] [--copies N]
+      [--yes] | erase [--drive ID] [--full] [--yes] | copy [--drive ID] [--out FILE.iso]
+      | image <image> | convert <image> [--out FILE] | iso <folder> [--name NAME]
       [--out FILE.iso] [--yes]
 
 Options:
@@ -1110,6 +1119,13 @@ Options:
       read the disc back after burning and compare it (a damaged disc is found)
   --copies N
       burn N discs one after the other: TAMGA waits for the next blank disc by itself
+  --pause N
+      with audio-cd: seconds of silence between tracks (0 to 10; without it: 2)
+  --title T / --artist A
+      with audio-cd: title and artist of the CD (CD-TEXT); --no-cd-text: no titles on
+      the CD
+  --list
+      with audio-cd: only show the tracks and the total time
   --full
       with erase: full erase (every sector)
   --yes
@@ -1128,6 +1144,10 @@ Examples:
       at 8x, a test first, checked afterwards
   tamga disc burn-image party.iso --copies 5
       five discs of the same image
+  tamga disc audio-cd ~/Music/Album
+      an album on an audio CD, titles included
+  tamga disc audio-cd *.mp3 --pause 0 --title \"Party\" --list
+      tracks run on; total time shown before burning
   tamga disc speeds
       the speeds of the burner with the disc in it
   tamga disc erase
@@ -1171,10 +1191,18 @@ gravure, comme dans Nero : --vitesse (« vitesses » donne celles que le graveur
 avec le disque mis), --essai (un essai d'abord, laser éteint, rien n'est écrit ; Linux,
 CD-R/RW et DVD-R/RW), --verifier (le disque relu et comparé après la gravure), --copies
 N (TAMGA attend tout seul chaque disque vierge) ; la protection contre les coupures
-d'écriture (Burn-Proof et autres) est mise d'office quand le graveur la connaît. « image
-» dit ce que contient une image. « convertir » transforme une image en .iso (disque de
-fichiers), ou en .bin + .cue s'il y a de la musique (un .bin par piste) ; l'image
-d'origine ne change pas, le résultat va à côté. « effacer » vide un disque
+d'écriture (Burn-Proof et autres) est mise d'office quand le graveur la connaît. « cd-
+audio » (ou « musique ») fait un CD audio qui se lit partout (chaîne hi-fi, voiture) :
+des morceaux de toutes sortes (MP3, FLAC, WAV, OGG, Opus, AAC/M4A, ALAC, WMA, AIFF,
+APE…) ou le son de vidéos, convertis en musique de CD par ffmpeg (installé avec --oui
+s'il manque ; Windows : avec winget), dans l'ordre donné (un dossier donne ses morceaux
+dans l'ordre des noms) ; --pause N met N secondes de silence entre les morceaux (0 à 10,
+2 d'office) ; les titres sont écrits sur le CD (CD-TEXT, Linux) d'après les étiquettes
+des fichiers, --titre et --artiste nomment le CD ; --liste montre seulement les morceaux
+et la durée totale. Les morceaux protégés contre la copie (DRM) sont refusés clairement.
+« image » dit ce que contient une image. « convertir » transforme une image en .iso
+(disque de fichiers), ou en .bin + .cue s'il y a de la musique (un .bin par piste) ;
+l'image d'origine ne change pas, le résultat va à côté. « effacer » vide un disque
 réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque
 secteur (plus long, pour un disque qui pose problème). « copier » copie un CD, DVD ou
 Blu-ray de données dans une image ISO (dans Téléchargements, au nom du disque) ; un
@@ -1188,9 +1216,11 @@ Utilisation :
       [--vitesse 16x] [--essai | --essai-seul] [--verifier] [--copies N] [--oui] |
       graver-image <image> [--graveur ID] [--effacer] [--ne-pas-cloturer]
       [--vitesse 16x] [--essai | --essai-seul] [--verifier] [--copies N] [--oui] |
-      effacer [--graveur ID] [--complet] [--oui] | copier [--lecteur ID]
-      [--out FICHIER.iso] | image <image> | convertir <image> [--out FICHIER] | iso
-      <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
+      cd-audio <morceaux ou dossiers…> [--pause N] [--titre T] [--artiste A]
+      [--sans-titres] [--liste] [--graveur ID] [--effacer] [--vitesse 16x] [--essai]
+      [--copies N] [--oui] | effacer [--graveur ID] [--complet] [--oui] | copier
+      [--lecteur ID] [--out FICHIER.iso] | image <image> | convertir <image>
+      [--out FICHIER] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
 
 Options :
   --nom NOM
@@ -1222,6 +1252,13 @@ Options :
   --copies N
       graver N disques l'un après l'autre : TAMGA attend tout seul le disque vierge
       suivant
+  --pause N
+      avec cd-audio : secondes de silence entre les morceaux (0 à 10 ; sans elle : 2)
+  --titre T / --artiste A
+      avec cd-audio : titre et artiste du CD (CD-TEXT) ; --sans-titres : pas de titres
+      sur le CD
+  --liste
+      avec cd-audio : montrer seulement les morceaux et la durée totale
   --complet
       avec effacer : effacement complet (chaque secteur)
   --oui
@@ -1241,6 +1278,10 @@ Exemples :
       à 8x, un essai d'abord, vérifié après
   tamga disque graver-image fete.iso --copies 5
       cinq disques de la même image
+  tamga disque cd-audio ~/Musique/Album
+      un album sur un CD audio, titres compris
+  tamga disque cd-audio *.mp3 --pause 0 --titre \"Fête\" --liste
+      morceaux enchaînés ; durée totale montrée avant de graver
   tamga disque vitesses
       les vitesses du graveur avec le disque mis
   tamga disque effacer
@@ -1283,23 +1324,33 @@ diskle kabul ettiği hızları listeler), --test (önce lazer kapalı bir deneme
 yazılmaz; Linux, CD-R/RW ve DVD-R/RW), --verify (yazdıktan sonra disk yeniden okunup
 karşılaştırılır), --copies N (TAMGA her boş diski kendiliğinden bekler); yazma
 kesintilerine karşı koruma (Burn-Proof ve benzerleri) yazıcıda varsa her zaman açıktır.
-« image » bir kalıbın neler içerdiğini söyler. « convert » bir kalıbı .iso'ya (dosya
-diski) ya da müzik varsa .bin + .cue'ya (her parça için bir .bin) dönüştürür; asıl kalıp
-değişmez, sonuç yanına kaydedilir. « erase » yeniden yazılabilir bir diski (CD-RW,
-DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha
-uzun, sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-ray'ini
-bir ISO kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk
-sektör sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya karşı
-korunan satın alınmış diskler ve ses CD'leri kopyalanmaz.
+« audio-cd » (ya da « music ») her yerde çalan bir ses CD'si yapar (müzik seti, araba):
+her türden parça (MP3, FLAC, WAV, OGG, Opus, AAC/M4A, ALAC, WMA, AIFF, APE…) ya da
+videoların sesi, ffmpeg ile CD müziğine dönüştürülür (eksikse --yes ile kurulur;
+Windows: winget ile), verilen sırayla (bir klasör parçalarını ad sırasıyla verir);
+--pause N parçalar arasına N saniye sessizlik koyar (0 ile 10 arası, varsayılan 2);
+adlar dosyaların etiketlerinden CD'ye yazılır (CD-TEXT, Linux), --title ve --artist
+CD'yi adlandırır; --list yalnızca parçaları ve toplam süreyi gösterir. Kopyalamaya karşı
+korumalı (DRM) parçalar açıkça reddedilir. « image » bir kalıbın neler içerdiğini
+söyler. « convert » bir kalıbı .iso'ya (dosya diski) ya da müzik varsa .bin + .cue'ya
+(her parça için bir .bin) dönüştürür; asıl kalıp değişmez, sonuç yanına kaydedilir. «
+erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW, BD-RE) yeniden kullanmak için
+boşaltır; --full her sektörü yeniden yazar (daha uzun, sorun çıkaran bir disk için). «
+copy » bir veri CD'si, DVD'si ya da Blu-ray'ini bir ISO kalıbına kopyalar
+(İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk sektör sektör kopyalanır
+(açılış diski açılış diski olarak kalır). Kopyalamaya karşı korunan satın alınmış
+diskler ve ses CD'leri kopyalanmaz.
 
 Kullanım:
   tamga disc drives | speeds [--drive KİMLİK] | burn <dosyalar ya da klasörler…>
       [--drive KİMLİK] [--name AD] [--add | --erase] [--no-close] [--speed 16x]
       [--test | --test-only] [--verify] [--copies N] [--yes] | burn-image <kalıp>
       [--drive KİMLİK] [--erase] [--no-close] [--speed 16x] [--test | --test-only]
-      [--verify] [--copies N] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy
-      [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert <kalıp> [--out DOSYA]
-      | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
+      [--verify] [--copies N] [--yes] | audio-cd <parçalar ya da klasörler…> [--pause N]
+      [--title T] [--artist A] [--no-cd-text] [--list] [--drive KİMLİK] [--erase]
+      [--speed 16x] [--test] [--copies N] [--yes] | erase [--drive KİMLİK] [--full]
+      [--yes] | copy [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert
+      <kalıp> [--out DOSYA] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
 
 Seçenekler:
   --name AD
@@ -1328,6 +1379,12 @@ Seçenekler:
       yazdıktan sonra diski yeniden oku ve karşılaştır (bozuk disk bulunur)
   --copies N
       N diski art arda yaz: TAMGA bir sonraki boş diski kendiliğinden bekler
+  --pause N
+      audio-cd ile: parçalar arası sessizlik saniyesi (0 ile 10 arası; verilmezse 2)
+  --title T / --artist A
+      audio-cd ile: CD'nin adı ve sanatçısı (CD-TEXT); --no-cd-text: CD'ye ad yazılmaz
+  --list
+      audio-cd ile: yalnızca parçaları ve toplam süreyi göster
   --full
       erase ile: tam silme (her sektör)
   --yes
@@ -1346,6 +1403,10 @@ Seçenekler:
       8x hızda, önce deneme, sonra denetim
   tamga disc burn-image party.iso --copies 5
       aynı kalıptan beş disk
+  tamga disc audio-cd ~/Music/Album
+      bir albüm ses CD'sine, adlarıyla birlikte
+  tamga disc audio-cd *.mp3 --pause 0 --title \"Party\" --list
+      parçalar art arda; yazmadan önce toplam süre gösterilir
   tamga disc speeds
       takılı diskle yazıcının hızları
   tamga disc erase

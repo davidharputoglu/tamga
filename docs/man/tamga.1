@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.41" "TAMGA command line"
+.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.42" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -302,9 +302,9 @@ update all of them (the old versions are kept aside)
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 tell TAMGA where an AppImage's updates appear
 .SS disc
-\fItamga disc drives | speeds [--drive ID] | burn <files or folders…> [--drive ID] [--name NAME] [--add | --erase] [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes] | burn-image <image> [--drive ID] [--erase] [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes] | erase [--drive ID] [--full] [--yes] | copy [--drive ID] [--out FILE.iso] | image <image> | convert <image> [--out FILE] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]\fR
+\fItamga disc drives | speeds [--drive ID] | burn <files or folders…> [--drive ID] [--name NAME] [--add | --erase] [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes] | burn-image <image> [--drive ID] [--erase] [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes] | audio-cd <tracks or folders…> [--pause N] [--title T] [--artist A] [--no-cd-text] [--list] [--drive ID] [--erase] [--speed 16x] [--test] [--copies N] [--yes] | erase [--drive ID] [--full] [--yes] | copy [--drive ID] [--out FILE.iso] | image <image> | convert <image> [--out FILE] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]\fR
 .PP
-Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…). "drives" lists the CD, DVD and Blu-ray burners and the disc in each. "burn" burns files and folders to a data disc (CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA takes the burner holding a blank disc. A rewritable disc that already holds files is only erased with --erase. The disc is closed at the end (nothing more can be added, it reads everywhere), unless --no-close: it then stays open, and --add later adds files to it (those already burned stay). "burn-image" (or "burn-iso") burns a disc image as it is: .iso (a Linux distribution, a backup…), and the images of other programs: .cue/.bin (CDRWIN, ImgBurn), .nrg (Nero), .ccd/.img (CloneCD), .toc (cdrdao), .mds/.mdf (Alcohol 120%), .cdi (DiscJuggler), .isz (UltraISO), .daa (PowerISO), .gbi (gBurner), .uif (MagicISO), .mdx (DAEMON Tools, Alcohol 2.0) — --password for a protected one —, .ecm, .chd (MAME), .c2d (Roxio), .cif (Easy CD Creator), .b5t/.b6t (BlindWrite), .cso (PSP), and the same images compressed in .gz or .xz (.iso.gz, .bin.xz…). A disc of files is burned like an ISO image; an audio CD, a mixed CD, a Video CD or a game disc is burned onto a CD in one go, sector by sector (Linux: cdrdao, installed with --yes if missing; Windows: audio CDs only, with IMAPI2). Burn options, like Nero: --speed ("speeds" lists those the burner accepts with the disc in it), --test (a test first with the laser off, nothing written; Linux, CD-R/RW and DVD-R/RW), --verify (the disc read back and compared after burning), --copies N (TAMGA waits for each blank disc by itself); protection against write interruptions (Burn-Proof and others) is always on when the burner has it. "image" says what an image holds. "convert" turns an image into a .iso (disc of files), or into .bin + .cue when there is music (one .bin per track); the original image is not changed, the result goes next to it. "erase" empties a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every sector (longer, for a disc that causes trouble). "copy" copies a data CD, DVD or Blu-ray into an ISO image (Downloads, named after the disc); a disc burned in one go is copied sector by sector (a startable disc stays startable). Store-bought discs protected against copying and audio CDs are not copied.
+Burn and copy (the French words also work: "tamga disque", "--nom"…). "iso" makes an ISO image of a folder: one .iso file holding the whole folder, to burn later, put on a USB drive or open in a virtual machine; the folder is not changed. Linux: ISO 9660 level 3 (files over 4 GB), Rock Ridge and Joliet, made by xorriso (installed with --yes if missing). Windows: ISO 9660 and UDF, made by IMAPI2, which comes with Windows. TAMGA says the smallest disc the image fits on (CD, DVD, Blu-ray…). "drives" lists the CD, DVD and Blu-ray burners and the disc in each. "burn" burns files and folders to a data disc (CD, DVD, Blu-ray) readable by every computer, then ejects it; without --drive, TAMGA takes the burner holding a blank disc. A rewritable disc that already holds files is only erased with --erase. The disc is closed at the end (nothing more can be added, it reads everywhere), unless --no-close: it then stays open, and --add later adds files to it (those already burned stay). "burn-image" (or "burn-iso") burns a disc image as it is: .iso (a Linux distribution, a backup…), and the images of other programs: .cue/.bin (CDRWIN, ImgBurn), .nrg (Nero), .ccd/.img (CloneCD), .toc (cdrdao), .mds/.mdf (Alcohol 120%), .cdi (DiscJuggler), .isz (UltraISO), .daa (PowerISO), .gbi (gBurner), .uif (MagicISO), .mdx (DAEMON Tools, Alcohol 2.0) — --password for a protected one —, .ecm, .chd (MAME), .c2d (Roxio), .cif (Easy CD Creator), .b5t/.b6t (BlindWrite), .cso (PSP), and the same images compressed in .gz or .xz (.iso.gz, .bin.xz…). A disc of files is burned like an ISO image; an audio CD, a mixed CD, a Video CD or a game disc is burned onto a CD in one go, sector by sector (Linux: cdrdao, installed with --yes if missing; Windows: audio CDs only, with IMAPI2). Burn options, like Nero: --speed ("speeds" lists those the burner accepts with the disc in it), --test (a test first with the laser off, nothing written; Linux, CD-R/RW and DVD-R/RW), --verify (the disc read back and compared after burning), --copies N (TAMGA waits for each blank disc by itself); protection against write interruptions (Burn-Proof and others) is always on when the burner has it. "audio-cd" (or "music") makes an audio CD that plays everywhere (hi-fi, car): music tracks of every kind (MP3, FLAC, WAV, OGG, Opus, AAC/M4A, ALAC, WMA, AIFF, APE…) or the sound of videos, converted to CD music by ffmpeg (installed with --yes if missing; Windows: with winget), in the order given (a folder gives its tracks in name order); --pause N puts N seconds of silence between tracks (0 to 10, 2 by default); the titles are written on the CD (CD-TEXT, Linux) from the tags of the files, --title and --artist name the CD; --list only shows the tracks and the total time. Copy-protected tracks (DRM) are refused clearly. "image" says what an image holds. "convert" turns an image into a .iso (disc of files), or into .bin + .cue when there is music (one .bin per track); the original image is not changed, the result goes next to it. "erase" empties a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every sector (longer, for a disc that causes trouble). "copy" copies a data CD, DVD or Blu-ray into an ISO image (Downloads, named after the disc); a disc burned in one go is copied sector by sector (a startable disc stays startable). Store-bought discs protected against copying and audio CDs are not copied.
 .TP
 .B --name NAME
 name of the disc (capitals, digits and _, 32 at most); without it: from the folder's name
@@ -339,6 +339,15 @@ read the disc back after burning and compare it (a damaged disc is found)
 .B --copies N
 burn N discs one after the other: TAMGA waits for the next blank disc by itself
 .TP
+.B --pause N
+with audio-cd: seconds of silence between tracks (0 to 10; without it: 2)
+.TP
+.B --title T / --artist A
+with audio-cd: title and artist of the CD (CD-TEXT); --no-cd-text: no titles on the CD
+.TP
+.B --list
+with audio-cd: only show the tracks and the total time
+.TP
 .B --full
 with erase: full erase (every sector)
 .TP
@@ -364,6 +373,12 @@ at 8x, a test first, checked afterwards
 .TP
 .B tamga disc burn-image party.iso --copies 5
 five discs of the same image
+.TP
+.B tamga disc audio-cd ~/Music/Album
+an album on an audio CD, titles included
+.TP
+.B tamga disc audio-cd *.mp3 --pause 0 --title "Party" --list
+tracks run on; total time shown before burning
 .TP
 .B tamga disc speeds
 the speeds of the burner with the disc in it

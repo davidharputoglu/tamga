@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.41" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.42" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -302,9 +302,9 @@ hepsini güncelle (eski sürümler bir kenarda saklanır)
 .B tamga appimages source Obsidian-1.7.7.AppImage https://github.com/obsidianmd/obsidian-releases
 TAMGA'ya bir AppImage'ın güncellemelerinin nerede çıktığını söyle
 .SS disc
-\fItamga disc drives | speeds [--drive KİMLİK] | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD] [--add | --erase] [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes] | burn-image <kalıp> [--drive KİMLİK] [--erase] [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert <kalıp> [--out DOSYA] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]\fR
+\fItamga disc drives | speeds [--drive KİMLİK] | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD] [--add | --erase] [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes] | burn-image <kalıp> [--drive KİMLİK] [--erase] [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes] | audio-cd <parçalar ya da klasörler…> [--pause N] [--title T] [--artist A] [--no-cd-text] [--list] [--drive KİMLİK] [--erase] [--speed 16x] [--test] [--copies N] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert <kalıp> [--out DOSYA] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]\fR
 .PP
-Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. « burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD, Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir. Disk sonunda kapatılır (artık bir şey eklenemez, her yerde okunur); --no-close verilirse açık kalır ve daha sonra --add ile dosya eklenir (zaten yazılmış olanlar kalır). « burn-image » (ya da « burn-iso ») bir disk kalıbını olduğu gibi yazar: .iso (bir Linux dağıtımı, bir yedek…) ve diğer programların kalıpları: .cue/.bin (CDRWIN, ImgBurn), .nrg (Nero), .ccd/.img (CloneCD), .toc (cdrdao), .mds/.mdf (Alcohol 120%), .cdi (DiscJuggler), .isz (UltraISO), .daa (PowerISO), .gbi (gBurner), .uif (MagicISO), .mdx (DAEMON Tools, Alcohol 2.0) — korumalı olan için --password —, .ecm, .chd (MAME), .c2d (Roxio), .cif (Easy CD Creator), .b5t/.b6t (BlindWrite), .cso (PSP) ve .gz ya da .xz ile sıkıştırılmış aynı kalıplar (.iso.gz, .bin.xz…). Dosya diski bir ISO kalıbı gibi yazılır; ses CD'si, karışık CD, Video CD ya da oyun diski bir CD'ye tek seferde, sektör sektör yazılır (Linux: cdrdao, yoksa --yes ile kurulur; Windows: yalnızca ses CD'leri, IMAPI2 ile). Nero'daki gibi yazma seçenekleri: --speed (« speeds » yazıcının takılı diskle kabul ettiği hızları listeler), --test (önce lazer kapalı bir deneme, hiçbir şey yazılmaz; Linux, CD-R/RW ve DVD-R/RW), --verify (yazdıktan sonra disk yeniden okunup karşılaştırılır), --copies N (TAMGA her boş diski kendiliğinden bekler); yazma kesintilerine karşı koruma (Burn-Proof ve benzerleri) yazıcıda varsa her zaman açıktır. « image » bir kalıbın neler içerdiğini söyler. « convert » bir kalıbı .iso'ya (dosya diski) ya da müzik varsa .bin + .cue'ya (her parça için bir .bin) dönüştürür; asıl kalıp değişmez, sonuç yanına kaydedilir. « erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha uzun, sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-ray'ini bir ISO kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk sektör sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya karşı korunan satın alınmış diskler ve ses CD'leri kopyalanmaz.
+Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). « iso » bir klasörün ISO kalıbını oluşturur: klasörün tamamını tutan tek bir .iso dosyası; daha sonra yazdırmak, USB belleğe koymak ya da sanal makinede açmak için. Klasör değiştirilmez. Linux: ISO 9660 düzey 3 (4 GB'tan büyük dosyalar), Rock Ridge ve Joliet; xorriso ile yapılır (yoksa --yes ile kurulur). Windows: ISO 9660 ve UDF; Windows ile gelen IMAPI2 ile yapılır. TAMGA kalıbın hangi diske sığdığını söyler (CD, DVD, Blu-ray…). « drives » CD, DVD ve Blu-ray yazıcılarını ve her birindeki diski listeler. « burn » dosya ve klasörleri her bilgisayarın okuyabileceği bir veri diskine (CD, DVD, Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan yazıcıyı seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir. Disk sonunda kapatılır (artık bir şey eklenemez, her yerde okunur); --no-close verilirse açık kalır ve daha sonra --add ile dosya eklenir (zaten yazılmış olanlar kalır). « burn-image » (ya da « burn-iso ») bir disk kalıbını olduğu gibi yazar: .iso (bir Linux dağıtımı, bir yedek…) ve diğer programların kalıpları: .cue/.bin (CDRWIN, ImgBurn), .nrg (Nero), .ccd/.img (CloneCD), .toc (cdrdao), .mds/.mdf (Alcohol 120%), .cdi (DiscJuggler), .isz (UltraISO), .daa (PowerISO), .gbi (gBurner), .uif (MagicISO), .mdx (DAEMON Tools, Alcohol 2.0) — korumalı olan için --password —, .ecm, .chd (MAME), .c2d (Roxio), .cif (Easy CD Creator), .b5t/.b6t (BlindWrite), .cso (PSP) ve .gz ya da .xz ile sıkıştırılmış aynı kalıplar (.iso.gz, .bin.xz…). Dosya diski bir ISO kalıbı gibi yazılır; ses CD'si, karışık CD, Video CD ya da oyun diski bir CD'ye tek seferde, sektör sektör yazılır (Linux: cdrdao, yoksa --yes ile kurulur; Windows: yalnızca ses CD'leri, IMAPI2 ile). Nero'daki gibi yazma seçenekleri: --speed (« speeds » yazıcının takılı diskle kabul ettiği hızları listeler), --test (önce lazer kapalı bir deneme, hiçbir şey yazılmaz; Linux, CD-R/RW ve DVD-R/RW), --verify (yazdıktan sonra disk yeniden okunup karşılaştırılır), --copies N (TAMGA her boş diski kendiliğinden bekler); yazma kesintilerine karşı koruma (Burn-Proof ve benzerleri) yazıcıda varsa her zaman açıktır. « audio-cd » (ya da « music ») her yerde çalan bir ses CD'si yapar (müzik seti, araba): her türden parça (MP3, FLAC, WAV, OGG, Opus, AAC/M4A, ALAC, WMA, AIFF, APE…) ya da videoların sesi, ffmpeg ile CD müziğine dönüştürülür (eksikse --yes ile kurulur; Windows: winget ile), verilen sırayla (bir klasör parçalarını ad sırasıyla verir); --pause N parçalar arasına N saniye sessizlik koyar (0 ile 10 arası, varsayılan 2); adlar dosyaların etiketlerinden CD'ye yazılır (CD-TEXT, Linux), --title ve --artist CD'yi adlandırır; --list yalnızca parçaları ve toplam süreyi gösterir. Kopyalamaya karşı korumalı (DRM) parçalar açıkça reddedilir. « image » bir kalıbın neler içerdiğini söyler. « convert » bir kalıbı .iso'ya (dosya diski) ya da müzik varsa .bin + .cue'ya (her parça için bir .bin) dönüştürür; asıl kalıp değişmez, sonuç yanına kaydedilir. « erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha uzun, sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-ray'ini bir ISO kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk sektör sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya karşı korunan satın alınmış diskler ve ses CD'leri kopyalanmaz.
 .TP
 .B --name AD
 diskin adı (büyük harfler, rakamlar ve _, en çok 32); verilmezse klasörün adından
@@ -339,6 +339,15 @@ yazdıktan sonra diski yeniden oku ve karşılaştır (bozuk disk bulunur)
 .B --copies N
 N diski art arda yaz: TAMGA bir sonraki boş diski kendiliğinden bekler
 .TP
+.B --pause N
+audio-cd ile: parçalar arası sessizlik saniyesi (0 ile 10 arası; verilmezse 2)
+.TP
+.B --title T / --artist A
+audio-cd ile: CD'nin adı ve sanatçısı (CD-TEXT); --no-cd-text: CD'ye ad yazılmaz
+.TP
+.B --list
+audio-cd ile: yalnızca parçaları ve toplam süreyi göster
+.TP
 .B --full
 erase ile: tam silme (her sektör)
 .TP
@@ -364,6 +373,12 @@ bir Linux kurulum diski
 .TP
 .B tamga disc burn-image party.iso --copies 5
 aynı kalıptan beş disk
+.TP
+.B tamga disc audio-cd ~/Music/Album
+bir albüm ses CD'sine, adlarıyla birlikte
+.TP
+.B tamga disc audio-cd *.mp3 --pause 0 --title "Party" --list
+parçalar art arda; yazmadan önce toplam süre gösterilir
 .TP
 .B tamga disc speeds
 takılı diskle yazıcının hızları

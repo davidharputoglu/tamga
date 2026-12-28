@@ -724,6 +724,70 @@ async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, passwo
     .map_err(|e| e.to_string())?
 }
 
+/// CD audio : morceaux choisis (un dossier donne ses morceaux) → durée, titre, artiste ; ceux qui ne
+/// peuvent pas aller sur un CD, avec la raison.
+#[tauri::command]
+async fn audio_songs(paths: Vec<String>) -> serde_json::Value {
+    tauri::async_runtime::spawn_blocking(move || {
+        let list = tamga_core::audiocd::expand(&paths.iter().map(std::path::PathBuf::from).collect::<Vec<_>>());
+        let mut songs = Vec::new();
+        let mut bad = Vec::new();
+        for p in list {
+            match tamga_core::audiocd::song(&p) {
+                Ok(s) => songs.push(serde_json::to_value(s).unwrap_or_default()),
+                Err(e) => bad.push(serde_json::json!({ "path": p.to_string_lossy(), "error": err_string(e) })),
+            }
+        }
+        serde_json::json!({ "songs": songs, "bad": bad })
+    })
+    .await
+    .unwrap_or(serde_json::Value::Null)
+}
+
+/// Outils du CD audio qui manquent (ffmpeg ; Linux : cdrdao).
+#[tauri::command]
+fn audio_tools() -> Vec<String> {
+    tamga_core::audiocd::tools_missing().into_iter().map(String::from).collect()
+}
+
+/// Installe les outils du CD audio (Linux : un mot de passe ; Windows : ffmpeg avec winget).
+#[tauri::command]
+async fn audio_tools_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let a2 = app.clone();
+        tamga_core::audiocd::install_tools(&sys, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Grave un CD audio. Avancement : « disc-burn » ({ stage, pct }) ; « prepare » : la conversion.
+#[tauri::command]
+async fn audio_burn(id: String, plan: tamga_core::audiocd::Plan, erase: bool, options: Option<tamga_core::disc::BurnOptions>, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::disc::with_options(options.unwrap_or_default(), || {
+            tamga_core::audiocd::burn(&id, &plan, erase, &|stage, pct| {
+                let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+            })
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// La musique convertie n'est plus utile (gravure finie) : place libérée.
+#[tauri::command]
+fn audio_forget() {
+    tamga_core::audiocd::forget();
+}
+
 /// Les clés et disques USB (jamais le disque du système).
 #[tauri::command]
 async fn usb_sticks() -> Vec<tamga_core::usb::Stick> {
@@ -996,6 +1060,11 @@ pub fn run() {
             disc_burn,
             disc_burn_iso,
             disc_speeds,
+            audio_songs,
+            audio_tools,
+            audio_tools_install,
+            audio_burn,
+            audio_forget,
             disc_erase,
             disc_copy_info,
             disc_image_info,

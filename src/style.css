@@ -991,3 +991,19 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .busy-gauge .disc-fill-bar span { background: var(--turquoise); }
 .busy-gauge.low .disc-fill-bar span { background: #e66100; }
 #busy-speed { margin: 2px 0 0; color: var(--texte); }
+
+/* CD audio (0.1.42) */
+.cda-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; }
+.cda-list li { display: grid; grid-template-columns: 2.2em 1fr 0.8fr 4.6em auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.cda-list .cda-num { color: var(--texte-doux); text-align: right; font-variant-numeric: tabular-nums; }
+.cda-list input { width: 100%; min-width: 0; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.2); color: var(--texte); font: inherit; font-size: 0.9rem; }
+.cda-list .cda-time { text-align: right; font-variant-numeric: tabular-nums; color: var(--texte-doux); font-size: 0.9rem; }
+.cda-list .cda-btns { display: flex; gap: 2px; }
+.cda-list .cda-btns button { border: 0; background: none; color: var(--texte-doux); cursor: pointer; padding: 2px 6px; border-radius: 4px; font-size: 1rem; }
+.cda-list .cda-btns button:hover:not(:disabled) { color: var(--turquoise); background: rgba(255, 255, 255, 0.06); }
+.cda-list .cda-btns button:disabled { opacity: 0.3; cursor: default; }
+.cda-list .cda-file { grid-column: 2 / -1; font-size: 0.78rem; color: var(--texte-doux); overflow-wrap: anywhere; margin-top: -4px; }
+.cda-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cda-names[hidden] { display: none; }
+#cda-bad { white-space: pre-line; }
+#cda-pause { max-width: 360px; }

@@ -1760,6 +1760,7 @@ const GUIDE = [
   { id: "buildfolder", level: "expert", os: "linux", open: "btn-open-build-folder" },
   { id: "discburn", level: "easy", os: "both", open: "btn-open-disc-burn" },
   { id: "discisob", level: "easy", os: "both", open: "btn-open-disc-isob" },
+  { id: "disccda", level: "easy", os: "both", open: "btn-open-disc-cda" },
   { id: "disciso", level: "easy", os: "both", open: "btn-open-disc-iso" },
   { id: "discerase", level: "easy", os: "both", open: "btn-open-disc-era" },
   { id: "disccopy", level: "easy", os: "both", open: "btn-open-disc-copy" },
@@ -2836,6 +2837,17 @@ const batch = { files: [], running: false, current: null, outDir: "" };
 /** Fichiers choisis ou déposés : un seul → écran du paquet, plusieurs → conversion par lot. */
 function openPaths(paths) {
   if (!paths || !paths.length) return;
+  // De la musique : le CD audio. Une image de disque : la graver.
+  if (!batch.files.length && paths.every(isMusicPath)) {
+    openDisc("cda");
+    cdaAdd(paths);
+    return;
+  }
+  if (paths.length === 1 && !batch.files.length && /\.(iso|cue|nrg|ccd|toc|mds|cdi|chd|isz|ecm|mdx|daa|gbi|uif|c2d|cif|b5t|b6t|cso|(iso|bin|img|nrg)\.(gz|xz))$/i.test(paths[0])) {
+    openDisc("isob");
+    discSetIso(paths[0]);
+    return;
+  }
   // TAMGA pour Windows : des paquets Linux vont à la conversion (comme sous Linux, avec
   // l'avertissement sur ce qui ne se fait que sous Linux) ; sinon un programme à la fois :
   // un .jar, ou un programme Windows (.exe ou dossier).
@@ -3569,7 +3581,7 @@ const disc = { iso: null, out: "", running: false, lastFile: "" };
 
 function openDisc(panel) {
   document.querySelectorAll("#screen-disc .disc-panel").forEach(p => { p.hidden = p.id !== "disc-" + panel; });
-  if (panel === "burn" || panel === "isob" || panel === "era") discBurnOpen(panel);
+  if (panel === "burn" || panel === "isob" || panel === "era" || panel === "cda") discBurnOpen(panel);
   if (panel === "copy") discCopyOpen();
   if (panel === "conv") discConvOpen();
   if (panel === "usb") usbOpen();
@@ -3833,6 +3845,8 @@ disc.timer = null;
 /* Écrans qui gravent sur un disque : la partie « graveur » est la même pour tous. */
 const DISC_PANELS = {
   burn: { prefix: "disc-burn", allow: ["append", "erase"], bytes: () => disc.burnInfo ? disc.burnInfo.bytes : 0, ready: () => !!(disc.burnInfo && disc.burnInfo.items.length), empty: "err.disc_nothing" },
+  // CD audio : sur un CD vierge, ou un CD-RW effacé ; la place se compte en minutes.
+  cda: { prefix: "disc-cda", allow: ["erase"], audio: true, bytes: () => cdaSectors() * 2048, ready: () => cda.songs.length > 0, empty: "err.audio_nothing" },
   // Une image se grave sur un disque vierge, ou réinscriptible effacé (pas d'ajout).
   isob: { prefix: "disc-isob", allow: ["erase"], bytes: () => disc.isoFile ? disc.isoFile.bytes : 0, ready: () => !!disc.isoFile, empty: "err.disc_no_iso" },
   // Effacer : un disque réinscriptible qui n'est pas vide ; l'accord est toujours demandé.
@@ -3864,7 +3878,8 @@ function discBurnOpen(panel) {
 }
 
 function renderDiscPanel() {
-  if (disc.panel === "isob") renderDiscIsob();
+  if (disc.panel === "cda") renderCda();
+  else if (disc.panel === "isob") renderDiscIsob();
   else if (disc.panel === "era") renderDiscDrive("era");
   else renderDiscBurn();
 }
@@ -3946,6 +3961,7 @@ function renderDiscFill(panel, m, way) {
   if (!box) return;
   const bytes = P.bytes();
   if (!P.ready() || !bytes) { box.hidden = true; return; }
+  if (P.audio) return renderCdaFill(box, m);
   // Une image gravée secteur par secteur prend sa taille exacte ; des fichiers, un peu plus (le système
   // de fichiers du disque).
   const raw = panel === "isob" && (discRaw(disc.isoFile) || (disc.isoFile && disc.isoFile.format === "iso"));
@@ -4016,6 +4032,8 @@ function renderDiscDrive(panel) {
   let why = !disc.drives.length ? null : !cur ? "err.disc_no_drive" : problem(erase);
   // Une image ne s'ajoute pas à un disque resté ouvert : il faut un disque vierge.
   if (panel === "isob" && why === "err.disc_appendable") why = "err.disc_iso_blank";
+  if (panel === "cda" && why === "err.disc_appendable") why = "err.audio_blank";
+  if (panel === "cda" && cur && m && m.family !== "cd" && (m.blank || m.writable)) why = "err.audio_needs_cd";
   const img = panel === "isob" ? disc.isoFile : null;
   if (img && img.sessions > 1) why = "err.discimg_sessions";
   else if (img && onWindows() && discRaw(img) && !img.windows) why = "err.discimg_windows_raw";
@@ -4170,13 +4188,14 @@ function renderDiscOpts(panel, cur, m, willErase) {
   $(px + "-sim").disabled = !!why;
   if (why) $(px + "-sim").checked = false;
   $(px + "-sim-hint").textContent = why ? t(why) : t("disc.sim_hint");
-  if (!$(px + "-verify").dataset.ready) {
-    $(px + "-verify").dataset.ready = "1";
-    $(px + "-verify").checked = storageGet(DISC_VERIFY_KEY) !== "0";
+  const ver = $(px + "-verify");
+  if (ver && !ver.dataset.ready) {
+    ver.dataset.ready = "1";
+    ver.checked = storageGet(DISC_VERIFY_KEY) !== "0";
   }
   const parts = [sel.value ? sel.options[sel.selectedIndex].textContent : t("disc.speed_max_short")];
   if ($(px + "-sim").checked) parts.push(t("disc.sum_sim"));
-  if ($(px + "-verify").checked) parts.push(t("disc.sum_verify"));
+  if (ver && ver.checked) parts.push(t("disc.sum_verify"));
   const n = discCopies(px);
   if (n > 1) parts.push(t("disc.sum_copies", { n }));
   $(px + "-opts-sum").textContent = "(" + parts.join(", ") + ")";
@@ -4192,7 +4211,8 @@ function discOptsFor(panel) {
   const px = DISC_PANELS[panel].prefix;
   if (!$(px + "-speed")) return { speed: null, simulate: false, verify: false, copies: 1 };
   const k = parseInt($(px + "-speed").value, 10);
-  return { speed: Number.isFinite(k) && k > 0 ? k : null, simulate: $(px + "-sim").checked && !$(px + "-sim").disabled, verify: $(px + "-verify").checked, copies: discCopies(px) };
+  const ver = $(px + "-verify");
+  return { speed: Number.isFinite(k) && k > 0 ? k : null, simulate: $(px + "-sim").checked && !$(px + "-sim").disabled, verify: !!(ver && ver.checked), copies: discCopies(px) };
 }
 
 /** « 3 min », « 40 s ». */
@@ -4240,8 +4260,8 @@ async function discRun(panel, command, args) {
   const img = panel === "isob" ? disc.isoFile : null;
   const raw = discRaw(img);
   const opts = discOptsFor(panel);
-  if (panel !== "era") storageSet(DISC_VERIFY_KEY, opts.verify ? "1" : "0");
-  const missing = await invoke("disc_tools", { raw }).catch(() => []);
+  if (panel !== "era" && !P.audio) storageSet(DISC_VERIFY_KEY, opts.verify ? "1" : "0");
+  const missing = await invoke(P.audio ? "audio_tools" : "disc_tools", { raw }).catch(() => []);
   $("busy-log").textContent = "";
   $("busy-log").hidden = false;
   busy("disc.busy_burn", cur.name);
@@ -4250,8 +4270,10 @@ async function discRun(panel, command, args) {
   live.hidden = true;
   $("busy-gauge1-name").textContent = t(onWindows() ? "disc.buf_windows" : "disc.buf_fifo");
   // Étapes d'un disque (le premier : outils aussi).
+  const prepKey = P.audio ? "cda.step_convert" : "disc.step_prepare";
+  const prepares = P.audio || (img && img.format !== "iso");
   const steps = (first, willErase) => {
-    const prepare = img && img.format !== "iso" ? ["disc.step_prepare"] : [];
+    const prepare = prepares ? [prepKey] : [];
     const keys = panel === "era" ? (first && missing.length ? ["disc.step_tools"] : []).concat(["disc.step_erase"])
       : (first && missing.length ? ["disc.step_tools"] : []).concat(prepare, opts.simulate ? ["disc.step_sim"] : [], willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"], opts.verify ? ["disc.step_verify"] : []);
     ol.innerHTML = "";
@@ -4288,7 +4310,7 @@ async function discRun(panel, command, args) {
       return;
     }
     if (stage === "reload") { $("busy-file").textContent = head() + " — " + t("disc.reload"); return; }
-    let key = { prepare: "disc.step_prepare", erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close", verify: "disc.step_verify" }[stage] || "disc.step_write";
+    let key = { prepare: prepKey, erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close", verify: "disc.step_verify" }[stage] || "disc.step_write";
     if (phase === "sim" && (stage === "write" || stage === "close")) key = "disc.step_sim";
     if (phase === "write" && stage === "prepare" && opts.simulate) key = "disc.step_write";
     step(key);
@@ -4300,7 +4322,7 @@ async function discRun(panel, command, args) {
   });
   let ok = false, msg = "", made = 0;
   try {
-    if (missing.length) { step("disc.step_tools"); await invoke("disc_tools_install", { raw }); }
+    if (missing.length) { step("disc.step_tools"); await invoke(P.audio ? "audio_tools_install" : "disc_tools_install", { raw }); }
     for (copy = 1; copy <= opts.copies; copy++) {
       if (copy > 1) {
         if (!await discWaitNext(cur.id, copy, opts.copies, P.bytes())) break;
@@ -4314,13 +4336,13 @@ async function discRun(panel, command, args) {
       if (opts.simulate) {
         // Essai d'abord : tout se passe comme une gravure, le laser reste éteint.
         phase = "sim";
-        step(img && img.format !== "iso" ? "disc.step_prepare" : "disc.step_sim");
+        step(prepares ? prepKey : "disc.step_sim");
         await invoke(command, Object.assign({}, base, { options: { speed: opts.speed, simulate: true, verify: false } }));
       }
       phase = "write";
       w0 = null;
       lastStage = "";
-      step(img && img.format !== "iso" && !opts.simulate ? "disc.step_prepare" : willErase || panel === "era" ? "disc.step_erase" : "disc.step_write");
+      step(prepares && !opts.simulate ? prepKey : willErase || panel === "era" ? "disc.step_erase" : "disc.step_write");
       const extra = panel === "era" ? {} : { options: { speed: opts.speed, simulate: false, verify: opts.verify } };
       await invoke(command, Object.assign({}, base, extra));
       made++;
@@ -4332,6 +4354,7 @@ async function discRun(panel, command, args) {
     msg = (made ? t("disc.copies_done", { n: made }) + "\n\n" : "") + errText(e);
   }
   if (un) un();
+  if (P.audio) invoke("audio_forget").catch(() => {});
   disc.running = false;
   live.hidden = true;
   const log = $("busy-log").textContent.trim().split("\n").slice(-15).join("\n");
@@ -4342,6 +4365,162 @@ async function discRun(panel, command, args) {
   openDisc(panel);
   discStatus(P.prefix + "-status", msg + (!ok && log ? "\n\n" + log : ""), ok);
   if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
+}
+
+/* --- CD audio : morceaux de musique (ou son de vidéos) convertis et gravés d'un coup ---------------- */
+const cda = { songs: [], reading: false };
+const CDA_MUSIC = ["mp3", "flac", "wav", "wave", "ogg", "oga", "opus", "m4a", "aac", "alac", "wma", "aif", "aiff", "aifc", "ape", "wv", "mka", "mp2", "mpc", "ac3", "dts", "tta", "caf", "au", "m4b", "m4p"];
+const CDA_VIDEO = ["mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv", "mpg", "mpeg", "vob", "ts", "m2ts", "mts", "3gp", "ogv", "divx", "asf"];
+
+function isMusicPath(p) { return CDA_MUSIC.includes(String(p).split(".").pop().toLowerCase()); }
+
+/** Place du CD (secteurs de 1/75 s) : 2 s avant le premier morceau, 4 s au moins par morceau, pauses. */
+function cdaSectors() {
+  if (!cda.songs.length) return 0;
+  const pause = parseInt($("cda-pause").value || "2", 10) || 0;
+  return 150 + cda.songs.reduce((a, s) => a + Math.max(300, Math.ceil(s.seconds * 75)), 0) + (cda.songs.length - 1) * pause * 75;
+}
+
+/** « 47 min 05 s » (secteurs). */
+function fmtCdaTime(sectors) {
+  const s = Math.round(sectors / 75);
+  return t("cda.min", { m: Math.floor(s / 60), s: String(s % 60).padStart(2, "0") });
+}
+
+async function cdaAdd(paths) {
+  if (!paths || !paths.length || disc.running) return;
+  cda.reading = true;
+  $("cda-reading").hidden = false;
+  let r = null;
+  try { r = await invoke("audio_songs", { paths }); } catch (e) { console.error(e); }
+  cda.reading = false;
+  $("cda-reading").hidden = true;
+  const bad = [];
+  if (r) {
+    (r.songs || []).forEach(s => {
+      if (cda.songs.some(x => x.path === s.path)) return;
+      if (cda.songs.length >= 99) { bad.push(baseName(s.path) + " — " + t("err.audio_too_many")); return; }
+      cda.songs.push({ path: s.path, name: s.name, title: s.title || s.name, artist: s.artist || "", album: s.album || "", seconds: s.seconds, video: !!s.video });
+      // Titre et artiste du CD : ceux de l'album, s'ils sont notés dans les fichiers.
+      if (!$("cda-title").value && s.album) $("cda-title").value = s.album;
+      if (!$("cda-artist").value && s.artist) $("cda-artist").value = s.artist;
+    });
+    (r.bad || []).forEach(b => bad.push(baseName(b.path) + " — " + errText(b.error)));
+  }
+  $("cda-bad").hidden = !bad.length;
+  $("cda-bad").textContent = bad.length ? t("cda.bad") + "\n" + bad.join("\n") : "";
+  renderDiscPanel();
+}
+
+async function cdaPick(folder) {
+  const f = await TAURI.dialog.open(folder ? { directory: true, multiple: true } : { multiple: true, filters: [{ name: t("cda.music"), extensions: CDA_MUSIC.concat(CDA_VIDEO) }, { name: "*", extensions: ["*"] }] });
+  if (!f) return;
+  cdaAdd((Array.isArray(f) ? f : [f]).map(x => typeof x === "string" ? x : x.path));
+}
+
+function cdaMove(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= cda.songs.length) return;
+  [cda.songs[i], cda.songs[j]] = [cda.songs[j], cda.songs[i]];
+  renderCda();
+}
+
+function renderCda() {
+  const pause = $("cda-pause");
+  if (pause.dataset.lang !== currentLang) {
+    const keep = pause.value || "2";
+    pause.dataset.lang = currentLang;
+    pause.innerHTML = "";
+    for (let n = 0; n <= 10; n++) {
+      const o = el("option", "", t(n === 0 ? "cda.pause_0" : n === 2 ? "cda.pause_2" : "cda.pause_n", { n }));
+      o.value = String(n);
+      pause.appendChild(o);
+    }
+    pause.value = keep;
+  }
+  const ol = $("cda-list");
+  // Les titres se gardent pendant qu'on tape : la liste n'est refaite que si elle a changé.
+  const sig = cda.songs.map(s => s.path).join("\n") + "|" + currentLang + "|" + disc.running;
+  if (ol.dataset.sig !== sig) {
+    ol.dataset.sig = sig;
+    ol.innerHTML = "";
+    cda.songs.forEach((s, i) => {
+      const li = el("li");
+      li.appendChild(el("span", "cda-num", String(i + 1)));
+      const title = el("input");
+      title.value = s.title;
+      title.placeholder = s.name;
+      title.maxLength = 80;
+      title.setAttribute("aria-label", t("cda.song_title"));
+      title.addEventListener("input", () => { s.title = title.value; });
+      const artist = el("input");
+      artist.value = s.artist;
+      artist.placeholder = t("cda.artist");
+      artist.maxLength = 80;
+      artist.setAttribute("aria-label", t("cda.artist"));
+      artist.addEventListener("input", () => { s.artist = artist.value; });
+      const time = el("span", "cda-time", fmtCdaTime(Math.ceil(s.seconds * 75)).replace(" min ", ":").replace(" s", ""));
+      const btns = el("span", "cda-btns");
+      [["↑", "cda.up", () => cdaMove(i, -1), i === 0], ["↓", "cda.down", () => cdaMove(i, 1), i === cda.songs.length - 1], ["×", "cda.remove", () => { cda.songs.splice(i, 1); renderCda(); }, false]].forEach(([txt, key, fn, off]) => {
+        const b = el("button", "", txt);
+        b.type = "button";
+        b.title = t(key);
+        b.setAttribute("aria-label", t(key));
+        b.disabled = off || disc.running;
+        b.addEventListener("click", fn);
+        btns.appendChild(b);
+      });
+      li.append(title, artist, time, btns);
+      const file = el("span", "cda-file", baseName(s.path) + (s.video ? " — " + t("cda.video") : ""));
+      li.appendChild(file);
+      ol.appendChild(li);
+    });
+  }
+  ol.hidden = !cda.songs.length;
+  const total = cda.songs.reduce((a, s) => a + Math.ceil(s.seconds * 75), 0);
+  $("cda-total").hidden = !cda.songs.length;
+  $("cda-total").textContent = t("cda.total", { n: cda.songs.length, t: fmtCdaTime(total) });
+  // CD-TEXT : seulement sous Linux (Windows ne sait pas l'écrire).
+  const win = onWindows();
+  $("cda-cdtext").disabled = win;
+  if (win) $("cda-cdtext").checked = false;
+  $("cda-cdtext-hint").textContent = t(win ? "cda.cdtext_windows" : "cda.cdtext_hint");
+  $("cda-names").hidden = !$("cda-cdtext").checked;
+  renderDiscDrive("cda");
+}
+
+/** Barre de remplissage du CD audio, en minutes (sans disque : un CD de 80 minutes). */
+function renderCdaFill(box, m) {
+  const need = cdaSectors();
+  let room = 0, name = "";
+  if (m && m.writable && m.family === "cd") {
+    room = Math.floor((m.blank ? (m.free || m.capacity) : (m.capacity || m.free) || 0) / 2048);
+    name = m.kind;
+  }
+  const guess = !room;
+  if (guess) room = 360000;
+  const pct = need * 100 / room;
+  const over = need > room;
+  box.hidden = false;
+  box.className = "disc-fill " + (over ? "over" : pct > 90 ? "warn" : "ok");
+  $("disc-cda-fill-used").style.width = Math.min(100, Math.max(1, pct)).toFixed(1) + "%";
+  $("disc-cda-fill-bar").setAttribute("aria-valuenow", String(Math.round(Math.min(100, pct))));
+  const v = { u: fmtCdaTime(need), c: fmtCdaTime(room), d: name, r: fmtCdaTime(Math.max(0, room - need)), x: fmtCdaTime(Math.max(0, need - room)) };
+  $("disc-cda-fill-text").textContent = t(over ? (guess ? "cda.fill_over_none" : "cda.fill_over") : guess ? "cda.fill_guess" : "cda.fill_text", v);
+}
+
+function cdaPlan() {
+  return {
+    songs: cda.songs.map(s => ({ path: s.path, title: (s.title || "").trim(), artist: (s.artist || "").trim() })),
+    pause: parseInt($("cda-pause").value || "2", 10) || 0,
+    title: $("cda-title").value.trim(),
+    artist: $("cda-artist").value.trim(),
+    cdtext: $("cda-cdtext").checked && !$("cda-cdtext").disabled,
+  };
+}
+
+function cdaBurn() {
+  return discRun("cda", "audio_burn", { plan: cdaPlan() });
 }
 
 function discBurn() {
@@ -4694,8 +4873,19 @@ function bind() {
     document.querySelectorAll("input[name='" + P.prefix + "-way']").forEach(r => r.addEventListener("change", renderDiscPanel));
   });
   $("disc-burn-go").addEventListener("click", discBurn);
-  ["disc-burn", "disc-isob"].forEach(px => ["speed", "sim", "verify", "copies"].forEach(k => {
-    $(px + "-" + k).addEventListener(k === "copies" ? "input" : "change", () => renderDiscPanel());
+  $("btn-open-disc-cda").addEventListener("click", () => openDisc("cda"));
+  $("cda-add-files").addEventListener("click", () => cdaPick(false));
+  $("cda-add-folder").addEventListener("click", () => cdaPick(true));
+  $("cda-pause").addEventListener("change", () => renderDiscPanel());
+  $("cda-cdtext").addEventListener("change", () => renderDiscPanel());
+  $("disc-cda-go").addEventListener("click", cdaBurn);
+  // Morceaux glissés sur l'écran du CD audio.
+  if (TAURI && TAURI.webview) TAURI.webview.getCurrentWebview().onDragDropEvent(ev => {
+    const p = ev.payload || {};
+    if (p.type === "drop" && !$("screen-disc").hidden && !$("disc-cda").hidden) cdaAdd(p.paths || []);
+  }).catch(() => {});
+  ["disc-burn", "disc-isob", "disc-cda"].forEach(px => ["speed", "sim", "verify", "copies"].forEach(k => {
+    if ($(px + "-" + k)) $(px + "-" + k).addEventListener(k === "copies" ? "input" : "change", () => renderDiscPanel());
   }));
   $("btn-open-disc-isob").addEventListener("click", () => openDisc("isob"));
   $("btn-open-disc-era").addEventListener("click", () => openDisc("era"));
@@ -4926,7 +5116,7 @@ function bind() {
     if (wizard.info && !$("screen-wizard").hidden) { fillCategories(); renderWizard(); }
     if (progfolder.info && !$("screen-progfolder").hidden) renderProgFolderQuick();
     if (disc.iso && !$("screen-disc").hidden) renderDiscIso();
-    if (!$("screen-disc").hidden && (!$("disc-burn").hidden || !$("disc-isob").hidden || !$("disc-era").hidden)) renderDiscPanel();
+    if (!$("screen-disc").hidden && (!$("disc-burn").hidden || !$("disc-isob").hidden || !$("disc-era").hidden || !$("disc-cda").hidden)) renderDiscPanel();
     if (!$("screen-disc").hidden && !$("disc-copy").hidden) renderDiscCopy();
     if (!$("screen-disc").hidden && !$("disc-conv").hidden) renderDiscConv();
     if ($("batch-format").options.length) {

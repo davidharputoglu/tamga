@@ -242,7 +242,7 @@ pub fn make_iso(dir: &Path, out: &Path, label: &str, progress: &dyn Fn(u32)) -> 
 
 /// Lance un programme et lit sa sortie d'erreur ligne par ligne ; retourne les dernières lignes si
 /// le programme échoue.
-fn run_lines(mut c: Command, on_line: &mut dyn FnMut(&str)) -> Result<(), String> {
+pub(crate) fn run_lines(mut c: Command, on_line: &mut dyn FnMut(&str)) -> Result<(), String> {
     c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = c.spawn().map_err(|e| e.to_string())?;
     let out = child.stdout.take();
@@ -618,7 +618,20 @@ pub fn probe(id: &str) -> Result<Option<Media>> {
     if text.contains("Permission denied") {
         bail!("err.disc_no_access");
     }
-    Ok(media_from_xorriso(&text))
+    let mut m = media_from_xorriso(&text);
+    // Essais : un « disque » fichier présenté comme un CD-R vierge (TAMGA_DISC_TEST_KIND=CD-R, ou
+    // CD-R:/chemin pour ce seul fichier), pour essayer le CD audio jusqu'à cdrdao.
+    let kind = std::env::var("TAMGA_DISC_TEST_KIND").unwrap_or_default();
+    if id.starts_with("stdio:") && (kind == "CD-R" || kind.strip_prefix("CD-R:") == id.strip_prefix("stdio:")) {
+        if let Some(m) = m.as_mut() {
+            m.kind = "CD-R".into();
+            m.family = "cd".into();
+            m.erasable = false;
+            m.free = m.free.map(|f| f.min(360_000 * 2048));
+            m.capacity = Some(360_000 * 2048);
+        }
+    }
+    Ok(m)
 }
 
 /// Façon de graver sur un disque qui n'est pas vierge.
@@ -1823,6 +1836,8 @@ public static class TamgaBurn {
   static object RawImage(string[] tracks, int type) {
     object c = New("IMAPI2.MsftRawCDImageCreator");
     S(c, "ResultingImageType", type);
+    // Sans trou de 2 secondes ajouté par Windows : les silences voulus sont déjà dans les fichiers.
+    S(c, "DisableGaplessAudio", false);
     foreach (string t in tracks) {
       IStream st;
       SHCreateStreamOnFileEx(t, 0x20 /* STGM_SHARE_DENY_WRITE */, 0, false, IntPtr.Zero, out st);
@@ -1986,7 +2001,28 @@ pub fn burn_image_with(id: &str, path: &Path, password: Option<&str>, erase: boo
     if cfg!(windows) {
         return burn_raw_windows(id, &layout, erase, progress);
     }
-    burn_raw_cdrdao(id, &layout, erase, progress)
+    burn_raw_cdrdao(id, &layout, erase, None, progress)
+}
+
+/// CD audio (audiocd.rs) : le disque convient-il ? (un CD vierge, ou réinscriptible à effacer, assez grand)
+pub fn audio_check(id: &str, sectors: u64, erase: bool) -> Result<()> {
+    let media = if cfg!(windows) {
+        windows_drives().into_iter().find(|d| d.id == id).ok_or_else(|| anyhow!("err.disc_no_drive"))?.media
+    } else {
+        probe(id)?
+    };
+    if let Some(k) = raw_problem(media.as_ref(), sectors, erase) {
+        bail!("{k}");
+    }
+    Ok(())
+}
+
+/// Grave un CD audio fait par audiocd.rs (Linux : cdrdao, avec le CD-TEXT ; Windows : IMAPI2).
+pub fn burn_audio(id: &str, layout: &crate::discimg::Layout, cdtext: Option<&crate::audiocd::CdText>, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    if cfg!(windows) {
+        return burn_raw_windows(id, layout, erase, progress);
+    }
+    burn_raw_cdrdao(id, layout, erase, cdtext, progress)
 }
 
 /// Erreur de cdrdao → clé de message.
@@ -2007,7 +2043,7 @@ fn cdrdao_error(text: &str) -> String {
 }
 
 /// Linux : gravure secteur par secteur avec cdrdao (« disc at once »). Le disque est toujours clôturé.
-fn burn_raw_cdrdao(id: &str, layout: &crate::discimg::Layout, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+fn burn_raw_cdrdao(id: &str, layout: &crate::discimg::Layout, erase: bool, cdtext: Option<&crate::audiocd::CdText>, progress: &dyn Fn(&str, u32)) -> Result<()> {
     if crate::distro::which("cdrdao").is_none() {
         bail!("err.disc_need_cdrdao");
     }
@@ -2018,6 +2054,10 @@ fn burn_raw_cdrdao(id: &str, layout: &crate::discimg::Layout, erase: bool, progr
     sim_check(media.as_ref(), erase)?;
     progress("prepare", 0);
     let prepared = crate::discimg::prepare_cdrdao(layout)?;
+    if let Some(t) = cdtext {
+        let toc = crate::audiocd::add_cdtext(&std::fs::read_to_string(&prepared.toc)?, t);
+        std::fs::write(&prepared.toc, toc)?;
+    }
     progress("prepare", 100);
     if erase && !media.as_ref().is_some_and(|m| m.blank) {
         let mut c = Command::new("xorriso");

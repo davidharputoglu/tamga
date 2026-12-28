@@ -604,6 +604,9 @@ fn tool_package(t: &str, m: Manager) -> Option<String> {
         // Graveur : xorriso (images ISO, CD, DVD, Blu-ray) ; Arch le range dans libisoburn.
         "xorriso" => ("xorriso", "xorriso", "libisoburn"),
         "cdrskin" => ("cdrskin", "cdrskin", "libburn"),
+        "cdrdao" => ("cdrdao", "cdrdao", "cdrdao"),
+        // CD audio : ffmpeg convertit la musique (Fedora : ffmpeg-free, qui fournit /usr/bin/ffmpeg).
+        "ffmpeg" | "ffprobe" => ("ffmpeg", "/usr/bin/ffmpeg", "ffmpeg"),
         // Clé USB d'installation de Windows : FAT32, et install.wim découpé (Fedora : wimlib-utils).
         "mkfs.vfat" => ("dosfstools", "dosfstools", "dosfstools"),
         "sfdisk" => ("fdisk", "util-linux", "util-linux"),

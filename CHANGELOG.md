@@ -3,6 +3,44 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.42] - 2026-12-28 — CD audio (musique de tous les formats, son des vidéos, pause, CD-TEXT)
+
+### Ajouté
+- **« Faire un CD audio (musique) »** (accueil, « Graver et copier ») :
+  - morceaux de toutes sortes : MP3, FLAC, WAV, OGG, Opus, AAC/M4A, ALAC, WMA, AIFF, APE, WavPack, MPC… et le
+    **son des vidéos** (MP4, MKV, AVI, WebM…) ; un dossier donne ses morceaux dans l'ordre des noms ; les morceaux
+    se glissent aussi sur TAMGA (accueil ou écran du CD audio) ;
+  - tout est converti en musique de CD (44,1 kHz, 16 bits, stéréo) par ffmpeg ; un morceau dure au moins
+    4 secondes (norme du CD) ;
+  - liste avec titre et artiste de chaque morceau (pris dans le fichier, modifiables), durée, ↑ ↓ pour ranger,
+    × pour retirer ; 99 morceaux au plus ;
+  - **pause entre les morceaux** : de 0 (morceaux enchaînés) à 10 secondes, 2 d'office (comme les CD du commerce) ;
+  - **CD-TEXT** (Linux) : titre et artiste du CD et de chaque morceau, lus par les lecteurs de voiture et les
+    chaînes hi-fi qui le savent (lettres sans accent du latin-1 changées : ş → s) ; Windows ne sait pas l'écrire :
+    TAMGA le dit ;
+  - **barre de remplissage en minutes** (« 47 min 05 s sur 79 min 57 s — il reste… ») ; trop long : dit
+    clairement, avec quoi faire ;
+  - morceaux **protégés contre la copie (DRM)**, fichiers sans son ou illisibles : refusés clairement, un par un ;
+  - options de gravure de la 0.1.41 : vitesse, essai d'abord (Linux), plusieurs disques ; la musique convertie
+    est gardée pendant l'essai et les copies (pas reconvertie).
+- Gravure d'un seul coup : Linux avec cdrdao (installé avec ffmpeg s'ils manquent, un mot de passe), Windows avec
+  IMAPI2 (ffmpeg installé avec winget, sans droits d'administrateur). Windows : les pistes sont gravées sans trou
+  de 2 secondes ajouté (les pauses voulues sont dans la musique).
+- Ligne de commande : `tamga disque cd-audio <morceaux ou dossiers…>` avec `--pause N`, `--titre`, `--artiste`,
+  `--sans-titres`, `--liste` (montrer seulement les morceaux et la durée), et les options de gravure.
+- Guide : « Faire un CD audio ». Glisser de la musique sur l'accueil ouvre le CD audio ; glisser une image de
+  disque sur l'accueil l'ouvre aussi sous Windows (avant, l'assistant des programmes Windows s'ouvrait).
+
+### Tests
+- Unitaires : durées et place (4 s au moins, 2 s au début, pauses), lecture de ce que dit ffprobe (étiquettes,
+  pochette qui n'est pas une vidéo, DRM, sans son), CD-TEXT (latin-1, lettres turques, guillemets), .toc relu par
+  cdrdao ; conversions FLAC, OGG, WAV 24 bits, AAC et son d'une vidéo ; un CD audio gravé jusqu'à un faux cdrdao
+  (vitesse, essai, CD-TEXT, pauses).
+- Test du graveur, Linux : sans ffmpeg, TAMGA l'installe (`--oui`) ; morceaux de toutes sortes lus, protégé
+  refusé ; refus sur un disque qui n'est pas un CD ; CD audio avec essai puis gravure jusqu'à un faux cdrdao
+  (vitesse, CD-TEXT, pause de 3 s, 6 pistes). Windows : ffmpeg installé par TAMGA (winget), morceaux lus ; deux
+  pistes de 5 s et une de 10 s donnent la même image IMAPI2 (pas de trou ajouté).
+
 ## [0.1.41] - 2026-12-28 — Options de gravure comme dans Nero (vitesse, essai, tampons, vérification, plusieurs disques)
 
 ### Ajouté
