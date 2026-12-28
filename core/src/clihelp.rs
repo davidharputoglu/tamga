@@ -1085,14 +1085,24 @@ a CD for a living-room player (old DVD players read them too): VCD (352×288, ab
 minutes, a fixed quality set by its standard), SVCD (480×576, nicer, 35 to 60 minutes)
 or CVD (352×576, in between); SVCD and CVD fill the whole CD as well, --normal-quality
 keeps a normal quality. ffmpeg, vcdimager and cdrdao are installed with --yes if
-missing. --image FILE.cue only saves the disc image (.cue + .bin). \"image\" says what an
-image holds. \"convert\" turns an image into a .iso (disc of files), or into .bin + .cue
-when there is music (one .bin per track); the original image is not changed, the result
-goes next to it. \"erase\" empties a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it
-again; --full rewrites every sector (longer, for a disc that causes trouble). \"copy\"
-copies a data CD, DVD or Blu-ray into an ISO image (Downloads, named after the disc); a
-disc burned in one go is copied sector by sector (a startable disc stays startable).
-Store-bought discs protected against copying and audio CDs are not copied.
+missing. --image FILE.cue only saves the disc image (.cue + .bin). \"divx\", \"mkv\", \"hevc\"
+and \"mp4\" (Linux and Windows) turn the videos into files that DivX DVD players, TVs,
+consoles and computers read, burned on a data disc (CD, DVD, Blu-ray): DivX in AVI (Xvid
+marked DX50, MP3 sound, up to 720×576, at most 30 frames per second), MKV H.264, MKV
+HEVC (H.265) or MP4 H.264 (AAC sound, up to 1920×1080, never enlarged); TAMGA picks the
+picture size and the quality of each video by itself and fills the whole disc (the
+inserted disc, or a 4.7 GB DVD), up to the highest quality of the format; --normal-
+quality keeps a normal quality. --folder FOLDER only saves the converted videos (for a
+USB stick). ffmpeg is installed with --yes if missing; on Fedora and openSUSE, whose
+ffmpeg has no H.264 nor HEVC, --yes adds RPM Fusion or Packman and installs the complete
+ffmpeg. \"image\" says what an image holds. \"convert\" turns an image into a .iso (disc of
+files), or into .bin + .cue when there is music (one .bin per track); the original image
+is not changed, the result goes next to it. \"erase\" empties a rewritable disc (CD-RW,
+DVD±RW, BD-RE) to use it again; --full rewrites every sector (longer, for a disc that
+causes trouble). \"copy\" copies a data CD, DVD or Blu-ray into an ISO image (Downloads,
+named after the disc); a disc burned in one go is copied sector by sector (a startable
+disc stays startable). Store-bought discs protected against copying and audio CDs are
+not copied.
 
 Usage:
   tamga disc drives | speeds [--drive ID] | burn <files or folders…> [--drive ID]
@@ -1105,10 +1115,12 @@ Usage:
       [--chapters N] [--title T] [--iso FILE.iso] [--list] [--drive ID] [--erase]
       [--speed 8x] [--test] [--verify] [--copies N] [--yes] | vcd | svcd | cvd
       <videos or folders…> [--ntsc] [--normal-quality] [--title T] [--image FILE.cue]
-      [--list] [--drive ID] [--erase] [--speed 16x] [--test] [--copies N] [--yes] |
-      erase [--drive ID] [--full] [--yes] | copy [--drive ID] [--out FILE.iso] | image
-      <image> | convert <image> [--out FILE] | iso <folder> [--name NAME]
-      [--out FILE.iso] [--yes]
+      [--list] [--drive ID] [--erase] [--speed 16x] [--test] [--copies N] [--yes] | divx
+      | mkv | hevc | mp4 <videos or folders…> [--normal-quality] [--title T]
+      [--folder FOLDER] [--list] [--drive ID] [--erase] [--speed 16x] [--test]
+      [--verify] [--copies N] [--yes] | erase [--drive ID] [--full] [--yes] | copy
+      [--drive ID] [--out FILE.iso] | image <image> | convert <image> [--out FILE] | iso
+      <folder> [--name NAME] [--out FILE.iso] [--yes]
 
 Options:
   --name NAME
@@ -1147,11 +1159,14 @@ Options:
   --ntsc
       with dvd-video, vcd, svcd, cvd: NTSC (North America, Japan); without it: PAL
   --normal-quality
-      with dvd-video, svcd, cvd: normal quality instead of filling the whole disc
+      with dvd-video, svcd, cvd, divx, mkv, hevc, mp4: normal quality instead of filling
+      the whole disc
   --chapters N
       with dvd-video: a chapter every N minutes (0: one per video only; without it: 5)
   --iso FILE.iso
       with dvd-video: only save the DVD image
+  --folder FOLDER
+      with divx, mkv, hevc, mp4: only save the converted videos in this folder
   --image FILE.cue
       with vcd, svcd, cvd: only save the CD image (.cue + .bin)
   --full
@@ -1246,10 +1261,20 @@ lecteurs de DVD les lisent aussi) : VCD (352×288, environ 80 minutes, une quali
 imposée par sa norme), SVCD (480×576, plus beau, 35 à 60 minutes) ou CVD (352×576, entre
 les deux) ; le SVCD et le CVD remplissent aussi tout le CD, --qualite-normale garde une
 qualité normale. ffmpeg, vcdimager et cdrdao sont installés avec --oui s'ils manquent.
---image FICHIER.cue enregistre seulement l'image du disque (.cue + .bin). « image » dit
-ce que contient une image. « convertir » transforme une image en .iso (disque de
-fichiers), ou en .bin + .cue s'il y a de la musique (un .bin par piste) ; l'image
-d'origine ne change pas, le résultat va à côté. « effacer » vide un disque
+--image FICHIER.cue enregistre seulement l'image du disque (.cue + .bin). « divx », «
+mkv », « hevc » et « mp4 » (Linux et Windows) font des vidéos des fichiers que lisent
+les lecteurs de DVD DivX, les télés, les consoles et les ordinateurs, gravés sur un
+disque de données (CD, DVD, Blu-ray) : DivX en AVI (Xvid marqué DX50, son MP3, jusqu'à
+720×576, 30 images par seconde au plus), MKV H.264, MKV HEVC (H.265) ou MP4 H.264 (son
+AAC, jusqu'à 1920×1080, jamais agrandi) ; TAMGA choisit tout seul la taille de l'image
+et la qualité de chaque vidéo et remplit tout le disque (le disque mis, ou un DVD de 4,7
+Go), jusqu'à la qualité la plus haute du format ; --qualite-normale garde une qualité
+normale. --dossier DOSSIER enregistre seulement les vidéos converties (pour une clé
+USB). ffmpeg est installé avec --oui s'il manque ; sous Fedora et openSUSE, dont le
+ffmpeg n'a ni H.264 ni HEVC, --oui ajoute RPM Fusion ou Packman et installe le ffmpeg
+complet. « image » dit ce que contient une image. « convertir » transforme une image en
+.iso (disque de fichiers), ou en .bin + .cue s'il y a de la musique (un .bin par piste)
+; l'image d'origine ne change pas, le résultat va à côté. « effacer » vide un disque
 réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque
 secteur (plus long, pour un disque qui pose problème). « copier » copie un CD, DVD ou
 Blu-ray de données dans une image ISO (dans Téléchargements, au nom du disque) ; un
@@ -1270,10 +1295,12 @@ Utilisation :
       [--graveur ID] [--effacer] [--vitesse 8x] [--essai] [--verifier] [--copies N]
       [--oui] | vcd | svcd | cvd <vidéos ou dossiers…> [--ntsc] [--qualite-normale]
       [--titre T] [--image FICHIER.cue] [--liste] [--graveur ID] [--effacer]
-      [--vitesse 16x] [--essai] [--copies N] [--oui] | effacer [--graveur ID]
-      [--complet] [--oui] | copier [--lecteur ID] [--out FICHIER.iso] | image <image> |
-      convertir <image> [--out FICHIER] | iso <dossier> [--nom NOM] [--out FICHIER.iso]
-      [--oui]
+      [--vitesse 16x] [--essai] [--copies N] [--oui] | divx | mkv | hevc | mp4
+      <vidéos ou dossiers…> [--qualite-normale] [--titre T] [--dossier DOSSIER]
+      [--liste] [--graveur ID] [--effacer] [--vitesse 16x] [--essai] [--verifier]
+      [--copies N] [--oui] | effacer [--graveur ID] [--complet] [--oui] | copier
+      [--lecteur ID] [--out FICHIER.iso] | image <image> | convertir <image>
+      [--out FICHIER] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
 
 Options :
   --nom NOM
@@ -1315,12 +1342,16 @@ Options :
   --ntsc
       avec dvd-video, vcd, svcd, cvd : NTSC (Amérique du Nord, Japon) ; sans elle : PAL
   --qualite-normale
-      avec dvd-video, svcd, cvd : qualité normale au lieu de remplir tout le disque
+      avec dvd-video, svcd, cvd, divx, mkv, hevc, mp4 : qualité normale au lieu de
+      remplir tout le disque
   --chapitres N
       avec dvd-video : un chapitre toutes les N minutes (0 : un par vidéo seulement ;
       sans elle : 5)
   --iso FICHIER.iso
       avec dvd-video : enregistrer seulement l'image du DVD
+  --dossier DOSSIER
+      avec divx, mkv, hevc, mp4 : enregistrer seulement les vidéos converties dans ce
+      dossier
   --image FICHIER.cue
       avec vcd, svcd, cvd : enregistrer seulement l'image du CD (.cue + .bin)
   --complet
@@ -1413,14 +1444,24 @@ okur): VCD (352×288, yaklaşık 80 dakika, standardının koyduğu sabit bir ka
 (480×576, daha güzel, 35-60 dakika) ya da CVD (352×576, ikisinin arası); SVCD ve CVD de
 tüm CD'yi doldurur, --normal-quality normal kaliteyi korur. ffmpeg, vcdimager ve cdrdao
 eksikse --yes ile kurulur. --image DOSYA.cue yalnızca disk kalıbını kaydeder (.cue +
-.bin). « image » bir kalıbın neler içerdiğini söyler. « convert » bir kalıbı .iso'ya
-(dosya diski) ya da müzik varsa .bin + .cue'ya (her parça için bir .bin) dönüştürür;
-asıl kalıp değişmez, sonuç yanına kaydedilir. « erase » yeniden yazılabilir bir diski
-(CD-RW, DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar
-(daha uzun, sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-
-ray'ini bir ISO kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış
-bir disk sektör sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya
-karşı korunan satın alınmış diskler ve ses CD'leri kopyalanmaz.
+.bin). « divx », « mkv », « hevc » ve « mp4 » (Linux ve Windows) videoları DivX DVD
+oynatıcılarının, televizyonların, konsolların ve bilgisayarların okuduğu dosyalara
+dönüştürür ve bir veri diskine (CD, DVD, Blu-ray) yazar: AVI içinde DivX (DX50 işaretli
+Xvid, MP3 ses, 720×576'ya kadar, saniyede en çok 30 kare), MKV H.264, MKV HEVC (H.265)
+ya da MP4 H.264 (AAC ses, 1920×1080'e kadar, asla büyütülmez); TAMGA her videonun
+görüntü boyutunu ve kalitesini kendisi seçer ve tüm diski doldurur (takılı disk ya da
+4,7 GB'lık bir DVD), biçimin en yüksek kalitesine kadar; --normal-quality normal
+kaliteyi korur. --folder KLASÖR yalnızca dönüştürülen videoları kaydeder (USB bellek
+için). ffmpeg eksikse --yes ile kurulur; ffmpeg'inde H.264 ve HEVC olmayan Fedora ve
+openSUSE'de --yes, RPM Fusion ya da Packman'ı ekler ve tam ffmpeg'i kurar. « image » bir
+kalıbın neler içerdiğini söyler. « convert » bir kalıbı .iso'ya (dosya diski) ya da
+müzik varsa .bin + .cue'ya (her parça için bir .bin) dönüştürür; asıl kalıp değişmez,
+sonuç yanına kaydedilir. « erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW, BD-RE)
+yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha uzun, sorun
+çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-ray'ini bir ISO
+kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk sektör
+sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya karşı korunan
+satın alınmış diskler ve ses CD'leri kopyalanmaz.
 
 Kullanım:
   tamga disc drives | speeds [--drive KİMLİK] | burn <dosyalar ya da klasörler…>
@@ -1434,10 +1475,12 @@ Kullanım:
       [--iso DOSYA.iso] [--list] [--drive KİMLİK] [--erase] [--speed 8x] [--test]
       [--verify] [--copies N] [--yes] | vcd | svcd | cvd <videolar ya da klasörler…>
       [--ntsc] [--normal-quality] [--title T] [--image DOSYA.cue] [--list]
-      [--drive KİMLİK] [--erase] [--speed 16x] [--test] [--copies N] [--yes] | erase
-      [--drive KİMLİK] [--full] [--yes] | copy [--drive KİMLİK] [--out DOSYA.iso] |
-      image <kalıp> | convert <kalıp> [--out DOSYA] | iso <klasör> [--name AD]
-      [--out DOSYA.iso] [--yes]
+      [--drive KİMLİK] [--erase] [--speed 16x] [--test] [--copies N] [--yes] | divx |
+      mkv | hevc | mp4 <videolar ya da klasörler…> [--normal-quality] [--title T]
+      [--folder KLASÖR] [--list] [--drive KİMLİK] [--erase] [--speed 16x] [--test]
+      [--verify] [--copies N] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy
+      [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert <kalıp> [--out DOSYA]
+      | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
 
 Seçenekler:
   --name AD
@@ -1475,12 +1518,15 @@ Seçenekler:
   --ntsc
       dvd-video, vcd, svcd, cvd ile: NTSC (Kuzey Amerika, Japonya); verilmezse: PAL
   --normal-quality
-      dvd-video, svcd, cvd ile: tüm diski doldurmak yerine normal kalite
+      dvd-video, svcd, cvd, divx, mkv, hevc, mp4 ile: tüm diski doldurmak yerine normal
+      kalite
   --chapters N
       dvd-video ile: her N dakikada bir bölüm (0: yalnızca video başına bir; verilmezse
       5)
   --iso DOSYA.iso
       dvd-video ile: yalnızca DVD kalıbını kaydet
+  --folder KLASÖR
+      divx, mkv, hevc, mp4 ile: yalnızca dönüştürülen videoları bu klasöre kaydet
   --image DOSYA.cue
       vcd, svcd, cvd ile: yalnızca CD kalıbını kaydet (.cue + .bin)
   --full

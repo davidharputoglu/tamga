@@ -59,7 +59,7 @@ impl Norm {
 }
 
 /// Une vidéo lue (ce que ffprobe en dit).
-#[derive(Clone, Debug, Serialize, PartialEq)]
+#[derive(Clone, Debug, Serialize, serde::Deserialize, PartialEq)]
 pub struct Video {
     pub path: String,
     pub name: String,
@@ -70,6 +70,9 @@ pub struct Video {
     /// Rapport largeur / hauteur à l'écran (1,78 pour du 16:9).
     pub dar: f64,
     pub audio: bool,
+    /// Images par seconde (0 : inconnu).
+    #[serde(default)]
+    pub fps: f64,
 }
 
 /// Fichiers vidéo que TAMGA sait mettre sur un DVD, d'après leur extension.
@@ -113,6 +116,14 @@ pub fn video_from_probe(path: &Path, json: &str) -> Result<Video> {
         height,
         dar,
         audio: streams.iter().any(|s| s["codec_type"] == "audio"),
+        fps: ["avg_frame_rate", "r_frame_rate"]
+            .iter()
+            .filter_map(|k| vs[*k].as_str())
+            .filter_map(|r| r.split_once('/').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?))))
+            .filter(|(a, b)| *a > 0.0 && *b > 0.0 && a / b < 1000.0)
+            .map(|(a, b)| a / b)
+            .next()
+            .unwrap_or(0.0),
     })
 }
 
@@ -619,7 +630,7 @@ pub fn make_iso(plan: &Plan, capacity: u64, iso: &Path, progress: &dyn Fn(&str, 
 }
 
 /// Place libre (octets) là où est `p` (Linux : df).
-fn free_space(p: &Path) -> Option<u64> {
+pub fn free_space(p: &Path) -> Option<u64> {
     let o = Command::new("df").args(["-P", "-B1"]).arg(p).output().ok()?;
     String::from_utf8_lossy(&o.stdout).lines().nth(1)?.split_whitespace().nth(3)?.parse().ok()
 }

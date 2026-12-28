@@ -3,6 +3,50 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.48] - 2026-12-28 — Disques de fichiers vidéo (DivX, MKV, MP4)
+
+### Ajouté
+- **Fichiers vidéo sur un disque** (Linux et Windows), dans « Faire un disque vidéo (DVD, VCD, DivX, MKV, MP4…) » :
+  la « Sorte de disque » a un second groupe, « Fichiers vidéo sur un disque (lecteur DivX, télé, console,
+  ordinateur) » :
+  - **DivX (AVI)** pour les lecteurs de DVD « DivX » : vidéo Xvid marquée DX50, son MP3, image jusqu'à 720 × 576
+    (720 × 480 à 30 images/s), 30 images/s au plus (une vidéo à 50 ou 60 images/s passe à 25 ou 30), débit du
+    profil « Home Theater » des lecteurs ;
+  - **MKV (H.264)** et **MP4 (H.264)** : jusqu'à 1920 × 1080, son AAC ; **MKV (HEVC / H.265)** : plus petit pour la
+    même qualité, pour les appareils récents ;
+  - TAMGA choisit tout seul la taille de l'image de chaque vidéo (jamais agrandie, proportions gardées, téléphone
+    tenu debout compris) et sa qualité (une vidéo en 1080p reçoit plus qu'une vieille vidéo en 480p) ;
+  - **« Remplir tout le disque »** : la qualité qui prend toute la place du disque mis (CD, DVD ou Blu-ray ; un DVD
+    de 4,7 Go si aucun n'est mis), jusqu'à la qualité la plus haute du format ;
+  - les fichiers ont des noms simples que tous les lecteurs lisent (« 01 Vacances a Metz.avi ») et sont gravés sur
+    un disque de données clôturé (vitesse, essai, vérification, plusieurs copies) ;
+  - **« Enregistrer les vidéos dans un dossier… »** : seulement les fichiers convertis, pour une clé USB ou une télé.
+- **Encodeurs installés tout seuls** : ffmpeg s'il manque (Linux : gestionnaire de paquets ; Windows : winget) ;
+  Fedora et openSUSE livrent un ffmpeg sans H.264 ni HEVC : TAMGA demande **une seule fois** (bouton « Installer »)
+  avant d'ajouter **RPM Fusion** (Fedora, RHEL et dérivées) ou **Packman** (openSUSE) et de mettre le ffmpeg
+  complet ; ensuite il le fait sans redemander. Si vous refusez, ou si le dépôt ne peut pas servir ce jour-là
+  (paquets pas encore à jour), le H.264 se fait quand même avec OpenH264, livré par Fedora et openSUSE (image un
+  peu moins belle pour la même place).
+- Ajouter des vidéos sans ffmpeg : TAMGA l'installe d'abord, puis lit les vidéos (avant, elles étaient refusées).
+- Ligne de commande : `tamga disque divx | mkv | hevc | mp4 <vidéos ou dossiers…>` avec `--qualite-normale`,
+  `--titre`, `--dossier DOSSIER`, `--liste` (taille et qualité de chaque vidéo), `--graveur`, `--vitesse`,
+  `--essai`, `--verifier`, `--copies`, `--oui` (ajoute aussi RPM Fusion ou Packman s'il le faut).
+
+### Non fait
+- **Blu-ray et AVCHD** (prévus ici) : le seul outil libre qui les fabrique est tsMuxeR ; son essai a été arrêté
+  par une vérification de sécurité automatique. Ils viendront plus tard si c'est redemandé.
+
+### Tests
+- Unitaires : taille d'image (DivX 720 × 400 pour du 16:9, 640 × 480 pour du 4:3, DVD 16:9 anamorphique, téléphone
+  debout, 4K → 1080p, 120 → 60 images/s, petite vidéo jamais agrandie) ; qualité (film de 90 min en DivX sur un CD,
+  plafond sur un DVD, qualité normale, deux vidéos de tailles différentes, trop long refusé) ; noms de fichiers ;
+  arguments de ffmpeg ; scripts RPM Fusion et Packman ; vraies conversions DivX, MKV, HEVC et MP4 (vidéo sans son
+  comprise).
+- Test du graveur : Linux (tailles choisies, fichiers lus par ffprobe, DivX gravé sur un disque d'essai présenté
+  comme un CD-R puis relu) ; **Fedora et openSUSE** (ffmpeg de la distribution sans H.264, TAMGA ajoute RPM Fusion
+  ou Packman avec --oui, puis fait un MKV H.264 — avec OpenH264 si le dépôt ne sert pas — et un MKV HEVC) ; Windows
+  (MP4 et DivX enregistrés dans un dossier).
+
 ## [0.1.47] - 2026-12-28 — VCD, SVCD et CVD (vidéos sur un CD)
 
 ### Ajouté

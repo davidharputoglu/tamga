@@ -991,6 +991,91 @@ fn vcd_forget() {
     tamga_core::vcd::forget();
 }
 
+/// Fichiers vidéo (DivX, MKV, MP4) : taille d'image et qualité que TAMGA choisira (ou la raison).
+#[tauri::command]
+fn vfile_estimate(kind: tamga_core::videofile::Kind, videos: Vec<tamga_core::dvdvideo::Video>, fill: bool, capacity: Option<u64>) -> Result<tamga_core::videofile::Encoding, String> {
+    tamga_core::videofile::choose(kind, &videos, fill, capacity.unwrap_or(tamga_core::videofile::DVD5)).map_err(err_string)
+}
+
+/// Ce qui manque : « ffmpeg », « rpmfusion », « packman » (ffmpeg complet d'un autre dépôt), « codecs »,
+/// et l'outil de gravure.
+#[tauri::command]
+fn vfile_tools(kind: tamga_core::videofile::Kind, burn: Option<bool>) -> Vec<String> {
+    tamga_core::videofile::tools_missing(kind, burn.unwrap_or(true))
+}
+
+#[tauri::command]
+async fn vfile_tools_install(kind: tamga_core::videofile::Kind, burn: Option<bool>, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let a2 = app.clone();
+        tamga_core::videofile::install_tools(kind, burn.unwrap_or(true), &sys, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// ffmpeg est-il là (pour lire les vidéos) ?
+#[tauri::command]
+fn video_has_ffmpeg() -> bool {
+    tamga_core::audiocd::tool("ffmpeg").is_some() && tamga_core::audiocd::tool("ffprobe").is_some()
+}
+
+#[tauri::command]
+async fn video_ffmpeg_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let a2 = app.clone();
+        tamga_core::videofile::install_ffmpeg(&sys, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Grave les vidéos converties en disque de données. Avancement : « disc-burn » (convert, puis la gravure).
+#[tauri::command]
+async fn vfile_burn(id: String, plan: tamga_core::videofile::Plan, erase: bool, options: Option<tamga_core::disc::BurnOptions>, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::disc::with_options(options.unwrap_or_default(), || {
+            tamga_core::videofile::burn(&id, &plan, erase, &|stage, pct| {
+                let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+            })
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Enregistre seulement les vidéos converties dans un dossier (clé USB, télé…).
+#[tauri::command]
+async fn vfile_save(plan: tamga_core::videofile::Plan, dir: String, capacity: Option<u64>, app: tauri::AppHandle) -> Result<usize, String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::videofile::save(&plan, capacity.unwrap_or(tamga_core::videofile::DVD5), std::path::Path::new(&dir), &|stage, pct| {
+            let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+        })
+        .map(|(_, files)| files.len())
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn vfile_forget() {
+    tamga_core::videofile::forget();
+}
+
 /// Une petite image d'une vidéo (bouton du menu du DVD).
 #[tauri::command]
 async fn dvd_thumb(path: String, at: f64, width: Option<u32>) -> Result<String, String> {
@@ -1300,6 +1385,14 @@ pub fn run() {
             vcd_burn,
             vcd_image,
             vcd_forget,
+            vfile_estimate,
+            vfile_tools,
+            vfile_tools_install,
+            video_has_ffmpeg,
+            video_ffmpeg_install,
+            vfile_burn,
+            vfile_save,
+            vfile_forget,
             disc_erase,
             disc_copy_info,
             disc_image_info,

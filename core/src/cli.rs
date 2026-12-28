@@ -1634,7 +1634,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
     let (mut speed, mut test, mut test_only, mut verify, mut copies) = (None::<String>, false, false, false, 1u32);
     let (mut pause, mut cd_title, mut cd_artist, mut no_cdtext, mut list_only) = (2u32, None::<String>, None::<String>, false, false);
-    let (mut ntsc, mut normal_quality, mut chapters, mut iso_out, mut image_out) = (false, false, 5u32, None::<PathBuf>, None::<PathBuf>);
+    let (mut ntsc, mut normal_quality, mut chapters, mut iso_out, mut image_out, mut folder_out) = (false, false, 5u32, None::<PathBuf>, None::<PathBuf>, None::<PathBuf>);
     let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);
     let (mut append, mut close) = (false, true);
     let mut password: Option<String> = None;
@@ -1669,6 +1669,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             }
             "--iso" => iso_out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier .iso manquant / missing .iso file"))?)),
             "--image" => image_out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier .cue manquant / missing .cue file"))?)),
+            "--dossier" | "--folder" => folder_out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : dossier manquant / missing folder"))?)),
             "--copies" => {
                 copies = it.next().and_then(|n| n.parse::<u32>().ok()).filter(|n| (1..=99).contains(n)).ok_or_else(|| anyhow::anyhow!("{x} : nombre de 1 à 99 / number from 1 to 99"))?;
             }
@@ -1972,6 +1973,102 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 eprintln!("{}", if verify { "DVD gravé et vérifié, disque éjecté / DVD burned and checked, disc ejected." } else { "DVD gravé, disque éjecté / DVD burned, disc ejected." });
             }
             crate::dvdvideo::forget();
+            Ok(())
+        }
+        "divx" | "mkv" | "hevc" | "h265" | "mp4" => {
+            let kind = match action { "divx" => crate::videofile::Kind::Divx, "mkv" => crate::videofile::Kind::Mkv, "mp4" => crate::videofile::Kind::Mp4, _ => crate::videofile::Kind::Hevc };
+            let paths: Vec<PathBuf> = pos[1..].iter().map(PathBuf::from).collect();
+            if paths.is_empty() {
+                bail!("tamga disque {action} <vidéos ou dossiers…> [--qualite-normale] [--titre T] [--dossier DOSSIER] [--liste] [--graveur ID] [--effacer] [--vitesse 16x] [--essai] [--verifier] [--copies N] [--oui]");
+            }
+            let burning = !list_only && folder_out.is_none();
+            let missing = crate::videofile::tools_missing(kind, burning);
+            if !missing.is_empty() {
+                let source = missing.iter().find(|m| *m == "rpmfusion" || *m == "packman");
+                let question = match source.map(String::as_str) {
+                    Some("rpmfusion") => "Ajouter le dépôt RPM Fusion et installer le ffmpeg complet (H.264, HEVC) / add the RPM Fusion repository and install the complete ffmpeg ?".to_string(),
+                    Some(_) => "Ajouter le dépôt Packman et installer le ffmpeg complet (H.264, HEVC) / add the Packman repository and install the complete ffmpeg ?".to_string(),
+                    None => format!("Installer / install {} ?", missing.join(", ")),
+                };
+                let optional = missing.iter().any(|m| m == "optional");
+                if ask_yes(&question, yes)? {
+                    crate::videofile::install_tools(kind, burning, &SystemInfo::detect(), crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
+                } else if !optional {
+                    bail!("err.vfile_need_codecs");
+                } else {
+                    eprintln!("H.264 avec OpenH264 (un peu moins beau) / H.264 with OpenH264 (a little less nice)");
+                    if burning && !crate::disc::tools_missing().is_empty() {
+                        crate::disc::install_tools(&SystemInfo::detect(), crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
+                    }
+                }
+            }
+            let mut videos = Vec::new();
+            for f in crate::dvdvideo::expand(&paths) {
+                match crate::dvdvideo::video(&f) {
+                    Ok(v) => videos.push(v),
+                    Err(e) => eprintln!("  ✗ {} — {}", f.display(), say(e.to_string().split(':').next().unwrap_or_default())),
+                }
+            }
+            if videos.is_empty() {
+                bail!("err.dvd_nothing");
+            }
+            let plan = crate::videofile::Plan {
+                videos: videos.iter().map(|v| v.path.clone()).collect(),
+                kind,
+                fill: !normal_quality,
+                title: cd_title.clone().unwrap_or_else(|| if videos[0].title.is_empty() { videos[0].name.clone() } else { videos[0].title.clone() }),
+            };
+            // Place : le disque mis dans le graveur choisi (ou un DVD de 4,7 Go).
+            let capacity_of = |id: &str| crate::disc::probe(id).ok().flatten().filter(|m| m.writable || m.blank).and_then(|m| if m.blank { m.free } else { m.capacity.or(m.free) });
+            let capacity = drive.as_deref().and_then(capacity_of).unwrap_or(crate::videofile::DVD5);
+            let e = crate::videofile::choose(kind, &videos, plan.fill, capacity)?;
+            for (i, v) in videos.iter().enumerate() {
+                let title = if v.title.is_empty() { v.name.clone() } else { v.title.clone() };
+                let p = &e.pictures[i];
+                println!("{:2}. {title}  {}×{} → {}×{} {} im/s, {} kbit/s  {}:{:02}:{:02}", i + 1, v.width, v.height, p.width, p.height, (p.fps * 100.0).round() / 100.0, e.video_kbps[i], v.seconds as u64 / 3600, v.seconds as u64 / 60 % 60, v.seconds as u64 % 60);
+            }
+            eprintln!("{} — {} Mo / MB{}", kind.name(), e.bytes / 1_000_000, if e.at_max { " — qualité la plus haute / highest quality" } else { "" });
+            if list_only {
+                return Ok(());
+            }
+            let printer = BurnPrinter::new(false);
+            let stage = |s: &str, p: u32| printer.show(s, p);
+            if let Some(dir) = folder_out.clone() {
+                let (_, files) = crate::videofile::save(&plan, capacity, &dir, &stage)?;
+                for f in &files {
+                    eprintln!("  ✓ {}", f.display());
+                }
+                return Ok(());
+            }
+            let drive = match drive {
+                Some(d) => d,
+                None => {
+                    let list = crate::disc::drives();
+                    crate::disc::pick_drive(&list, e.bytes, None).map(|d| d.id.clone()).ok_or_else(|| anyhow::anyhow!("err.disc_no_drive"))?
+                }
+            };
+            let media = crate::disc::probe(&drive)?;
+            eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
+            tell_options(&options(&media, false)?, &media);
+            for n in 1..=copies {
+                let erase = if n > 1 {
+                    wait_next_disc(&drive, n, copies, &|m| m.is_some());
+                    false
+                } else {
+                    erase
+                };
+                if test || test_only {
+                    let pr = BurnPrinter::new(true);
+                    crate::disc::with_options(options(&media, true)?, || crate::videofile::burn(&drive, &plan, erase, &|s, p| if s == "convert" { stage(s, p) } else { pr.show(s, p) }))?;
+                    eprintln!("Essai réussi, rien n'a été écrit / test passed, nothing was written.");
+                    if test_only {
+                        return Ok(());
+                    }
+                }
+                crate::disc::with_options(options(&media, false)?, || crate::videofile::burn(&drive, &plan, erase, &stage))?;
+                eprintln!("Disque gravé, éjecté / disc burned, ejected.");
+            }
+            crate::videofile::forget();
             Ok(())
         }
         "vcd" | "svcd" | "cvd" => {

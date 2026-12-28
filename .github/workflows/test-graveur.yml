@@ -29,6 +29,11 @@ jobs:
       - name: TAMGA (outil en ligne de commande)
         working-directory: core
         run: cargo build --release --bin tamga-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamga-cli-linux
+          path: core/target/release/tamga-cli
+          retention-days: 1
       - name: Dossier d'essai (noms longs, accents, sous-dossiers, gros fichier)
         run: |
           mkdir -p "essai/Mes vacances à Metz/photos/été 2026"
@@ -447,9 +452,69 @@ jobs:
           truncate -s 1G /tmp/dvd2.img
           if $T disque vcd videos --graveur stdio:/tmp/dvd2.img 2> pasdvd.txt; then exit 1; fi
           cat pasdvd.txt; grep -q "CD-R ou CD-RW\|CD-R or CD-RW" pasdvd.txt
+      - name: Fichiers vidéo (DivX, MKV, HEVC, MP4) — taille et qualité choisies, enregistrés dans un dossier, gravés sur un CD
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          $T disque divx videos --liste 2>&1 | tee divx.txt
+          grep -q "1280×720 → 720×400 30 im/s, 4000 kbit/s" divx.txt
+          grep -q "720×1280 → 272×480" divx.txt
+          $T disque divx videos --dossier fichiers-divx 2>&1 | tail -3
+          ffprobe -v error -show_entries stream=codec_name,codec_tag_string,width,height -of csv=p=0 "fichiers-divx/01 Vacances a Metz.avi" | tee p1.txt
+          grep -q "mpeg4,DX50,720,400" p1.txt
+          grep -q "mp3" p1.txt
+          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "fichiers-divx/02 02-telephone.avi" | grep -q mp3
+          for k in mkv hevc mp4; do $T disque $k videos --qualite-normale --dossier fichiers-$k 2>&1 | tail -2; done
+          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "fichiers-mkv/01 Vacances a Metz.mkv" | tr '\n' ' ' | grep -q "h264 aac"
+          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "fichiers-hevc/01 Vacances a Metz.mkv" | tr '\n' ' ' | grep -q "hevc aac"
+          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "fichiers-mp4/02 02-telephone.mp4" | tr '\n' ' ' | grep -q "h264 aac"
+          # Gravé sur un disque d'essai présenté comme un CD-R (disque de données, xorriso), puis relu.
+          truncate -s 50M /tmp/cd4.img
+          TAMGA_DISC_TEST_KIND=CD-R $T disque divx videos --graveur stdio:/tmp/cd4.img --titre "Été à Metz" --verifier 2>&1 | tee divxcd.txt
+          grep -q "Disque gravé\|disc burned" divxcd.txt
+          xorriso -indev stdio:/tmp/cd4.img -find / -type f 2>/dev/null | tee surcd.txt
+          grep -q "01 Vacances a Metz.avi" surcd.txt
+          grep -q "02 02-telephone.avi" surcd.txt
+          xorriso -indev stdio:/tmp/cd4.img -pvd_info 2>/dev/null | grep -q "ETE_A_METZ"
       - name: Tests unitaires
         working-directory: core
-        run: cargo test --release --lib -- disc launch audiocd dvdvideo vcd
+        run: cargo test --release --lib -- disc launch audiocd dvdvideo vcd videofile
+
+  codecs:
+    # Fedora et openSUSE livrent un ffmpeg sans H.264 ni HEVC : TAMGA ajoute RPM Fusion ou Packman (--oui)
+    # et installe le ffmpeg complet, puis fait un MKV H.264 et un MKV HEVC.
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["fedora:latest", "opensuse/tumbleweed:latest"]
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tamga-cli-linux
+      - name: ffmpeg de la distribution (sans H.264), puis TAMGA installe le complet
+        run: |
+          set -x
+          chmod +x tamga-cli
+          # Un système à jour, comme celui d'un utilisateur (l'image du conteneur peut être en retard sur les dépôts).
+          if command -v dnf >/dev/null; then dnf upgrade -y -q; dnf install -y -q ffmpeg-free xorriso; else zypper --non-interactive --gpg-auto-import-keys refresh; zypper --non-interactive dup --no-recommends; zypper --non-interactive install --no-recommends ffmpeg xorriso; fi
+          ffmpeg -hide_banner -encoders | grep -c libx264 || true
+          mkdir -p videos
+          ffmpeg -v error -f lavfi -i testsrc2=size=1280x720:rate=25:duration=4 -f lavfi -i sine=duration=4 -shortest -c:v mpeg4 -c:a mp2 videos/01-essai.mkv
+          ./tamga-cli disque mkv videos --liste 2>&1 | tee avant.txt || true
+          ./tamga-cli disque mkv videos --liste --oui 2>&1 | tee codecs.txt
+          # Le ffmpeg complet (x264, x265) ; si le dépôt n'a pas pu servir (paquets pas encore à jour), OpenH264.
+          ffmpeg -hide_banner -encoders | grep -E "libx264|libopenh264"
+          ./tamga-cli disque mkv videos --dossier sortie --oui 2>&1 | tail -2
+          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "sortie/01 01-essai.mkv" | tr '\n' ' ' | grep -q "h264 aac"
+          if command -v dnf >/dev/null; then ffmpeg -hide_banner -encoders | grep -q libx264; fi
+          if ffmpeg -hide_banner -encoders | grep -q libx265; then
+            ./tamga-cli disque hevc videos --dossier sortie-hevc --oui 2>&1 | tail -2
+            ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "sortie-hevc/01 01-essai.mkv" | tr '\n' ' ' | grep -q "hevc aac"
+          fi
 
   windows:
     runs-on: windows-latest
@@ -728,6 +793,21 @@ jobs:
           if ($LASTEXITCODE -eq 0) { "SVCD accepté sous Windows"; exit 1 }
           if (-not (Select-String -Path vcd.txt -Pattern 'only on Linux|sous Linux seulement')) { "phrase du VCD absente"; exit 1 }
           exit 0
+      - name: Fichiers vidéo (MP4, DivX) — aussi sous Windows, enregistrés dans un dossier
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+          if (-not $ff) { $ff = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet" -Recurse -Filter ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
+          "ffmpeg : $ff"
+          New-Item -ItemType Directory -Force videos | Out-Null
+          & $ff -v error -f lavfi -i testsrc2=size=1280x720:rate=30:duration=4 -f lavfi -i sine=duration=4 -shortest -metadata "title=Vacances à Metz" videos\01-vacances.mp4
+          & $T disque mp4 videos --dossier sortie-mp4 --oui 2>&1 | Tee-Object mp4.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path "sortie-mp4\01 Vacances a Metz.mp4")) { "MP4 absent"; Get-ChildItem sortie-mp4; exit 1 }
+          & $T disque divx videos --dossier sortie-divx --oui 2>&1 | Tee-Object divx.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path "sortie-divx\01 Vacances a Metz.avi")) { "AVI absent"; exit 1 }
+          exit 0
       - name: Tests unitaires
         working-directory: core
-        run: cargo test --release --lib -- disc audiocd dvdvideo cover vcd
+        run: cargo test --release --lib -- disc audiocd dvdvideo cover vcd videofile

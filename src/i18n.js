@@ -116,6 +116,9 @@ function applyLang() {
   document.querySelectorAll("[data-i18n-title]").forEach(el => {
     el.title = t(el.getAttribute("data-i18n-title"));
   });
+  document.querySelectorAll("[data-i18n-label]").forEach(el => {
+    el.label = t(el.getAttribute("data-i18n-label"));
+  });
   const lang = LANGS.find(l => l.code === currentLang);
   document.documentElement.lang = currentLang;
   document.documentElement.dir = (lang && lang.rtl) ? "rtl" : "ltr";
