@@ -119,7 +119,7 @@
         <button class="tool-btn" id="btn-open-disc-conv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.2"/><path d="M15 9h6l-2-2M21 15h-6l2 2"/></svg><span data-i18n="home.disc_conv">Convertir une image de disque (NRG, BIN/CUE… en ISO)</span></button>
         <button class="tool-btn" id="btn-open-disc-era" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5 5l14 14"/></svg><span data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.34</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.35</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -677,6 +677,7 @@
         <h3 data-i18n="home.disc_isob">Graver une image de disque (ISO, BIN/CUE, NRG…)</h3>
         <p class="small muted" data-i18n="disc.isob_intro"></p>
         <div class="quick-actions"><button class="btn" id="disc-isob-pick" type="button" data-i18n="disc.isob_pick">Choisir une image…</button></div>
+        <div class="disc-password" id="disc-isob-pw-row" hidden><label class="field"><span data-i18n="disc.password">Mot de passe de l'image</span><input type="password" id="disc-isob-pw" autocomplete="off" spellcheck="false"></label><button class="btn small" id="disc-isob-pw-go" type="button" data-i18n="disc.password_ok">Ouvrir</button></div>
         <p class="quick-pkg" id="disc-isob-info" hidden><strong id="disc-isob-name"></strong><br><span class="small muted" id="disc-isob-stats"></span></p>
         <p class="small" id="disc-isob-raw-note" data-i18n="disc.raw_note" hidden></p>
         <div class="disc-drive">
@@ -723,6 +724,7 @@
         <h3 data-i18n="home.disc_conv">Convertir une image de disque (NRG, BIN/CUE… en ISO)</h3>
         <p class="small muted" data-i18n="disc.conv_intro"></p>
         <div class="quick-actions"><button class="btn" id="disc-conv-pick" type="button" data-i18n="disc.isob_pick">Choisir une image…</button></div>
+        <div class="disc-password" id="disc-conv-pw-row" hidden><label class="field"><span data-i18n="disc.password">Mot de passe de l'image</span><input type="password" id="disc-conv-pw" autocomplete="off" spellcheck="false"></label><button class="btn small" id="disc-conv-pw-go" type="button" data-i18n="disc.password_ok">Ouvrir</button></div>
         <p class="quick-pkg" id="disc-conv-info" hidden><strong id="disc-conv-name"></strong><br><span class="small muted" id="disc-conv-stats"></span></p>
         <p class="note" id="disc-conv-why" hidden></p>
         <p class="small" id="disc-conv-where-row" hidden><span id="disc-conv-where"></span> <button class="link-btn" id="disc-conv-where-btn" type="button" data-i18n="disc.where_change">Changer…</button></p>
@@ -965,7 +967,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.34</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.35</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

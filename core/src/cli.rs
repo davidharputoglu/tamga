@@ -1424,6 +1424,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
     let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);
     let (mut append, mut close) = (false, true);
+    let mut password: Option<String> = None;
     let mut it = args.iter();
     while let Some(x) = it.next() {
         match x.as_str() {
@@ -1435,6 +1436,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "--complet" | "--full" => full = true,
             "--ajouter" | "--add" => append = true,
             "--ne-pas-cloturer" | "--ne-pas-clôturer" | "--no-close" | "--laisser-ouvert" | "--leave-open" => close = false,
+            "--mot-de-passe" | "--password" => password = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : mot de passe manquant / missing password"))?),
             "--verbose" | "-v" => {
                 let _ = crate::journal::enable(true, true);
             }
@@ -1464,6 +1466,11 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "cue" => "Image CUE/BIN",
             "nrg" => "Image Nero / Nero image",
             "ccd" => "Image CloneCD / CloneCD image",
+            "mds" => "Image Alcohol 120 % / Alcohol 120% image",
+            "cdi" => "Image DiscJuggler / DiscJuggler image",
+            "chd" => "Image CHD (MAME) / CHD image (MAME)",
+            "isz" => "Image UltraISO compressée / compressed UltraISO image",
+            "ecm" => "Image ECM / ECM image",
             _ => "Image cdrdao (TOC) / cdrdao image (TOC)",
         };
         let mut parts = Vec::new();
@@ -1617,8 +1624,8 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             Ok(())
         }
         "graver-iso" | "burn-iso" | "graver-image" | "burn-image" => {
-            let Some(iso) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque graver-image <image> [--graveur ID] [--effacer] [--oui]") };
-            let info = crate::disc::image_info(&iso)?;
+            let Some(iso) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque graver-image <image> [--graveur ID] [--effacer] [--mot-de-passe MOT] [--oui]") };
+            let info = crate::disc::image_info_with(&iso, password.as_deref())?;
             eprintln!("{} — {}", iso.display(), describe(&info));
             if info.sessions > 1 {
                 bail!("err.discimg_sessions");
@@ -1648,7 +1655,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 bail!("{k}");
             }
             let last = std::sync::Mutex::new((String::new(), 0u32));
-            crate::disc::burn_image(&drive, &iso, erase, close, &|stage, p| {
+            crate::disc::burn_image_with(&drive, &iso, password.as_deref(), erase, close, &|stage, p| {
                 let mut l = last.lock().unwrap();
                 if l.0 != stage || p >= l.1 + 10 || p == 100 {
                     *l = (stage.to_string(), p);
@@ -1665,8 +1672,8 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             Ok(())
         }
         "image" | "info" => {
-            let Some(img) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque image <image>") };
-            let info = crate::disc::image_info(&img)?;
+            let Some(img) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque image <image> [--mot-de-passe MOT]") };
+            let info = crate::disc::image_info_with(&img, password.as_deref())?;
             println!("{}", describe(&info));
             if info.sessions > 1 {
                 println!("{}", say("err.discimg_sessions"));
@@ -1682,13 +1689,13 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             Ok(())
         }
         "convertir" | "convert" => {
-            let Some(img) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque convertir <image> [--out FICHIER]") };
-            let info = crate::disc::image_info(&img)?;
+            let Some(img) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque convertir <image> [--out FICHIER] [--mot-de-passe MOT]") };
+            let info = crate::disc::image_info_with(&img, password.as_deref())?;
             if info.format == "iso" {
                 bail!("err.discimg_already_iso");
             }
             eprintln!("{} — {}", img.display(), describe(&info));
-            let layout = crate::discimg::read(&img)?;
+            let layout = crate::discimg::read_with(&img, password.as_deref())?;
             let target = match out {
                 Some(o) if o.is_dir() => crate::discimg::default_out(&o.join(img.file_name().unwrap_or_default()), &layout),
                 Some(o) => o,

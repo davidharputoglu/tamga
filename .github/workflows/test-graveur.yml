@@ -184,6 +184,19 @@ jobs:
           if $T disque graver-image img/Mixte.cue --graveur stdio:/tmp/disque.img --effacer --oui 2> cd.txt; then exit 1; fi
           cat cd.txt; grep -q "seulement sur un CD\|only burns onto a CD" cd.txt
           command -v cdrdao
+      - name: Images .mds/.mdf, .cdi, .isz, .ecm — décrire, convertir (identiques au .iso), graver un .isz
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          for f in Alcohol.mds Alcohol.mdf Dreamcast.cdi Archive.isz Codé.cue Codé.bin.ecm; do $T disque image "img/$f" | tee -a decrit2.txt; done
+          grep -q "Alcohol 120" decrit2.txt
+          grep -q "DiscJuggler" decrit2.txt
+          grep -q "UltraISO" decrit2.txt
+          for f in Alcohol.mds Dreamcast.cdi Archive.isz Codé.cue; do $T disque convertir "img/$f"; done
+          for f in Alcohol Dreamcast Archive Codé; do cmp "img/$f.iso" img/source.iso; done
+          $T disc convert "img/Codé.bin.ecm" --out /tmp/ecm.iso && cmp /tmp/ecm.iso img/source.iso
+          $T disque graver-image img/Archive.isz --graveur stdio:/tmp/disque.img --effacer
+          cmp -n "$(stat -c%s img/source.iso)" img/source.iso /tmp/disque.img
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -283,6 +296,18 @@ jobs:
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2>&1 | Tee-Object raw.txt
           Remove-Item Env:TAMGA_MODE
           if (-not (Select-String -Path raw.txt -Pattern 'TAMGA-RAWSIZE [1-9]')) { "image de CD audio IMAPI2 non faite"; exit 1 }
+          exit 0
+      - name: Images .mds, .cdi, .isz, .ecm — convertir (identiques au .iso)
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          foreach ($f in 'Alcohol.mds','Dreamcast.cdi','Archive.isz','Codé.cue') {
+            & $T disque convertir "$PWD\img\$f"
+            if ($LASTEXITCODE -ne 0) { "conversion de $f échouée"; exit 1 }
+            $iso = [System.IO.Path]::ChangeExtension("$PWD\img\$f", '.iso')
+            if ((Get-FileHash $iso).Hash -ne (Get-FileHash image.iso).Hash) { "conversion de $f différente"; exit 1 }
+          }
+          & $T disque convertir "$PWD\img\Codé.bin.ecm" --out "$PWD\ecm.iso"
+          if ((Get-FileHash ecm.iso).Hash -ne (Get-FileHash image.iso).Hash) { "conversion ECM différente"; exit 1 }
           exit 0
       - name: Images des autres programmes (.cue/.bin, .nrg, .ccd) — décrire, convertir ; CD mixte refusé clairement
         run: |

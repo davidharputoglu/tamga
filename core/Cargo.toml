@@ -1,6 +1,6 @@
 [package]
 name = "tamga-core"
-version = "0.1.34"
+version = "0.1.35"
 description = "TAMGA — moteur de conversion de paquets Linux (.deb, .rpm, Arch, .sh, Slackware, tar, .slp, Solaris)"
 authors = ["David HARPUTOGLU"]
 license = "MIT"
@@ -45,5 +45,9 @@ editpe = { version = "0.2", default-features = false, features = ["std"] }
 backhand = { version = "0.25", default-features = false, features = ["xz", "gzip", "zstd"] }
 # OpenPGP : vérifier les dépôts signés des éditeurs / verify publishers' signed repositories
 pgp = "0.22"
+# Images de disque : AES (images ISZ protégées), CHD (MAME) / disc images: AES (protected ISZ), CHD (MAME)
+aes = "0.8"
+chd = "0.4"
 
 [dev-dependencies]
+chd = { version = "0.4", features = ["encode"] }

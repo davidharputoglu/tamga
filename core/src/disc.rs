@@ -1470,20 +1470,26 @@ else { [TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env
 
 /// Ce que contient une image à graver ou à convertir (.iso, ou image d'un autre programme).
 pub fn image_info(path: &Path) -> Result<crate::discimg::Info> {
+    image_info_with(path, None)
+}
+
+/// Comme `image_info` ; `password` : pour une image protégée (ISZ).
+pub fn image_info_with(path: &Path, password: Option<&str>) -> Result<crate::discimg::Info> {
     if !path.is_file() {
         bail!("err.disc_missing_file: {}", path.display());
     }
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let other = matches!(ext.as_str(), "cue" | "nrg" | "ccd" | "toc");
+    // Un .bin, .img ou .mdf décrit par un .cue, .ccd ou .mds à côté passe par sa description.
+    let other = crate::discimg::is_image_ext(&ext) || crate::discimg::is_other_image(path);
     if !other && is_disc_image(path) {
         let bytes = std::fs::metadata(path)?.len();
         let label = read_pvd(&path.to_string_lossy()).map(|(l, _)| l).unwrap_or_default();
         return Ok(crate::discimg::Info { format: "iso".into(), tracks: 1, audio: 0, data: 1, iso: true, raw: false, windows: true, sessions: 1, bytes, seconds: 0, label, fits: fits(bytes) });
     }
-    if !other && !crate::discimg::is_other_image(path) {
+    if !other {
         bail!("err.disc_not_iso");
     }
-    Ok(crate::discimg::read(path)?.info())
+    Ok(crate::discimg::read_with(path, password)?.info())
 }
 
 /// Problème pour graver secteur par secteur (CD audio, Vidéo CD…) : il faut un CD vierge, ou un CD-RW
@@ -1501,11 +1507,16 @@ pub fn raw_problem(m: Option<&Media>, sectors: u64, erase: bool) -> Option<&'sta
 /// sous Linux, IMAPI2 sous Windows pour la musique). `progress(étape, %)`, étapes : prepare, erase,
 /// write, close.
 pub fn burn_image(id: &str, path: &Path, erase: bool, close: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
-    let info = image_info(path)?;
+    burn_image_with(id, path, None, erase, close, progress)
+}
+
+/// Comme `burn_image` ; `password` : pour une image protégée (ISZ).
+pub fn burn_image_with(id: &str, path: &Path, password: Option<&str>, erase: bool, close: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    let info = image_info_with(path, password)?;
     if info.format == "iso" {
         return burn_iso(id, path, erase, close, progress);
     }
-    let layout = crate::discimg::read(path)?;
+    let layout = crate::discimg::read_with(path, password)?;
     if layout.sessions() > 1 {
         bail!("err.discimg_sessions");
     }

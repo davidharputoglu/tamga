@@ -3,6 +3,31 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.35] - 2026-12-28 — Images Alcohol (.mds/.mdf), DiscJuggler (.cdi), UltraISO (.isz), ECM et CHD
+
+### Ajouté
+- « Graver une image de disque » et « Convertir une image de disque » lisent aussi :
+  - **.mds/.mdf** (Alcohol 120 %, DAEMON Tools ; aussi un .mdf seul, et les DVD découpés en .md0, .md1…) ;
+  - **.cdi** (DiscJuggler, versions 2, 3 et 3.5 ; souvent des jeux Dreamcast) ;
+  - **.isz** (UltraISO : image compressée en zlib ou bzip2, découpée en .i01, .i02… ou .part01.isz ;
+    **protégée par un mot de passe** : un champ « Mot de passe de l'image » apparaît, en ligne de commande
+    `--mot-de-passe` / `--password`) ;
+  - **.ecm** (codes de correction enlevés, recalculés à la lecture selon la norme ECMA-130 : « jeu.bin.ecm »
+    avec son .cue, ou un .ecm seul) ;
+  - **.chd** (MAME et émulateurs : CD compressés en LZMA, zlib, FLAC ou Zstandard, avec la bibliothèque libre
+    chd-rs).
+- Ces images sont lues **sans être copiées** : seuls les morceaux nécessaires sont décodés, au moment où on
+  les lit.
+- Phrases claires : image protégée (le mot de passe est demandé), mauvais mot de passe, image Alcohol 2.0
+  chiffrée (prévue avec la 0.1.37), CHD qui dépend d'un autre fichier.
+
+### Tests
+- Lecture des cinq formats et conversion octet pour octet ; codes EDC/ECC refaits à l'identique (tables
+  comparées à celles de CDEmu) ; image ISZ chiffrée par `openssl` (indépendant de TAMGA) ouverte avec le bon mot
+  de passe, refusée avec un mauvais ; CHD écrit par chd-rs puis relu, musique remise à l'endroit.
+- Linux et Windows : images faites en Python (`tools/disc_test_images.py`) converties, identiques au .iso de
+  départ ; image .isz gravée sur le disque d'essai (Linux).
+
 ## [0.1.34] - 2026-12-28 — Graver et convertir les images des autres programmes (.cue/.bin, .nrg, .ccd, .toc)
 
 ### Ajouté

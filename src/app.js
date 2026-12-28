@@ -2828,7 +2828,7 @@ function openPaths(paths) {
     if (/\.jar$/i.test(paths[0])) openWizard(paths[0]); else openWinWizard(paths[0]);
     return;
   }
-  if (paths.length === 1 && !batch.files.length && /\.(iso|cue|nrg|ccd|toc)$/i.test(paths[0])) {
+  if (paths.length === 1 && !batch.files.length && /\.(iso|cue|nrg|ccd|toc|mds|cdi|chd|isz|ecm)$/i.test(paths[0])) {
     openDisc("isob");
     discSetIso(paths[0]);
     return;
@@ -3899,17 +3899,31 @@ async function discAddBurnItems(folder) {
 }
 
 /** Images de disque que TAMGA lit (.iso et celles des autres programmes). */
-const DISC_IMAGE_FILTERS = [{ name: "ISO, CUE/BIN, NRG, CCD, TOC", extensions: ["iso", "cue", "bin", "nrg", "ccd", "img", "toc"] }, { name: "*", extensions: ["*"] }];
+const DISC_IMAGE_FILTERS = [{ name: "ISO, CUE/BIN, NRG, CCD, TOC, MDS, CDI, CHD, ISZ, ECM", extensions: ["iso", "cue", "bin", "nrg", "ccd", "img", "toc", "mds", "mdf", "cdi", "chd", "isz", "ecm"] }, { name: "*", extensions: ["*"] }];
+
+/** Image lue (ce qu'elle contient) ; image protégée : le champ du mot de passe apparaît. */
+async function discReadImage(prefix, path, password) {
+  $(prefix + "-status").hidden = true;
+  try {
+    const info = await invoke("disc_image_info", { path, password: password || null });
+    info.password = password || null;
+    $(prefix + "-pw-row").hidden = true;
+    $(prefix + "-pw").value = "";
+    return info;
+  } catch (e) {
+    const key = String(e && e.message ? e.message : e).split(/[\s:]/)[0];
+    const pw = key === "err.discimg_password" || key === "err.discimg_bad_password";
+    $(prefix + "-pw-row").hidden = !pw;
+    $(prefix + "-pw-row").dataset.path = pw ? path : "";
+    if (pw) setTimeout(() => $(prefix + "-pw").focus(), 50);
+    discStatus(prefix + "-status", errText(e), false);
+    return null;
+  }
+}
 
 /** Image à graver : choisie, ou glissée sur TAMGA. */
-async function discSetIso(path) {
-  $("disc-isob-status").hidden = true;
-  try {
-    disc.isoFile = await invoke("disc_image_info", { path });
-  } catch (e) {
-    disc.isoFile = null;
-    discStatus("disc-isob-status", errText(e), false);
-  }
+async function discSetIso(path, password) {
+  disc.isoFile = await discReadImage("disc-isob", path, password);
   renderDiscIsob();
 }
 
@@ -3977,7 +3991,7 @@ function discErase() {
 }
 
 function discIsoBurn() {
-  return disc.isoFile ? discRun("isob", "disc_burn_iso", { iso: disc.isoFile.path }) : null;
+  return disc.isoFile ? discRun("isob", "disc_burn_iso", { iso: disc.isoFile.path, password: disc.isoFile.password || null }) : null;
 }
 
 /* --- Convertir une image de disque : .iso, ou .bin + .cue s'il y a de la musique ----------------- */
@@ -3991,16 +4005,10 @@ function discConvOpen() {
   renderDiscConv();
 }
 
-async function discConvSet(path) {
-  $("disc-conv-status").hidden = true;
+async function discConvSet(path, password) {
   $("disc-conv-open").hidden = true;
-  try {
-    disc.conv.info = await invoke("disc_image_info", { path });
-    disc.conv.out = disc.conv.info.out;
-  } catch (e) {
-    disc.conv.info = null;
-    discStatus("disc-conv-status", errText(e), false);
-  }
+  disc.conv.info = await discReadImage("disc-conv", path, password);
+  if (disc.conv.info) disc.conv.out = disc.conv.info.out;
   renderDiscConv();
 }
 
@@ -4054,7 +4062,7 @@ async function discConvert() {
   if (TAURI && TAURI.event) un = await TAURI.event.listen("disc-progress", ev => { $("busy-file").textContent = i.name + " — " + ev.payload + " %"; });
   let ok = false, msg = "";
   try {
-    const r = await invoke("disc_convert", { path: i.path, out: disc.conv.out });
+    const r = await invoke("disc_convert", { path: i.path, out: disc.conv.out, password: i.password || null });
     ok = true;
     disc.conv.last = r.out;
     msg = r.bins.length ? t("disc.conv_done_bincue", { f: baseName(r.out), n: r.bins.length, s: fmtSize(r.bytes) }) : t("disc.conv_done", { f: baseName(r.out), s: fmtSize(r.bytes) });
@@ -4329,6 +4337,12 @@ function bind() {
   $("btn-open-disc-copy").addEventListener("click", () => openDisc("copy"));
   $("btn-open-disc-conv").addEventListener("click", () => openDisc("conv"));
   $("disc-conv-pick").addEventListener("click", discConvPick);
+  // Mot de passe d'une image protégée : « Ouvrir » ou Entrée.
+  [["disc-isob", discSetIso], ["disc-conv", discConvSet]].forEach(([px, fn]) => {
+    const go = () => { const path = $(px + "-pw-row").dataset.path; if (path && $(px + "-pw").value) fn(path, $(px + "-pw").value); };
+    $(px + "-pw-go").addEventListener("click", go);
+    $(px + "-pw").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  });
   $("disc-conv-where-btn").addEventListener("click", discConvWhere);
   $("disc-conv-go").addEventListener("click", discConvert);
   $("disc-conv-open").addEventListener("click", () => { if (disc.conv.last && TAURI && TAURI.opener) TAURI.opener.revealItemInDir(disc.conv.last).catch(err => console.error(err)); });

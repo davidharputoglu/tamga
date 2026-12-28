@@ -694,10 +694,10 @@ async fn disc_burn(id: String, paths: Vec<String>, label: String, way: tamga_cor
 
 /// Grave une image ISO telle quelle. Avancement : « disc-burn » ({ stage, pct }).
 #[tauri::command]
-async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, app: tauri::AppHandle) -> Result<(), String> {
+async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, password: Option<String>, app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Emitter;
     tauri::async_runtime::spawn_blocking(move || {
-        tamga_core::disc::burn_image(&id, std::path::Path::new(&iso), erase, close, &|stage, pct| {
+        tamga_core::disc::burn_image_with(&id, std::path::Path::new(&iso), password.as_deref(), erase, close, &|stage, pct| {
             let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
         })
         .map_err(err_string)
@@ -708,14 +708,14 @@ async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, app: t
 
 /// Ce que contient une image de disque (.iso, .cue, .nrg, .ccd, .toc…), et où irait sa conversion.
 #[tauri::command]
-async fn disc_image_info(path: String) -> Result<serde_json::Value, String> {
+async fn disc_image_info(path: String, password: Option<String>) -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = std::path::Path::new(&path);
-        let info = tamga_core::disc::image_info(p).map_err(err_string)?;
+        let info = tamga_core::disc::image_info_with(p, password.as_deref()).map_err(err_string)?;
         let out = if info.format == "iso" {
             String::new()
         } else {
-            tamga_core::discimg::read(p).map(|l| tamga_core::discimg::default_out(p, &l).to_string_lossy().into_owned()).unwrap_or_default()
+            tamga_core::discimg::read_with(p, password.as_deref()).map(|l| tamga_core::discimg::default_out(p, &l).to_string_lossy().into_owned()).unwrap_or_default()
         };
         let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let mut v = serde_json::to_value(&info).map_err(|e| e.to_string())?;
@@ -730,10 +730,10 @@ async fn disc_image_info(path: String) -> Result<serde_json::Value, String> {
 
 /// Convertit une image en .iso, ou en .bin + .cue s'il y a de la musique. Avancement : « disc-progress ».
 #[tauri::command]
-async fn disc_convert(path: String, out: String, app: tauri::AppHandle) -> Result<tamga_core::discimg::Converted, String> {
+async fn disc_convert(path: String, out: String, password: Option<String>, app: tauri::AppHandle) -> Result<tamga_core::discimg::Converted, String> {
     use tauri::Emitter;
     tauri::async_runtime::spawn_blocking(move || {
-        let layout = tamga_core::discimg::read(std::path::Path::new(&path)).map_err(err_string)?;
+        let layout = tamga_core::discimg::read_with(std::path::Path::new(&path), password.as_deref()).map_err(err_string)?;
         tamga_core::discimg::convert(&layout, std::path::Path::new(&out), &|p| {
             let _ = app.emit("disc-progress", p);
         })

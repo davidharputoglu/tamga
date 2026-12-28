@@ -965,3 +965,7 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 #screen-disc .disc-drive .field { max-width: 620px; margin: 0; }
 #screen-disc .disc-drive select { width: 100%; }
 #screen-disc #disc-burn-why, #screen-disc #disc-isob-why, #screen-disc #disc-era-why, #screen-disc #disc-copy-why { margin: 8px 0; }
+
+/* Mot de passe d'une image protégée (ISZ) : le champ et le bouton sur une ligne. */
+.disc-password { display: flex; align-items: flex-end; gap: 10px; margin: 10px 0; }
+.disc-password .field { flex: 1; max-width: 360px; margin: 0; }
