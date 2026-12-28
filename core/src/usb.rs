@@ -541,7 +541,7 @@ fn exit_error(code: i32, log: &[String]) -> anyhow::Error {
         7 => "err.usb_file_too_big",
         _ => "err.usb_write",
     };
-    if tail.is_empty() || key != "err.usb_write" {
+    if tail.is_empty() || !matches!(key, "err.usb_write" | "err.usb_verify") {
         anyhow!("{key}")
     } else {
         anyhow!("{key}: {tail}")
@@ -718,10 +718,14 @@ try {
     if ($code -eq 0) {
       Say ('copied ' + $total + ' ' + $total)
       Say 'step verify'
-      # Mêmes noms, mêmes tailles (sauf install.wim, découpé en install.swm, install2.swm…).
+      # Mêmes noms, mêmes tailles (sauf install.wim, découpé en install.swm, install2.swm…, et les dossiers
+      # cachés que Windows met lui-même sur la clé).
       $a = Get-ChildItem $src -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($src.Length).ToLower() + ' ' + $_.Length } | Where-Object { $_ -notlike 'sources\install.wim *' } | Sort-Object
-      $b = Get-ChildItem $dst -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($dst.Length).ToLower() + ' ' + $_.Length } | Where-Object { $_ -notlike 'sources\install*.swm *' } | Sort-Object
-      if ((@($a) -join "`n") -ne (@($b) -join "`n")) { Say 'verify_error'; $code = 6 }
+      $b = Get-ChildItem $dst -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($dst.Length).ToLower() + ' ' + $_.Length } | Where-Object { $_ -notlike 'sources\install*.swm *' -and $_ -notlike 'system volume information\*' -and $_ -notlike '$recycle.bin\*' } | Sort-Object
+      if ((@($a) -join "`n") -ne (@($b) -join "`n")) {
+        Compare-Object @($a) @($b) | Select-Object -First 10 | ForEach-Object { Add-Content -Path $log -Value ($_.SideIndicator + ' ' + $_.InputObject) -Encoding UTF8 }
+        Say 'verify_error'; $code = 6
+      }
       if ($code -eq 0 -and $split -and -not (Test-Path ($dst + 'sources\install.swm'))) { Say 'verify_error'; $code = 6 }
     }
     if (-not $was) { Dismount-DiskImage -ImagePath $P.image | Out-Null }
