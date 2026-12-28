@@ -389,9 +389,34 @@ jobs:
           grep -q 'PERFORMER "Baris"' disque.toc
           grep -q "PREGAP 00:03:00" disque.toc
           test "$(grep -c '^TRACK AUDIO' disque.toc)" = 6
+      - name: DVD vidéo — outils installés par TAMGA (--oui), image ISO (UDF, VIDEO_TS), gravé et vérifié, CD refusé
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          sudo apt-get remove -y -qq dvdauthor genisoimage >/dev/null 2>&1 || true
+          mkdir -p videos
+          ffmpeg -v error -f lavfi -i testsrc2=size=1280x720:rate=30:duration=8 -f lavfi -i sine=duration=8 -shortest -metadata title="Vacances à Metz" videos/01-vacances.mp4
+          ffmpeg -v error -f lavfi -i testsrc=size=720x1280:rate=30:duration=5 videos/02-telephone.mp4
+          $T disque dvd-video videos --liste --oui 2>&1 | tee dvd.txt
+          command -v dvdauthor
+          command -v genisoimage || command -v mkisofs
+          grep -q "720×576 16:9" dvd.txt
+          $T disque dvd-video videos --ntsc --chapitres 0 --titre "Noël 2026" --iso noel.iso 2>&1 | tee iso.txt
+          grep -q "720×480" iso.txt
+          xorriso -indev noel.iso -pvd_info 2>/dev/null | grep -q "NOEL_2026"
+          xorriso -indev noel.iso -find /VIDEO_TS -type f 2>/dev/null | tee liste.txt
+          grep -q "VTS_01_1.VOB" liste.txt
+          file noel.iso | grep -q UDF
+          truncate -s 1G /tmp/dvd.img
+          $T disque dvd-video videos --graveur stdio:/tmp/dvd.img --verifier 2>&1 | tee grave.txt
+          grep -q "vérification / checking 100" grave.txt
+          xorriso -indev stdio:/tmp/dvd.img -find /VIDEO_TS -name VIDEO_TS.IFO 2>/dev/null | grep -q VIDEO_TS.IFO
+          truncate -s 50M /tmp/cd2.img
+          if TAMGA_DISC_TEST_KIND=CD-R $T disque dvd-video videos --graveur stdio:/tmp/cd2.img 2> cd.txt; then exit 1; fi
+          cat cd.txt; grep -q "pas sur un CD\|not on a CD" cd.txt
       - name: Tests unitaires
         working-directory: core
-        run: cargo test --release --lib -- disc launch audiocd
+        run: cargo test --release --lib -- disc launch audiocd dvdvideo
 
   windows:
     runs-on: windows-latest
@@ -660,6 +685,13 @@ jobs:
           "deux pistes : $deux ; une piste : $une"
           if (-not $deux -or "$deux" -ne "$une") { "Windows a ajouté un silence entre les pistes"; exit 1 }
           exit 0
+      - name: DVD vidéo — sous Windows, dit clairement « seulement sous Linux »
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          & $T disque dvd-video musique 2>&1 | Tee-Object dvd.txt
+          if ($LASTEXITCODE -eq 0) { "DVD vidéo accepté sous Windows"; exit 1 }
+          if (-not (Select-String -Path dvd.txt -Pattern 'only on Linux|seulement sous Linux')) { "phrase absente"; exit 1 }
+          exit 0
       - name: Tests unitaires
         working-directory: core
-        run: cargo test --release --lib -- disc audiocd
+        run: cargo test --release --lib -- disc audiocd dvdvideo cover

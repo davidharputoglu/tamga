@@ -1072,14 +1072,22 @@ Windows: with winget), in the order given (a folder gives its tracks in name ord
 --pause N puts N seconds of silence between tracks (0 to 10, 2 by default); the titles
 are written on the CD (CD-TEXT, Linux) from the tags of the files, --title and --artist
 name the CD; --list only shows the tracks and the total time. Copy-protected tracks
-(DRM) are refused clearly. \"image\" says what an image holds. \"convert\" turns an image
-into a .iso (disc of files), or into .bin + .cue when there is music (one .bin per
-track); the original image is not changed, the result goes next to it. \"erase\" empties a
-rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every sector
-(longer, for a disc that causes trouble). \"copy\" copies a data CD, DVD or Blu-ray into
-an ISO image (Downloads, named after the disc); a disc burned in one go is copied sector
-by sector (a startable disc stays startable). Store-bought discs protected against
-copying and audio CDs are not copied.
+(DRM) are refused clearly. \"dvd-video\" (Linux) turns videos of every kind into a DVD for
+a living-room player: PAL by default (--ntsc for North America and Japan), one title
+playing every video in turn, a chapter at the start of each video and every 5 minutes
+(--chapters N; 0: one per video only); TAMGA picks the picture size and the quality by
+itself and fills the whole disc (as DeVeDe does) up to the highest quality a DVD allows,
+--normal-quality keeps a normal quality; black bars when needed, never a cut or
+stretched picture; a silent video gets silence. ffmpeg, dvdauthor and genisoimage are
+installed with --yes if missing. --iso FILE.iso only saves the disc image; --list shows
+the videos and what TAMGA will choose. \"image\" says what an image holds. \"convert\" turns
+an image into a .iso (disc of files), or into .bin + .cue when there is music (one .bin
+per track); the original image is not changed, the result goes next to it. \"erase\"
+empties a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every
+sector (longer, for a disc that causes trouble). \"copy\" copies a data CD, DVD or Blu-ray
+into an ISO image (Downloads, named after the disc); a disc burned in one go is copied
+sector by sector (a startable disc stays startable). Store-bought discs protected
+against copying and audio CDs are not copied.
 
 Usage:
   tamga disc drives | speeds [--drive ID] | burn <files or folders…> [--drive ID]
@@ -1088,9 +1096,11 @@ Usage:
       [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes]
       | audio-cd <tracks or folders…> [--pause N] [--title T] [--artist A]
       [--no-cd-text] [--list] [--drive ID] [--erase] [--speed 16x] [--test] [--copies N]
-      [--yes] | erase [--drive ID] [--full] [--yes] | copy [--drive ID] [--out FILE.iso]
-      | image <image> | convert <image> [--out FILE] | iso <folder> [--name NAME]
-      [--out FILE.iso] [--yes]
+      [--yes] | dvd-video <videos or folders…> [--ntsc] [--normal-quality]
+      [--chapters N] [--title T] [--iso FILE.iso] [--list] [--drive ID] [--erase]
+      [--speed 8x] [--test] [--verify] [--copies N] [--yes] | erase [--drive ID]
+      [--full] [--yes] | copy [--drive ID] [--out FILE.iso] | image <image> | convert
+      <image> [--out FILE] | iso <folder> [--name NAME] [--out FILE.iso] [--yes]
 
 Options:
   --name NAME
@@ -1126,6 +1136,14 @@ Options:
       the CD
   --list
       with audio-cd: only show the tracks and the total time
+  --ntsc
+      with dvd-video: NTSC (North America, Japan); without it: PAL
+  --normal-quality
+      with dvd-video: normal quality instead of filling the whole disc
+  --chapters N
+      with dvd-video: a chapter every N minutes (0: one per video only; without it: 5)
+  --iso FILE.iso
+      with dvd-video: only save the DVD image
   --full
       with erase: full erase (every sector)
   --yes
@@ -1148,6 +1166,10 @@ Examples:
       an album on an audio CD, titles included
   tamga disc audio-cd *.mp3 --pause 0 --title \"Party\" --list
       tracks run on; total time shown before burning
+  tamga disc dvd-video ~/Videos/Holidays
+      holiday videos on a DVD for the TV (PAL, the whole disc filled)
+  tamga disc dvd-video film.mkv --ntsc --iso film.iso
+      only the NTSC DVD image, to burn later
   tamga disc speeds
       the speeds of the burner with the disc in it
   tamga disc erase
@@ -1200,7 +1222,16 @@ dans l'ordre des noms) ; --pause N met N secondes de silence entre les morceaux 
 2 d'office) ; les titres sont écrits sur le CD (CD-TEXT, Linux) d'après les étiquettes
 des fichiers, --titre et --artiste nomment le CD ; --liste montre seulement les morceaux
 et la durée totale. Les morceaux protégés contre la copie (DRM) sont refusés clairement.
-« image » dit ce que contient une image. « convertir » transforme une image en .iso
+« dvd-video » (Linux) fait de vidéos de toutes sortes un DVD pour lecteur de salon : PAL
+d'office (--ntsc pour l'Amérique du Nord et le Japon), un titre qui enchaîne toutes les
+vidéos, un chapitre au début de chaque vidéo et toutes les 5 minutes (--chapitres N ; 0
+: un par vidéo seulement) ; TAMGA choisit tout seul la taille de l'image et la qualité
+et remplit tout le disque (comme DeVeDe) jusqu'à la qualité la plus haute d'un DVD,
+--qualite-normale garde une qualité normale ; bandes noires s'il le faut, jamais d'image
+coupée ni déformée ; une vidéo sans son reçoit un silence. ffmpeg, dvdauthor et
+genisoimage sont installés avec --oui s'ils manquent. --iso FICHIER.iso enregistre
+seulement l'image du disque ; --liste montre les vidéos et ce que TAMGA choisira. «
+image » dit ce que contient une image. « convertir » transforme une image en .iso
 (disque de fichiers), ou en .bin + .cue s'il y a de la musique (un .bin par piste) ;
 l'image d'origine ne change pas, le résultat va à côté. « effacer » vide un disque
 réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque
@@ -1218,9 +1249,12 @@ Utilisation :
       [--vitesse 16x] [--essai | --essai-seul] [--verifier] [--copies N] [--oui] |
       cd-audio <morceaux ou dossiers…> [--pause N] [--titre T] [--artiste A]
       [--sans-titres] [--liste] [--graveur ID] [--effacer] [--vitesse 16x] [--essai]
-      [--copies N] [--oui] | effacer [--graveur ID] [--complet] [--oui] | copier
-      [--lecteur ID] [--out FICHIER.iso] | image <image> | convertir <image>
-      [--out FICHIER] | iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
+      [--copies N] [--oui] | dvd-video <vidéos ou dossiers…> [--ntsc]
+      [--qualite-normale] [--chapitres N] [--titre T] [--iso FICHIER.iso] [--liste]
+      [--graveur ID] [--effacer] [--vitesse 8x] [--essai] [--verifier] [--copies N]
+      [--oui] | effacer [--graveur ID] [--complet] [--oui] | copier [--lecteur ID]
+      [--out FICHIER.iso] | image <image> | convertir <image> [--out FICHIER] | iso
+      <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
 
 Options :
   --nom NOM
@@ -1259,6 +1293,15 @@ Options :
       sur le CD
   --liste
       avec cd-audio : montrer seulement les morceaux et la durée totale
+  --ntsc
+      avec dvd-video : NTSC (Amérique du Nord, Japon) ; sans elle : PAL
+  --qualite-normale
+      avec dvd-video : qualité normale au lieu de remplir tout le disque
+  --chapitres N
+      avec dvd-video : un chapitre toutes les N minutes (0 : un par vidéo seulement ;
+      sans elle : 5)
+  --iso FICHIER.iso
+      avec dvd-video : enregistrer seulement l'image du DVD
   --complet
       avec effacer : effacement complet (chaque secteur)
   --oui
@@ -1282,6 +1325,10 @@ Exemples :
       un album sur un CD audio, titres compris
   tamga disque cd-audio *.mp3 --pause 0 --titre \"Fête\" --liste
       morceaux enchaînés ; durée totale montrée avant de graver
+  tamga disque dvd-video ~/Vidéos/Vacances
+      les vidéos des vacances sur un DVD pour la télé (PAL, tout le disque rempli)
+  tamga disque dvd-video film.mkv --ntsc --iso film.iso
+      seulement l'image du DVD en NTSC, à graver plus tard
   tamga disque vitesses
       les vitesses du graveur avec le disque mis
   tamga disque effacer
@@ -1331,15 +1378,23 @@ Windows: winget ile), verilen sırayla (bir klasör parçalarını ad sırasıyl
 --pause N parçalar arasına N saniye sessizlik koyar (0 ile 10 arası, varsayılan 2);
 adlar dosyaların etiketlerinden CD'ye yazılır (CD-TEXT, Linux), --title ve --artist
 CD'yi adlandırır; --list yalnızca parçaları ve toplam süreyi gösterir. Kopyalamaya karşı
-korumalı (DRM) parçalar açıkça reddedilir. « image » bir kalıbın neler içerdiğini
-söyler. « convert » bir kalıbı .iso'ya (dosya diski) ya da müzik varsa .bin + .cue'ya
-(her parça için bir .bin) dönüştürür; asıl kalıp değişmez, sonuç yanına kaydedilir. «
-erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW, BD-RE) yeniden kullanmak için
-boşaltır; --full her sektörü yeniden yazar (daha uzun, sorun çıkaran bir disk için). «
-copy » bir veri CD'si, DVD'si ya da Blu-ray'ini bir ISO kalıbına kopyalar
-(İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk sektör sektör kopyalanır
-(açılış diski açılış diski olarak kalır). Kopyalamaya karşı korunan satın alınmış
-diskler ve ses CD'leri kopyalanmaz.
+korumalı (DRM) parçalar açıkça reddedilir. « dvd-video » (Linux) her türden videoyu ev
+oynatıcısı için bir DVD'ye dönüştürür: varsayılan PAL (Kuzey Amerika ve Japonya için
+--ntsc), tüm videoları sırayla oynatan tek bir başlık, her videonun başında ve her 5
+dakikada bir bölüm (--chapters N; 0: yalnızca video başına bir); TAMGA görüntü boyutunu
+ve kaliteyi kendisi seçer ve tüm diski doldurur (DeVeDe gibi), bir DVD'nin en yüksek
+kalitesine kadar; --normal-quality normal kaliteyi korur; gerekirse siyah bantlar,
+görüntü asla kesilmez ya da bozulmaz; sessiz bir videoya sessizlik eklenir. ffmpeg,
+dvdauthor ve genisoimage eksikse --yes ile kurulur. --iso DOSYA.iso yalnızca disk
+kalıbını kaydeder; --list videoları ve TAMGA'nın seçeceklerini gösterir. « image » bir
+kalıbın neler içerdiğini söyler. « convert » bir kalıbı .iso'ya (dosya diski) ya da
+müzik varsa .bin + .cue'ya (her parça için bir .bin) dönüştürür; asıl kalıp değişmez,
+sonuç yanına kaydedilir. « erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW, BD-RE)
+yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha uzun, sorun
+çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-ray'ini bir ISO
+kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk sektör
+sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya karşı korunan
+satın alınmış diskler ve ses CD'leri kopyalanmaz.
 
 Kullanım:
   tamga disc drives | speeds [--drive KİMLİK] | burn <dosyalar ya da klasörler…>
@@ -1348,9 +1403,12 @@ Kullanım:
       [--drive KİMLİK] [--erase] [--no-close] [--speed 16x] [--test | --test-only]
       [--verify] [--copies N] [--yes] | audio-cd <parçalar ya da klasörler…> [--pause N]
       [--title T] [--artist A] [--no-cd-text] [--list] [--drive KİMLİK] [--erase]
-      [--speed 16x] [--test] [--copies N] [--yes] | erase [--drive KİMLİK] [--full]
-      [--yes] | copy [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert
-      <kalıp> [--out DOSYA] | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
+      [--speed 16x] [--test] [--copies N] [--yes] | dvd-video
+      <videolar ya da klasörler…> [--ntsc] [--normal-quality] [--chapters N] [--title T]
+      [--iso DOSYA.iso] [--list] [--drive KİMLİK] [--erase] [--speed 8x] [--test]
+      [--verify] [--copies N] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy
+      [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert <kalıp> [--out DOSYA]
+      | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
 
 Seçenekler:
   --name AD
@@ -1385,6 +1443,15 @@ Seçenekler:
       audio-cd ile: CD'nin adı ve sanatçısı (CD-TEXT); --no-cd-text: CD'ye ad yazılmaz
   --list
       audio-cd ile: yalnızca parçaları ve toplam süreyi göster
+  --ntsc
+      dvd-video ile: NTSC (Kuzey Amerika, Japonya); verilmezse: PAL
+  --normal-quality
+      dvd-video ile: tüm diski doldurmak yerine normal kalite
+  --chapters N
+      dvd-video ile: her N dakikada bir bölüm (0: yalnızca video başına bir; verilmezse
+      5)
+  --iso DOSYA.iso
+      dvd-video ile: yalnızca DVD kalıbını kaydet
   --full
       erase ile: tam silme (her sektör)
   --yes
@@ -1407,6 +1474,10 @@ Seçenekler:
       bir albüm ses CD'sine, adlarıyla birlikte
   tamga disc audio-cd *.mp3 --pause 0 --title \"Party\" --list
       parçalar art arda; yazmadan önce toplam süre gösterilir
+  tamga disc dvd-video ~/Videos/Holidays
+      tatil videoları televizyon için bir DVD'ye (PAL, tüm disk dolu)
+  tamga disc dvd-video film.mkv --ntsc --iso film.iso
+      yalnızca NTSC DVD kalıbı, sonra yazmak için
   tamga disc speeds
       takılı diskle yazıcının hızları
   tamga disc erase

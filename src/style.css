@@ -1026,3 +1026,10 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .cover-picks { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 #cover-bgimg-row[hidden], #cover-angle-row[hidden], #cover-size-photo-row[hidden] { display: none; }
 @media (max-width: 700px) { .cover-grid { grid-template-columns: 1fr; } }
+
+/* DVD vidéo (0.1.44) */
+.dvd-list li { grid-template-columns: 2.2em 1fr auto 4.6em auto; }
+.dvd-list .dvd-name { overflow-wrap: anywhere; }
+.dvd-list .dvd-size { font-size: 0.82rem; }
+#dvd-bad { white-space: pre-line; }
+#dvd-quality { color: var(--texte); }

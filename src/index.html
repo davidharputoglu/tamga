@@ -114,6 +114,7 @@
       <div class="home-tools">
         <button class="tool-btn" id="btn-open-disc-burn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M17 5l2-2M19 9h2"/></svg><span data-i18n="home.disc_burn">Graver des fichiers sur un CD, DVD ou Blu-ray</span></button>
         <button class="tool-btn" id="btn-open-disc-cda" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 15.5V8l5-1.5v7.5"/><circle cx="8.5" cy="15.5" r="1.5"/><circle cx="13.5" cy="14" r="1.5"/></svg><span data-i18n="home.disc_cda">Faire un CD audio (musique)</span></button>
+        <button class="tool-btn" id="btn-open-disc-dvdv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 8.5v6l5-3z"/><path d="M8 20h8"/></svg><span data-i18n="home.disc_dvdv">Faire un DVD vidéo (lecteur de salon)</span></button>
         <button class="tool-btn" id="btn-open-disc-cover" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><circle cx="14.5" cy="12" r="4.5"/><circle cx="14.5" cy="12" r="1"/><path d="M6.5 7.5h3M6.5 10.5h2"/></svg><span data-i18n="home.disc_cover">Faire une pochette (CD, DVD, Blu-ray)</span></button>
         <button class="tool-btn" id="btn-open-disc-isob" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M8 17h8"/></svg><span data-i18n="home.disc_isob">Graver une image de disque (ISO, BIN/CUE, NRG…)</span></button>
         <button class="tool-btn" id="btn-open-disc-iso" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9"/></svg><span data-i18n="home.disc_iso">Faire une image ISO d'un dossier</span></button>
@@ -122,7 +123,7 @@
         <button class="tool-btn" id="btn-open-disc-era" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5 5l14 14"/></svg><span data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</span></button>
         <button class="tool-btn" id="btn-open-usb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v5H9z"/><path d="M7 7h10v11a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/><path d="M11 4h.01M13 4h.01M10 13l2 2 2-2"/></svg><span data-i18n="home.usb">Mettre une image sur une clé USB (pour démarrer un PC)</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.43</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.44</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -732,6 +733,45 @@
         <div class="quick-actions"><button class="btn primary" id="disc-cda-go" type="button" data-i18n="cda.go" disabled>Graver le CD audio</button></div>
         <p class="install-status" id="disc-cda-status" hidden></p>
       </div>
+      <div class="card quick-card disc-panel" id="disc-dvdv" hidden>
+        <h3 data-i18n="home.disc_dvdv">Faire un DVD vidéo (lecteur de salon)</h3>
+        <p class="small muted" data-i18n="dvd.intro"></p>
+        <p class="note" id="dvd-windows" data-i18n="err.dvd_windows" hidden></p>
+        <div class="quick-actions">
+          <button class="btn" id="dvd-add-files" type="button" data-i18n="dvd.add_files">Ajouter des vidéos…</button>
+          <button class="btn" id="dvd-add-folder" type="button" data-i18n="cda.add_folder">Ajouter un dossier…</button>
+        </div>
+        <p class="small muted" id="dvd-reading" data-i18n="dvd.reading" hidden>Lecture des vidéos…</p>
+        <ol class="cda-list dvd-list" id="dvd-list" hidden></ol>
+        <p class="small" id="dvd-total" hidden></p>
+        <p class="note" id="dvd-bad" hidden></p>
+        <label class="field"><span data-i18n="dvd.norm">Norme de télévision</span><select id="dvd-norm"><option value="pal" data-i18n="dvd.pal"></option><option value="ntsc" data-i18n="dvd.ntsc"></option></select></label>
+        <label class="check"><input type="checkbox" id="dvd-fill" checked><span><span data-i18n="dvd.fill">Remplir tout le disque (meilleure qualité)</span><small data-i18n="dvd.fill_hint"></small></span></label>
+        <label class="field"><span data-i18n="dvd.chapters">Chapitres</span><select id="dvd-chapters"><option value="5" data-i18n="dvd.ch_5"></option><option value="10" data-i18n="dvd.ch_10"></option><option value="15" data-i18n="dvd.ch_15"></option><option value="30" data-i18n="dvd.ch_30"></option><option value="0" data-i18n="dvd.ch_0"></option></select></label>
+        <label class="field"><span data-i18n="dvd.title">Nom du DVD</span><input id="dvd-title" maxlength="60" spellcheck="false"></label>
+        <p class="small" id="dvd-quality" hidden></p>
+        <div class="disc-drive">
+          <label class="field" id="disc-dvdv-drive-row" hidden><span data-i18n="disc.drive">Graveur</span><select id="disc-dvdv-drive"></select></label>
+          <p class="small" id="disc-dvdv-drive-one"></p>
+          <button class="link-btn small" id="disc-dvdv-refresh" type="button" data-i18n="disc.refresh">Actualiser</button>
+        </div>
+        <div class="disc-fill" id="disc-dvdv-fill" hidden>
+          <div class="disc-fill-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="disc-dvdv-fill-bar"><span id="disc-dvdv-fill-used"></span></div>
+          <p class="small" id="disc-dvdv-fill-text"></p>
+        </div>
+        <p class="note" id="disc-dvdv-why" hidden></p>
+        <label class="check" id="disc-dvdv-erase-row" hidden><input type="checkbox" id="disc-dvdv-erase"><span data-i18n="disc.erase_ok">J'accepte d'effacer ce qu'il y a sur ce disque</span></label>
+        <details class="disc-opts" id="disc-dvdv-opts">
+          <summary><span data-i18n="disc.opts">Options de gravure</span> <small class="muted" id="disc-dvdv-opts-sum"></small></summary>
+          <label class="field"><span data-i18n="disc.speed">Vitesse</span><select id="disc-dvdv-speed"><option value="" data-i18n="disc.speed_max">La plus rapide (conseillé)</option></select></label>
+          <label class="check" id="disc-dvdv-sim-row"><input type="checkbox" id="disc-dvdv-sim"><span><span data-i18n="disc.sim">Faire d'abord un essai (le laser reste éteint)</span><small id="disc-dvdv-sim-hint"></small></span></label>
+          <label class="check"><input type="checkbox" id="disc-dvdv-verify" checked><span><span data-i18n="disc.verify">Vérifier le disque après la gravure</span><small data-i18n="disc.verify_hint"></small></span></label>
+          <label class="field disc-copies"><span data-i18n="disc.copies">Nombre de disques à graver</span><input type="number" id="disc-dvdv-copies" min="1" max="99" value="1" inputmode="numeric"></label>
+          <p class="small muted" data-i18n="disc.burnproof"></p>
+        </details>
+        <div class="quick-actions"><button class="btn primary" id="disc-dvdv-go" type="button" data-i18n="dvd.go" disabled>Graver le DVD</button><button class="btn" id="dvd-iso" type="button" data-i18n="dvd.iso" disabled>Enregistrer l'image ISO…</button></div>
+        <p class="install-status" id="disc-dvdv-status" hidden></p>
+      </div>
       <div class="card quick-card disc-panel" id="disc-cover" hidden>
         <h3 data-i18n="home.disc_cover">Faire une pochette (CD, DVD, Blu-ray)</h3>
         <p class="small muted" data-i18n="cover.intro"></p>
@@ -1093,7 +1133,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.43</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.44</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

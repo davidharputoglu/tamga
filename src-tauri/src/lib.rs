@@ -824,6 +824,91 @@ fn cover_open(path: String) -> Result<(), String> {
     tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// DVD vidéo : vidéos choisies (un dossier donne ses vidéos) → durée, taille ; celles qui ne peuvent pas
+/// aller sur un DVD, avec la raison.
+#[tauri::command]
+async fn dvd_videos(paths: Vec<String>) -> serde_json::Value {
+    tauri::async_runtime::spawn_blocking(move || {
+        let list = tamga_core::dvdvideo::expand(&paths.iter().map(std::path::PathBuf::from).collect::<Vec<_>>());
+        let mut videos = Vec::new();
+        let mut bad = Vec::new();
+        for p in list {
+            match tamga_core::dvdvideo::video(&p) {
+                Ok(v) => videos.push(serde_json::to_value(v).unwrap_or_default()),
+                Err(e) => bad.push(serde_json::json!({ "path": p.to_string_lossy(), "error": err_string(e) })),
+            }
+        }
+        serde_json::json!({ "videos": videos, "bad": bad })
+    })
+    .await
+    .unwrap_or(serde_json::Value::Null)
+}
+
+/// Taille d'image et qualité que TAMGA choisira (ou la raison : trop long…).
+#[tauri::command]
+fn dvd_estimate(seconds: Vec<f64>, dars: Vec<f64>, norm: tamga_core::dvdvideo::Norm, fill: bool, capacity: Option<u64>) -> Result<tamga_core::dvdvideo::Encoding, String> {
+    tamga_core::dvdvideo::choose(&seconds, &dars, norm, fill, capacity.unwrap_or(tamga_core::dvdvideo::DVD5)).map_err(err_string)
+}
+
+/// Outils du DVD vidéo qui manquent (ffmpeg, dvdauthor, genisoimage).
+#[tauri::command]
+fn dvd_tools() -> Vec<String> {
+    tamga_core::dvdvideo::tools_missing().into_iter().map(String::from).collect()
+}
+
+/// Installe les outils du DVD vidéo (Linux : un mot de passe).
+#[tauri::command]
+async fn dvd_tools_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let a2 = app.clone();
+        tamga_core::dvdvideo::install_tools(&sys, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Grave le DVD vidéo. Avancement : « disc-burn » (convert, author, image, puis la gravure).
+#[tauri::command]
+async fn dvd_burn(id: String, plan: tamga_core::dvdvideo::Plan, erase: bool, options: Option<tamga_core::disc::BurnOptions>, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::disc::with_options(options.unwrap_or_default(), || {
+            tamga_core::dvdvideo::burn(&id, &plan, erase, &|stage, pct| {
+                let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+            })
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Enregistre seulement l'image du DVD vidéo (.iso).
+#[tauri::command]
+async fn dvd_iso(plan: tamga_core::dvdvideo::Plan, out: String, capacity: Option<u64>, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::dvdvideo::save_iso(&plan, capacity.unwrap_or(tamga_core::dvdvideo::DVD5), std::path::Path::new(&out), &|stage, pct| {
+            let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+        })
+        .map(|_| ())
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// L'image du DVD n'est plus utile (gravure finie) : place libérée.
+#[tauri::command]
+fn dvd_forget() {
+    tamga_core::dvdvideo::forget();
+}
+
 /// Les clés et disques USB (jamais le disque du système).
 #[tauri::command]
 async fn usb_sticks() -> Vec<tamga_core::usb::Stick> {
@@ -1105,6 +1190,13 @@ pub fn run() {
             cover_png,
             cover_image,
             cover_open,
+            dvd_videos,
+            dvd_estimate,
+            dvd_tools,
+            dvd_tools_install,
+            dvd_burn,
+            dvd_iso,
+            dvd_forget,
             disc_erase,
             disc_copy_info,
             disc_image_info,

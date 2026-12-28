@@ -3,6 +3,42 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.44] - 2026-12-28 — DVD vidéo pour lecteur de salon (Linux), « Remplir tout le disque »
+
+### Ajouté
+- **« Faire un DVD vidéo (lecteur de salon) »** (accueil, « Graver et copier ») :
+  - vidéos de toutes sortes (MP4, M4V, MKV, WebM, AVI, MOV, WMV, FLV, MPEG, VOB, TS/M2TS, 3GP, OGV, DivX, MXF,
+    DV…) ; un dossier donne ses vidéos dans l'ordre des noms ; vidéos glissées sur l'écran ; ↑ ↓ pour ranger ;
+  - **PAL** (France, Europe, Afrique, Asie, Océanie) ou **NTSC** (Amérique du Nord, Japon, Corée) ;
+  - un titre qui enchaîne toutes les vidéos ; **chapitres** au début de chaque vidéo et toutes les 5 minutes
+    (ou 10, 15, 30, ou un par vidéo seulement) ;
+  - **TAMGA choisit tout seul** la taille de l'image (720 × 576/480, ou 352 de large pour les vidéos très
+    longues) et le format (16:9 si la plupart des vidéos sont larges, sinon 4:3) ; bandes noires s'il le faut,
+    jamais d'image coupée ni déformée (vidéos de téléphone debout comprises) ; une vidéo sans son reçoit un
+    silence ; son AC-3 stéréo ;
+  - **« Remplir tout le disque »** (cochée d'office, comme DeVeDe) : la qualité est calculée pour prendre toute
+    la place du DVD (4,7 Go, ou la place du disque mis : DVD double couche compris), jusqu'à la qualité la plus
+    haute qu'un DVD permet (une vidéo courte ne remplit donc pas tout le disque : TAMGA le dit) ; décochée :
+    qualité normale ; trop long même à la qualité la plus basse : dit clairement, avec quoi faire ;
+  - la qualité prévue s'affiche (« excellente — image 720 × 576, 16:9 ») et la barre de remplissage montre la place ;
+  - **graver** le DVD (options de la 0.1.41 : vitesse, essai, vérification, plusieurs disques ; l'image est gardée
+    pendant l'essai et les copies) ou **enregistrer l'image ISO** (UDF, ce que lisent les lecteurs de salon) ;
+  - ffmpeg, dvdauthor et genisoimage installés s'ils manquent (un mot de passe) ; place libre vérifiée avant de
+    commencer.
+- Sous Windows : le bouton est là, et l'écran dit clairement que le DVD vidéo se fait pour l'instant sous Linux
+  seulement (dvdauthor n'existe pas en version à jour pour Windows).
+- Ligne de commande : `tamga disque dvd-video <vidéos ou dossiers…>` avec `--ntsc`, `--qualite-normale`,
+  `--chapitres N`, `--titre`, `--iso FICHIER.iso`, `--liste`, et les options de gravure.
+- Guide : « Faire un DVD vidéo » (Linux).
+
+### Tests
+- Unitaires : choix de la qualité et de la taille d'image (remplir ou non, très long, trop long), filtres
+  d'image (bandes noires, téléphone debout, PAL/NTSC, 16:9/4:3), chapitres, fichier de dvdauthor, nom du disque,
+  lecture de ce que dit ffprobe ; un vrai DVD vidéo fait avec ffmpeg, dvdauthor et genisoimage : VIDEO_TS, UDF,
+  MPEG-2 720 × 576 16:9, son AC-3, les deux vidéos bout à bout.
+- Test du graveur, Linux : outils installés par TAMGA (`--oui`), `--liste`, image ISO NTSC (UDF, nom du disque),
+  DVD gravé et vérifié sur un disque d'essai, CD refusé. Windows : « seulement sous Linux » dit clairement.
+
 ## [0.1.43] - 2026-12-28 — Pochettes en couleurs (CD, DVD, Blu-ray)
 
 ### Ajouté

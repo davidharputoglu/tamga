@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.sh | bash
 ```
 
-**Windows 10 / 11** — [`tamga-0.1.43-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
+**Windows 10 / 11** — [`tamga-0.1.44-windows-x64-setup.exe`](https://github.com/davidharputoglu/tamga/releases/latest)
 (or the portable version / ou la version portable / ya da taşınabilir sürüm)
 
 ---
@@ -48,6 +48,16 @@ curl -fsSL https://raw.githubusercontent.com/davidharputoglu/tamga/main/install.
 
 Smart Linux package converter, like Alien but with a graphical interface: **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp**
 (+ Solaris .pkg as input), with dependency translation for each distribution.
+
+### What's new in 0.1.44
+
+- **“Make a video DVD (living-room player)”** (Linux): videos of every kind (MP4, MKV, AVI, MOV, phone videos…)
+  become a real DVD for the TV. PAL or NTSC, chapters (at the start of each video and every 5 minutes, or as you
+  choose), black bars when needed (never a cut or stretched picture), silence added to a silent video. TAMGA picks
+  the picture size and quality by itself; **“Fill the whole disc”** (ticked by default, like DeVeDe) uses all the
+  room of the DVD up to the highest quality a DVD allows. Burn it (with the 0.1.41 options) or **save the ISO
+  image**. ffmpeg, dvdauthor and genisoimage are installed if missing. On Windows the screen says it works on Linux
+  only for now. Command line: `tamga disc dvd-video`.
 
 ### What's new in 0.1.43
 
@@ -527,15 +537,15 @@ Options: `… | bash -s -- --appimage` (AppImage in your home folder, no adminis
 
 | File | For | Command |
 |---|---|---|
-| `TAMGA-0.1.43-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.43-1.x86_64.rpm` |
-| `TAMGA_0.1.43_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.43_amd64.deb` |
-| `TAMGA_0.1.43_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.43_amd64.AppImage && ./TAMGA_0.1.43_amd64.AppImage` |
-| `tamga-0.1.43-x86_64.sh` | all distributions | `sh tamga-0.1.43-x86_64.sh` |
-| `tamga-0.1.43-source.tar.gz` | source code | see “Build TAMGA” below |
+| `TAMGA-0.1.44-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.44-1.x86_64.rpm` |
+| `TAMGA_0.1.44_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.44_amd64.deb` |
+| `TAMGA_0.1.44_amd64.AppImage` | all distributions | `chmod +x TAMGA_0.1.44_amd64.AppImage && ./TAMGA_0.1.44_amd64.AppImage` |
+| `tamga-0.1.44-x86_64.sh` | all distributions | `sh tamga-0.1.44-x86_64.sh` |
+| `tamga-0.1.44-source.tar.gz` | source code | see “Build TAMGA” below |
 
 **ARM processors** (Raspberry Pi, ARM computers) — the same files exist for:
-- **aarch64 / arm64** (64-bit): `TAMGA_0.1.43_arm64.deb`, `TAMGA-0.1.43-1.aarch64.rpm`, `TAMGA_0.1.43_aarch64.AppImage`, `tamga-0.1.43-aarch64.sh`
-- **armhf** (32-bit): `TAMGA_0.1.43_armhf.deb`, `TAMGA-0.1.43-1.armhfp.rpm`, `tamga-0.1.43-armhf.sh` (no AppImage)
+- **aarch64 / arm64** (64-bit): `TAMGA_0.1.44_arm64.deb`, `TAMGA-0.1.44-1.aarch64.rpm`, `TAMGA_0.1.44_aarch64.AppImage`, `tamga-0.1.44-aarch64.sh`
+- **armhf** (32-bit): `TAMGA_0.1.44_armhf.deb`, `TAMGA-0.1.44-1.armhfp.rpm`, `tamga-0.1.44-armhf.sh` (no AppImage)
 
 The versions published on GitHub need glibc 2.35 or newer
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -547,8 +557,8 @@ Arch, AppImage, Snap…) to install them on a Linux computer: a warning explains
 
 | File | What it is |
 |---|---|
-| `tamga-0.1.43-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
-| `tamga-0.1.43-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
+| `tamga-0.1.44-windows-x64-setup.exe` | installs TAMGA (for you, or for all users) |
+| `tamga-0.1.44-windows-x64-portable.exe` | runs TAMGA without installing it (USB stick…) |
 
 Both are made by TAMGA itself. They are not signed yet: Windows may show “Windows protected your PC” —
 click **More info** then **Run anyway**. TAMGA uses Microsoft Edge WebView2, included in Windows 11 and in
@@ -599,7 +609,7 @@ Turkish), also shown by `man tamga` once TAMGA is installed.
 GitHub builds them automatically (file `.github/workflows/installateurs.yml`):
 
 1. **Actions** tab → **Installateurs TAMGA** → **Run workflow** button;
-2. or by pushing a version tag: `git tag v0.1.43 && git push origin v0.1.43`.
+2. or by pushing a version tag: `git tag v0.1.44 && git push origin v0.1.44`.
 
 A few minutes later, a new Release appears with, for x86_64, aarch64 and armhf, the .deb, the .rpm, the AppImage, the .sh
 (made by TAMGA itself from the .deb), the Windows `setup.exe` and portable version (built on Windows, then
@@ -639,7 +649,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **TAMGA for Windows**: on Windows, with Rust, Node.js and the Visual Studio build tools:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.43-windows-x64-setup.exe` and `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.44-windows-x64-setup.exe` and `…-portable.exe`.
 
 ### Code layout
 
@@ -668,6 +678,7 @@ core/          conversion engine (Rust, no interface) + tamga-cli tool
   src/usb.rs                                an image on a USB stick (checked, written, read back)
   src/audiocd.rs                            audio CD: music converted by ffmpeg, pauses, CD-TEXT
   src/cover.rs                              covers: real-size PDF with cut and fold marks
+  src/dvdvideo.rs                           video DVD: ffmpeg, dvdauthor, UDF image, fill the disc
   src/discimg.rs                            disc images of other programs: .cue/.bin, .nrg, .ccd, .toc (read, convert, cdrdao)
   src/discimg/                              .mds/.mdf, .mdx, .cdi, .chd, .isz, .ecm, .daa/.gbi, .uif, .c2d, .cif, .b6t, .cso, .gz/.xz
   src/port.rs                               TamgaPort: capture of a Windows installation → USB drive
@@ -700,6 +711,17 @@ The runes use the Noto Sans Old Turkic font, under the
 Convertisseur intelligent de paquets Linux, comme Alien mais avec une interface graphique :
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ Solaris .pkg en entrée), avec traduction des
 dépendances pour chaque distribution.
+
+### Nouveautés de la 0.1.44
+
+- **« Faire un DVD vidéo (lecteur de salon) »** (Linux) : des vidéos de toutes sortes (MP4, MKV, AVI, MOV, vidéos
+  de téléphone…) deviennent un vrai DVD pour la télé. PAL ou NTSC, chapitres (au début de chaque vidéo et toutes
+  les 5 minutes, ou comme vous voulez), bandes noires s'il le faut (jamais d'image coupée ni déformée), silence
+  ajouté à une vidéo sans son. TAMGA choisit tout seul la taille de l'image et la qualité ; **« Remplir tout le
+  disque »** (cochée d'office, comme DeVeDe) prend toute la place du DVD, jusqu'à la qualité la plus haute qu'un DVD
+  permet. Gravez-le (avec les options de la 0.1.41) ou **enregistrez l'image ISO**. ffmpeg, dvdauthor et
+  genisoimage sont installés s'ils manquent. Sous Windows, l'écran dit que c'est pour l'instant sous Linux
+  seulement. En ligne de commande : `tamga disque dvd-video`.
 
 ### Nouveautés de la 0.1.43
 
@@ -1210,15 +1232,15 @@ Options : `… | bash -s -- --appimage` (AppImage dans votre dossier personnel, 
 
 | Fichier | Pour | Commande |
 |---|---|---|
-| `TAMGA-0.1.43-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.43-1.x86_64.rpm` |
-| `TAMGA_0.1.43_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.43_amd64.deb` |
-| `TAMGA_0.1.43_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.43_amd64.AppImage && ./TAMGA_0.1.43_amd64.AppImage` |
-| `tamga-0.1.43-x86_64.sh` | toutes distributions | `sh tamga-0.1.43-x86_64.sh` |
-| `tamga-0.1.43-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
+| `TAMGA-0.1.44-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.44-1.x86_64.rpm` |
+| `TAMGA_0.1.44_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.44_amd64.deb` |
+| `TAMGA_0.1.44_amd64.AppImage` | toutes distributions | `chmod +x TAMGA_0.1.44_amd64.AppImage && ./TAMGA_0.1.44_amd64.AppImage` |
+| `tamga-0.1.44-x86_64.sh` | toutes distributions | `sh tamga-0.1.44-x86_64.sh` |
+| `tamga-0.1.44-source.tar.gz` | code source | voir « Compiler TAMGA » ci-dessous |
 
 **Processeurs ARM** (Raspberry Pi, ordinateurs ARM) — les mêmes fichiers existent pour :
-- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.43_arm64.deb`, `TAMGA-0.1.43-1.aarch64.rpm`, `TAMGA_0.1.43_aarch64.AppImage`, `tamga-0.1.43-aarch64.sh`
-- **armhf** (32 bits) : `TAMGA_0.1.43_armhf.deb`, `TAMGA-0.1.43-1.armhfp.rpm`, `tamga-0.1.43-armhf.sh` (pas d'AppImage)
+- **aarch64 / arm64** (64 bits) : `TAMGA_0.1.44_arm64.deb`, `TAMGA-0.1.44-1.aarch64.rpm`, `TAMGA_0.1.44_aarch64.AppImage`, `tamga-0.1.44-aarch64.sh`
+- **armhf** (32 bits) : `TAMGA_0.1.44_armhf.deb`, `TAMGA-0.1.44-1.armhfp.rpm`, `tamga-0.1.44-armhf.sh` (pas d'AppImage)
 
 Les versions publiées sur GitHub demandent une glibc 2.35 ou plus récente
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -1230,8 +1252,8 @@ explique ce qui ne peut se faire que là-bas (installer le paquet, le dossier de
 
 | Fichier | Ce que c'est |
 |---|---|
-| `tamga-0.1.43-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
-| `tamga-0.1.43-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
+| `tamga-0.1.44-windows-x64-setup.exe` | installe TAMGA (pour vous, ou pour tous les utilisateurs) |
+| `tamga-0.1.44-windows-x64-portable.exe` | lance TAMGA sans l'installer (clé USB…) |
 
 Tous deux sont fabriqués par TAMGA lui-même. Ils ne sont pas encore signés : Windows peut afficher « Windows a
 protégé votre ordinateur » — cliquez sur **Informations complémentaires** puis **Exécuter quand même**. TAMGA
@@ -1286,7 +1308,7 @@ Toutes les commandes, options et exemples sont expliqués dans le **[guide de la
 GitHub les fabrique automatiquement (fichier `.github/workflows/installateurs.yml`) :
 
 1. onglet **Actions** → **Installateurs TAMGA** → bouton **Run workflow** ;
-2. ou en poussant une étiquette de version : `git tag v0.1.43 && git push origin v0.1.43`.
+2. ou en poussant une étiquette de version : `git tag v0.1.44 && git push origin v0.1.44`.
 
 Quelques minutes plus tard, une nouvelle Release apparaît avec, pour x86_64, aarch64 et armhf, le .deb, le .rpm, l'AppImage,
 le .sh (fabriqué par TAMGA lui-même à partir du .deb), le `setup.exe` et la version portable pour Windows
@@ -1327,7 +1349,7 @@ rustup target add x86_64-pc-windows-gnu && sudo dnf install mingw64-gcc   # ou :
 ```
 
 **TAMGA pour Windows** : sous Windows, avec Rust, Node.js et les outils de compilation de Visual Studio :
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.43-windows-x64-setup.exe` et `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.44-windows-x64-setup.exe` et `…-portable.exe`.
 
 ### Organisation du code
 
@@ -1356,6 +1378,7 @@ core/          moteur de conversion (Rust, sans interface) + outil tamga-cli
   src/usb.rs                                une image sur une clé USB (vérifiée, écrite, relue)
   src/audiocd.rs                            CD audio : musique convertie par ffmpeg, pauses, CD-TEXT
   src/cover.rs                              pochettes : PDF à la vraie taille, traits de coupe et de pliage
+  src/dvdvideo.rs                           DVD vidéo : ffmpeg, dvdauthor, image UDF, remplir le disque
   src/discimg.rs                            images des autres programmes : .cue/.bin, .nrg, .ccd, .toc (lire, convertir, cdrdao)
   src/discimg/                              .mds/.mdf, .mdx, .cdi, .chd, .isz, .ecm, .daa/.gbi, .uif, .c2d, .cif, .b6t, .cso, .gz/.xz
   src/port.rs                               TamgaPort : capture d'une installation Windows → clé USB
@@ -1388,6 +1411,16 @@ Les runes utilisent la police Noto Sans Old Turkic, sous
 Alien gibi ama grafik arayüzlü akıllı Linux paket dönüştürücü:
 **.deb ↔ .rpm ↔ Arch ↔ .sh ↔ AppImage ↔ Snap ↔ Flatpak ↔ Slackware ↔ tar ↔ .slp** (+ girdi olarak Solaris .pkg), her dağıtım için
 bağımlılık çevirisiyle.
+
+### 0.1.44 sürümündeki yenilikler
+
+- **« Video DVD'si yap (ev oynatıcısı) »** (Linux): her türden video (MP4, MKV, AVI, MOV, telefon videoları…)
+  televizyon için gerçek bir DVD olur. PAL ya da NTSC, bölümler (her videonun başında ve her 5 dakikada bir, ya da
+  istediğiniz gibi), gerekirse siyah bantlar (görüntü asla kesilmez ya da bozulmaz), sessiz videoya sessizlik
+  eklenir. TAMGA görüntü boyutunu ve kaliteyi kendisi seçer; **« Tüm diski doldur »** (varsayılan olarak işaretli,
+  DeVeDe gibi) DVD'nin tüm yerini bir DVD'nin izin verdiği en yüksek kaliteye kadar kullanır. Yazın (0.1.41
+  seçenekleriyle) ya da **ISO kalıbını kaydedin**. ffmpeg, dvdauthor ve genisoimage eksikse kurulur. Windows'ta
+  ekran bunun şimdilik yalnızca Linux'ta olduğunu söyler. Komut satırı: `tamga disc dvd-video`.
 
 ### 0.1.43 sürümündeki yenilikler
 
@@ -1876,15 +1909,15 @@ sayfasından kendiniz indirin:
 
 | Dosya | Hangi sistem için | Komut |
 |---|---|---|
-| `TAMGA-0.1.43-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.43-1.x86_64.rpm` |
-| `TAMGA_0.1.43_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.43_amd64.deb` |
-| `TAMGA_0.1.43_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.43_amd64.AppImage && ./TAMGA_0.1.43_amd64.AppImage` |
-| `tamga-0.1.43-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.43-x86_64.sh` |
-| `tamga-0.1.43-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
+| `TAMGA-0.1.44-1.x86_64.rpm` | Fedora, RHEL, openSUSE | `sudo dnf install ./TAMGA-0.1.44-1.x86_64.rpm` |
+| `TAMGA_0.1.44_amd64.deb` | Debian, Ubuntu, Mint | `sudo apt install ./TAMGA_0.1.44_amd64.deb` |
+| `TAMGA_0.1.44_amd64.AppImage` | tüm dağıtımlar | `chmod +x TAMGA_0.1.44_amd64.AppImage && ./TAMGA_0.1.44_amd64.AppImage` |
+| `tamga-0.1.44-x86_64.sh` | tüm dağıtımlar | `sh tamga-0.1.44-x86_64.sh` |
+| `tamga-0.1.44-source.tar.gz` | kaynak kod | aşağıdaki « TAMGA'yı derleme » bölümüne bakın |
 
 **ARM işlemciler** (Raspberry Pi, ARM bilgisayarlar) — aynı dosyalar şunlar için de vardır:
-- **aarch64 / arm64** (64 bit): `TAMGA_0.1.43_arm64.deb`, `TAMGA-0.1.43-1.aarch64.rpm`, `TAMGA_0.1.43_aarch64.AppImage`, `tamga-0.1.43-aarch64.sh`
-- **armhf** (32 bit): `TAMGA_0.1.43_armhf.deb`, `TAMGA-0.1.43-1.armhfp.rpm`, `tamga-0.1.43-armhf.sh` (AppImage yok)
+- **aarch64 / arm64** (64 bit): `TAMGA_0.1.44_arm64.deb`, `TAMGA-0.1.44-1.aarch64.rpm`, `TAMGA_0.1.44_aarch64.AppImage`, `tamga-0.1.44-aarch64.sh`
+- **armhf** (32 bit): `TAMGA_0.1.44_armhf.deb`, `TAMGA-0.1.44-1.armhfp.rpm`, `tamga-0.1.44-armhf.sh` (AppImage yok)
 
 GitHub'da yayımlanan sürümler glibc 2.35 veya daha yenisini gerektirir
 (Debian 12, Ubuntu 22.04, Linux Mint 21, Raspberry Pi OS 12, Fedora 36+, openSUSE, Arch…).
@@ -1896,8 +1929,8 @@ yapılabilenleri (paketi kurmak, yapım klasörü, Flatpak…) açıklar.
 
 | Dosya | Nedir |
 |---|---|
-| `tamga-0.1.43-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
-| `tamga-0.1.43-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
+| `tamga-0.1.44-windows-x64-setup.exe` | TAMGA'yı kurar (sizin için ya da tüm kullanıcılar için) |
+| `tamga-0.1.44-windows-x64-portable.exe` | TAMGA'yı kurmadan çalıştırır (USB bellek…) |
 
 İkisini de TAMGA'nın kendisi üretir. Henüz imzalı değiller: Windows « Windows bilgisayarınızı korudu » diyebilir —
 **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. TAMGA, Windows 11'de ve güncel Windows 10'da bulunan
@@ -1949,7 +1982,7 @@ Fransızca, Türkçe) anlatılır; TAMGA kurulduktan sonra `man tamga` ile de g�
 GitHub bunları otomatik olarak oluşturur (`.github/workflows/installateurs.yml` dosyası):
 
 1. **Actions** sekmesi → **Installateurs TAMGA** → **Run workflow** düğmesi;
-2. ya da bir sürüm etiketi göndererek: `git tag v0.1.43 && git push origin v0.1.43`.
+2. ya da bir sürüm etiketi göndererek: `git tag v0.1.44 && git push origin v0.1.44`.
 
 Birkaç dakika sonra x86_64, aarch64 ve armhf için .deb, .rpm, AppImage, .sh (TAMGA'nın kendisi tarafından .deb'den üretilir),
 Windows için `setup.exe` ve taşınabilir sürüm (Windows'ta derlenir, sonra TAMGA'nın kendisi tarafından paketlenir),
@@ -1989,7 +2022,7 @@ rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 ```
 
 **Windows için TAMGA**: Windows'ta Rust, Node.js ve Visual Studio derleme araçlarıyla:
-`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.43-windows-x64-setup.exe` ve `…-portable.exe`.
+`powershell -ExecutionPolicy Bypass -File tools\build-windows.ps1` → `dist\tamga-0.1.44-windows-x64-setup.exe` ve `…-portable.exe`.
 
 ### Kod düzeni
 
@@ -2018,6 +2051,7 @@ core/          dönüştürme motoru (Rust, arayüzsüz) + tamga-cli aracı
   src/usb.rs                                bir kalıp USB belleğe (denetlenir, yazılır, yeniden okunur)
   src/audiocd.rs                            ses CD'si: ffmpeg ile dönüştürülen müzik, duraklamalar, CD-TEXT
   src/cover.rs                              kapaklar: kesme ve katlama çizgili gerçek boyutta PDF
+  src/dvdvideo.rs                           video DVD'si: ffmpeg, dvdauthor, UDF kalıbı, diski doldurma
   src/discimg.rs                            diğer programların kalıpları: .cue/.bin, .nrg, .ccd, .toc (okuma, dönüştürme, cdrdao)
   src/discimg/                              .mds/.mdf, .mdx, .cdi, .chd, .isz, .ecm, .daa/.gbi, .uif, .c2d, .cif, .b6t, .cso, .gz/.xz
   src/port.rs                               TamgaPort: Windows kurulumunun kaydı → USB bellek

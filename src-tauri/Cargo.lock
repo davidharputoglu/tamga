@@ -5053,7 +5053,7 @@ dependencies = [
 
 [[package]]
 name = "tamga"
-version = "0.1.43"
+version = "0.1.44"
 dependencies = [
  "anyhow",
  "log",
@@ -5069,7 +5069,7 @@ dependencies = [
 
 [[package]]
 name = "tamga-core"
-version = "0.1.43"
+version = "0.1.44"
 dependencies = [
  "ab_glyph",
  "aes",
@@ -5108,7 +5108,7 @@ dependencies = [
 
 [[package]]
 name = "tamga-sfx"
-version = "0.1.43"
+version = "0.1.44"
 dependencies = [
  "serde",
  "serde_json",

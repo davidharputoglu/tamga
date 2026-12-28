@@ -605,6 +605,9 @@ fn tool_package(t: &str, m: Manager) -> Option<String> {
         "xorriso" => ("xorriso", "xorriso", "libisoburn"),
         "cdrskin" => ("cdrskin", "cdrskin", "libburn"),
         "cdrdao" => ("cdrdao", "cdrdao", "cdrdao"),
+        "dvdauthor" => ("dvdauthor", "dvdauthor", "dvdauthor"),
+        // Image UDF d'un DVD vidéo (Arch : mkisofs de cdrtools).
+        "genisoimage" => ("genisoimage", "genisoimage", "cdrtools"),
         // CD audio : ffmpeg convertit la musique (Fedora : ffmpeg-free, qui fournit /usr/bin/ffmpeg).
         "ffmpeg" | "ffprobe" => ("ffmpeg", "/usr/bin/ffmpeg", "ffmpeg"),
         // Clé USB d'installation de Windows : FAT32, et install.wim découpé (Fedora : wimlib-utils).
