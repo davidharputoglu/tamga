@@ -5821,3 +5821,118 @@ _D40 = {
 for _key, _vals in _D40.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.41 : options de gravure (comme dans Nero) — vitesse, essai, tampons, vérification, plusieurs disques.
+_D41 = {
+"disc.opts": ("Options de gravure", "Burn options", "Yazma seçenekleri", "خيارات النسخ", "Opzioni di masterizzazione", "Opções de gravação", "Opciones de grabación"),
+"disc.speed": ("Vitesse", "Speed", "Hız", "السرعة", "Velocità", "Velocidade", "Velocidad"),
+"disc.speed_max": ("La plus rapide (conseillé)", "The fastest (recommended)", "En hızlı (önerilir)", "الأسرع (موصى به)", "La più veloce (consigliato)", "A mais rápida (recomendado)", "La más rápida (recomendado)"),
+"disc.speed_max_short": ("la plus rapide", "the fastest", "en hızlı", "الأسرع", "la più veloce", "a mais rápida", "la más rápida"),
+"disc.speed_x": ("{x}x ({k} ko/s)", "{x}x ({k} kB/s)", "{x}x ({k} kB/sn)", "{x}x ({k} ك.ب/ث)", "{x}x ({k} kB/s)", "{x}x ({k} kB/s)", "{x}x ({k} kB/s)"),
+"disc.sim": ("Faire d'abord un essai (le laser reste éteint)", "Do a test first (the laser stays off)", "Önce bir deneme yap (lazer kapalı kalır)", "إجراء تجربة أولًا (يبقى الليزر مطفأ)", "Fare prima una prova (il laser resta spento)", "Fazer primeiro um teste (o laser fica desligado)", "Hacer primero una prueba (el láser queda apagado)"),
+"disc.sim_hint": (
+    "TAMGA fait toute la gravure sans rien écrire, puis grave pour de vrai si l'essai réussit.",
+    "TAMGA does the whole burn without writing anything, then burns for real if the test works.",
+    "TAMGA hiçbir şey yazmadan tüm yazmayı yapar, deneme başarılı olursa gerçekten yazar.",
+    "ينفّذ TAMGA النسخ كله دون كتابة أي شيء، ثم ينسخ فعلًا إن نجحت التجربة.",
+    "TAMGA fa tutta la masterizzazione senza scrivere niente, poi masterizza davvero se la prova riesce.",
+    "O TAMGA faz toda a gravação sem escrever nada e depois grava a sério se o teste correr bem.",
+    "TAMGA hace toda la grabación sin escribir nada y luego graba de verdad si la prueba sale bien."),
+"disc.verify": ("Vérifier le disque après la gravure", "Check the disc after burning", "Yazdıktan sonra diski denetle", "التحقق من القرص بعد النسخ", "Verificare il disco dopo la masterizzazione", "Verificar o disco depois da gravação", "Comprobar el disco después de grabar"),
+"disc.verify_hint": (
+    "TAMGA relit tout le disque et le compare : vous êtes sûr qu'il est bon. Cela prend un peu plus de temps.",
+    "TAMGA reads the whole disc back and compares it: you are sure it is good. It takes a bit longer.",
+    "TAMGA tüm diski yeniden okur ve karşılaştırır: iyi olduğundan emin olursunuz. Biraz daha uzun sürer.",
+    "يعيد TAMGA قراءة القرص كله ويقارنه: تتأكد أنه سليم. يستغرق ذلك وقتًا أطول قليلًا.",
+    "TAMGA rilegge tutto il disco e lo confronta: siete sicuri che sia buono. Ci vuole un po' più di tempo.",
+    "O TAMGA volta a ler o disco todo e compara-o: fica com a certeza de que está bom. Demora um pouco mais.",
+    "TAMGA vuelve a leer todo el disco y lo compara: está seguro de que está bien. Tarda un poco más."),
+"disc.copies": ("Nombre de disques à graver", "Number of discs to burn", "Yazılacak disk sayısı", "عدد الأقراص المراد نسخها", "Numero di dischi da masterizzare", "Número de discos a gravar", "Número de discos que grabar"),
+"disc.burnproof": (
+    "Protection contre les coupures d'écriture (Burn-Proof et autres) : mise d'office quand le graveur la connaît.",
+    "Protection against write interruptions (Burn-Proof and others): always on when the burner has it.",
+    "Yazma kesintilerine karşı koruma (Burn-Proof ve benzerleri): yazıcıda varsa her zaman açık.",
+    "الحماية من انقطاع الكتابة (Burn-Proof وغيرها): مفعّلة دائمًا إن كان الناسخ يدعمها.",
+    "Protezione contro le interruzioni di scrittura (Burn-Proof e altre): sempre attiva se il masterizzatore la ha.",
+    "Proteção contra interrupções de escrita (Burn-Proof e outras): sempre ligada quando o gravador a tem.",
+    "Protección contra cortes de escritura (Burn-Proof y otras): siempre activada si la grabadora la tiene."),
+"disc.sum_sim": ("essai d'abord", "test first", "önce deneme", "تجربة أولًا", "prima una prova", "teste primeiro", "prueba primero"),
+"disc.sum_verify": ("vérifié", "checked", "denetlenir", "مع التحقق", "verificato", "verificado", "comprobado"),
+"disc.sum_copies": ("{n} disques", "{n} discs", "{n} disk", "{n} أقراص", "{n} dischi", "{n} discos", "{n} discos"),
+"disc.buf_fifo": ("Tampon de TAMGA", "TAMGA buffer", "TAMGA arabelleği", "ذاكرة TAMGA المؤقتة", "Buffer di TAMGA", "Memória de TAMGA", "Búfer de TAMGA"),
+"disc.buf_drive": ("Tampon du graveur", "Burner buffer", "Yazıcı arabelleği", "ذاكرة الناسخ المؤقتة", "Buffer del masterizzatore", "Memória do gravador", "Búfer de la grabadora"),
+"disc.buf_windows": ("Tampon de Windows", "Windows buffer", "Windows arabelleği", "ذاكرة ويندوز المؤقتة", "Buffer di Windows", "Memória do Windows", "Búfer de Windows"),
+"disc.live_speed": ("Vitesse : {x}x", "Speed: {x}x", "Hız: {x}x", "السرعة: {x}x", "Velocità: {x}x", "Velocidade: {x}x", "Velocidad: {x}x"),
+"disc.left": ("reste environ {t}", "about {t} left", "yaklaşık {t} kaldı", "بقي نحو {t}", "manca circa {t}", "faltam cerca de {t}", "quedan unos {t}"),
+"disc.left_min": ("{n} min", "{n} min", "{n} dk", "{n} د", "{n} min", "{n} min", "{n} min"),
+"disc.left_s": ("{n} s", "{n} s", "{n} sn", "{n} ث", "{n} s", "{n} s", "{n} s"),
+"disc.step_sim": ("Essai (le laser reste éteint, rien n'est écrit)", "Test (the laser stays off, nothing is written)", "Deneme (lazer kapalı, hiçbir şey yazılmaz)", "تجربة (يبقى الليزر مطفأ، لا يُكتب شيء)", "Prova (il laser resta spento, non si scrive niente)", "Teste (o laser fica desligado, nada é escrito)", "Prueba (el láser queda apagado, no se escribe nada)"),
+"disc.step_verify": ("Vérification du disque (relu et comparé)", "Checking the disc (read back and compared)", "Disk denetleniyor (yeniden okunup karşılaştırılır)", "التحقق من القرص (إعادة قراءة ومقارنة)", "Verifica del disco (riletto e confrontato)", "Verificação do disco (relido e comparado)", "Comprobación del disco (releído y comparado)"),
+"disc.reload": ("remettez le disque dans le graveur pour qu'il soit vérifié", "put the disc back in the burner so it can be checked", "denetlenmesi için diski yazıcıya geri takın", "أعد القرص إلى الناسخ ليتم التحقق منه", "rimettete il disco nel masterizzatore per verificarlo", "volte a pôr o disco no gravador para ser verificado", "vuelva a poner el disco en la grabadora para comprobarlo"),
+"disc.copy_of": ("disque {n} sur {total}", "disc {n} of {total}", "disk {n} / {total}", "القرص {n} من {total}", "disco {n} di {total}", "disco {n} de {total}", "disco {n} de {total}"),
+"disc.next_title": ("Disque {n} sur {total}", "Disc {n} of {total}", "Disk {n} / {total}", "القرص {n} من {total}", "Disco {n} di {total}", "Disco {n} de {total}", "Disco {n} de {total}"),
+"disc.next_text": (
+    "Le disque {n} sur {total} est gravé et éjecté. Mettez un disque vierge dans le graveur : TAMGA continue tout seul dès qu'il le voit.",
+    "Disc {n} of {total} is burned and ejected. Put a blank disc in the burner: TAMGA goes on by itself as soon as it sees it.",
+    "Disk {n} / {total} yazıldı ve çıkarıldı. Yazıcıya boş bir disk takın: TAMGA onu görür görmez kendiliğinden devam eder.",
+    "نُسخ القرص {n} من {total} وأُخرج. ضع قرصًا فارغًا في الناسخ: يتابع TAMGA وحده بمجرد أن يراه.",
+    "Il disco {n} di {total} è masterizzato ed espulso. Mettete un disco vergine nel masterizzatore: TAMGA continua da solo appena lo vede.",
+    "O disco {n} de {total} está gravado e ejetado. Ponha um disco virgem no gravador: o TAMGA continua sozinho assim que o vir.",
+    "El disco {n} de {total} está grabado y expulsado. Ponga un disco virgen en la grabadora: TAMGA sigue solo en cuanto lo vea."),
+"disc.next_wait": ("En attente d'un disque vierge…", "Waiting for a blank disc…", "Boş bir disk bekleniyor…", "في انتظار قرص فارغ…", "In attesa di un disco vergine…", "À espera de um disco virgem…", "Esperando un disco virgen…"),
+"disc.next_stop": ("Arrêter", "Stop", "Durdur", "إيقاف", "Fermare", "Parar", "Parar"),
+"disc.burn_verified": (
+    "✓ Gravé et vérifié : le disque est bon. Il est éjecté : vous pouvez le prendre.",
+    "✓ Burned and checked: the disc is good. It is ejected: you can take it.",
+    "✓ Yazıldı ve denetlendi: disk sağlam. Çıkarıldı: alabilirsiniz.",
+    "✓ نُسخ وتم التحقق منه: القرص سليم. أُخرج: يمكنك أخذه.",
+    "✓ Masterizzato e verificato: il disco è buono. È espulso: potete prenderlo.",
+    "✓ Gravado e verificado: o disco está bom. Foi ejetado: pode tirá-lo.",
+    "✓ Grabado y comprobado: el disco está bien. Se ha expulsado: puede cogerlo."),
+"disc.copies_done": ("✓ {n} disque(s) gravé(s).", "✓ {n} disc(s) burned.", "✓ {n} disk yazıldı.", "✓ نُسخ {n} قرص.", "✓ {n} disco/i masterizzato/i.", "✓ {n} disco(s) gravado(s).", "✓ {n} disco(s) grabado(s)."),
+"disc.copies_verified": ("✓ {n} disque(s) gravé(s) et vérifié(s).", "✓ {n} disc(s) burned and checked.", "✓ {n} disk yazıldı ve denetlendi.", "✓ نُسخ {n} قرص وتم التحقق منه.", "✓ {n} disco/i masterizzato/i e verificato/i.", "✓ {n} disco(s) gravado(s) e verificado(s).", "✓ {n} disco(s) grabado(s) y comprobado(s)."),
+"err.disc_sim_windows": (
+    "Sous Windows, l'essai (simulation) n'est pas possible : seulement sous Linux.",
+    "On Windows, the test (simulation) is not possible: only on Linux.",
+    "Windows'ta deneme (benzetim) yapılamaz: yalnızca Linux'ta.",
+    "التجربة (المحاكاة) غير ممكنة على ويندوز: على لينكس فقط.",
+    "Su Windows la prova (simulazione) non è possibile: solo su Linux.",
+    "No Windows, o teste (simulação) não é possível: só no Linux.",
+    "En Windows la prueba (simulación) no es posible: solo en Linux."),
+"err.disc_sim_media": (
+    "Ce disque ne permet pas d'essai : seuls les CD-R, CD-RW, DVD-R et DVD-RW le permettent (pas les DVD+R, DVD+RW ni les Blu-ray).",
+    "This disc does not allow a test: only CD-R, CD-RW, DVD-R and DVD-RW do (not DVD+R, DVD+RW or Blu-ray).",
+    "Bu disk denemeye izin vermez: yalnızca CD-R, CD-RW, DVD-R ve DVD-RW izin verir (DVD+R, DVD+RW ve Blu-ray değil).",
+    "هذا القرص لا يسمح بالتجربة: تسمح بها أقراص CD-R وCD-RW وDVD-R وDVD-RW فقط (لا DVD+R ولا DVD+RW ولا Blu-ray).",
+    "Questo disco non permette la prova: solo CD-R, CD-RW, DVD-R e DVD-RW la permettono (non DVD+R, DVD+RW né Blu-ray).",
+    "Este disco não permite teste: só os CD-R, CD-RW, DVD-R e DVD-RW o permitem (não os DVD+R, DVD+RW nem os Blu-ray).",
+    "Este disco no permite prueba: solo los CD-R, CD-RW, DVD-R y DVD-RW la permiten (no los DVD+R, DVD+RW ni los Blu-ray)."),
+"err.disc_sim_blank": (
+    "L'essai se fait sur un disque vierge : un essai n'efface rien.",
+    "The test is done on a blank disc: a test erases nothing.",
+    "Deneme boş bir diskte yapılır: deneme hiçbir şeyi silmez.",
+    "تُجرى التجربة على قرص فارغ: التجربة لا تمحو شيئًا.",
+    "La prova si fa su un disco vergine: una prova non cancella niente.",
+    "O teste faz-se num disco virgem: um teste não apaga nada.",
+    "La prueba se hace en un disco virgen: una prueba no borra nada."),
+"err.disc_verify": (
+    "Le disque ne contient pas exactement ce qui devait être gravé : il est peut-être abîmé. Essayez un autre disque, ou une vitesse plus lente.",
+    "The disc does not hold exactly what was to be burned: it may be damaged. Try another disc, or a slower speed.",
+    "Disk yazılması gerekeni tam olarak içermiyor: bozuk olabilir. Başka bir disk ya da daha yavaş bir hız deneyin.",
+    "لا يحتوي القرص بالضبط على ما كان يجب نسخه: ربما هو تالف. جرّب قرصًا آخر، أو سرعة أبطأ.",
+    "Il disco non contiene esattamente ciò che doveva essere masterizzato: forse è rovinato. Provate un altro disco, o una velocità più lenta.",
+    "O disco não contém exatamente o que devia ser gravado: talvez esteja danificado. Experimente outro disco, ou uma velocidade mais lenta.",
+    "El disco no contiene exactamente lo que se debía grabar: quizá esté dañado. Pruebe otro disco, o una velocidad más lenta."),
+}
+for _key, _vals in _D41.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text
+
+# 0.1.41 : le guide parle des options de gravure.
+_D41G = {
+'guide.discburn.h': ("Mettez un disque vierge, ajoutez les fichiers, puis « Graver ». Avec plusieurs graveurs, TAMGA propose celui qui a un disque vierge. Dans « Options de gravure » : la vitesse, un essai d'abord, la vérification, plusieurs disques.", 'Insert a blank disc, add the files, then “Burn”. With several burners, TAMGA proposes the one holding a blank disc. In “Burn options”: the speed, a test first, the check, several discs.', 'Boş bir disk takın, dosyaları ekleyin, sonra « Yaz ». Birden çok yazıcı varsa TAMGA boş disk olanı önerir. « Yazma seçenekleri » içinde: hız, önce deneme, denetim, birden çok disk.', 'ضع قرصًا فارغًا، وأضف الملفات، ثم «نسخ». عند وجود عدة نواسخ، يقترح TAMGA الناسخ الذي فيه قرص فارغ. في «خيارات النسخ»: السرعة، والتجربة أولًا، والتحقق، وعدة أقراص.', 'Inserite un disco vergine, aggiungete i file, poi «Masterizza». Con più masterizzatori, TAMGA propone quello con un disco vergine. In «Opzioni di masterizzazione»: la velocità, prima una prova, la verifica, più dischi.', 'Ponha um disco virgem, acrescente os ficheiros e depois «Gravar». Com vários gravadores, o TAMGA propõe o que tem um disco virgem. Em «Opções de gravação»: a velocidade, um teste primeiro, a verificação, vários discos.', 'Introduzca un disco virgen, añada los archivos y luego «Grabar». Con varias grabadoras, TAMGA propone la que tiene un disco virgen. En «Opciones de grabación»: la velocidad, una prueba primero, la comprobación, varios discos.'),
+'guide.discisob.h': ("Glissez l'image sur TAMGA (ou « Choisir une image… »), mettez un disque vierge, puis « Graver ». Dans « Options de gravure » : la vitesse, un essai d'abord, la vérification, plusieurs disques.", 'Drop the image on TAMGA (or “Choose an image…”), insert a blank disc, then “Burn”. In “Burn options”: the speed, a test first, the check, several discs.', "Kalıbı TAMGA'nın üzerine bırakın (ya da « Bir kalıp seç… »), boş bir disk takın, sonra « Yaz ». « Yazma seçenekleri » içinde: hız, önce deneme, denetim, birden çok disk.", 'اسحب الصورة إلى TAMGA (أو «اختيار صورة…»)، ضع قرصًا فارغًا، ثم «نسخ». في «خيارات النسخ»: السرعة، والتجربة أولًا، والتحقق، وعدة أقراص.', "Trascinate l'immagine su TAMGA (o «Scegli un'immagine…»), inserite un disco vergine, poi «Masterizza». In «Opzioni di masterizzazione»: la velocità, prima una prova, la verifica, più dischi.", 'Arraste a imagem para o TAMGA (ou «Escolher uma imagem…»), ponha um disco virgem e depois «Gravar». Em «Opções de gravação»: a velocidade, um teste primeiro, a verificação, vários discos.', 'Arrastre la imagen a TAMGA (o «Elegir una imagen…»), introduzca un disco virgen y luego «Grabar». En «Opciones de grabación»: la velocidad, una prueba primero, la comprobación, varios discos.'),
+}
+for _key, _vals in _D41G.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

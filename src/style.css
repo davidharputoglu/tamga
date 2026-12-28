@@ -978,3 +978,16 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .disc-fill.over .disc-fill-bar span { background: #e5484d; }
 .disc-fill p { margin: 6px 0 0; }
 .disc-fill.over p { color: #ff8a8d; font-weight: 600; }
+
+/* Options de gravure (0.1.41) */
+.disc-opts { margin: 10px 0 6px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; }
+.disc-opts summary { cursor: pointer; font-weight: 600; }
+.disc-opts[open] summary { margin-bottom: 8px; }
+.disc-opts .field select { max-width: 320px; }
+.disc-copies input { width: 90px; }
+.busy-live { margin: 14px auto 0; max-width: 560px; display: grid; gap: 8px; text-align: left; }
+.busy-gauge { display: grid; grid-template-columns: 11em 1fr 3.5em; gap: 10px; align-items: center; font-size: 0.9rem; color: var(--texte-doux); }
+.busy-gauge b { text-align: right; color: var(--texte); font-weight: 600; }
+.busy-gauge .disc-fill-bar span { background: var(--turquoise); }
+.busy-gauge.low .disc-fill-bar span { background: #e66100; }
+#busy-speed { margin: 2px 0 0; color: var(--texte); }

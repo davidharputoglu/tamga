@@ -1060,21 +1060,28 @@ is: .iso (a Linux distribution, a backup…), and the images of other programs: 
 and the same images compressed in .gz or .xz (.iso.gz, .bin.xz…). A disc of files is
 burned like an ISO image; an audio CD, a mixed CD, a Video CD or a game disc is burned
 onto a CD in one go, sector by sector (Linux: cdrdao, installed with --yes if missing;
-Windows: audio CDs only, with IMAPI2). \"image\" says what an image holds. \"convert\" turns
-an image into a .iso (disc of files), or into .bin + .cue when there is music (one .bin
-per track); the original image is not changed, the result goes next to it. \"erase\"
-empties a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every
-sector (longer, for a disc that causes trouble). \"copy\" copies a data CD, DVD or Blu-ray
-into an ISO image (Downloads, named after the disc); a disc burned in one go is copied
-sector by sector (a startable disc stays startable). Store-bought discs protected
-against copying and audio CDs are not copied.
+Windows: audio CDs only, with IMAPI2). Burn options, like Nero: --speed (\"speeds\" lists
+those the burner accepts with the disc in it), --test (a test first with the laser off,
+nothing written; Linux, CD-R/RW and DVD-R/RW), --verify (the disc read back and compared
+after burning), --copies N (TAMGA waits for each blank disc by itself); protection
+against write interruptions (Burn-Proof and others) is always on when the burner has it.
+\"image\" says what an image holds. \"convert\" turns an image into a .iso (disc of files),
+or into .bin + .cue when there is music (one .bin per track); the original image is not
+changed, the result goes next to it. \"erase\" empties a rewritable disc (CD-RW, DVD±RW,
+BD-RE) to use it again; --full rewrites every sector (longer, for a disc that causes
+trouble). \"copy\" copies a data CD, DVD or Blu-ray into an ISO image (Downloads, named
+after the disc); a disc burned in one go is copied sector by sector (a startable disc
+stays startable). Store-bought discs protected against copying and audio CDs are not
+copied.
 
 Usage:
-  tamga disc drives | burn <files or folders…> [--drive ID] [--name NAME]
-      [--add | --erase] [--no-close] [--yes] | burn-image <image> [--drive ID] [--erase]
-      [--no-close] [--yes] | erase [--drive ID] [--full] [--yes] | copy [--drive ID]
-      [--out FILE.iso] | image <image> | convert <image> [--out FILE] | iso <folder>
-      [--name NAME] [--out FILE.iso] [--yes]
+  tamga disc drives | speeds [--drive ID] | burn <files or folders…> [--drive ID]
+      [--name NAME] [--add | --erase] [--no-close] [--speed 16x] [--test | --test-only]
+      [--verify] [--copies N] [--yes] | burn-image <image> [--drive ID] [--erase]
+      [--no-close] [--speed 16x] [--test | --test-only] [--verify] [--copies N] [--yes]
+      | erase [--drive ID] [--full] [--yes] | copy [--drive ID] [--out FILE.iso] | image
+      <image> | convert <image> [--out FILE] | iso <folder> [--name NAME]
+      [--out FILE.iso] [--yes]
 
 Options:
   --name NAME
@@ -1093,6 +1100,16 @@ Options:
       leave the disc open, to add files later (without it: closed, readable everywhere)
   --erase
       with burn: erase a rewritable disc that already holds files
+  --speed 16x
+      burn speed: 16 or 16x (times), 4234k (kB/s), max (the fastest, without it);
+      \"speeds\" lists those the burner accepts with the disc in it
+  --test
+      a test first, laser off (nothing is written), then the real burn (Linux; CD-R/RW
+      and DVD-R/RW only); --test-only: the test alone
+  --verify
+      read the disc back after burning and compare it (a damaged disc is found)
+  --copies N
+      burn N discs one after the other: TAMGA waits for the next blank disc by itself
   --full
       with erase: full erase (every sector)
   --yes
@@ -1107,6 +1124,12 @@ Examples:
       …and files added to it later
   tamga disc burn-iso debian-13.2.0-amd64-netinst.iso
       a Linux installation disc
+  tamga disc burn ~/Music --speed 8x --test --verify
+      at 8x, a test first, checked afterwards
+  tamga disc burn-image party.iso --copies 5
+      five discs of the same image
+  tamga disc speeds
+      the speeds of the burner with the disc in it
   tamga disc erase
       empty the rewritable disc in the burner
   tamga disc copy
@@ -1143,8 +1166,13 @@ distribution Linux, une sauvegarde…), et les images des autres programmes : .c
 (PSP), et ces mêmes images compressées en .gz ou .xz (.iso.gz, .bin.xz…). Un disque de
 fichiers est gravé comme une image ISO ; un CD audio, un CD mixte, un Vidéo CD ou un
 disque de jeu est gravé sur un CD d'un seul coup, secteur par secteur (Linux : cdrdao,
-installé avec --oui s'il manque ; Windows : CD audio seulement, avec IMAPI2). « image »
-dit ce que contient une image. « convertir » transforme une image en .iso (disque de
+installé avec --oui s'il manque ; Windows : CD audio seulement, avec IMAPI2). Options de
+gravure, comme dans Nero : --vitesse (« vitesses » donne celles que le graveur accepte
+avec le disque mis), --essai (un essai d'abord, laser éteint, rien n'est écrit ; Linux,
+CD-R/RW et DVD-R/RW), --verifier (le disque relu et comparé après la gravure), --copies
+N (TAMGA attend tout seul chaque disque vierge) ; la protection contre les coupures
+d'écriture (Burn-Proof et autres) est mise d'office quand le graveur la connaît. « image
+» dit ce que contient une image. « convertir » transforme une image en .iso (disque de
 fichiers), ou en .bin + .cue s'il y a de la musique (un .bin par piste) ; l'image
 d'origine ne change pas, le résultat va à côté. « effacer » vide un disque
 réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque
@@ -1155,12 +1183,14 @@ démarrable). Les disques du commerce protégés contre la copie et les CD audio
 pas copiés.
 
 Utilisation :
-  tamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM]
-      [--ajouter | --effacer] [--ne-pas-cloturer] [--oui] | graver-image <image>
-      [--graveur ID] [--effacer] [--ne-pas-cloturer] [--oui] | effacer [--graveur ID]
-      [--complet] [--oui] | copier [--lecteur ID] [--out FICHIER.iso] | image <image> |
-      convertir <image> [--out FICHIER] | iso <dossier> [--nom NOM] [--out FICHIER.iso]
-      [--oui]
+  tamga disque lecteurs | vitesses [--graveur ID] | graver <fichiers ou dossiers…>
+      [--graveur ID] [--nom NOM] [--ajouter | --effacer] [--ne-pas-cloturer]
+      [--vitesse 16x] [--essai | --essai-seul] [--verifier] [--copies N] [--oui] |
+      graver-image <image> [--graveur ID] [--effacer] [--ne-pas-cloturer]
+      [--vitesse 16x] [--essai | --essai-seul] [--verifier] [--copies N] [--oui] |
+      effacer [--graveur ID] [--complet] [--oui] | copier [--lecteur ID]
+      [--out FICHIER.iso] | image <image> | convertir <image> [--out FICHIER] | iso
+      <dossier> [--nom NOM] [--out FICHIER.iso] [--oui]
 
 Options :
   --nom NOM
@@ -1181,6 +1211,17 @@ Options :
       clôturé, lisible partout)
   --effacer
       avec graver : effacer un disque réinscriptible qui contient déjà des fichiers
+  --vitesse 16x
+      vitesse de gravure : 16 ou 16x (fois), 4234k (ko/s), max (la plus rapide, sans
+      elle) ; « vitesses » donne celles que le graveur accepte avec le disque mis
+  --essai
+      un essai d'abord, laser éteint (rien n'est écrit), puis la vraie gravure (Linux ;
+      CD-R/RW et DVD-R/RW seulement) ; --essai-seul : l'essai seul
+  --verifier
+      relire le disque après la gravure et le comparer (un disque abîmé est repéré)
+  --copies N
+      graver N disques l'un après l'autre : TAMGA attend tout seul le disque vierge
+      suivant
   --complet
       avec effacer : effacement complet (chaque secteur)
   --oui
@@ -1196,6 +1237,12 @@ Exemples :
       …et fichiers ajoutés plus tard
   tamga disque graver-iso debian-13.2.0-amd64-netinst.iso
       un disque d'installation de Linux
+  tamga disque graver ~/Musique --vitesse 8x --essai --verifier
+      à 8x, un essai d'abord, vérifié après
+  tamga disque graver-image fete.iso --copies 5
+      cinq disques de la même image
+  tamga disque vitesses
+      les vitesses du graveur avec le disque mis
   tamga disque effacer
       vider le disque réinscriptible du graveur
   tamga disque copier
@@ -1231,19 +1278,26 @@ dağıtımı, bir yedek…) ve diğer programların kalıpları: .cue/.bin (CDRW
 sıkıştırılmış aynı kalıplar (.iso.gz, .bin.xz…). Dosya diski bir ISO kalıbı gibi
 yazılır; ses CD'si, karışık CD, Video CD ya da oyun diski bir CD'ye tek seferde, sektör
 sektör yazılır (Linux: cdrdao, yoksa --yes ile kurulur; Windows: yalnızca ses CD'leri,
-IMAPI2 ile). « image » bir kalıbın neler içerdiğini söyler. « convert » bir kalıbı
-.iso'ya (dosya diski) ya da müzik varsa .bin + .cue'ya (her parça için bir .bin)
-dönüştürür; asıl kalıp değişmez, sonuç yanına kaydedilir. « erase » yeniden yazılabilir
-bir diski (CD-RW, DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü
-yeniden yazar (daha uzun, sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si
-ya da Blu-ray'ini bir ISO kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde
-yazılmış bir disk sektör sektör kopyalanır (açılış diski açılış diski olarak kalır).
-Kopyalamaya karşı korunan satın alınmış diskler ve ses CD'leri kopyalanmaz.
+IMAPI2 ile). Nero'daki gibi yazma seçenekleri: --speed (« speeds » yazıcının takılı
+diskle kabul ettiği hızları listeler), --test (önce lazer kapalı bir deneme, hiçbir şey
+yazılmaz; Linux, CD-R/RW ve DVD-R/RW), --verify (yazdıktan sonra disk yeniden okunup
+karşılaştırılır), --copies N (TAMGA her boş diski kendiliğinden bekler); yazma
+kesintilerine karşı koruma (Burn-Proof ve benzerleri) yazıcıda varsa her zaman açıktır.
+« image » bir kalıbın neler içerdiğini söyler. « convert » bir kalıbı .iso'ya (dosya
+diski) ya da müzik varsa .bin + .cue'ya (her parça için bir .bin) dönüştürür; asıl kalıp
+değişmez, sonuç yanına kaydedilir. « erase » yeniden yazılabilir bir diski (CD-RW,
+DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha
+uzun, sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-ray'ini
+bir ISO kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk
+sektör sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya karşı
+korunan satın alınmış diskler ve ses CD'leri kopyalanmaz.
 
 Kullanım:
-  tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD]
-      [--add | --erase] [--no-close] [--yes] | burn-image <kalıp> [--drive KİMLİK]
-      [--erase] [--no-close] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy
+  tamga disc drives | speeds [--drive KİMLİK] | burn <dosyalar ya da klasörler…>
+      [--drive KİMLİK] [--name AD] [--add | --erase] [--no-close] [--speed 16x]
+      [--test | --test-only] [--verify] [--copies N] [--yes] | burn-image <kalıp>
+      [--drive KİMLİK] [--erase] [--no-close] [--speed 16x] [--test | --test-only]
+      [--verify] [--copies N] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy
       [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert <kalıp> [--out DOSYA]
       | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
 
@@ -1264,6 +1318,16 @@ Seçenekler:
       okunur)
   --erase
       burn ile: zaten dosya içeren yeniden yazılabilir bir diski sil
+  --speed 16x
+      yazma hızı: 16 ya da 16x (kat), 4234k (kB/sn), max (en hızlı, verilmezse); «
+      speeds » yazıcının takılı diskle kabul ettiği hızları listeler
+  --test
+      önce lazer kapalı bir deneme (hiçbir şey yazılmaz), sonra gerçek yazma (Linux;
+      yalnızca CD-R/RW ve DVD-R/RW); --test-only: yalnızca deneme
+  --verify
+      yazdıktan sonra diski yeniden oku ve karşılaştır (bozuk disk bulunur)
+  --copies N
+      N diski art arda yaz: TAMGA bir sonraki boş diski kendiliğinden bekler
   --full
       erase ile: tam silme (her sektör)
   --yes
@@ -1278,6 +1342,12 @@ Seçenekler:
       …ve daha sonra dosya eklenir
   tamga disc burn-iso debian-13.2.0-amd64-netinst.iso
       bir Linux kurulum diski
+  tamga disc burn ~/Music --speed 8x --test --verify
+      8x hızda, önce deneme, sonra denetim
+  tamga disc burn-image party.iso --copies 5
+      aynı kalıptan beş disk
+  tamga disc speeds
+      takılı diskle yazıcının hızları
   tamga disc erase
       yazıcıdaki yeniden yazılabilir diski boşalt
   tamga disc copy

@@ -677,14 +677,30 @@ async fn disc_items(paths: Vec<String>) -> serde_json::Value {
     .unwrap_or(serde_json::Value::Null)
 }
 
-/// Grave des fichiers et des dossiers. Avancement : « disc-burn » ({ stage, pct }).
+/// Les vitesses que le graveur accepte avec le disque qui est dedans, et pourquoi la simulation n'est
+/// pas possible (null : elle l'est).
 #[tauri::command]
-async fn disc_burn(id: String, paths: Vec<String>, label: String, way: tamga_core::disc::Way, close: bool, app: tauri::AppHandle) -> Result<(), String> {
+async fn disc_speeds(id: String) -> serde_json::Value {
+    tauri::async_runtime::spawn_blocking(move || {
+        let speeds = tamga_core::disc::speeds(&id).unwrap_or_default();
+        let media = tamga_core::disc::probe(&id).ok().flatten();
+        serde_json::json!({ "speeds": speeds, "sim": tamga_core::disc::simulate_problem(media.as_ref()), "family": media.map(|m| m.family) })
+    })
+    .await
+    .unwrap_or(serde_json::Value::Null)
+}
+
+/// Grave des fichiers et des dossiers. Avancement : « disc-burn » ({ stage, pct } ; stage « live f b x » :
+/// tampons et vitesse réelle).
+#[tauri::command]
+async fn disc_burn(id: String, paths: Vec<String>, label: String, way: tamga_core::disc::Way, close: bool, options: Option<tamga_core::disc::BurnOptions>, app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Emitter;
     tauri::async_runtime::spawn_blocking(move || {
         let items: Vec<std::path::PathBuf> = paths.iter().map(std::path::PathBuf::from).collect();
-        tamga_core::disc::burn_data(&id, &items, &label, way, close, &|stage, pct| {
-            let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+        tamga_core::disc::with_options(options.unwrap_or_default(), || {
+            tamga_core::disc::burn_data(&id, &items, &label, way, close, &|stage, pct| {
+                let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+            })
         })
         .map_err(err_string)
     })
@@ -694,11 +710,13 @@ async fn disc_burn(id: String, paths: Vec<String>, label: String, way: tamga_cor
 
 /// Grave une image ISO telle quelle. Avancement : « disc-burn » ({ stage, pct }).
 #[tauri::command]
-async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, password: Option<String>, app: tauri::AppHandle) -> Result<(), String> {
+async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, password: Option<String>, options: Option<tamga_core::disc::BurnOptions>, app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Emitter;
     tauri::async_runtime::spawn_blocking(move || {
-        tamga_core::disc::burn_image_with(&id, std::path::Path::new(&iso), password.as_deref(), erase, close, &|stage, pct| {
-            let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+        tamga_core::disc::with_options(options.unwrap_or_default(), || {
+            tamga_core::disc::burn_image_with(&id, std::path::Path::new(&iso), password.as_deref(), erase, close, &|stage, pct| {
+                let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+            })
         })
         .map_err(err_string)
     })
@@ -977,6 +995,7 @@ pub fn run() {
             disc_items,
             disc_burn,
             disc_burn_iso,
+            disc_speeds,
             disc_erase,
             disc_copy_info,
             disc_image_info,

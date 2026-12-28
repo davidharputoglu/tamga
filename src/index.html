@@ -120,7 +120,7 @@
         <button class="tool-btn" id="btn-open-disc-era" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5 5l14 14"/></svg><span data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</span></button>
         <button class="tool-btn" id="btn-open-usb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v5H9z"/><path d="M7 7h10v11a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/><path d="M11 4h.01M13 4h.01M10 13l2 2 2-2"/></svg><span data-i18n="home.usb">Mettre une image sur une clé USB (pour démarrer un PC)</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.40</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.41</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -138,6 +138,12 @@
         <p class="muted" id="busy-file"></p>
         <p class="muted small" id="busy-wait-line"><span data-i18n="busy.wait"></span> <span id="busy-time"></span></p>
         <ol class="busy-steps" id="busy-steps" hidden></ol>
+        <!-- Gravure : tampons (comme dans Nero), vitesse réelle et temps restant -->
+        <div class="busy-live" id="busy-live" hidden>
+          <div class="busy-gauge"><span id="busy-gauge1-name" data-i18n="disc.buf_fifo">Tampon de TAMGA</span><div class="disc-fill-bar"><span id="busy-gauge1"></span></div><b id="busy-gauge1-pct"></b></div>
+          <div class="busy-gauge" id="busy-gauge2-row"><span data-i18n="disc.buf_drive">Tampon du graveur</span><div class="disc-fill-bar"><span id="busy-gauge2"></span></div><b id="busy-gauge2-pct"></b></div>
+          <p class="small" id="busy-speed"></p>
+        </div>
         <details class="busy-details" id="busy-details"><summary data-i18n="busy.details">Détails</summary><pre class="install-log" id="busy-log" hidden></pre></details>
       </div>
     </section>
@@ -675,6 +681,14 @@
         </div>
         <p class="small" id="disc-burn-append-note" data-i18n="disc.append_note" hidden>Les fichiers seront ajoutés à ce disque : ceux déjà gravés restent.</p>
         <label class="check"><input type="checkbox" id="disc-burn-close" checked><span><span data-i18n="disc.close">Clôturer le disque</span><small data-i18n="disc.close_hint"></small></span></label>
+        <details class="disc-opts" id="disc-burn-opts">
+          <summary><span data-i18n="disc.opts">Options de gravure</span> <small class="muted" id="disc-burn-opts-sum"></small></summary>
+          <label class="field"><span data-i18n="disc.speed">Vitesse</span><select id="disc-burn-speed"><option value="" data-i18n="disc.speed_max">La plus rapide (conseillé)</option></select></label>
+          <label class="check" id="disc-burn-sim-row"><input type="checkbox" id="disc-burn-sim"><span><span data-i18n="disc.sim">Faire d'abord un essai (le laser reste éteint)</span><small id="disc-burn-sim-hint"></small></span></label>
+          <label class="check"><input type="checkbox" id="disc-burn-verify" checked><span><span data-i18n="disc.verify">Vérifier le disque après la gravure</span><small data-i18n="disc.verify_hint"></small></span></label>
+          <label class="field disc-copies"><span data-i18n="disc.copies">Nombre de disques à graver</span><input type="number" id="disc-burn-copies" min="1" max="99" value="1" inputmode="numeric"></label>
+          <p class="small muted" data-i18n="disc.burnproof"></p>
+        </details>
         <div class="quick-actions"><button class="btn primary" id="disc-burn-go" type="button" data-i18n="disc.burn_go" disabled>Graver</button></div>
         <p class="install-status" id="disc-burn-status" hidden></p>
       </div>
@@ -697,6 +711,14 @@
         <p class="note" id="disc-isob-why" hidden></p>
         <label class="check" id="disc-isob-erase-row" hidden><input type="checkbox" id="disc-isob-erase"><span data-i18n="disc.erase_ok">J'accepte d'effacer ce qu'il y a sur ce disque</span></label>
         <label class="check" id="disc-isob-close-row"><input type="checkbox" id="disc-isob-close" checked><span><span data-i18n="disc.close">Clôturer le disque</span><small data-i18n="disc.close_hint"></small></span></label>
+        <details class="disc-opts" id="disc-isob-opts">
+          <summary><span data-i18n="disc.opts">Options de gravure</span> <small class="muted" id="disc-isob-opts-sum"></small></summary>
+          <label class="field"><span data-i18n="disc.speed">Vitesse</span><select id="disc-isob-speed"><option value="" data-i18n="disc.speed_max">La plus rapide (conseillé)</option></select></label>
+          <label class="check" id="disc-isob-sim-row"><input type="checkbox" id="disc-isob-sim"><span><span data-i18n="disc.sim">Faire d'abord un essai (le laser reste éteint)</span><small id="disc-isob-sim-hint"></small></span></label>
+          <label class="check"><input type="checkbox" id="disc-isob-verify" checked><span><span data-i18n="disc.verify">Vérifier le disque après la gravure</span><small data-i18n="disc.verify_hint"></small></span></label>
+          <label class="field disc-copies"><span data-i18n="disc.copies">Nombre de disques à graver</span><input type="number" id="disc-isob-copies" min="1" max="99" value="1" inputmode="numeric"></label>
+          <p class="small muted" data-i18n="disc.burnproof"></p>
+        </details>
         <div class="quick-actions"><button class="btn primary" id="disc-isob-go" type="button" data-i18n="disc.burn_go" disabled>Graver</button></div>
         <p class="install-status" id="disc-isob-status" hidden></p>
       </div>
@@ -996,7 +1018,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.40</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.41</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>
@@ -1239,6 +1261,16 @@
     </div>
   </dialog>
 
+
+  <!-- Plusieurs disques : TAMGA attend le disque suivant -->
+  <dialog id="disc-next" class="about">
+    <h2 id="disc-next-title"></h2>
+    <p id="disc-next-text"></p>
+    <p class="small muted" id="disc-next-wait" data-i18n="disc.next_wait">En attente d'un disque vierge…</p>
+    <div class="actions">
+      <button class="btn ghost small" id="disc-next-stop" data-i18n="disc.next_stop">Arrêter</button>
+    </div>
+  </dialog>
 
   <div id="toast" class="toast" hidden></div>
 

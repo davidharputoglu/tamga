@@ -130,6 +130,34 @@ jobs:
           test -f /mnt/iso/autre.txt
           diff -r "essai/Mes vacances à Metz" "/mnt/iso/Mes vacances à Metz"
           sudo umount /mnt/iso
+      - name: Options de gravure — vitesses, essai (rien n'est écrit), vitesse choisie, vérification, refus
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          truncate -s 300M /tmp/opt.img
+          $T disque vitesses --graveur stdio:/tmp/opt.img 2>&1 | tee vit.txt
+          grep -q "Essai possible\|test possible" vit.txt
+          # Essai seul : tout se passe comme une gravure, mais le disque reste vide.
+          $T disque graver "essai/Mes vacances à Metz" --graveur stdio:/tmp/opt.img --essai-seul 2>&1 | tee essai.txt
+          grep -q "rien n'a été écrit\|nothing was written" essai.txt
+          test "$(tr -d '\000' < /tmp/opt.img | wc -c)" = 0
+          # Essai, puis vraie gravure à 8x, vérifiée.
+          $T disque graver "essai/Mes vacances à Metz" --graveur stdio:/tmp/opt.img --essai --verifier --vitesse 8x 2>&1 | tee verif.txt
+          grep -q "8.0x" verif.txt
+          grep -q "vérification / checking 100" verif.txt
+          grep -q "le disque est bon\|the disc is good" verif.txt
+          sudo mount -o loop,ro /tmp/opt.img /mnt/iso
+          diff -r "essai/Mes vacances à Metz" "/mnt/iso/Mes vacances à Metz"
+          sudo umount /mnt/iso
+          # Un essai n'efface rien : refusé sur un disque à effacer.
+          if $T disque graver essai/autre.txt --graveur stdio:/tmp/opt.img --effacer --essai 2> sim.txt; then exit 1; fi
+          cat sim.txt; grep -q "disque vierge\|blank disc" sim.txt
+          if $T disque graver essai/autre.txt --graveur stdio:/tmp/opt.img --effacer --vitesse vite 2> v.txt; then exit 1; fi
+          cat v.txt
+          # Image gravée et vérifiée (le disque abîmé est repéré dans les tests unitaires).
+          $T disc burn-image /tmp/image.iso --drive stdio:/tmp/opt.img --erase --verify --speed max 2>&1 | tee verif2.txt
+          grep -q "checking 100" verif2.txt
+          cmp -n "$(stat -c%s /tmp/image.iso)" /tmp/image.iso /tmp/opt.img
       - name: Copier un disque dans une image ISO (disque en deux fois, puis disque gravé d'un coup), refus
         run: |
           set -x
@@ -385,7 +413,7 @@ jobs:
           if (-not (Select-String -Path copier.txt -Pattern 'Aucun lecteur|No CD')) { "phrase attendue absente (copie)"; exit 1 }
           # Scripts de TAMGA (core/src/disc.rs) : compilés et lancés par Windows PowerShell 5.1, comme TAMGA.
           $src = Get-Content core\src\disc.rs -Raw
-          foreach ($n in 'ISO_PS1','BURN_PS1','DRIVES_PS1') {
+          foreach ($n in 'ISO_PS1','BURN_PS1','DRIVES_PS1','SPEEDS_PS1') {
             $m = [regex]::Match($src, "const $n`: &str = r#`"(.*?)`"#;", 'Singleline')
             if (-not $m.Success) { "script $n introuvable"; exit 1 }
             Set-Content -Encoding UTF8 "$n.ps1" $m.Groups[1].Value
@@ -398,6 +426,20 @@ jobs:
           if ($LASTEXITCODE -eq 0) { "la gravure sans graveur aurait dû échouer"; exit 1 }
           if (-not (Select-String -Path burn.txt -Pattern 'TAMGA-ERR 0x')) { "le programme de gravure n'a pas tourné jusqu'au graveur"; exit 1 }
           if (Select-String -Path burn.txt -Pattern 'error CS|Add-Type') { "C# non compilé"; exit 1 }
+          # Vitesse choisie et disque gardé pour la vérification : le programme tourne pareil.
+          $env:TAMGA_SPEED = '3383'; $env:TAMGA_NOEJECT = '1'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2> burn3.txt
+          Get-Content burn3.txt
+          if (-not (Select-String -Path burn3.txt -Pattern 'TAMGA-ERR 0x')) { "gravure avec vitesse : le programme n'a pas tourné"; exit 1 }
+          Remove-Item Env:TAMGA_SPEED, Env:TAMGA_NOEJECT
+          # Vitesses d'un graveur absent : liste vide, sans erreur.
+          $sp = powershell.exe -NoProfile -ExecutionPolicy Bypass -File SPEEDS_PS1.ps1
+          "vitesses : $sp"
+          if ("$sp".Trim() -ne '[]') { "vitesses : [] attendu"; exit 1 }
+          # Essai (simulation) : pas sous Windows, dit clairement.
+          & $T disque graver "$PWD\essai\Mes vacances à Metz" --essai 2>&1 | Tee-Object sim.txt
+          if ($LASTEXITCODE -eq 0) { "essai accepté sous Windows"; exit 1 }
+          if (-not (Select-String -Path sim.txt -Pattern 'seulement sous Linux|only on Linux')) { "phrase de l'essai absente"; exit 1 }
           # Image ISO : même programme, flux lu dans le fichier.
           & $T disque iso "$PWD\essai\Mes vacances à Metz" --out "$PWD\image.iso"
           $env:TAMGA_ISO = "$PWD\image.iso"; $env:TAMGA_PATHS = ''; $env:TAMGA_NAMES = ''

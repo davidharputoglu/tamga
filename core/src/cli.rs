@@ -1553,8 +1553,85 @@ fn usb_cmd(args: &[String]) -> Result<()> {
     }
 }
 
+/// Avancement d'une gravure dans le terminal : une ligne tous les 10 %, avec le tampon et la vitesse.
+struct BurnPrinter {
+    last: std::sync::Mutex<(String, u32)>,
+    live: std::sync::Mutex<String>,
+    test: bool,
+}
+
+impl BurnPrinter {
+    fn new(test: bool) -> Self {
+        BurnPrinter { last: std::sync::Mutex::new((String::new(), 0)), live: std::sync::Mutex::new(String::new()), test }
+    }
+    fn show(&self, stage: &str, p: u32) {
+        if let Some(rest) = stage.strip_prefix("live ") {
+            let v: Vec<&str> = rest.split_whitespace().collect();
+            let mut t = Vec::new();
+            if let (Some(f), Some(b)) = (v.first(), v.get(1)) {
+                let b = if *b == "-" { String::new() } else { format!(" / {b} %") };
+                t.push(format!("tampon / buffer {f} %{b}"));
+            }
+            if let Some(x) = v.get(2).filter(|x| **x != "-") {
+                t.push(format!("{x}x"));
+            }
+            *self.live.lock().unwrap() = t.join(", ");
+            return;
+        }
+        if stage == "reload" {
+            eprintln!("  Remettez le disque dans le graveur pour qu'il soit vérifié / put the disc back in the burner so it can be checked");
+            return;
+        }
+        let mut l = self.last.lock().unwrap();
+        if l.0 != stage || p >= l.1 + 10 || p == 100 {
+            *l = (stage.to_string(), p);
+            let what = match stage {
+                "prepare" => "préparation de l'image / preparing the image",
+                "erase" => "effacement / erasing",
+                "close" => "fermeture du disque / closing the disc",
+                "verify" => "vérification / checking",
+                _ if self.test => "essai, laser éteint / test, laser off",
+                _ => "gravure / burning",
+            };
+            let live = self.live.lock().unwrap();
+            let extra = if live.is_empty() || stage == "verify" || stage == "close" { String::new() } else { format!(" — {live}") };
+            eprintln!("  {what} {p} %{extra}");
+        }
+    }
+}
+
+/// « 16 », « 16x » (fois), « 4234k » (ko/s), « max » → ko/s (rien : la plus rapide).
+fn parse_speed(text: &str, family: &str) -> Result<Option<u32>> {
+    let t = text.trim().to_lowercase();
+    if matches!(t.as_str(), "" | "max" | "auto" | "0" | "la-plus-rapide" | "fastest") {
+        return Ok(None);
+    }
+    if let Some(k) = t.strip_suffix('k') {
+        return k.trim().parse::<u32>().map(Some).map_err(|_| anyhow::anyhow!("--vitesse : {text} ?"));
+    }
+    let x: f32 = t.trim_end_matches('x').replace(',', ".").parse().map_err(|_| anyhow::anyhow!("--vitesse / --speed : « {text} » ? (16, 16x, 4234k, max)"))?;
+    Ok(Some((x * crate::disc::one_x(family)).round().max(1.0) as u32))
+}
+
+/// Plusieurs disques : attend qu'un disque vierge soit mis (Ctrl+C pour arrêter).
+fn wait_next_disc(drive: &str, n: u32, total: u32, ok: &dyn Fn(Option<&crate::disc::Media>) -> bool) {
+    eprintln!();
+    eprintln!("Disque {} sur {total} gravé. Mettez un disque vierge : TAMGA continue tout seul (Ctrl+C pour arrêter).", n - 1);
+    eprintln!("Disc {} of {total} burned. Put in a blank disc: TAMGA goes on by itself (Ctrl+C to stop).", n - 1);
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        if let Ok(m) = crate::disc::probe(drive) {
+            if m.as_ref().is_some_and(|m| m.blank) && ok(m.as_ref()) {
+                eprintln!("Disque {n} sur {total} / disc {n} of {total}");
+                return;
+            }
+        }
+    }
+}
+
 fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
+    let (mut speed, mut test, mut test_only, mut verify, mut copies) = (None::<String>, false, false, false, 1u32);
     let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);
     let (mut append, mut close) = (false, true);
     let mut password: Option<String> = None;
@@ -1570,6 +1647,13 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "--ajouter" | "--add" => append = true,
             "--ne-pas-cloturer" | "--ne-pas-clôturer" | "--no-close" | "--laisser-ouvert" | "--leave-open" => close = false,
             "--mot-de-passe" | "--password" => password = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : mot de passe manquant / missing password"))?),
+            "--vitesse" | "--speed" => speed = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : vitesse manquante / missing speed (16, 16x, max)"))?),
+            "--essai" | "--test" => test = true,
+            "--essai-seul" | "--test-only" | "--simulation" | "--simulate" => test_only = true,
+            "--verifier" | "--vérifier" | "--verify" => verify = true,
+            "--copies" => {
+                copies = it.next().and_then(|n| n.parse::<u32>().ok()).filter(|n| (1..=99).contains(n)).ok_or_else(|| anyhow::anyhow!("{x} : nombre de 1 à 99 / number from 1 to 99"))?;
+            }
             "--verbose" | "-v" => {
                 let _ = crate::journal::enable(true, true);
             }
@@ -1645,7 +1729,40 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             m.free.filter(|_| m.blank || (m.appendable && !m.erasable)).map(|f| format!(" — {} libres / free", crate::journal::size(f))).unwrap_or_default()
         ),
     };
+    // Options de gravure (vitesse choisie d'après le disque mis).
+    let options = |media: &Option<crate::disc::Media>, simulate: bool| -> Result<crate::disc::BurnOptions> {
+        let family = media.as_ref().map(|m| m.family.clone()).unwrap_or_else(|| "cd".into());
+        Ok(crate::disc::BurnOptions { speed: speed.as_deref().map(|v| parse_speed(v, &family)).transpose()?.flatten(), simulate, verify: verify && !simulate })
+    };
+    let tell_options = |o: &crate::disc::BurnOptions, media: &Option<crate::disc::Media>| {
+        let family = media.as_ref().map(|m| m.family.as_str()).unwrap_or("cd");
+        let sp = o.speed.map(|k| format!("{:.1}x ({k} ko/s)", k as f32 / crate::disc::one_x(family))).unwrap_or_else(|| "la plus rapide / fastest".into());
+        eprintln!("Vitesse / speed : {sp}{}", if verify { " — vérifié après / checked afterwards" } else { "" });
+    };
+    if (test || test_only) && cfg!(windows) {
+        bail!("err.disc_sim_windows");
+    }
     match action {
+        "vitesses" | "speeds" => {
+            let drive = match drive {
+                Some(d) => d,
+                None => crate::disc::drives().into_iter().find(|d| d.burner).map(|d| d.id).ok_or_else(|| anyhow::anyhow!("err.disc_no_drive"))?,
+            };
+            let media = crate::disc::probe(&drive)?;
+            eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
+            let list = crate::disc::speeds(&drive)?;
+            if list.is_empty() {
+                eprintln!("Le graveur ne donne pas ses vitesses : TAMGA grave à la plus rapide / the burner does not list its speeds: TAMGA burns at the fastest.");
+            }
+            for v in list.iter().rev() {
+                println!("{:.1}x\t{} ko/s / kB/s", v.x, v.kbps);
+            }
+            match crate::disc::simulate_problem(media.as_ref()) {
+                None => eprintln!("Essai possible (--essai) / test possible (--test)"),
+                Some(k) => eprintln!("{}", say(k)),
+            }
+            Ok(())
+        }
         "lecteurs" | "drives" | "graveurs" => {
             let list = crate::disc::drives();
             if list.is_empty() {
@@ -1695,17 +1812,27 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             }
             let label = label.unwrap_or_else(|| crate::disc::label_for(&items[0].file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
             eprintln!("{} fichier(s), {} → « {} »", files, crate::journal::size(bytes), crate::disc::clean_label(&label));
-            let last = std::sync::Mutex::new((String::new(), 0u32));
             eprintln!("{}", if close { "Disque clôturé à la fin / disc closed at the end" } else { "Disque laissé ouvert / disc left open" });
-            crate::disc::burn_data(&drive, &items, &label, way, close, &|stage, p| {
-                let mut l = last.lock().unwrap();
-                if l.0 != stage || p >= l.1 + 10 || p == 100 {
-                    *l = (stage.to_string(), p);
-                    let what = match stage { "erase" => "effacement / erasing", "close" => "fermeture du disque / closing the disc", _ => "gravure / burning" };
-                    eprintln!("  {what} {p} %");
+            tell_options(&options(&media, false)?, &media);
+            for n in 1..=copies {
+                let way = if n > 1 {
+                    wait_next_disc(&drive, n, copies, &|m| crate::disc::burn_problem(m, bytes, crate::disc::Way::New).is_none());
+                    crate::disc::Way::New
+                } else {
+                    way
+                };
+                if test || test_only {
+                    let pr = BurnPrinter::new(true);
+                    crate::disc::with_options(options(&media, true)?, || crate::disc::burn_data(&drive, &items, &label, way, close, &|s, p| pr.show(s, p)))?;
+                    eprintln!("Essai réussi, rien n'a été écrit / test passed, nothing was written.");
+                    if test_only {
+                        return Ok(());
+                    }
                 }
-            })?;
-            eprintln!("Gravé, disque éjecté / burned, disc ejected.");
+                let pr = BurnPrinter::new(false);
+                crate::disc::with_options(options(&media, false)?, || crate::disc::burn_data(&drive, &items, &label, way, close, &|s, p| pr.show(s, p)))?;
+                eprintln!("{}", if verify { "Gravé et vérifié : le disque est bon. Disque éjecté / burned and checked: the disc is good. Disc ejected." } else { "Gravé, disque éjecté / burned, disc ejected." });
+            }
             Ok(())
         }
         "copier" | "copy" => {
@@ -1801,21 +1928,26 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 }
                 bail!("{k}");
             }
-            let last = std::sync::Mutex::new((String::new(), 0u32));
-            crate::disc::burn_image_with(&drive, &iso, password.as_deref(), erase, close, &|stage, p| {
-                let mut l = last.lock().unwrap();
-                if l.0 != stage || p >= l.1 + 10 || p == 100 {
-                    *l = (stage.to_string(), p);
-                    let what = match stage {
-                        "prepare" => "préparation de l'image / preparing the image",
-                        "erase" => "effacement / erasing",
-                        "close" => "fermeture du disque / closing the disc",
-                        _ => "gravure / burning",
-                    };
-                    eprintln!("  {what} {p} %");
+            tell_options(&options(&media, false)?, &media);
+            for n in 1..=copies {
+                let erase = if n > 1 {
+                    wait_next_disc(&drive, n, copies, &|m| if raw { crate::disc::raw_problem(m, size / 2048, false).is_none() } else { crate::disc::iso_problem(m, size, false).is_none() });
+                    false
+                } else {
+                    erase
+                };
+                if test || test_only {
+                    let pr = BurnPrinter::new(true);
+                    crate::disc::with_options(options(&media, true)?, || crate::disc::burn_image_with(&drive, &iso, password.as_deref(), erase, close, &|s, p| pr.show(s, p)))?;
+                    eprintln!("Essai réussi, rien n'a été écrit / test passed, nothing was written.");
+                    if test_only {
+                        return Ok(());
+                    }
                 }
-            })?;
-            eprintln!("Gravé, disque éjecté / burned, disc ejected.");
+                let pr = BurnPrinter::new(false);
+                crate::disc::with_options(options(&media, false)?, || crate::disc::burn_image_with(&drive, &iso, password.as_deref(), erase, close, &|s, p| pr.show(s, p)))?;
+                eprintln!("{}", if verify { "Gravé et vérifié : le disque est bon. Disque éjecté / burned and checked: the disc is good. Disc ejected." } else { "Gravé, disque éjecté / burned, disc ejected." });
+            }
             Ok(())
         }
         "image" | "info" => {

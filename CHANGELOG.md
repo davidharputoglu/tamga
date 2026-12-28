@@ -3,6 +3,39 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.41] - 2026-12-28 — Options de gravure comme dans Nero (vitesse, essai, tampons, vérification, plusieurs disques)
+
+### Ajouté
+- **« Options de gravure »** dans « Graver des fichiers » et « Graver une image de disque » :
+  - **Vitesse** : toutes celles que le graveur accepte avec le disque mis (Linux : xorriso -list_speeds ;
+    Windows : IMAPI2), ou « La plus rapide (conseillé) ». Linux : `speed=` / `-speed` de xorriso, `--speed` de
+    cdrdao ; Windows : SetWriteSpeed.
+  - **Faire d'abord un essai (le laser reste éteint)** : toute la gravure est faite sans rien écrire, puis la
+    vraie gravure suit si l'essai réussit. Linux seulement (Windows ne sait pas le faire), et seulement avec les
+    CD-R, CD-RW, DVD-R et DVD-RW (les DVD+R, DVD+RW et Blu-ray ne le permettent pas : TAMGA le dit). Un essai
+    n'efface rien : sur un disque à effacer, il est refusé clairement. cdrtools n'a pas de version officielle
+    pour Windows : l'essai n'y est donc pas ajouté.
+  - **Vérifier le disque après la gravure** (cochée d'office) : disque de fichiers relu et chaque fichier
+    comparé à sa somme MD5 notée en gravant (Linux) ; image relue par morceaux et comparée octet pour octet
+    (Linux) ; sous Windows, les fichiers du disque comparés à ceux de l'ordinateur (une image .iso est montée
+    pour la comparaison ; si Windows ne voit pas encore le disque gravé, il est éjecté et rentré). Un disque
+    abîmé est repéré.
+  - **Nombre de disques à graver** : après chaque disque, TAMGA attend tout seul le disque vierge suivant
+    (« Arrêter » pour finir plus tôt).
+  - Protection contre les coupures d'écriture (Burn-Proof et autres) : mise d'office quand le graveur la connaît.
+- Pendant la gravure : **tampon de TAMGA** et **tampon du graveur** (Windows : tampon de Windows), **vitesse
+  réelle** (« 16x ») et **temps restant** ; étapes « Essai » et « Vérification du disque ».
+- Ligne de commande : `--vitesse 16x` (ou 16, 4234k, max), `--essai`, `--essai-seul`, `--verifier`,
+  `--copies N`, et `tamga disque vitesses`.
+
+### Tests
+- Unitaires : vitesses de xorriso, lignes de tampon (xorriso, cdrdao), essai possible selon le disque,
+  arguments de xorriso ; sur un disque d'essai (fichier) : l'essai n'écrit rien, gravure vérifiée (fichiers et
+  image), disque abîmé repéré, essai refusé sur un disque à effacer ; comparaison de fichiers (Windows).
+- Test du graveur, Linux : `vitesses`, `--essai-seul` (disque resté vide), `--essai --verifier --vitesse 8x`,
+  image vérifiée, refus. Windows : programme de gravure avec vitesse et disque gardé, vitesses d'un graveur
+  absent, essai refusé clairement.
+
 ## [0.1.40] - 2026-12-28 — Clé USB d'installation de Windows (et autres .iso qui démarrent en UEFI)
 
 ### Ajouté

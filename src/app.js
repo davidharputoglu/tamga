@@ -4031,6 +4031,7 @@ function renderDiscDrive(panel) {
   $(px + "-why").textContent = why ? t(why) : needErase ? t(warn) : "";
   if (needErase && !erase) why = warn;
   $(px + "-go").disabled = disc.running || !cur || !!why || !P.ready();
+  renderDiscOpts(panel, cur, m, needErase || way === "erase");
   renderDiscFill(panel, m, way);
   if (why === "err.disc_too_big" && $(px + "-fill") && !$(px + "-fill").hidden) $(px + "-why").hidden = true;
 }
@@ -4134,7 +4135,101 @@ async function discPickIso() {
   if (f) await discSetIso(typeof f === "string" ? f : f.path);
 }
 
-/** Gravure (fichiers ou image), avec les étapes : outil (Linux), effacement, gravure, fermeture. */
+/* --- Options de gravure (comme dans Nero) : vitesse, essai, vérification, plusieurs disques ---------- */
+disc.speeds = {};  // vitesses acceptées et essai possible, par graveur et disque (clé : id + type + vierge)
+const DISC_VERIFY_KEY = "tamga-disc-verify";
+
+/** Vitesses du graveur avec le disque mis (lues une fois par disque), essai possible ou non. */
+function renderDiscOpts(panel, cur, m, willErase) {
+  const px = DISC_PANELS[panel].prefix;
+  const sel = $(px + "-speed");
+  if (!sel) return;
+  const key = cur && m ? cur.id + "|" + m.kind + "|" + m.blank : "";
+  const info = key ? disc.speeds[key] : null;
+  if (key && !(key in disc.speeds)) {
+    disc.speeds[key] = null;
+    invoke("disc_speeds", { id: cur.id }).then(v => { disc.speeds[key] = v || { speeds: [] }; renderDiscPanel(); }).catch(() => { disc.speeds[key] = { speeds: [] }; });
+  }
+  const keep = sel.value;
+  const list = info && info.speeds ? info.speeds : [];
+  const wanted = [""].concat(list.map(v => String(v.kbps)));
+  if ([...sel.options].map(o => o.value).join(",") !== wanted.join(",")) {
+    sel.innerHTML = "";
+    const o = el("option", "", t("disc.speed_max"));
+    o.value = "";
+    sel.appendChild(o);
+    list.slice().reverse().forEach(v => {
+      const x = el("option", "", t("disc.speed_x", { x: (Math.round(v.x * 10) / 10).toLocaleString(), k: v.kbps.toLocaleString() }));
+      x.value = String(v.kbps);
+      sel.appendChild(x);
+    });
+    sel.value = wanted.includes(keep) ? keep : "";
+  }
+  // Essai : seulement sous Linux, avec un CD-R/RW ou un DVD-R/RW ; jamais sur un disque à effacer.
+  const why = onWindows() ? "err.disc_sim_windows" : info && info.sim ? info.sim : willErase ? "err.disc_sim_blank" : null;
+  $(px + "-sim").disabled = !!why;
+  if (why) $(px + "-sim").checked = false;
+  $(px + "-sim-hint").textContent = why ? t(why) : t("disc.sim_hint");
+  if (!$(px + "-verify").dataset.ready) {
+    $(px + "-verify").dataset.ready = "1";
+    $(px + "-verify").checked = storageGet(DISC_VERIFY_KEY) !== "0";
+  }
+  const parts = [sel.value ? sel.options[sel.selectedIndex].textContent : t("disc.speed_max_short")];
+  if ($(px + "-sim").checked) parts.push(t("disc.sum_sim"));
+  if ($(px + "-verify").checked) parts.push(t("disc.sum_verify"));
+  const n = discCopies(px);
+  if (n > 1) parts.push(t("disc.sum_copies", { n }));
+  $(px + "-opts-sum").textContent = "(" + parts.join(", ") + ")";
+}
+
+function discCopies(px) {
+  const n = parseInt(($(px + "-copies") || {}).value, 10);
+  return Number.isFinite(n) ? Math.min(99, Math.max(1, n)) : 1;
+}
+
+/** Options choisies sur l'écran (rien sur l'écran « effacer »). */
+function discOptsFor(panel) {
+  const px = DISC_PANELS[panel].prefix;
+  if (!$(px + "-speed")) return { speed: null, simulate: false, verify: false, copies: 1 };
+  const k = parseInt($(px + "-speed").value, 10);
+  return { speed: Number.isFinite(k) && k > 0 ? k : null, simulate: $(px + "-sim").checked && !$(px + "-sim").disabled, verify: $(px + "-verify").checked, copies: discCopies(px) };
+}
+
+/** « 3 min », « 40 s ». */
+function fmtLeft(sec) {
+  return sec >= 90 ? t("disc.left_min", { n: Math.round(sec / 60) }) : t("disc.left_s", { n: Math.max(1, Math.round(sec / 5) * 5) });
+}
+
+/** Plusieurs disques : attend un disque vierge dans le graveur (TAMGA le voit tout seul). */
+function discWaitNext(id, n, total, bytes) {
+  return new Promise(resolve => {
+    const d = $("disc-next");
+    $("disc-next-title").textContent = t("disc.next_title", { n, total });
+    $("disc-next-text").textContent = t("disc.next_text", { n: n - 1, total });
+    let done = false, timer = null;
+    const end = ok => {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      if (d.open) d.close();
+      resolve(ok);
+    };
+    timer = setInterval(async () => {
+      let list = [];
+      try { list = await invoke("disc_drives"); } catch (e) { return; }
+      const cur = (list || []).find(x => x.id === id);
+      const m = cur && cur.media;
+      if (m && m.blank && !discProblem(m, bytes, "new")) end(true);
+    }, 3000);
+    $("disc-next-stop").onclick = () => end(false);
+    d.onclose = () => end(false);
+    if (typeof Sons !== "undefined") Sons.play("success");
+    d.showModal();
+  });
+}
+
+/** Gravure (fichiers ou image), avec les étapes : outil (Linux), préparation, essai, effacement, gravure,
+ *  fermeture, vérification ; un disque après l'autre s'il en faut plusieurs. */
 async function discRun(panel, command, args) {
   const P = DISC_PANELS[panel];
   const cur = disc.drives.find(d => d.id === disc.driveId);
@@ -4142,43 +4237,108 @@ async function discRun(panel, command, args) {
   const way = disc.way[panel] || "new";
   const erase = way === "erase";
   const m = discMedia(cur);
-  const willErase = (panel === "era" || erase) && m && !m.blank;
   const img = panel === "isob" ? disc.isoFile : null;
   const raw = discRaw(img);
+  const opts = discOptsFor(panel);
+  if (panel !== "era") storageSet(DISC_VERIFY_KEY, opts.verify ? "1" : "0");
   const missing = await invoke("disc_tools", { raw }).catch(() => []);
   $("busy-log").textContent = "";
   $("busy-log").hidden = false;
   busy("disc.busy_burn", cur.name);
-  const prepare = img && img.format !== "iso" ? ["disc.step_prepare"] : [];
-  const keys = panel === "era" ? (missing.length ? ["disc.step_tools"] : []).concat(["disc.step_erase"])
-    : (missing.length ? ["disc.step_tools"] : []).concat(prepare, willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"]);
   const ol = $("busy-steps");
-  ol.innerHTML = "";
-  keys.forEach((k, n) => { const li = el("li", n ? "" : "now", t(k)); li.dataset.key = k; ol.appendChild(li); });
-  ol.hidden = false;
+  const live = $("busy-live");
+  live.hidden = true;
+  $("busy-gauge1-name").textContent = t(onWindows() ? "disc.buf_windows" : "disc.buf_fifo");
+  // Étapes d'un disque (le premier : outils aussi).
+  const steps = (first, willErase) => {
+    const prepare = img && img.format !== "iso" ? ["disc.step_prepare"] : [];
+    const keys = panel === "era" ? (first && missing.length ? ["disc.step_tools"] : []).concat(["disc.step_erase"])
+      : (first && missing.length ? ["disc.step_tools"] : []).concat(prepare, opts.simulate ? ["disc.step_sim"] : [], willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"], opts.verify ? ["disc.step_verify"] : []);
+    ol.innerHTML = "";
+    keys.forEach((k, n) => { const li = el("li", n ? "" : "now", t(k)); li.dataset.key = k; ol.appendChild(li); });
+    ol.hidden = false;
+  };
   const step = k => { let seen = false; [...ol.children].forEach(li => { if (li.dataset.key === k) { li.className = "now"; seen = true; } else li.className = seen ? "" : "done"; }); };
+  let phase = "write", copy = 1, w0 = null, lastPct = 0, lastStage = "";
+  const head = () => cur.name + (opts.copies > 1 ? " — " + t("disc.copy_of", { n: copy, total: opts.copies }) : "");
+  const gauge = (n, v) => {
+    const row = n === 1 ? $("busy-gauge1").closest(".busy-gauge") : $("busy-gauge2-row");
+    row.hidden = v === null;
+    if (v === null) return;
+    $("busy-gauge" + n).style.width = Math.max(1, v) + "%";
+    $("busy-gauge" + n + "-pct").textContent = v + " %";
+    row.classList.toggle("low", v < 30 && lastPct > 2 && lastPct < 98);
+  };
   disc.running = true;
   let un = null;
   if (TAURI && TAURI.event) un = await TAURI.event.listen("disc-burn", ev => {
     const p = ev.payload || {};
-    step({ prepare: "disc.step_prepare", erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close" }[p.stage] || "disc.step_write");
-    $("busy-file").textContent = cur.name + (p.stage === "close" ? "" : " — " + p.pct + " %");
+    const stage = String(p.stage || "");
+    if (stage.startsWith("live ")) {
+      const [, f, b, x] = stage.split(" ");
+      const num = v => v === "-" || v === undefined ? null : Number(v);
+      live.hidden = false;
+      gauge(1, num(f));
+      gauge(2, num(b));
+      const left = w0 && lastPct - w0.p >= 2 && lastPct < 100 ? (Date.now() - w0.t) / 1000 / (lastPct - w0.p) * (100 - lastPct) : null;
+      const parts = [];
+      if (num(x)) parts.push(t("disc.live_speed", { x: num(x).toLocaleString(undefined, { maximumFractionDigits: 1 }) }));
+      if (left !== null) parts.push(t("disc.left", { t: fmtLeft(left) }));
+      $("busy-speed").textContent = parts.join(" — ");
+      return;
+    }
+    if (stage === "reload") { $("busy-file").textContent = head() + " — " + t("disc.reload"); return; }
+    let key = { prepare: "disc.step_prepare", erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close", verify: "disc.step_verify" }[stage] || "disc.step_write";
+    if (phase === "sim" && (stage === "write" || stage === "close")) key = "disc.step_sim";
+    if (phase === "write" && stage === "prepare" && opts.simulate) key = "disc.step_write";
+    step(key);
+    if (stage !== lastStage) { w0 = null; lastStage = stage; }
+    lastPct = p.pct;
+    if ((stage === "write" || stage === "verify") && p.pct > 0 && !w0) w0 = { t: Date.now(), p: p.pct };
+    if (stage === "close" || stage === "verify") live.hidden = stage === "verify" ? true : live.hidden;
+    $("busy-file").textContent = head() + (stage === "close" ? "" : " — " + p.pct + " %");
   });
-  let ok = false, msg = "";
+  let ok = false, msg = "", made = 0;
   try {
-    if (missing.length) { await invoke("disc_tools_install", { raw }); }
-    step(prepare.length ? "disc.step_prepare" : willErase || panel === "era" ? "disc.step_erase" : "disc.step_write");
-    await invoke(command, Object.assign({ id: cur.id, erase, way, close: $(P.prefix + "-close") ? $(P.prefix + "-close").checked : true }, args));
-    ok = true;
-    msg = t(panel === "era" ? "disc.erase_done" : "disc.burn_done");
+    if (missing.length) { step("disc.step_tools"); await invoke("disc_tools_install", { raw }); }
+    for (copy = 1; copy <= opts.copies; copy++) {
+      if (copy > 1) {
+        if (!await discWaitNext(cur.id, copy, opts.copies, P.bytes())) break;
+        disc.probes = {};
+      }
+      const media = copy === 1 ? m : null;
+      const willErase = copy === 1 && (panel === "era" || erase) && media && !media.blank;
+      steps(copy === 1, willErase);
+      const base = Object.assign({ id: cur.id, erase: copy === 1 && erase, way: copy === 1 ? way : "new", close: $(P.prefix + "-close") ? $(P.prefix + "-close").checked : true }, args);
+      live.hidden = true;
+      if (opts.simulate) {
+        // Essai d'abord : tout se passe comme une gravure, le laser reste éteint.
+        phase = "sim";
+        step(img && img.format !== "iso" ? "disc.step_prepare" : "disc.step_sim");
+        await invoke(command, Object.assign({}, base, { options: { speed: opts.speed, simulate: true, verify: false } }));
+      }
+      phase = "write";
+      w0 = null;
+      lastStage = "";
+      step(img && img.format !== "iso" && !opts.simulate ? "disc.step_prepare" : willErase || panel === "era" ? "disc.step_erase" : "disc.step_write");
+      const extra = panel === "era" ? {} : { options: { speed: opts.speed, simulate: false, verify: opts.verify } };
+      await invoke(command, Object.assign({}, base, extra));
+      made++;
+    }
+    ok = made > 0;
+    msg = t(panel === "era" ? "disc.erase_done" : opts.copies > 1 ? (opts.verify ? "disc.copies_verified" : "disc.copies_done") : opts.verify ? "disc.burn_verified" : "disc.burn_done", { n: made });
     storageSet(DISC_DRIVE_KEY, cur.id);
-  } catch (e) { msg = errText(e); }
+  } catch (e) {
+    msg = (made ? t("disc.copies_done", { n: made }) + "\n\n" : "") + errText(e);
+  }
   if (un) un();
   disc.running = false;
+  live.hidden = true;
   const log = $("busy-log").textContent.trim().split("\n").slice(-15).join("\n");
   stopBusy();
   $("busy-log").hidden = true;
   disc.probes = {};
+  disc.speeds = {};
   openDisc(panel);
   discStatus(P.prefix + "-status", msg + (!ok && log ? "\n\n" + log : ""), ok);
   if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
@@ -4534,6 +4694,9 @@ function bind() {
     document.querySelectorAll("input[name='" + P.prefix + "-way']").forEach(r => r.addEventListener("change", renderDiscPanel));
   });
   $("disc-burn-go").addEventListener("click", discBurn);
+  ["disc-burn", "disc-isob"].forEach(px => ["speed", "sim", "verify", "copies"].forEach(k => {
+    $(px + "-" + k).addEventListener(k === "copies" ? "input" : "change", () => renderDiscPanel());
+  }));
   $("btn-open-disc-isob").addEventListener("click", () => openDisc("isob"));
   $("btn-open-disc-era").addEventListener("click", () => openDisc("era"));
   $("btn-open-disc-copy").addEventListener("click", () => openDisc("copy"));

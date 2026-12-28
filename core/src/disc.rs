@@ -773,7 +773,7 @@ pub fn erase(id: &str, full: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
         }
         let mut c = powershell(BURN_PS1);
         c.env("TAMGA_MODE", "erase").env("TAMGA_DRIVE", id).env("TAMGA_FULL", if full { "1" } else { "0" });
-        run_imapi(c, progress)?;
+        run_imapi(c, "cd", progress)?;
         progress("erase", 100);
         return Ok(());
     }
@@ -821,7 +821,11 @@ pub fn burn_iso(id: &str, iso: &Path, erase: bool, close: bool, progress: &dyn F
     if !is_disc_image(iso) {
         bail!("err.disc_not_iso");
     }
-    crate::vlog!("graveur", "gravure de l'image {} ({size} octets) sur {id}, effacer : {erase}, clôturer : {close}", iso.display());
+    let o = options();
+    crate::vlog!("graveur", "gravure de l'image {} ({size} octets) sur {id}, effacer : {erase}, clôturer : {close}, options : {o:?}", iso.display());
+    if cfg!(windows) && o.simulate {
+        bail!("err.disc_sim_windows");
+    }
     if cfg!(windows) {
         let drive = windows_drives().into_iter().find(|d| d.id == id).ok_or_else(|| anyhow!("err.disc_no_drive"))?;
         if let Some(k) = iso_problem(drive.media.as_ref(), size, erase) {
@@ -837,27 +841,50 @@ pub fn burn_iso(id: &str, iso: &Path, erase: bool, close: bool, progress: &dyn F
             .env("TAMGA_WAY", "new")
             .env("TAMGA_CLOSE", if close { "1" } else { "0" })
             .env("TAMGA_ERASE", if erase && !drive.media.as_ref().is_some_and(|m| m.blank) { "1" } else { "0" });
-        run_imapi(c, progress)?;
+        #[cfg(windows)]
+        imapi_options(&mut c, &o);
+        run_imapi(c, drive.media.as_ref().map(|m| m.family.as_str()).unwrap_or("cd"), progress)?;
         progress("close", 100);
+        #[cfg(windows)]
+        if o.verify {
+            let r = verify_iso_windows(id, &drive.place, &iso, progress);
+            eject_windows(id);
+            r?;
+        }
         return Ok(());
     }
     let media = probe(id)?;
     if let Some(k) = iso_problem(media.as_ref(), size, erase) {
         bail!("{k}");
     }
+    sim_check(media.as_ref(), erase)?;
     let dev = format!("dev={id}");
     let mut c = Command::new("xorriso");
     c.args(["-as", "cdrecord", "-v", &dev]);
-    if erase || media.as_ref().is_some_and(|m| m.blank) {
+    // Un essai n'efface rien.
+    if !o.simulate && (erase || media.as_ref().is_some_and(|m| m.blank)) {
         c.arg("blank=as_needed");
     }
     // Sans clôture : session laissée ouverte (« -multi » de cdrecord).
     if !close {
         c.arg("-multi");
     }
-    c.arg("-eject").arg(iso);
+    if let Some(k) = o.speed {
+        c.arg(format!("speed={k}k"));
+    }
+    if o.simulate {
+        c.arg("-dummy");
+    }
+    // Vérifiée : le disque reste dans le graveur pour être relu ; après un essai aussi (la vraie
+    // gravure suit).
+    let verify = o.verify && !o.simulate;
+    if !verify && !o.simulate {
+        c.arg("-eject");
+    }
+    c.arg(iso);
     let closing = std::cell::Cell::new(false);
     run_lines(c, &mut |l| {
+        report_live(l, progress);
         if let Some(p) = xorriso_mb_percent(l) {
             progress("write", p.min(99));
         } else if let Some((stage, p)) = xorriso_write_percent(l) {
@@ -869,6 +896,13 @@ pub fn burn_iso(id: &str, iso: &Path, erase: bool, close: bool, progress: &dyn F
     })
     .map_err(|e| anyhow!(xorriso_error(&e)))?;
     progress("close", 100);
+    #[cfg(not(windows))]
+    if verify {
+        let r = verify_iso_linux(id, iso, progress);
+        eject_linux(id);
+        r?;
+        progress("verify", 100);
+    }
     Ok(())
 }
 
@@ -883,6 +917,8 @@ fn xorriso_error(text: &str) -> String {
         "err.disc_no_media"
     } else if t.contains("holds non-zero data") || t.contains("not blank") {
         "err.disc_not_blank"
+    } else if t.contains("simulation") && t.contains("not supported") {
+        "err.disc_sim_media"
     } else {
         "err.disc_burn_failed"
     };
@@ -892,20 +928,35 @@ fn xorriso_error(text: &str) -> String {
 /// Commande xorriso de la gravure de fichiers : nouveau disque (ou effacé), ou ajout à un disque resté
 /// ouvert (« -dev » relit ce qu'il contient et y ajoute une session) ; clôturé ou laissé ouvert.
 fn xorriso_burn_args(id: &str, items: &[PathBuf], label: &str, way: Way, blank: bool, close: bool) -> Vec<std::ffi::OsString> {
+    let o = options();
     let mut a: Vec<std::ffi::OsString> = vec!["-abort_on".into(), "FAILURE".into()];
+    // Vérifiée : une somme MD5 notée pour chaque fichier, relue après la gravure.
+    if o.verify && !o.simulate {
+        a.extend(["-md5".into(), "on".into()]);
+    }
     if way == Way::Append && !blank {
         a.extend(["-dev".into(), id.into()]);
     } else {
         a.extend(["-outdev".into(), id.into()]);
-        if way == Way::Erase || blank {
+        // Un essai n'efface rien.
+        if !o.simulate && (way == Way::Erase || blank) {
             a.extend(["-blank".into(), "as_needed".into()]);
         }
+    }
+    if let Some(k) = o.speed {
+        a.extend(["-speed".into(), format!("{k}k").into()]);
+    }
+    if o.simulate {
+        a.extend(["-dummy".into(), "on".into()]);
     }
     a.extend(["-volid", label, "-joliet", "on", "-compliance", "joliet_long_names:iso_9660_level=3"].map(Into::into));
     for (p, name) in disc_names(items) {
         a.extend(["-map".into(), p.into_os_string(), format!("/{name}").into()]);
     }
-    a.extend(["-close", if close { "on" } else { "off" }, "-commit_eject", "all"].map(Into::into));
+    // Disque gardé dans le graveur pour être vérifié, ou après un essai (la vraie gravure suit).
+    let keep = o.verify || o.simulate;
+    a.extend(["-close", if close { "on" } else { "off" }].map(Into::into));
+    a.extend(if keep { vec!["-commit".into()] } else { vec!["-commit_eject".into(), "all".into()] });
     a
 }
 
@@ -924,7 +975,11 @@ pub fn burn_data(id: &str, items: &[PathBuf], label: &str, way: Way, close: bool
     }
     let label = clean_label(label);
     let (bytes, _) = items_size(items);
-    crate::vlog!("graveur", "gravure de {} élément(s) ({} octets) sur {id}, nom {label}, façon {way:?}, clôturer : {close}", items.len(), bytes);
+    let o = options();
+    crate::vlog!("graveur", "gravure de {} élément(s) ({} octets) sur {id}, nom {label}, façon {way:?}, clôturer : {close}, options : {o:?}", items.len(), bytes);
+    if cfg!(windows) && o.simulate {
+        bail!("err.disc_sim_windows");
+    }
     if cfg!(windows) {
         return burn_data_windows(id, items, &label, way, close, progress);
     }
@@ -932,11 +987,13 @@ pub fn burn_data(id: &str, items: &[PathBuf], label: &str, way: Way, close: bool
     if let Some(k) = burn_problem(media.as_ref(), bytes, way) {
         bail!("{k}");
     }
+    sim_check(media.as_ref(), way == Way::Erase)?;
     let blank = media.as_ref().is_some_and(|m| m.blank);
     let mut c = Command::new("xorriso");
     c.args(xorriso_burn_args(id, items, &label, way, blank, close));
     let closing = std::cell::Cell::new(false);
     run_lines(c, &mut |l| {
+        report_live(l, progress);
         if let Some((stage, p)) = xorriso_write_percent(l) {
             progress(stage, p.min(99));
         } else if (l.contains("Thank you for being patient") || l.contains("Closing")) && !closing.get() {
@@ -946,7 +1003,352 @@ pub fn burn_data(id: &str, items: &[PathBuf], label: &str, way: Way, close: bool
     })
     .map_err(|e| anyhow!(xorriso_error(&e)))?;
     progress("close", 100);
+    #[cfg(not(windows))]
+    if o.verify && !o.simulate {
+        let r = verify_data_linux(id, progress);
+        eject_linux(id);
+        r?;
+    }
     Ok(())
+}
+
+/* ------------------------------------------------------------------ options de gravure (comme Nero) */
+
+/// Options de gravure : vitesse, simulation (laser éteint), vérification après la gravure.
+#[derive(Clone, Debug, Default, Serialize, serde::Deserialize, PartialEq)]
+pub struct BurnOptions {
+    /// Vitesse en ko/s (1 000 octets par seconde) ; rien : la plus rapide.
+    #[serde(default)]
+    pub speed: Option<u32>,
+    #[serde(default)]
+    pub simulate: bool,
+    #[serde(default)]
+    pub verify: bool,
+}
+
+thread_local! {
+    static OPTIONS: std::cell::RefCell<BurnOptions> = std::cell::RefCell::new(BurnOptions::default());
+}
+
+/// Les gravures lancées par `f` (dans ce fil) utilisent ces options.
+pub fn with_options<T>(o: BurnOptions, f: impl FnOnce() -> T) -> T {
+    let old = OPTIONS.with(|c| c.replace(o));
+    let r = f();
+    OPTIONS.with(|c| *c.borrow_mut() = old);
+    r
+}
+
+fn options() -> BurnOptions {
+    OPTIONS.with(|c| c.borrow().clone())
+}
+
+/// Une vitesse que le graveur accepte avec le disque qui est dedans.
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct Speed {
+    /// ko/s (1 000 octets par seconde).
+    pub kbps: u32,
+    /// « 16 » pour 16x.
+    pub x: f32,
+}
+
+/// Une fois (1x) en ko/s : CD 176,4 ; DVD 1 385 ; Blu-ray 4 495,5.
+pub fn one_x(family: &str) -> f32 {
+    match family {
+        "dvd" => 1385.0,
+        "bd" => 4495.5,
+        _ => 176.4,
+    }
+}
+
+/// « Write speed    :  22160k ,  16.0xD » → vitesses, sans doublons, de la plus lente à la plus rapide.
+pub fn speeds_from_xorriso(text: &str) -> Vec<Speed> {
+    let mut v: Vec<Speed> = Vec::new();
+    for l in text.lines() {
+        let l = l.trim();
+        if !l.starts_with("Write speed") {
+            continue;
+        }
+        let Some((_, rest)) = l.split_once(':') else { continue };
+        let mut parts = rest.split(',');
+        let kbps = parts.next().map(|k| k.trim().trim_end_matches('k')).and_then(|k| k.parse::<f32>().ok());
+        let x = parts.next().map(|x| x.trim()).and_then(|x| x.split('x').next()).and_then(|x| x.trim().parse::<f32>().ok());
+        if let (Some(k), Some(x)) = (kbps, x) {
+            let k = k.round() as u32;
+            if k > 0 && !v.iter().any(|s| s.kbps == k) {
+                v.push(Speed { kbps: k, x });
+            }
+        }
+    }
+    v.sort_by_key(|s| s.kbps);
+    v
+}
+
+#[cfg(windows)]
+const SPEEDS_PS1: &str = r#"
+$ErrorActionPreference = 'Stop'
+$out = @()
+try {
+  $r = New-Object -ComObject IMAPI2.MsftDiscRecorder2
+  $r.InitializeDiscRecorder($env:TAMGA_DRIVE)
+  $f = New-Object -ComObject IMAPI2.MsftDiscFormat2Data
+  $f.Recorder = $r
+  foreach ($d in $f.SupportedWriteSpeedDescriptors) { $out += [int]$d.WriteSpeed }
+} catch { }
+ConvertTo-Json -InputObject @($out) -Compress
+"#;
+
+/// Les vitesses que le graveur accepte avec le disque qui est dedans (vide : on ne sait pas ; « la plus
+/// rapide » reste possible).
+pub fn speeds(id: &str) -> Result<Vec<Speed>> {
+    #[cfg(windows)]
+    {
+        let family = windows_drives().into_iter().find(|d| d.id == id).and_then(|d| d.media).map(|m| m.family).unwrap_or_default();
+        let o = powershell(SPEEDS_PS1).env("TAMGA_DRIVE", id).output()?;
+        let list: Vec<u64> = serde_json::from_str(String::from_utf8_lossy(&o.stdout).trim()).unwrap_or_default();
+        let mut v: Vec<Speed> = Vec::new();
+        for sectors in list {
+            let k = (sectors * 2048 / 1000) as u32;
+            if k > 0 && !v.iter().any(|s| s.kbps == k) {
+                v.push(Speed { kbps: k, x: ((k as f32 / one_x(&family)) * 10.0).round() / 10.0 });
+            }
+        }
+        v.sort_by_key(|s| s.kbps);
+        Ok(v)
+    }
+    #[cfg(not(windows))]
+    {
+        let o = Command::new("xorriso").args(["-abort_on", "NEVER", "-outdev", id, "-list_speeds"]).output()?;
+        Ok(speeds_from_xorriso(&format!("{}\n{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))))
+    }
+}
+
+/// Pourquoi la simulation (gravure d'essai, laser éteint) n'est pas possible (None : elle l'est).
+pub fn simulate_problem(m: Option<&Media>) -> Option<&'static str> {
+    if cfg!(windows) {
+        return Some("err.disc_sim_windows");
+    }
+    let m = m?;
+    // Les DVD+R/RW, DVD-RAM et Blu-ray ne connaissent pas l'écriture d'essai.
+    (m.kind.starts_with("DVD+") || m.kind.contains("RAM") || m.family == "bd").then_some("err.disc_sim_media")
+}
+
+/// Simulation demandée : possible avec ce disque ? Un essai n'efface rien : un disque à effacer d'abord
+/// est refusé (err.disc_sim_blank).
+fn sim_check(m: Option<&Media>, must_erase: bool) -> Result<()> {
+    if !options().simulate {
+        return Ok(());
+    }
+    if let Some(k) = simulate_problem(m) {
+        bail!("{k}");
+    }
+    if must_erase && !m.is_some_and(|m| m.blank) {
+        bail!("err.disc_sim_blank");
+    }
+    Ok(())
+}
+
+/// Le nombre devant « % » après le mot `word` (« fifo  84% », « [buf  50%] »).
+fn percent_after(line: &str, word: &str) -> Option<u32> {
+    let i = line.find(word)? + word.len();
+    let rest = line[i..].trim_start();
+    let n: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    (!n.is_empty() && rest[n.len()..].starts_with('%')).then(|| n.parse().ok()).flatten()
+}
+
+/// Le tampon pendant la gravure : (tampon de TAMGA, tampon du graveur, vitesse réelle en « x »).
+/// « Writing: 93648s 63.8% fifo 84% buf 50% 285.3xD », « 16 of 41 MB written (fifo 99%) [buf 50%] 9.1x. »,
+/// cdrdao : « Wrote 12 of 650 MB (Buffers 100%  98%). ».
+pub fn live_of(line: &str) -> Option<(Option<u32>, Option<u32>, Option<f32>)> {
+    if let Some(i) = line.find("Buffers") {
+        let nums: Vec<u32> = line[i + 7..].split_whitespace().take(2).filter_map(|w| w.trim_end_matches(|c| c == '%' || c == ')' || c == '.').parse().ok()).collect();
+        return (nums.len() == 2).then(|| (Some(nums[0]), Some(nums[1]), None));
+    }
+    let fifo = percent_after(line, "fifo");
+    let buf = percent_after(line, "buf");
+    if fifo.is_none() && buf.is_none() {
+        return None;
+    }
+    let speed = line.split_whitespace().rev().find_map(|w| {
+        let (n, rest) = w.split_once('x')?;
+        (rest.is_empty() || rest.chars().all(|c| matches!(c, 'C' | 'D' | 'B' | '.'))).then(|| n.parse::<f32>().ok()).flatten()
+    });
+    Some((fifo, buf, speed))
+}
+
+/// L'étape « live » envoyée avec l'avancement : « live 99 50 9.1 » (« - » quand on ne sait pas).
+fn live_stage(fifo: Option<u32>, buf: Option<u32>, x: Option<f32>) -> String {
+    let n = |v: Option<u32>| v.map_or("-".to_string(), |v| v.min(100).to_string());
+    format!("live {} {} {}", n(fifo), n(buf), x.map_or("-".to_string(), |v| format!("{v:.1}")))
+}
+
+/// Envoie la ligne de tampon si `line` en contient une.
+fn report_live(line: &str, progress: &dyn Fn(&str, u32)) {
+    if let Some((f, b, x)) = live_of(line) {
+        progress(&live_stage(f, b, x), 0);
+    }
+}
+
+/// Vérifie une image gravée (Linux) : le disque est relu par morceaux (dans un fichier creux, qui ne
+/// prend que la place du morceau) et comparé à l'image.
+#[cfg(not(windows))]
+fn verify_iso_linux(id: &str, iso: &Path, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    use std::io::{Read, Seek, SeekFrom};
+    let size = std::fs::metadata(iso)?.len();
+    let blocks = size.div_ceil(2048);
+    progress("verify", 0);
+    let tmp = tempfile::Builder::new().prefix("tamga-verif-").tempdir()?;
+    let part = tmp.path().join("morceau.img");
+    let chunk = 131_072u64; // 256 Mo
+    let mut a = vec![0u8; 1 << 20];
+    let mut b = vec![0u8; 1 << 20];
+    let mut img = std::fs::File::open(iso)?;
+    let mut start = 0u64;
+    while start < blocks {
+        let end = (start + chunk).min(blocks);
+        // Le morceau relu est écrit à sa place dans un fichier creux (seul le morceau prend de la place).
+        let _ = std::fs::remove_file(&part);
+        let mut c = Command::new("xorriso");
+        c.args(["-abort_on", "FAILURE", "-outdev", id, "-check_media", "use=outdev", "what=disc"]);
+        c.arg(format!("min_lba={start}")).arg(format!("max_lba={}", end - 1)).arg(format!("data_to={}", part.display())).arg("--");
+        run_lines(c, &mut |_| {}).map_err(|_| anyhow!("err.disc_verify"))?;
+        let mut d = std::fs::File::open(&part).map_err(|_| anyhow!("err.disc_verify"))?;
+        let mut at = start * 2048;
+        let stop = (end * 2048).min(size);
+        img.seek(SeekFrom::Start(at))?;
+        d.seek(SeekFrom::Start(at))?;
+        while at < stop {
+            let n = ((stop - at) as usize).min(a.len());
+            img.read_exact(&mut a[..n])?;
+            if d.read_exact(&mut b[..n]).is_err() || a[..n] != b[..n] {
+                bail!("err.disc_verify");
+            }
+            at += n as u64;
+        }
+        start = end;
+        progress("verify", (start * 100 / blocks.max(1)) as u32);
+    }
+    Ok(())
+}
+
+/// Vérifie un disque de fichiers gravé (Linux) : chaque fichier relu et comparé à la somme MD5 notée en
+/// gravant.
+#[cfg(not(windows))]
+fn verify_data_linux(id: &str, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    progress("verify", 0);
+    let mut c = Command::new("xorriso");
+    c.args(["-abort_on", "FAILURE", "-md5", "on", "-indev", id, "-check_md5_r", "SORRY", "/", "--"]);
+    run_lines(c, &mut |_| {}).map_err(|_| anyhow!("err.disc_verify"))?;
+    progress("verify", 100);
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn eject_linux(id: &str) {
+    let _ = Command::new("xorriso").args(["-abort_on", "NEVER", "-outdev", id, "-eject", "all"]).output();
+}
+
+/// Compare un fichier ou un dossier à sa copie sur le disque (même contenu). Un nom trop long pour le
+/// disque (Joliet : 64 caractères) est cherché par son début.
+pub fn compare_tree(src: &Path, disc: &Path, done: &mut u64, total: u64, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    use std::io::Read;
+    let disc = if disc.exists() {
+        disc.to_path_buf()
+    } else {
+        let name = disc.file_name().map(|n| n.to_string_lossy().chars().take(60).collect::<String>()).unwrap_or_default();
+        let parent = disc.parent().ok_or_else(|| anyhow!("err.disc_verify"))?;
+        std::fs::read_dir(parent)
+            .ok()
+            .and_then(|r| r.flatten().map(|e| e.path()).find(|p| !name.is_empty() && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&name))))
+            .ok_or_else(|| anyhow!("err.disc_verify"))?
+    };
+    if src.is_dir() {
+        for e in std::fs::read_dir(src)?.flatten() {
+            compare_tree(&e.path(), &disc.join(e.file_name()), done, total, progress)?;
+        }
+        return Ok(());
+    }
+    let mut a = std::fs::File::open(src)?;
+    let mut b = std::fs::File::open(&disc).map_err(|_| anyhow!("err.disc_verify"))?;
+    let (mut x, mut y) = (vec![0u8; 1 << 20], vec![0u8; 1 << 20]);
+    loop {
+        let n = a.read(&mut x)?;
+        if n == 0 {
+            if b.read(&mut y[..1]).unwrap_or(0) != 0 {
+                bail!("err.disc_verify");
+            }
+            break;
+        }
+        if b.read_exact(&mut y[..n]).is_err() || x[..n] != y[..n] {
+            bail!("err.disc_verify");
+        }
+        *done += n as u64;
+        progress("verify", (*done * 100 / total.max(1)).min(99) as u32);
+    }
+    Ok(())
+}
+
+/// Windows : attend que le disque gravé soit lisible (« E:\ »), puis compare chaque élément. Si
+/// Windows ne voit pas encore ce qui vient d'être gravé, le disque est éjecté puis rentré (un graveur
+/// de portable : TAMGA demande de le rentrer à la main).
+#[cfg(windows)]
+fn verify_windows(id: &str, place: &str, pairs: &[(PathBuf, String)], progress: &dyn Fn(&str, u32)) -> Result<()> {
+    progress("verify", 0);
+    let root = PathBuf::from(format!("{}\\", place.trim_end_matches('\\')));
+    let seen = || std::fs::read_dir(&root).is_ok() && pairs.first().is_none_or(|(_, n)| root.join(n).exists() || std::fs::read_dir(&root).map(|r| r.count() > 0).unwrap_or(false));
+    let wait = |secs: u64| {
+        let start = std::time::Instant::now();
+        while !seen() {
+            if start.elapsed().as_secs() > secs {
+                return false;
+            }
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
+        true
+    };
+    if !wait(30) {
+        let _ = powershell("$r = New-Object -ComObject IMAPI2.MsftDiscRecorder2; $r.InitializeDiscRecorder($env:TAMGA_DRIVE); $r.EjectMedia(); Start-Sleep -Seconds 2; try { $r.CloseTray() } catch { }").env("TAMGA_DRIVE", id).output();
+        progress("reload", 0);
+        if !wait(180) {
+            bail!("err.disc_verify");
+        }
+        progress("verify", 0);
+    }
+    let total: u64 = pairs.iter().map(|(p, _)| folder_size(p).0.max(std::fs::metadata(p).map(|m| m.len()).unwrap_or(0))).sum();
+    let mut done = 0;
+    for (src, name) in pairs {
+        compare_tree(src, &root.join(name), &mut done, total, progress)?;
+    }
+    progress("verify", 100);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn eject_windows(id: &str) {
+    let _ = powershell("$r = New-Object -ComObject IMAPI2.MsftDiscRecorder2; $r.InitializeDiscRecorder($env:TAMGA_DRIVE); $r.EjectMedia()").env("TAMGA_DRIVE", id).output();
+}
+
+/// Windows : l'image .iso montée par Windows, pour comparer son contenu au disque gravé.
+#[cfg(windows)]
+fn verify_iso_windows(id: &str, place: &str, iso: &Path, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    let script = "$ErrorActionPreference = 'Stop'; $i = Get-DiskImage -ImagePath $env:TAMGA_ISO; if (-not $i.Attached) { $i = Mount-DiskImage -ImagePath $env:TAMGA_ISO -PassThru }; for ($n = 0; $n -lt 10; $n++) { $l = ($i | Get-Volume).DriveLetter; if ($l) { break }; Start-Sleep -Seconds 1; $i = Get-DiskImage -ImagePath $env:TAMGA_ISO }; [string]$l";
+    let o = powershell(script).env("TAMGA_ISO", iso).output()?;
+    let letter = String::from_utf8_lossy(&o.stdout).trim().to_string();
+    if letter.len() != 1 {
+        bail!("err.disc_verify");
+    }
+    let src = PathBuf::from(format!("{letter}:\\"));
+    let pairs: Vec<(PathBuf, String)> = std::fs::read_dir(&src)?.flatten().map(|e| (e.path(), e.file_name().to_string_lossy().into_owned())).collect();
+    let r = verify_windows(id, place, &pairs, progress);
+    let _ = powershell("Dismount-DiskImage -ImagePath $env:TAMGA_ISO | Out-Null").env("TAMGA_ISO", iso).output();
+    r
+}
+
+/// Les réglages du programme de gravure de Windows (vitesse en secteurs par seconde, disque gardé dans
+/// le graveur pour être vérifié).
+#[cfg(windows)]
+fn imapi_options(c: &mut Command, o: &BurnOptions) {
+    c.env("TAMGA_SPEED", o.speed.map_or(0, |k| (k as u64 * 1000 / 2048) as u32).to_string());
+    c.env("TAMGA_NOEJECT", if o.verify { "1" } else { "0" });
 }
 
 /* ------------------------------------------------------------------ copier un disque en image ISO */
@@ -1252,6 +1654,7 @@ public class TamgaSink : DDiscFormat2DataEvents {
       if (count <= 0) return;
       int pct = (int)((lastLba - start) * 100 / count);
       if (pct != last) { last = pct; Console.Error.WriteLine("TAMGA-PCT write " + pct); }
+      TamgaBurn.Live(progress, lastLba - start);
     } catch { }
   }
 }
@@ -1292,11 +1695,35 @@ public class TamgaRawSink : DDiscFormat2RawCDEvents {
       if (count <= 0) return;
       int pct = (int)((lastLba - start) * 100 / count);
       if (pct != last) { last = pct; Console.Error.WriteLine("TAMGA-PCT write " + pct); }
+      TamgaBurn.Live(progress, lastLba - start);
     } catch { }
   }
 }
 
 public static class TamgaBurn {
+  static int liveAt = 0;
+  /// Le tampon de Windows (utilisé, total) et les secteurs écrits, deux fois par seconde au plus.
+  public static void Live(object progress, long written) {
+    int now = Environment.TickCount;
+    if (liveAt != 0 && now - liveAt < 500) return;
+    liveAt = now;
+    try {
+      long used = Convert.ToInt64(G(progress, "UsedSystemBuffer"));
+      long total = Convert.ToInt64(G(progress, "TotalSystemBuffer"));
+      Console.Error.WriteLine("TAMGA-LIVE " + used + " " + total + " " + written + " " + (uint)now);
+    } catch { }
+  }
+  /// Vitesse choisie (secteurs par seconde ; 0 : la plus rapide).
+  static void Speed(object f) {
+    int v = 0;
+    Int32.TryParse(Environment.GetEnvironmentVariable("TAMGA_SPEED"), out v);
+    if (v > 0) { try { C(f, "SetWriteSpeed", v, false); } catch { } }
+  }
+  /// Disque gardé dans le graveur quand il doit être vérifié.
+  static void Eject(object r) {
+    if (Environment.GetEnvironmentVariable("TAMGA_NOEJECT") == "1") return;
+    try { C(r, "EjectMedia"); } catch { }
+  }
   [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
   static extern void SHCreateStreamOnFileEx(string file, uint mode, uint attr, bool create, IntPtr template, out IStream stream);
   static object G(object o, string n) { return o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, null); }
@@ -1370,6 +1797,7 @@ public static class TamgaBurn {
       } catch { }
       object image = RawImage(tracks, type);
       S(f, "RequestedSectorType", type);
+      Speed(f);
       C(f, "PrepareMedia");
       int cookie = 0;
       IConnectionPoint cp = null;
@@ -1387,7 +1815,7 @@ public static class TamgaBurn {
         try { C(f, "ReleaseMedia"); } catch { }
       }
       Console.Error.WriteLine("TAMGA-STEP close");
-      try { C(r, "EjectMedia"); } catch { }
+      Eject(r);
     });
   }
 
@@ -1437,6 +1865,7 @@ public static class TamgaBurn {
     S(f, "ForceMediaToBeClosed", close);
     // Disque réécrit sur place (DVD+RW, BD-RE, DVD-RAM) : l'ancien contenu est remplacé.
     if (overwrite) S(f, "ForceOverwrite", true);
+    Speed(f);
     object stream;
     if (!String.IsNullOrEmpty(iso)) {
       // Image ISO gravée telle quelle.
@@ -1478,7 +1907,7 @@ public static class TamgaBurn {
     C(f, "Write", stream);
     if (cp != null) { try { cp.Unadvise(cookie); } catch { } }
     Console.Error.WriteLine("TAMGA-STEP close");
-    try { C(r, "EjectMedia"); } catch { }
+    Eject(r);
   }
 }
 '@
@@ -1586,6 +2015,7 @@ fn burn_raw_cdrdao(id: &str, layout: &crate::discimg::Layout, erase: bool, progr
     if let Some(k) = raw_problem(media.as_ref(), layout.sectors(), erase) {
         bail!("{k}");
     }
+    sim_check(media.as_ref(), erase)?;
     progress("prepare", 0);
     let prepared = crate::discimg::prepare_cdrdao(layout)?;
     progress("prepare", 100);
@@ -1600,14 +2030,26 @@ fn burn_raw_cdrdao(id: &str, layout: &crate::discimg::Layout, erase: bool, progr
         .map_err(|e| anyhow!(xorriso_error(&e)))?;
         progress("erase", 100);
     }
+    let o = options();
     let mut c = Command::new("cdrdao");
-    c.args(["write", "--device", id, "-n", "--eject", "-v", "1"]);
+    c.args(["write", "--device", id, "-n", "-v", "1"]);
+    // Après un essai, le disque reste : la vraie gravure suit.
+    if !o.simulate {
+        c.arg("--eject");
+    }
+    if let Some(k) = o.speed {
+        c.arg("--speed").arg(((k as f32 / 176.4).round() as u32).max(1).to_string());
+    }
+    if o.simulate {
+        c.arg("--simulate");
+    }
     if prepared.swap {
         c.arg("--swap");
     }
     c.arg(&prepared.toc);
     progress("write", 0);
     run_lines(c, &mut |l| {
+        report_live(l, progress);
         if let Some(p) = crate::discimg::cdrdao_percent(l) {
             progress("write", p);
         } else if l.contains("Writing lead-out") || l.contains("Flushing cache") {
@@ -1635,7 +2077,14 @@ fn burn_raw_windows(id: &str, layout: &crate::discimg::Layout, erase: bool, prog
         .env("TAMGA_DRIVE", id)
         .env("TAMGA_TRACKS", tracks.join("\n"))
         .env("TAMGA_ERASE", if erase && !drive.media.as_ref().is_some_and(|m| m.blank) { "1" } else { "0" });
-    run_imapi(c, progress)
+    let o = options();
+    if o.simulate {
+        bail!("err.disc_sim_windows");
+    }
+    #[cfg(windows)]
+    imapi_options(&mut c, &o);
+    let _ = o;
+    run_imapi(c, "cd", progress)
 }
 
 /// Code d'erreur IMAPI2 → clé de message.
@@ -1673,14 +2122,42 @@ fn burn_data_windows(id: &str, items: &[PathBuf], label: &str, way: Way, close: 
         .env("TAMGA_WAY", if way == Way::Append && !blank { "append" } else { "new" })
         .env("TAMGA_CLOSE", if close { "1" } else { "0" })
         .env("TAMGA_ERASE", if erase { "1" } else { "0" });
-    run_imapi(c, progress)
+    let o = options();
+    #[cfg(windows)]
+    imapi_options(&mut c, &o);
+    run_imapi(c, drive.media.as_ref().map(|m| m.family.as_str()).unwrap_or("cd"), progress)?;
+    #[cfg(windows)]
+    if o.verify {
+        let r = verify_windows(id, &drive.place, &names, progress);
+        eject_windows(id);
+        r?;
+    }
+    let _ = o;
+    Ok(())
 }
 
-/// Lance le programme de gravure IMAPI2 et suit son avancement.
-fn run_imapi(c: Command, progress: &dyn Fn(&str, u32)) -> Result<()> {
+/// Lance le programme de gravure IMAPI2 et suit son avancement. `family` : cd, dvd, bd (pour la vitesse).
+fn run_imapi(c: Command, family: &str, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    // Vitesse réelle : secteurs écrits entre deux nouvelles.
+    let last: std::cell::Cell<Option<(u64, u64)>> = std::cell::Cell::new(None);
+    let one = one_x(family);
     run_lines(c, &mut |l| {
         let l = l.trim();
-        if let Some(rest) = l.strip_prefix("TAMGA-PCT ") {
+        if let Some(rest) = l.strip_prefix("TAMGA-LIVE ") {
+            // « utilisé total secteurs millisecondes »
+            let v: Vec<u64> = rest.split_whitespace().filter_map(|w| w.parse().ok()).collect();
+            if v.len() == 4 {
+                let fifo = (v[1] > 0).then(|| (v[0] * 100 / v[1]) as u32);
+                let speed = match last.get() {
+                    Some((s, t)) if v[3] > t + 500 && v[2] >= s => Some(((v[2] - s) as f32 * 2.048 * 1000.0 / (v[3] - t) as f32) / one),
+                    _ => None,
+                };
+                if last.get().is_none_or(|(_, t)| v[3] > t + 500) {
+                    last.set(Some((v[2], v[3])));
+                }
+                progress(&live_stage(fifo, None, speed), 0);
+            }
+        } else if let Some(rest) = l.strip_prefix("TAMGA-PCT ") {
             let mut it = rest.split_whitespace();
             if let (Some(stage), Some(p)) = (it.next(), it.next().and_then(|p| p.parse::<u32>().ok())) {
                 progress(if stage == "write" { "write" } else { "erase" }, p.min(99));
@@ -1918,6 +2395,117 @@ mod tests {
         assert_eq!(erase(&id, false, &|_, _| {}).unwrap_err().to_string(), "err.disc_already_blank");
         assert_eq!(copy_info(&id).unwrap_err().to_string(), "err.disc_copy_blank");
         assert_eq!(copy_info("stdio:/nulle/part.img").unwrap_err().to_string(), "err.disc_no_reader");
+    }
+
+    #[test]
+    fn burn_speeds_and_buffer() {
+        let text = "Drive current: -outdev '/dev/sr0'\nMedia current: DVD+R\nWrite speed    :  22160k ,  16.0xD\nWrite speed    :  11080k ,   8.0xD\nWrite speed    :   5540k ,   4.0xD\nWrite speed L  :   5540k ,   4.0xD\nWrite speed H  :  22160k ,  16.0xD\nWrite speed 0  :  22160k ,  16.0xD\nWrite speed-1  :   5540k ,   4.0xD\n";
+        let v = speeds_from_xorriso(text);
+        assert_eq!(v.iter().map(|s| s.kbps).collect::<Vec<_>>(), vec![5540, 11080, 22160]);
+        assert_eq!(v[2].x, 16.0);
+        assert!(speeds_from_xorriso("xorriso : NOTE : Output device is not an MMC drive.\n").is_empty());
+        assert_eq!(live_of("xorriso : UPDATE :   16 of   41 MB written (fifo 99%) [buf  50%]   9.1x."), Some((Some(99), Some(50), Some(9.1))));
+        assert_eq!(live_of("Writing:  93648s 63.8% fifo 84% buf 50% 285.3xD"), Some((Some(84), Some(50), Some(285.3))));
+        assert_eq!(live_of("Wrote 12 of 650 MB (Buffers 100%  98%)."), Some((Some(100), Some(98), None)));
+        assert_eq!(live_of("xorriso : UPDATE : Thank you for being patient. Working since 3 seconds."), None);
+        assert_eq!(live_stage(Some(99), None, Some(8.04)), "live 99 - 8.0");
+        let dvdr = Media { kind: "DVD+R".into(), family: "dvd".into(), blank: true, erasable: false, writable: true, appendable: false, closed: false, free: None, capacity: None };
+        let cdr = Media { kind: "CD-R".into(), family: "cd".into(), ..dvdr.clone() };
+        let bd = Media { kind: "BD-R".into(), family: "bd".into(), ..dvdr.clone() };
+        let dvdmr = Media { kind: "DVD-R".into(), ..dvdr.clone() };
+        if cfg!(windows) {
+            assert_eq!(simulate_problem(Some(&cdr)), Some("err.disc_sim_windows"));
+        } else {
+            assert_eq!(simulate_problem(Some(&dvdr)), Some("err.disc_sim_media"));
+            assert_eq!(simulate_problem(Some(&bd)), Some("err.disc_sim_media"));
+            assert_eq!(simulate_problem(Some(&cdr)), None);
+            assert_eq!(simulate_problem(Some(&dvdmr)), None);
+        }
+        assert_eq!(one_x("dvd"), 1385.0);
+        let items = [PathBuf::from("/a/photos")];
+        let args = |o: BurnOptions| with_options(o, || xorriso_burn_args("/dev/sr0", &items, "A", Way::New, true, true)).iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ");
+        let sim = args(BurnOptions { speed: Some(5540), simulate: true, verify: true });
+        assert!(sim.contains("-speed 5540k") && sim.contains("-dummy on") && sim.ends_with("-close on -commit") && !sim.contains("-md5") && !sim.contains("-blank"), "{sim}");
+        let ver = args(BurnOptions { verify: true, ..Default::default() });
+        assert!(ver.starts_with("-abort_on FAILURE -md5 on -outdev") && ver.ends_with("-commit") && !ver.contains("-dummy"), "{ver}");
+        assert_eq!(xorriso_error("libburn : SORRY : Simulation of write job not supported by drive and media").split(':').next(), Some("err.disc_sim_media"));
+    }
+
+    /// Avec xorriso (Linux) : simulation (rien n'est écrit), vitesse, vérification après la gravure
+    /// (fichiers, image), et disque abîmé repéré.
+    #[cfg(not(windows))]
+    #[test]
+    fn burn_options_on_test_file() {
+        if crate::distro::which("xorriso").is_none() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let img = d.path().join("disque.img");
+        std::fs::File::create(&img).unwrap().set_len(50 * 1024 * 1024).unwrap();
+        let id = format!("stdio:{}", img.display());
+        let src = d.path().join("Photos");
+        std::fs::create_dir(&src).unwrap();
+        std::fs::write(src.join("a.txt"), "bonjour TAMGA ".repeat(300)).unwrap();
+        std::fs::write(src.join("b.bin"), (0..200_000u32).map(|i| (i * 7 % 251) as u8).collect::<Vec<u8>>()).unwrap();
+        let sim = BurnOptions { simulate: true, ..Default::default() };
+        // Simulation : tout se passe comme une gravure, mais rien n'est écrit.
+        with_options(sim.clone(), || burn_data(&id, &[src.clone()], "Essai", Way::New, true, &|_, _| {})).unwrap();
+        assert!(probe(&id).unwrap().unwrap().blank, "la simulation a écrit sur le disque");
+        assert!(std::fs::read(&img).unwrap().iter().all(|b| *b == 0));
+        let iso = d.path().join("image.iso");
+        make_iso(&src, &iso, "IMAGE", &|_| {}).unwrap();
+        with_options(sim.clone(), || burn_iso(&id, &iso, false, true, &|_, _| {})).unwrap();
+        assert!(probe(&id).unwrap().unwrap().blank);
+        // Vitesse choisie et vérification : le disque est relu.
+        let o = BurnOptions { speed: Some(1385), verify: true, simulate: false };
+        let seen = std::sync::Mutex::new(Vec::new());
+        with_options(o.clone(), || burn_data(&id, &[src.clone()], "Essai", Way::New, true, &|s, p| seen.lock().unwrap().push((s.to_string(), p)))).unwrap();
+        assert!(seen.lock().unwrap().iter().any(|(s, p)| s == "verify" && *p == 100), "{:?}", seen.lock().unwrap());
+        // Un essai n'efface rien : un disque déjà gravé est refusé.
+        let err = with_options(sim.clone(), || burn_data(&id, &[src.clone()], "Essai", Way::Erase, true, &|_, _| {})).unwrap_err().to_string();
+        assert_eq!(err, "err.disc_sim_blank");
+        // Disque abîmé : un fichier changé est repéré.
+        let mut bytes = std::fs::read(&img).unwrap();
+        let at = bytes.windows(7).position(|w| w == b"bonjour").unwrap();
+        bytes[at] = b'B';
+        std::fs::write(&img, &bytes).unwrap();
+        assert_eq!(verify_data_linux(&id, &|_, _| {}).unwrap_err().to_string(), "err.disc_verify");
+        // Image gravée puis vérifiée ; un octet changé est repéré.
+        let seen = std::sync::Mutex::new(Vec::new());
+        with_options(o, || burn_iso(&id, &iso, true, true, &|s, p| seen.lock().unwrap().push((s.to_string(), p)))).unwrap();
+        assert!(seen.lock().unwrap().iter().any(|(s, p)| s == "verify" && *p == 100));
+        let mut bytes = std::fs::read(&img).unwrap();
+        bytes[std::fs::metadata(&iso).unwrap().len() as usize - 5000] ^= 0xff;
+        std::fs::write(&img, &bytes).unwrap();
+        assert_eq!(verify_iso_linux(&id, &iso, &|_, _| {}).unwrap_err().to_string(), "err.disc_verify");
+    }
+
+    /// Vérification sous Windows : les fichiers gravés comparés à ceux de l'ordinateur.
+    #[test]
+    fn compare_burned_files() {
+        let d = tempfile::tempdir().unwrap();
+        let src = d.path().join("Photos");
+        std::fs::create_dir_all(src.join("été")).unwrap();
+        std::fs::write(src.join("a.txt"), "bonjour TAMGA ".repeat(300)).unwrap();
+        std::fs::write(src.join("été").join("b.bin"), (0..200_000u32).map(|i| (i * 7 % 251) as u8).collect::<Vec<u8>>()).unwrap();
+        let copy = d.path().join("copie");
+        std::fs::create_dir_all(copy.join("été")).unwrap();
+        std::fs::write(copy.join("a.txt"), std::fs::read(src.join("a.txt")).unwrap()).unwrap();
+        std::fs::write(copy.join("été").join("b.bin"), std::fs::read(src.join("été").join("b.bin")).unwrap()).unwrap();
+        let mut done = 0;
+        compare_tree(&src, &copy, &mut done, 1, &|_, _| {}).unwrap();
+        assert_eq!(done, 4200 + 200_000);
+        // Fichier changé, raccourci, ou absent : repéré.
+        std::fs::write(copy.join("été").join("b.bin"), b"autre").unwrap();
+        assert!(compare_tree(&src, &copy, &mut 0, 1, &|_, _| {}).is_err());
+        std::fs::remove_file(copy.join("été").join("b.bin")).unwrap();
+        assert!(compare_tree(&src, &copy, &mut 0, 1, &|_, _| {}).is_err());
+        // Nom trop long pour le disque : retrouvé par son début.
+        let long = "un nom de fichier vraiment très long pour un disque gravé avec Joliet qui coupe.txt";
+        std::fs::write(src.join(long), b"x").unwrap();
+        let src2 = src.join(long);
+        std::fs::write(copy.join(long.chars().take(62).collect::<String>()), b"x").unwrap();
+        compare_tree(&src2, &copy.join(long), &mut 0, 1, &|_, _| {}).unwrap();
     }
 
     /// Avec xorriso (Linux) : une vraie image, relue.
