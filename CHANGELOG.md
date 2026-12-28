@@ -3,6 +3,40 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.39] - 2026-12-28 — Mettre une image sur une clé USB (pour démarrer un PC)
+
+### Ajouté
+- **« Mettre une image sur une clé USB (pour démarrer un PC) »** (Linux et Windows) : une .iso de Linux
+  (Ubuntu, Fedora, Mint, Debian… : les images « hybrides ») ou une image de disque .img (Raspberry Pi…) est
+  copiée telle quelle sur la clé, puis **relue et comparée** à l'image. Barre de remplissage de la clé.
+- **Sécurité** :
+  - seules les clés et disques USB sont proposés, jamais le disque du système ;
+  - un disque de plus de 256 Go est signalé (« vérifie que ce n'est pas un disque de sauvegarde ») ;
+  - rien n'est écrit sans « J'accepte que tout ce qu'il y a sur cette clé soit effacé » (`--effacer` en
+    ligne de commande) ;
+  - juste avant d'écrire, l'étape administrateur vérifie que c'est toujours la même clé (taille, numéro de
+    série, USB) : sinon rien n'est écrit.
+- Linux : la clé est démontée, ses anciennes signatures effacées (wipefs), l'image écrite par morceaux de
+  32 Mo (chacun vérifié sur la clé avant le suivant), puis relue sans passer par le cache. Un seul mot de passe
+  (pkexec ; sudo en ligne de commande), et le script n'est écrit dans aucun fichier.
+- Windows : la fenêtre « Voulez-vous autoriser… » ; la clé est vidée, l'image écrite (le début de la clé en
+  dernier, pour que Windows ne s'en mêle pas pendant l'écriture), puis relue. TAMGA prévient : si Windows
+  propose de « formater » la clé, répondre Annuler.
+- Expliqué clairement : une image d'installation de Windows (elle ne démarre pas si on la copie telle quelle),
+  une image de données sans table de partitions, une clé trop petite, une clé occupée par un programme.
+- Ligne de commande : `tamga cle liste`, `tamga cle image <image>`, `tamga cle ecrire <image> --effacer`
+  (`tamga usb list | image | write … --erase`).
+
+### Tests
+- Unitaires : liste des clés (seulement USB, jamais un disque monté en « / »), genre d'image (hybride,
+  Windows par son nom ou par sa racine, données, .img GPT), lignes d'avancement, écriture et relecture d'une
+  clé d'essai avec le vrai script.
+- Test du graveur, Linux : une ISO hybride écrite sur un disque d'essai (loop) qui contient un système de
+  fichiers monté : démonté, écrit, relu, identique ; refus sans `--effacer`, d'une image qui ne démarre pas,
+  d'une clé trop petite. Windows : écrite en administrateur sur un vrai disque virtuel (VHD), relue, identique.
+- Essayé aussi à la main : clé qui a changé (taille, numéro de série, pas USB) et clé occupée : refusées,
+  rien n'est écrit.
+
 ## [0.1.38] - 2026-12-28 — Images DAEMON Tools / Alcohol 2.0 (.mdx, .mds version 2)
 
 ### Ajouté

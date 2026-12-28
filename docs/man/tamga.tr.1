@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.38" "Komut satırında TAMGA"
+.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.39" "Komut satırında TAMGA"
 .SH AD
 tamga \- Linux paketlerini dönüştürür, yükleyiciler yapar
 .SH KULLANIM
@@ -361,6 +361,30 @@ klasörün yanında Holidays.iso
 .TP
 .B tamga disc iso ./site --name MY_SITE --out /tmp/site.iso
 seçilen ad ve yer
+.SS usb
+\fItamga usb list | image <kalıp> | write <kalıp> [--stick KİMLİK] --erase\fR
+.PP
+Bir bilgisayarı başlatmak için bir kalıbı USB belleğe koyar (Fransızca sözcükler de çalışır: « tamga cle ecrire », « --effacer »…). Bir Linux .iso'su (Ubuntu, Fedora, Mint, Debian…) ya da bir disk kalıbı .img (Raspberry Pi…) olduğu gibi belleğe kopyalanır, sonra yeniden okunup kalıpla karşılaştırılır. Bellekteki her şey silinir: --erase gerekir. Yalnızca USB bellekler ve diskler önerilir, sistem diski asla; birden çok bellek varsa --stick birini seçer. Yazmadan hemen önce TAMGA bunun aynı bellek olduğunu yeniden denetler (boyut, seri numarası). Yönetici parolası sorulur (Linux: sudo; Windows: « İzin vermek istiyor musunuz… » penceresi). Bir Windows kurulum .iso'su böyle kopyalanamaz: başlamaz.
+.TP
+.B --stick KİMLİK
+bellek (« list » komutunun gösterdiği gibi: Linux'ta /dev/sdb, Windows'ta disk:2)
+.TP
+.B --erase
+write ile: bellekteki her şeyin silinmesini kabul edersiniz (verilmezse hiçbir şey yazılmaz)
+.PP
+Örnekler:
+.TP
+.B tamga usb list
+takılı USB bellekler
+.TP
+.B tamga usb image ubuntu-24.04.3-desktop-amd64.iso
+bu kalıp bellekten başlar mı?
+.TP
+.B tamga usb write ubuntu-24.04.3-desktop-amd64.iso --erase
+Ubuntu'yu başlatan bir bellek
+.TP
+.B tamga usb write Fedora-Workstation-Live-43.iso --stick /dev/sdc --erase
+seçilen belleğe
 .SS follow
 \fItamga follow add <kaynak> [--package AD] [--key DOSYA|ADRES] [--name AD] [--code] [--yes] | list [--json] | check [--install] [--notify] | install <ad> | system [<ad>] | take-back <ad> | remove <ad>\fR
 .PP

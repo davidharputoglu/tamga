@@ -1159,6 +1159,12 @@ foreach ($id in $dm) {
 ConvertTo-Json -InputObject @($out) -Compress
 "#;
 
+/// PowerShell sans fenêtre (aussi pour usb.rs).
+#[cfg(windows)]
+pub(crate) fn powershell_cmd(script: &str) -> Command {
+    powershell(script)
+}
+
 fn powershell(script: &str) -> Command {
     let mut c = Command::new("powershell.exe");
     c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]);

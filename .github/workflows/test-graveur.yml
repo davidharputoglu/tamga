@@ -244,6 +244,43 @@ jobs:
             $T disque convertir "mdx/$f" --out $d/sortie.cue --mot-de-passe motdepasse
             cmp "$d/sortie (Track 01).bin" /tmp/mdx-simple.iso
           done
+      - name: Clé USB — image hybride écrite sur un disque d'essai (loop, administrateur), relue ; refus
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          # Une ISO « hybride » (table de partitions au début, comme celles d'Ubuntu ou de Fedora).
+          mkdir -p hyb && head -c 30000000 /dev/urandom > hyb/gros.bin && echo bonjour > hyb/lisez-moi.txt
+          xorriso -as mkisofs -iso-level 3 -V HYBRIDE -o hyb.iso --protective-msdos-label hyb
+          $T cle image hyb.iso | tee k1.txt
+          grep -qi "starts a computer\|démarre un ordinateur" k1.txt
+          $T cle image img/source.iso | tee k2.txt
+          grep -qi "partition" k2.txt
+          # Un disque d'essai qui contient un système de fichiers monté.
+          truncate -s 300M cle.img
+          L=$(sudo losetup -f --show cle.img)
+          sudo mkfs.ext4 -q -F -L VIEILLE "$L"
+          sudo mkdir -p /mnt/vieille && sudo mount "$L" /mnt/vieille
+          export TAMGA_USB_TEST=dev:$L
+          sudo -E $T cle liste | tee liste.txt
+          grep -q "$L" liste.txt
+          # Sans --effacer : rien n'est écrit ; une image qui ne démarre pas : refusée.
+          if sudo -E $T cle ecrire hyb.iso 2> e1.txt; then exit 1; fi
+          grep -qi "erase\|effacer" e1.txt
+          if sudo -E $T cle ecrire img/source.iso --effacer 2> e2.txt; then exit 1; fi
+          findmnt -rn -S "$L"
+          # Démontée, effacée, écrite, relue.
+          sudo -E $T cle ecrire hyb.iso --cle "$L" --effacer
+          sudo cmp -n "$(stat -c%s hyb.iso)" hyb.iso "$L"
+          ! findmnt -rn -S "$L"
+          sudo losetup -d "$L"
+          # Une clé d'essai « fichier », sans administrateur.
+          truncate -s 100M f.img
+          TAMGA_USB_TEST=file:$PWD/f.img $T cle ecrire hyb.iso --effacer
+          cmp -n "$(stat -c%s hyb.iso)" hyb.iso f.img
+          # Trop petite.
+          truncate -s 10M p.img
+          if TAMGA_USB_TEST=file:$PWD/p.img $T cle ecrire hyb.iso --effacer 2> e3.txt; then exit 1; fi
+          grep -qi "too small\|trop petite" e3.txt
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -396,6 +433,39 @@ jobs:
           New-Item -ItemType Directory -Force mdx-secret | Out-Null
           & $T disque convertir "$PWD\mdx\secret.mdx" --out "$PWD\mdx-secret\sortie.cue" --mot-de-passe motdepasse
           if ((Get-FileHash "mdx-secret\sortie (Track 01).bin").Hash -ne (Get-FileHash mdx-simple.iso).Hash) { "MDX protégé différent"; exit 1 }
+          exit 0
+      - name: Clé USB — image écrite sur un disque virtuel (VHD) en administrateur, relue
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          # L'image du test avec une table de partitions au début (comme une ISO « hybride »).
+          python -c "b=bytearray(open('image.iso','rb').read()); b[446:462]=bytes([0x80,0,2,0,0x17,0,0,0])+(0).to_bytes(4,'little')+(len(b)//512).to_bytes(4,'little'); b[510]=0x55; b[511]=0xAA; open('hyb.iso','wb').write(b)"
+          & $T cle image hyb.iso
+          # Un disque virtuel de 64 Mo, attaché comme un vrai disque.
+          $vhd = "$env:RUNNER_TEMP\cle.vhd"
+          "create vdisk file=`"$vhd`" maximum=64 type=fixed`r`nattach vdisk" | Set-Content -Encoding ascii dp1.txt
+          diskpart /s dp1.txt
+          Start-Sleep -Seconds 3
+          $n = (Get-DiskImage -ImagePath $vhd | Get-Disk).Number
+          "disque virtuel : $n"
+          $env:TAMGA_USB_TEST = "disk:$n"
+          & $T cle liste
+          & $T cle ecrire hyb.iso --cle "disk:$n" --effacer
+          if ($LASTEXITCODE -ne 0) { "écriture sur le disque virtuel échouée"; exit 1 }
+          "select vdisk file=`"$vhd`"`r`ndetach vdisk" | Set-Content -Encoding ascii dp2.txt
+          diskpart /s dp2.txt
+          python -c "import sys; a=open('hyb.iso','rb').read(); b=open(sys.argv[1],'rb').read(len(a)); sys.exit(0 if a==b else 1)" $vhd
+          if ($LASTEXITCODE -ne 0) { "le disque virtuel ne contient pas l'image"; exit 1 }
+          # Une clé d'essai « fichier » (sans administrateur), et une trop petite.
+          $env:TAMGA_USB_TEST = "file:$PWD\f.img"
+          python -c "open('f.img','wb').truncate(100*1024*1024)"
+          & $T cle ecrire hyb.iso --effacer
+          if ($LASTEXITCODE -ne 0) { "écriture sur le fichier d'essai échouée"; exit 1 }
+          python -c "a=open('hyb.iso','rb').read(); b=open('f.img','rb').read(len(a)); import sys; sys.exit(0 if a==b else 1)"
+          if ($LASTEXITCODE -ne 0) { "le fichier d'essai ne contient pas l'image"; exit 1 }
+          $env:TAMGA_USB_TEST = "file:$PWD\p.img"
+          python -c "open('p.img','wb').truncate(4096)"
+          & $T cle ecrire hyb.iso --effacer 2>&1 | Out-Null
+          if ($LASTEXITCODE -eq 0) { "clé trop petite acceptée"; exit 1 }
           exit 0
       - name: Images des autres programmes (.cue/.bin, .nrg, .ccd) — décrire, convertir ; CD mixte refusé clairement
         run: |

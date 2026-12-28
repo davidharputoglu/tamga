@@ -1764,6 +1764,7 @@ const GUIDE = [
   { id: "discerase", level: "easy", os: "both", open: "btn-open-disc-era" },
   { id: "disccopy", level: "easy", os: "both", open: "btn-open-disc-copy" },
   { id: "discconv", level: "easy", os: "both", open: "btn-open-disc-conv" },
+  { id: "usb", level: "easy", os: "both", open: "btn-open-usb" },
   { id: "options", level: "expert", os: "both", open: null },
   { id: "cli", level: "expert", os: "both", open: null }
 ];
@@ -3571,6 +3572,7 @@ function openDisc(panel) {
   if (panel === "burn" || panel === "isob" || panel === "era") discBurnOpen(panel);
   if (panel === "copy") discCopyOpen();
   if (panel === "conv") discConvOpen();
+  if (panel === "usb") usbOpen();
   if (panel === "iso" && !disc.running) {
     disc.iso = null;
     $("disc-iso-info").hidden = true;
@@ -3578,6 +3580,135 @@ function openDisc(panel) {
     $("disc-iso-open").hidden = true;
   }
   show("screen-disc");
+}
+
+/* ------------------------------------------------------------------ une image sur une clé USB */
+
+const usb = { image: null, sticks: [], stickId: null, running: false };
+const USB_FILTERS = [{ name: "ISO, IMG", extensions: ["iso", "img"] }];
+
+function usbOpen() {
+  if (!usb.running) usbRefresh();
+  renderUsb();
+}
+
+async function usbPick() {
+  if (usb.running) return;
+  try {
+    const f = await TAURI.dialog.open({ multiple: false, title: t("usb.pick"), filters: USB_FILTERS });
+    if (f) await usbSetImage(typeof f === "string" ? f : f.path);
+  } catch (e) { console.error(e); }
+}
+
+async function usbSetImage(path) {
+  $("usb-status").hidden = true;
+  try {
+    usb.image = await invoke("usb_image_info", { path });
+  } catch (e) {
+    usb.image = null;
+    discStatus("usb-status", errText(e), false);
+  }
+  renderUsb();
+}
+
+async function usbRefresh() {
+  if (usb.running) return;
+  usb.sticks = await invoke("usb_sticks").catch(() => []);
+  if (!usb.sticks.find(s => s.id === usb.stickId)) {
+    usb.stickId = usb.sticks.length ? usb.sticks[0].id : null;
+    $("usb-erase").checked = false;
+  }
+  renderUsb();
+}
+
+function usbStickLine(s) {
+  const vols = s.volumes && s.volumes.length ? " — " + t("usb.contains", { v: s.volumes.join(", ") }) : "";
+  return s.name + " — " + fmtDisc(s.size) + vols;
+}
+
+/** Ce qui empêche de mettre l'image sur la clé (clé de traduction), ou rien. */
+function usbProblem(img, s) {
+  if (!img) return "";
+  if (img.kind === "windows") return "err.usb_windows";
+  if (img.kind !== "boot") return "err.usb_not_boot";
+  if (s && img.bytes > s.size) return "err.usb_too_small";
+  return "";
+}
+
+function renderUsb() {
+  const img = usb.image;
+  const s = usb.sticks.find(x => x.id === usb.stickId) || null;
+  $("usb-info").hidden = !img;
+  if (img) {
+    $("usb-name").textContent = img.name;
+    const kind = t({ boot: "usb.kind_boot", windows: "usb.kind_windows" }[img.kind] || "usb.kind_data");
+    $("usb-stats").textContent = [kind, img.label ? "« " + img.label + " »" : "", fmtDiscSize(img.bytes)].filter(Boolean).join(" — ");
+  }
+  const sel = $("usb-stick");
+  $("usb-stick-row").hidden = usb.sticks.length < 2;
+  if (usb.sticks.length >= 2) {
+    sel.innerHTML = "";
+    usb.sticks.forEach(x => { const o = el("option", "", usbStickLine(x)); o.value = x.id; sel.appendChild(o); });
+    sel.value = usb.stickId;
+  }
+  $("usb-stick-one").textContent = usb.sticks.length === 1 ? t("usb.stick") + " : " + usbStickLine(usb.sticks[0]) : usb.sticks.length ? "" : t("usb.none_ui");
+  // Remplissage : l'image sur la clé.
+  const box = $("usb-fill");
+  box.hidden = !(img && s && img.kind === "boot");
+  if (!box.hidden) {
+    const pct = img.bytes * 100 / s.size;
+    const over = img.bytes > s.size;
+    box.className = "disc-fill " + (over ? "over" : pct > 90 ? "warn" : "ok");
+    $("usb-fill-used").style.width = Math.min(100, Math.max(1, pct)).toFixed(1) + "%";
+    $("usb-fill-bar").setAttribute("aria-valuenow", String(Math.round(Math.min(100, pct))));
+    $("usb-fill-text").textContent = over ? t("err.usb_too_small")
+      : t("disc.fill_text", { u: fmtDiscSize(img.bytes), c: fmtDiscSize(s.size), d: s.name, r: fmtDiscSize(Math.max(0, s.size - img.bytes)) });
+  }
+  const why = usbProblem(img, s);
+  const notes = [why ? t(why) : "", s && s.big && !why ? t("warn.usb_big") : ""].filter(Boolean);
+  $("usb-why").hidden = !notes.length;
+  $("usb-why").textContent = notes.join("\n\n");
+  const ready = !!(img && s && !why);
+  $("usb-erase-row").hidden = !ready;
+  $("usb-admin").hidden = !ready;
+  $("usb-admin").textContent = t(onWindows() ? "usb.admin_windows" : "usb.admin_linux");
+  $("usb-pick").disabled = usb.running;
+  $("usb-go").disabled = usb.running || !ready || !$("usb-erase").checked;
+}
+
+async function usbGo() {
+  const img = usb.image;
+  const s = usb.sticks.find(x => x.id === usb.stickId);
+  if (!img || !s || usb.running || usbProblem(img, s) || !$("usb-erase").checked) return;
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = true;
+  busy("usb.busy", s.name);
+  const keys = ["usb.step_prepare", "usb.step_write", "usb.step_verify"];
+  const ol = $("busy-steps");
+  ol.innerHTML = "";
+  keys.forEach((k, n) => { const li = el("li", n ? "" : "now", t(k)); li.dataset.key = k; ol.appendChild(li); });
+  ol.hidden = false;
+  const step = k => { let seen = false; [...ol.children].forEach(li => { if (li.dataset.key === k) { li.className = "now"; seen = true; } else li.className = seen ? "" : "done"; }); };
+  usb.running = true;
+  let un = null;
+  if (TAURI && TAURI.event) un = await TAURI.event.listen("usb-write", ev => {
+    const p = ev.payload || {};
+    step({ prepare: "usb.step_prepare", write: "usb.step_write", verify: "usb.step_verify" }[p.stage] || "usb.step_write");
+    $("busy-file").textContent = s.name + (p.stage === "prepare" ? "" : " — " + p.pct + " %");
+  });
+  let ok = false, msg = "";
+  try {
+    await invoke("usb_write", { id: s.id, path: img.path });
+    ok = true;
+    msg = t("usb.done") + (onWindows() ? "\n\n" + t("usb.windows_note") : "");
+  } catch (e) { msg = errText(e); }
+  if (un) un();
+  usb.running = false;
+  stopBusy();
+  $("usb-erase").checked = false;
+  openDisc("usb");
+  discStatus("usb-status", msg, ok);
+  if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
 }
 
 async function discPickIsoFolder() {
@@ -4394,6 +4525,12 @@ function bind() {
   $("btn-open-disc-era").addEventListener("click", () => openDisc("era"));
   $("btn-open-disc-copy").addEventListener("click", () => openDisc("copy"));
   $("btn-open-disc-conv").addEventListener("click", () => openDisc("conv"));
+  $("btn-open-usb").addEventListener("click", () => openDisc("usb"));
+  $("usb-pick").addEventListener("click", usbPick);
+  $("usb-refresh").addEventListener("click", usbRefresh);
+  $("usb-stick").addEventListener("change", () => { usb.stickId = $("usb-stick").value; $("usb-erase").checked = false; renderUsb(); });
+  $("usb-erase").addEventListener("change", renderUsb);
+  $("usb-go").addEventListener("click", usbGo);
   $("disc-conv-pick").addEventListener("click", discConvPick);
   // Mot de passe d'une image protégée : « Ouvrir » ou Entrée.
   [["disc-isob", discSetIso], ["disc-conv", discConvSet]].forEach(([px, fn]) => {

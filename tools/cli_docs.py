@@ -335,6 +335,27 @@ CMDS = [
         ],
     },
     {
+        "name": "cle",
+        "aliases": ["usb", "clé"],
+        "names": {"en": "usb", "fr": "cle", "tr": "usb"},
+        "syntax": {"en": "tamga usb list | image <image> | write <image> [--stick ID] --erase",
+                   "fr": "tamga cle liste | image <image> | ecrire <image> [--cle ID] --effacer",
+                   "tr": "tamga usb list | image <kalıp> | write <kalıp> [--stick KİMLİK] --erase"},
+        "desc": {"en": "Put an image on a USB stick, to start a computer with it (the French words also work: \"tamga cle ecrire\", \"--effacer\"…). A Linux .iso (Ubuntu, Fedora, Mint, Debian…) or a disk .img (Raspberry Pi…) is copied as it is to the stick, then read back and compared with the image. Everything on the stick is erased, so --erase is needed. Only USB drives are offered, never the system disk; with several sticks, --stick chooses one. Just before writing, TAMGA checks again that it is the same stick (size, serial number). The administrator password is asked (Linux: sudo; Windows: the \"Do you want to allow…\" window). A Windows installation .iso cannot be copied like this: it would not start.",
+                 "fr": "Mettre une image sur une clé USB, pour démarrer un ordinateur avec (les mots anglais marchent aussi : « tamga usb write », « --erase »…). Une .iso de Linux (Ubuntu, Fedora, Mint, Debian…) ou une image de disque .img (Raspberry Pi…) est copiée telle quelle sur la clé, puis relue et comparée à l'image. Tout ce qu'il y a sur la clé est effacé : il faut --effacer. Seules les clés et disques USB sont proposés, jamais le disque du système ; avec plusieurs clés, --cle en choisit une. Juste avant d'écrire, TAMGA vérifie encore que c'est la même clé (taille, numéro de série). Le mot de passe d'administrateur est demandé (Linux : sudo ; Windows : la fenêtre « Voulez-vous autoriser… »). Une .iso d'installation de Windows ne peut pas être copiée ainsi : elle ne démarrerait pas.",
+                 "tr": "Bir bilgisayarı başlatmak için bir kalıbı USB belleğe koyar (Fransızca sözcükler de çalışır: « tamga cle ecrire », « --effacer »…). Bir Linux .iso'su (Ubuntu, Fedora, Mint, Debian…) ya da bir disk kalıbı .img (Raspberry Pi…) olduğu gibi belleğe kopyalanır, sonra yeniden okunup kalıpla karşılaştırılır. Bellekteki her şey silinir: --erase gerekir. Yalnızca USB bellekler ve diskler önerilir, sistem diski asla; birden çok bellek varsa --stick birini seçer. Yazmadan hemen önce TAMGA bunun aynı bellek olduğunu yeniden denetler (boyut, seri numarası). Yönetici parolası sorulur (Linux: sudo; Windows: « İzin vermek istiyor musunuz… » penceresi). Bir Windows kurulum .iso'su böyle kopyalanamaz: başlamaz."},
+        "options": [
+            ({"en": "--stick ID", "fr": "--cle ID", "tr": "--stick KİMLİK"}, {"en": "the stick (as shown by \"list\": /dev/sdb on Linux, disk:2 on Windows)", "fr": "la clé (comme la montre « liste » : /dev/sdb sous Linux, disk:2 sous Windows)", "tr": "bellek (« list » komutunun gösterdiği gibi: Linux'ta /dev/sdb, Windows'ta disk:2)"}),
+            ({"en": "--erase", "fr": "--effacer", "tr": "--erase"}, {"en": "with write: you agree that everything on the stick is erased (without it, nothing is written)", "fr": "avec ecrire : tu acceptes que tout ce qu'il y a sur la clé soit effacé (sans lui, rien n'est écrit)", "tr": "write ile: bellekteki her şeyin silinmesini kabul edersiniz (verilmezse hiçbir şey yazılmaz)"}),
+        ],
+        "examples": [
+            ({"en": "tamga usb list", "fr": "tamga cle liste"}, {"en": "the USB sticks plugged in", "fr": "les clés USB branchées", "tr": "takılı USB bellekler"}),
+            ({"en": "tamga usb image ubuntu-24.04.3-desktop-amd64.iso", "fr": "tamga cle image ubuntu-24.04.3-desktop-amd64.iso"}, {"en": "does this image start from a stick?", "fr": "cette image démarre-t-elle depuis une clé ?", "tr": "bu kalıp bellekten başlar mı?"}),
+            ({"en": "tamga usb write ubuntu-24.04.3-desktop-amd64.iso --erase", "fr": "tamga cle ecrire ubuntu-24.04.3-desktop-amd64.iso --effacer"}, {"en": "a stick that starts Ubuntu", "fr": "une clé qui démarre Ubuntu", "tr": "Ubuntu'yu başlatan bir bellek"}),
+            ({"en": "tamga usb write Fedora-Workstation-Live-43.iso --stick /dev/sdc --erase", "fr": "tamga cle ecrire Fedora-Workstation-Live-43.iso --cle /dev/sdc --effacer"}, {"en": "on the chosen stick", "fr": "sur la clé choisie", "tr": "seçilen belleğe"}),
+        ],
+    },
+    {
         "name": "suivre",
         "aliases": ["follow"],
         "names": {"en": "follow", "fr": "suivre", "tr": "follow"},
@@ -459,7 +480,7 @@ def man(lang):
     h = {"en": ("NAME", "SYNOPSIS", "DESCRIPTION", "COMMANDS", "OPTIONS", "FILES", "SEE ALSO"),
          "fr": ("NOM", "SYNOPSIS", "DESCRIPTION", "COMMANDES", "OPTIONS", "FICHIERS", "VOIR AUSSI"),
          "tr": ("AD", "KULLANIM", "AÇIKLAMA", "KOMUTLAR", "SEÇENEKLER", "DOSYALAR", "AYRICA BAKINIZ")}[lang]
-    o = [f'.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.38" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
+    o = [f'.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.39" "{T["title"][lang]}"', f".SH {h[0]}", f"tamga \\- {names[lang]}", f".SH {h[1]}",
          ".B tamga", "\\fIcommand\\fR [\\fIoptions\\fR]" if lang == "en" else ("\\fIcommande\\fR [\\fIoptions\\fR]" if lang == "fr" else "\\fIkomut\\fR [\\fIseçenekler\\fR]"),
          f".SH {h[2]}", roff(T["intro"][lang]), ".PP", roff(T["formats_text"][lang]), f".SH {h[3]}"]
     for c in CMDS:

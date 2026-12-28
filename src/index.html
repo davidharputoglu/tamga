@@ -118,8 +118,9 @@
         <button class="tool-btn" id="btn-open-disc-copy" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="9" cy="12" r="1.5"/><path d="M15 7h5v10h-5"/></svg><span data-i18n="home.disc_copy">Copier un disque dans une image ISO</span></button>
         <button class="tool-btn" id="btn-open-disc-conv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.2"/><path d="M15 9h6l-2-2M21 15h-6l2 2"/></svg><span data-i18n="home.disc_conv">Convertir une image de disque (NRG, BIN/CUE… en ISO)</span></button>
         <button class="tool-btn" id="btn-open-disc-era" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5 5l14 14"/></svg><span data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</span></button>
+        <button class="tool-btn" id="btn-open-usb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v5H9z"/><path d="M7 7h10v11a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/><path d="M11 4h.01M13 4h.01M10 13l2 2 2-2"/></svg><span data-i18n="home.usb">Mettre une image sur une clé USB (pour démarrer un PC)</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.38</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.39</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -699,6 +700,26 @@
         <div class="quick-actions"><button class="btn primary" id="disc-isob-go" type="button" data-i18n="disc.burn_go" disabled>Graver</button></div>
         <p class="install-status" id="disc-isob-status" hidden></p>
       </div>
+      <div class="card quick-card disc-panel" id="disc-usb" hidden>
+        <h3 data-i18n="home.usb">Mettre une image sur une clé USB (pour démarrer un PC)</h3>
+        <p class="small muted" data-i18n="usb.intro"></p>
+        <div class="quick-actions"><button class="btn" id="usb-pick" type="button" data-i18n="usb.pick">Choisir une image…</button></div>
+        <p class="quick-pkg" id="usb-info" hidden><strong id="usb-name"></strong><br><span class="small muted" id="usb-stats"></span></p>
+        <div class="disc-drive">
+          <label class="field" id="usb-stick-row" hidden><span data-i18n="usb.stick">Clé USB</span><select id="usb-stick"></select></label>
+          <p class="small" id="usb-stick-one"></p>
+          <button class="link-btn small" id="usb-refresh" type="button" data-i18n="disc.refresh">Actualiser</button>
+        </div>
+        <div class="disc-fill" id="usb-fill" hidden>
+          <div class="disc-fill-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="usb-fill-bar"><span id="usb-fill-used"></span></div>
+          <p class="small" id="usb-fill-text"></p>
+        </div>
+        <p class="note" id="usb-why" hidden></p>
+        <label class="check" id="usb-erase-row" hidden><input type="checkbox" id="usb-erase"><span data-i18n="usb.erase_ok">J'accepte que tout ce qu'il y a sur cette clé soit effacé</span></label>
+        <p class="small muted" id="usb-admin" hidden></p>
+        <div class="quick-actions"><button class="btn primary" id="usb-go" type="button" data-i18n="usb.go" disabled>Mettre sur la clé</button></div>
+        <p class="install-status" id="usb-status" hidden></p>
+      </div>
       <div class="card quick-card disc-panel" id="disc-era" hidden>
         <h3 data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</h3>
         <p class="small muted" data-i18n="disc.erase_intro"></p>
@@ -975,7 +996,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.38</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.39</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

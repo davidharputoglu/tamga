@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.38" "TAMGA command line"
+.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.39" "TAMGA command line"
 .SH NAME
 tamga \- convert Linux packages, make installers
 .SH SYNOPSIS
@@ -361,6 +361,30 @@ Holidays.iso next to the folder
 .TP
 .B tamga disc iso ./site --name MY_SITE --out /tmp/site.iso
 chosen name and place
+.SS usb
+\fItamga usb list | image <image> | write <image> [--stick ID] --erase\fR
+.PP
+Put an image on a USB stick, to start a computer with it (the French words also work: "tamga cle ecrire", "--effacer"…). A Linux .iso (Ubuntu, Fedora, Mint, Debian…) or a disk .img (Raspberry Pi…) is copied as it is to the stick, then read back and compared with the image. Everything on the stick is erased, so --erase is needed. Only USB drives are offered, never the system disk; with several sticks, --stick chooses one. Just before writing, TAMGA checks again that it is the same stick (size, serial number). The administrator password is asked (Linux: sudo; Windows: the "Do you want to allow…" window). A Windows installation .iso cannot be copied like this: it would not start.
+.TP
+.B --stick ID
+the stick (as shown by "list": /dev/sdb on Linux, disk:2 on Windows)
+.TP
+.B --erase
+with write: you agree that everything on the stick is erased (without it, nothing is written)
+.PP
+Examples:
+.TP
+.B tamga usb list
+the USB sticks plugged in
+.TP
+.B tamga usb image ubuntu-24.04.3-desktop-amd64.iso
+does this image start from a stick?
+.TP
+.B tamga usb write ubuntu-24.04.3-desktop-amd64.iso --erase
+a stick that starts Ubuntu
+.TP
+.B tamga usb write Fedora-Workstation-Live-43.iso --stick /dev/sdc --erase
+on the chosen stick
 .SS follow
 \fItamga follow add <source> [--package NAME] [--key FILE|URL] [--name NAME] [--code] [--yes] | list [--json] | check [--install] [--notify] | install <name> | system [<name>] | take-back <name> | remove <name>\fR
 .PP

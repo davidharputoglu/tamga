@@ -22,6 +22,7 @@ Everything TAMGA does in its window can also be done in a terminal, with the `ta
 | [`tamga repair`](#repair-en) | Repairs a package that forgot some of its dependencies ("reparer" also works): its program uses a library, but the package does not ask for it, so the program does not start (for example a .deb that needs libasound2 without declaring it). |
 | [`tamga appimages`](#appimages-en) | Updates your AppImages (the French words also work: "liste", "verifier", "maj"…). |
 | [`tamga disc`](#disque-en) | Burn and copy (the French words also work: "tamga disque", "--nom"…). |
+| [`tamga usb`](#cle-en) | Put an image on a USB stick, to start a computer with it (the French words also work: "tamga cle ecrire", "--effacer"…). |
 | [`tamga follow`](#suivre-en) | Follows software its publisher only releases for some distributions (the French words also work: "tamga suivre ajouter", "--paquet"…). |
 | [`tamga installer`](#installer-en) | Builds all the installers of a Java program at once: Linux packages, Windows setup.exe and portable version. |
 | [`tamga windows`](#windows-en) | Makes a Windows installer (setup.exe: 7 languages, license, shortcuts, uninstaller in Windows "Apps") and a portable version from a Windows program (.exe or its folder). |
@@ -319,6 +320,29 @@ tamga disc iso ~/Pictures/Holidays    # Holidays.iso next to the folder
 tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # chosen name and place
 ```
 
+<a id="cle-en"></a>
+#### `tamga usb`
+
+Put an image on a USB stick, to start a computer with it (the French words also work: "tamga cle ecrire", "--effacer"…). A Linux .iso (Ubuntu, Fedora, Mint, Debian…) or a disk .img (Raspberry Pi…) is copied as it is to the stick, then read back and compared with the image. Everything on the stick is erased, so --erase is needed. Only USB drives are offered, never the system disk; with several sticks, --stick chooses one. Just before writing, TAMGA checks again that it is the same stick (size, serial number). The administrator password is asked (Linux: sudo; Windows: the "Do you want to allow…" window). A Windows installation .iso cannot be copied like this: it would not start.
+
+```
+tamga usb list | image <image> | write <image> [--stick ID] --erase
+```
+
+| Options | |
+|---|---|
+| `--stick ID` | the stick (as shown by "list": /dev/sdb on Linux, disk:2 on Windows) |
+| `--erase` | with write: you agree that everything on the stick is erased (without it, nothing is written) |
+
+Examples:
+
+```sh
+tamga usb list    # the USB sticks plugged in
+tamga usb image ubuntu-24.04.3-desktop-amd64.iso    # does this image start from a stick?
+tamga usb write ubuntu-24.04.3-desktop-amd64.iso --erase    # a stick that starts Ubuntu
+tamga usb write Fedora-Workstation-Live-43.iso --stick /dev/sdc --erase    # on the chosen stick
+```
+
 <a id="suivre-en"></a>
 #### `tamga follow`
 
@@ -457,6 +481,7 @@ Tout ce que TAMGA fait dans sa fenêtre peut aussi se faire dans un terminal, av
 | [`tamga repair`](#repair-fr) | Répare un paquet qui a oublié certaines de ses dépendances (« reparer » marche aussi) : son programme utilise une bibliothèque que le paquet ne demande pas, et ne démarre pas (par exemple un .deb qui a besoin de libasound2 sans le dire). |
 | [`tamga appimages`](#appimages-fr) | Met à jour vos AppImage (les mots anglais marchent aussi : « list », « check », « update »…). |
 | [`tamga disque`](#disque-fr) | Graver et copier (les mots anglais marchent aussi : « tamga disc », « --name »…). |
+| [`tamga cle`](#cle-fr) | Mettre une image sur une clé USB, pour démarrer un ordinateur avec (les mots anglais marchent aussi : « tamga usb write », « --erase »…). |
 | [`tamga suivre`](#suivre-fr) | Suit un logiciel que son éditeur ne publie que pour certaines distributions (les mots anglais marchent aussi : « tamga follow add », « --package »…). |
 | [`tamga installer`](#installer-fr) | Crée d'un coup tous les installateurs d'un programme Java : paquets Linux, setup.exe et version portable pour Windows. |
 | [`tamga windows`](#windows-fr) | Fait un installateur Windows (setup.exe : 7 langues, licence, raccourcis, désinstallation dans « Applications ») et une version portable à partir d'un programme Windows (.exe ou son dossier). |
@@ -754,6 +779,29 @@ tamga disque iso ~/Images/Vacances    # Vacances.iso à côté du dossier
 tamga disque iso ./site --nom MON_SITE --out /tmp/site.iso    # nom et emplacement choisis
 ```
 
+<a id="cle-fr"></a>
+#### `tamga cle`
+
+Mettre une image sur une clé USB, pour démarrer un ordinateur avec (les mots anglais marchent aussi : « tamga usb write », « --erase »…). Une .iso de Linux (Ubuntu, Fedora, Mint, Debian…) ou une image de disque .img (Raspberry Pi…) est copiée telle quelle sur la clé, puis relue et comparée à l'image. Tout ce qu'il y a sur la clé est effacé : il faut --effacer. Seules les clés et disques USB sont proposés, jamais le disque du système ; avec plusieurs clés, --cle en choisit une. Juste avant d'écrire, TAMGA vérifie encore que c'est la même clé (taille, numéro de série). Le mot de passe d'administrateur est demandé (Linux : sudo ; Windows : la fenêtre « Voulez-vous autoriser… »). Une .iso d'installation de Windows ne peut pas être copiée ainsi : elle ne démarrerait pas.
+
+```
+tamga cle liste | image <image> | ecrire <image> [--cle ID] --effacer
+```
+
+| Options | |
+|---|---|
+| `--cle ID` | la clé (comme la montre « liste » : /dev/sdb sous Linux, disk:2 sous Windows) |
+| `--effacer` | avec ecrire : tu acceptes que tout ce qu'il y a sur la clé soit effacé (sans lui, rien n'est écrit) |
+
+Exemples :
+
+```sh
+tamga cle liste    # les clés USB branchées
+tamga cle image ubuntu-24.04.3-desktop-amd64.iso    # cette image démarre-t-elle depuis une clé ?
+tamga cle ecrire ubuntu-24.04.3-desktop-amd64.iso --effacer    # une clé qui démarre Ubuntu
+tamga cle ecrire Fedora-Workstation-Live-43.iso --cle /dev/sdc --effacer    # sur la clé choisie
+```
+
 <a id="suivre-fr"></a>
 #### `tamga suivre`
 
@@ -892,6 +940,7 @@ TAMGA'nın penceresinde yaptığı her şey bir terminalde de `tamga` komutuyla 
 | [`tamga repair`](#repair-tr) | Bazı bağımlılıklarını unutmuş bir paketi onarır (« reparer » da çalışır): programı, paketin istemediği bir kütüphaneyi kullanır ve başlamaz (örneğin libasound2'ye ihtiyaç duyup bunu belirtmeyen bir .deb). |
 | [`tamga appimages`](#appimages-tr) | AppImage'larınızı günceller (Fransızca sözcükler de çalışır: « liste », « verifier », « maj »…). |
 | [`tamga disc`](#disque-tr) | Yazma ve kopyalama (Fransızca sözcükler de çalışır: « tamga disque », « --nom »…). |
+| [`tamga usb`](#cle-tr) | Bir bilgisayarı başlatmak için bir kalıbı USB belleğe koyar (Fransızca sözcükler de çalışır: « tamga cle ecrire », « --effacer »…). |
 | [`tamga follow`](#suivre-tr) | Yayıncısının yalnızca bazı dağıtımlar için yayımladığı bir yazılımı izler (Fransızca sözcükler de çalışır: « tamga suivre ajouter », « --paquet »…). |
 | [`tamga installer`](#installer-tr) | Bir Java programının tüm yükleyicilerini tek seferde yapar: Linux paketleri, Windows setup.exe'si ve taşınabilir sürüm. |
 | [`tamga windows`](#windows-tr) | Bir Windows programından (.exe ya da klasörü) bir Windows yükleyicisi (setup.exe: 7 dil, lisans, kısayollar, « Uygulamalar »da kaldırıcı) ve taşınabilir bir sürüm yapar. |
@@ -1187,6 +1236,29 @@ tamga disc copy    # okuyucudaki disk bir ISO kalıbına kopyalanır
 tamga disc drives    # yazıcılar ve diskleri
 tamga disc iso ~/Pictures/Holidays    # klasörün yanında Holidays.iso
 tamga disc iso ./site --name MY_SITE --out /tmp/site.iso    # seçilen ad ve yer
+```
+
+<a id="cle-tr"></a>
+#### `tamga usb`
+
+Bir bilgisayarı başlatmak için bir kalıbı USB belleğe koyar (Fransızca sözcükler de çalışır: « tamga cle ecrire », « --effacer »…). Bir Linux .iso'su (Ubuntu, Fedora, Mint, Debian…) ya da bir disk kalıbı .img (Raspberry Pi…) olduğu gibi belleğe kopyalanır, sonra yeniden okunup kalıpla karşılaştırılır. Bellekteki her şey silinir: --erase gerekir. Yalnızca USB bellekler ve diskler önerilir, sistem diski asla; birden çok bellek varsa --stick birini seçer. Yazmadan hemen önce TAMGA bunun aynı bellek olduğunu yeniden denetler (boyut, seri numarası). Yönetici parolası sorulur (Linux: sudo; Windows: « İzin vermek istiyor musunuz… » penceresi). Bir Windows kurulum .iso'su böyle kopyalanamaz: başlamaz.
+
+```
+tamga usb list | image <kalıp> | write <kalıp> [--stick KİMLİK] --erase
+```
+
+| Seçenekler | |
+|---|---|
+| `--stick KİMLİK` | bellek (« list » komutunun gösterdiği gibi: Linux'ta /dev/sdb, Windows'ta disk:2) |
+| `--erase` | write ile: bellekteki her şeyin silinmesini kabul edersiniz (verilmezse hiçbir şey yazılmaz) |
+
+Örnekler:
+
+```sh
+tamga usb list    # takılı USB bellekler
+tamga usb image ubuntu-24.04.3-desktop-amd64.iso    # bu kalıp bellekten başlar mı?
+tamga usb write ubuntu-24.04.3-desktop-amd64.iso --erase    # Ubuntu'yu başlatan bir bellek
+tamga usb write Fedora-Workstation-Live-43.iso --stick /dev/sdc --erase    # seçilen belleğe
 ```
 
 <a id="suivre-tr"></a>

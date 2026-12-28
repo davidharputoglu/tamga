@@ -706,6 +706,32 @@ async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, passwo
     .map_err(|e| e.to_string())?
 }
 
+/// Les clés et disques USB (jamais le disque du système).
+#[tauri::command]
+async fn usb_sticks() -> Vec<tamga_core::usb::Stick> {
+    tauri::async_runtime::spawn_blocking(tamga_core::usb::sticks).await.unwrap_or_default()
+}
+
+/// Ce qu'est une image pour une clé USB (démarre-t-elle si on la copie ?).
+#[tauri::command]
+async fn usb_image_info(path: String) -> Result<tamga_core::usb::Image, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::usb::image_info(std::path::Path::new(&path)).map_err(err_string)).await.map_err(|e| e.to_string())?
+}
+
+/// Met l'image sur la clé (mot de passe d'administrateur), puis la relit pour comparer.
+#[tauri::command]
+async fn usb_write(id: String, path: String, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::usb::write(&id, std::path::Path::new(&path), tamga_core::install::Elevation::Pkexec, &|stage, pct| {
+            let _ = app.emit("usb-write", serde_json::json!({ "stage": stage, "pct": pct }));
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Ce que contient une image de disque (.iso, .cue, .nrg, .ccd, .toc…), et où irait sa conversion.
 #[tauri::command]
 async fn disc_image_info(path: String, password: Option<String>) -> Result<serde_json::Value, String> {
@@ -929,6 +955,9 @@ pub fn run() {
             disc_image_info,
             disc_convert,
             disc_copy,
+            usb_sticks,
+            usb_image_info,
+            usb_write,
             clear_cache,
             follow_list,
             follow_add,

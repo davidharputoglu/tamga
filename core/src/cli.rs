@@ -58,7 +58,7 @@ fn help_lang() -> String {
 pub fn is_cli_command(arg: &str) -> bool {
     matches!(
         arg,
-        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "appimages" | "disque" | "disc" | "port" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
+        "analyze" | "deps" | "convert" | "installer" | "jar" | "windows" | "system" | "update" | "installed" | "repack" | "install" | "folder" | "capture" | "repair" | "reparer" | "réparer" | "suivre" | "follow" | "appimages" | "disque" | "disc" | "cle" | "clé" | "usb" | "port" | "--version" | "-V" | "--help-cli" | "--help" | "-h" | "help"
     )
 }
 
@@ -404,6 +404,14 @@ fn run_inner(args: &[String]) -> Result<()> {
             return Ok(());
         }
         return disc_cmd(&args[1..]);
+    }
+    // « tamga cle … » / « tamga usb … » : une image sur une clé USB.
+    if let Some(c @ ("cle" | "clé" | "usb")) = args.first().map(String::as_str) {
+        if args.iter().any(|x| x == "--help" || x == "-h") {
+            print!("{}", crate::clihelp::help(if c == "usb" { "usb" } else { "cle" }, &help_lang()).unwrap_or_else(|| USAGE.to_string()));
+            return Ok(());
+        }
+        return usb_cmd(&args[1..]);
     }
     // « tamga appimages … » : mettre à jour ses AppImage.
     if let Some(c @ "appimages") = args.first().map(String::as_str) {
@@ -1420,6 +1428,120 @@ fn follow_cmd(args: &[String]) -> Result<()> {
 
 /// tamga appimages [liste|verifier|maj [FICHIER…]|ancienne FICHIER|corbeille FICHIER|source FICHIER ADRESSE|dossier CHEMIN]
 /// « tamga disque iso <dossier> [--nom NOM] [--out FICHIER.iso] [--oui] ».
+/// Ce qu'est une image pour une clé USB, en une ligne.
+fn usb_kind_text(i: &crate::usb::Image) -> String {
+    let what = match i.kind {
+        "boot" => "démarre un ordinateur depuis une clé USB / starts a computer from a USB stick",
+        "windows" => "installation de Windows / Windows installation",
+        _ => "image de disque qui ne démarre pas depuis une clé / disc image that does not start from a stick",
+    };
+    let label = if i.label.is_empty() { String::new() } else { format!(" « {} »", i.label) };
+    format!("{}{label} — {} — {what}", i.name, crate::journal::size(i.bytes))
+}
+
+fn usb_stick_text(s: &crate::usb::Stick) -> String {
+    let vols = if s.volumes.is_empty() { String::new() } else { format!(" — contient / holds : {}", s.volumes.join(", ")) };
+    format!("{}  {}  {}{vols}", s.id, s.name, crate::journal::size(s.size))
+}
+
+fn usb_cmd(args: &[String]) -> Result<()> {
+    let mut pos: Vec<String> = Vec::new();
+    let (mut stick, mut erase) = (None::<String>, false);
+    let mut it = args.iter();
+    while let Some(x) = it.next() {
+        match x.as_str() {
+            "--cle" | "--clé" | "--stick" | "--usb" => stick = Some(it.next().cloned().ok_or_else(|| anyhow::anyhow!("{x} : clé manquante / missing stick"))?),
+            "--effacer" | "--erase" => erase = true,
+            "--verbose" | "-v" => {
+                let _ = crate::journal::enable(true, true);
+            }
+            o if o.starts_with('-') && o.len() > 1 => bail!("option inconnue / unknown option : {o}"),
+            _ => pos.push(x.clone()),
+        }
+    }
+    let action = pos.first().map(String::as_str).unwrap_or("");
+    match action {
+        "liste" | "list" | "cles" | "clés" | "sticks" => {
+            let list = crate::usb::sticks();
+            if list.is_empty() {
+                eprintln!("{}", say("err.usb_no_stick"));
+                return Ok(());
+            }
+            for s in &list {
+                println!("{}", usb_stick_text(s));
+                if s.big {
+                    eprintln!("    {}", say("warn.usb_big"));
+                }
+            }
+            Ok(())
+        }
+        "image" | "info" => {
+            let Some(img) = pos.get(1).map(PathBuf::from) else { bail!("tamga cle image <image>") };
+            let i = crate::usb::image_info(&img)?;
+            println!("{}", usb_kind_text(&i));
+            if let Some(p) = crate::usb::problem(None, &i) {
+                println!("{}", say(p));
+            }
+            Ok(())
+        }
+        "ecrire" | "écrire" | "write" | "mettre" => {
+            let Some(img) = pos.get(1).map(PathBuf::from) else { bail!("tamga cle ecrire <image> [--cle ID] --effacer") };
+            let i = crate::usb::image_info(&img)?;
+            eprintln!("{}", usb_kind_text(&i));
+            if let Some(p) = crate::usb::problem(None, &i) {
+                bail!("{p}");
+            }
+            let list = crate::usb::sticks();
+            let s = match &stick {
+                Some(id) => list.iter().find(|s| &s.id == id).ok_or_else(|| anyhow::anyhow!("err.usb_changed"))?,
+                None => match list.as_slice() {
+                    [] => bail!("err.usb_no_stick"),
+                    [one] => one,
+                    _ => {
+                        for s in &list {
+                            eprintln!("  {}", usb_stick_text(s));
+                        }
+                        bail!("err.usb_choose");
+                    }
+                },
+            };
+            eprintln!("Clé / stick : {}", usb_stick_text(s));
+            if s.big {
+                eprintln!("{}", say("warn.usb_big"));
+            }
+            if let Some(p) = crate::usb::problem(Some(s), &i) {
+                bail!("{p}");
+            }
+            if !erase {
+                bail!("err.usb_erase_cli");
+            }
+            let last = std::sync::Mutex::new((String::new(), 0u32));
+            crate::usb::write(&s.id, &img, crate::install::Elevation::Sudo, &|stage, p| {
+                let mut l = last.lock().unwrap();
+                if l.0 != stage || p >= l.1 + 10 || p == 100 {
+                    *l = (stage.to_string(), p);
+                    let what = match stage {
+                        "prepare" => "préparation de la clé / preparing the stick",
+                        "verify" => "vérification / checking",
+                        _ => "écriture / writing",
+                    };
+                    eprintln!("  {what} {p} %");
+                }
+            })?;
+            eprintln!("{}", say("warn.usb_done"));
+            Ok(())
+        }
+        _ => {
+            print!("{}", crate::clihelp::help("cle", &help_lang()).unwrap_or_else(|| USAGE.to_string()));
+            if action.is_empty() {
+                Ok(())
+            } else {
+                bail!("action inconnue / unknown action : {action}")
+            }
+        }
+    }
+}
+
 fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
     let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);

@@ -1,4 +1,4 @@
-.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.38" "TAMGA en ligne de commande"
+.TH TAMGA 1 "2026-12-28" "TAMGA 0.1.39" "TAMGA en ligne de commande"
 .SH NOM
 tamga \- convertir les paquets Linux, faire des installateurs
 .SH SYNOPSIS
@@ -361,6 +361,30 @@ Vacances.iso à côté du dossier
 .TP
 .B tamga disque iso ./site --nom MON_SITE --out /tmp/site.iso
 nom et emplacement choisis
+.SS cle
+\fItamga cle liste | image <image> | ecrire <image> [--cle ID] --effacer\fR
+.PP
+Mettre une image sur une clé USB, pour démarrer un ordinateur avec (les mots anglais marchent aussi : « tamga usb write », « --erase »…). Une .iso de Linux (Ubuntu, Fedora, Mint, Debian…) ou une image de disque .img (Raspberry Pi…) est copiée telle quelle sur la clé, puis relue et comparée à l'image. Tout ce qu'il y a sur la clé est effacé : il faut --effacer. Seules les clés et disques USB sont proposés, jamais le disque du système ; avec plusieurs clés, --cle en choisit une. Juste avant d'écrire, TAMGA vérifie encore que c'est la même clé (taille, numéro de série). Le mot de passe d'administrateur est demandé (Linux : sudo ; Windows : la fenêtre « Voulez-vous autoriser… »). Une .iso d'installation de Windows ne peut pas être copiée ainsi : elle ne démarrerait pas.
+.TP
+.B --cle ID
+la clé (comme la montre « liste » : /dev/sdb sous Linux, disk:2 sous Windows)
+.TP
+.B --effacer
+avec ecrire : tu acceptes que tout ce qu'il y a sur la clé soit effacé (sans lui, rien n'est écrit)
+.PP
+Exemples :
+.TP
+.B tamga cle liste
+les clés USB branchées
+.TP
+.B tamga cle image ubuntu-24.04.3-desktop-amd64.iso
+cette image démarre-t-elle depuis une clé ?
+.TP
+.B tamga cle ecrire ubuntu-24.04.3-desktop-amd64.iso --effacer
+une clé qui démarre Ubuntu
+.TP
+.B tamga cle ecrire Fedora-Workstation-Live-43.iso --cle /dev/sdc --effacer
+sur la clé choisie
 .SS suivre
 \fItamga suivre ajouter <source> [--paquet NOM] [--cle FICHIER|ADRESSE] [--nom NOM] [--code] [--oui] | liste [--json] | verifier [--installer] [--notifier] | installer <nom> | systeme [<nom>] | reprendre <nom> | retirer <nom>\fR
 .PP
