@@ -6372,3 +6372,37 @@ _D45 = {
 for _key, _vals in _D45.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.46 : menu du DVD vidéo.
+_D46 = {
+"dvdm.on": ("Mettre un menu (comme les DVD du commerce)", "Add a menu (like store-bought DVDs)", "Menü ekle (satılan DVD'ler gibi)", "إضافة قائمة (مثل أقراص DVD التجارية)", "Aggiungi un menu (come i DVD in commercio)", "Pôr um menu (como os DVD à venda)", "Poner un menú (como los DVD comerciales)"),
+"dvdm.on_hint": (
+    "Le DVD s'ouvre sur ce menu : « Lire tout », les vidéos et les chapitres avec leur image. On choisit avec les flèches de la télécommande. Décochée : le DVD commence tout de suite.",
+    "The DVD opens on this menu: “Play all”, the videos and the chapters with their picture. Choose with the arrows of the remote. Unticked: the DVD starts at once.",
+    "DVD bu menüyle açılır: « Tümünü oynat », resimleriyle videolar ve bölümler. Kumandanın oklarıyla seçilir. İşaretsiz: DVD hemen başlar.",
+    "يفتح الـDVD على هذه القائمة: «تشغيل الكل»، والفيديوهات والفصول بصورها. يُختار بأسهم جهاز التحكم. بلا تحديد: يبدأ الـDVD فورًا.",
+    "Il DVD si apre su questo menu: «Riproduci tutto», i video e i capitoli con la loro immagine. Si sceglie con le frecce del telecomando. Non spuntata: il DVD parte subito.",
+    "O DVD abre neste menu: «Ver tudo», os vídeos e os capítulos com a sua imagem. Escolhe-se com as setas do comando. Desmarcada: o DVD começa logo.",
+    "El DVD se abre en este menú: «Reproducir todo», los vídeos y los capítulos con su imagen. Se elige con las flechas del mando. Sin marcar: el DVD empieza enseguida."),
+"dvdm.mark": ("Bouton choisi", "Chosen button", "Seçili düğme", "الزر المختار", "Pulsante scelto", "Botão escolhido", "Botón elegido"),
+"dvdm.chapter_menu": ("Page des chapitres, avec leur image", "Chapters page, with their picture", "Resimleriyle bölümler sayfası", "صفحة الفصول بصورها", "Pagina dei capitoli, con la loro immagine", "Página dos capítulos, com a sua imagem", "Página de capítulos, con su imagen"),
+"dvdm.music": ("Musique de fond :", "Background music:", "Arka plan müziği:", "موسيقى الخلفية:", "Musica di sottofondo:", "Música de fundo:", "Música de fondo:"),
+"dvdm.no_music": ("aucune", "none", "yok", "لا شيء", "nessuna", "nenhuma", "ninguna"),
+"dvdm.music_pick": ("Choisir une musique…", "Choose music…", "Müzik seç…", "اختيار موسيقى…", "Scegli una musica…", "Escolher uma música…", "Elegir una música…"),
+"dvdm.music_remove": ("Retirer la musique", "Remove the music", "Müziği kaldır", "إزالة الموسيقى", "Togli la musica", "Retirar a música", "Quitar la música"),
+"dvdm.play_all": ("Lire tout", "Play all", "Tümünü oynat", "تشغيل الكل", "Riproduci tutto", "Ver tudo", "Reproducir todo"),
+"dvdm.play": ("Lire", "Play", "Oynat", "تشغيل", "Riproduci", "Ver", "Reproducir"),
+"dvdm.videos": ("Vidéos", "Videos", "Videolar", "الفيديوهات", "Video", "Vídeos", "Vídeos"),
+"dvdm.chapters": ("Chapitres", "Chapters", "Bölümler", "الفصول", "Capitoli", "Capítulos", "Capítulos"),
+"dvdm.chapter": ("Chapitre {n}", "Chapter {n}", "Bölüm {n}", "الفصل {n}", "Capitolo {n}", "Capítulo {n}", "Capítulo {n}"),
+"dvdm.prev": ("Précédent", "Previous", "Önceki", "السابق", "Precedente", "Anterior", "Anterior"),
+"dvdm.next": ("Suivant", "Next", "Sonraki", "التالي", "Successivo", "Seguinte", "Siguiente"),
+"dvdm.back": ("Menu", "Menu", "Menü", "القائمة", "Menu", "Menu", "Menú"),
+"dvdm.my_dvd": ("Mon DVD", "My DVD", "DVD'm", "قرصي", "Il mio DVD", "O meu DVD", "Mi DVD"),
+"dvdm.page_main": ("Accueil", "Home", "Ana sayfa", "الرئيسية", "Inizio", "Início", "Inicio"),
+"dvd.step_menu": ("Fabrication du menu", "Making the menu", "Menü yapılıyor", "صنع القائمة", "Creazione del menu", "Criação do menu", "Creación del menú"),
+"err.dvd_menu": ("Le menu du DVD n'a pas pu être fait.", "The DVD menu could not be made.", "DVD menüsü yapılamadı.", "تعذّر صنع قائمة الـDVD.", "Il menu del DVD non è stato creato.", "O menu do DVD não pôde ser feito.", "No se ha podido hacer el menú del DVD."),
+}
+for _key, _vals in _D46.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

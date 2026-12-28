@@ -794,9 +794,16 @@ public static class TamgaUsb {
           long c = k == chunks ? 0 : k;
           long at = c * CHUNK;
           int n = Piece(img, at, tmp, buf, size);
-          Seek(h, at);
-          uint done;
-          if (!WriteFile(h, buf, (uint)n, out done, IntPtr.Zero) || done != n) throw new IOException("WriteFile : " + Marshal.GetLastWin32Error());
+          // Windows refuse parfois une écriture un court moment (il regarde la clé qui vient de changer) :
+          // jusqu'à 5 essais, de plus en plus espacés, comme Rufus.
+          for (int tries = 1; ; tries++) {
+            Seek(h, at);
+            uint done;
+            if (WriteFile(h, buf, (uint)n, out done, IntPtr.Zero) && done == n) break;
+            int err = Marshal.GetLastWin32Error();
+            if (tries >= 5) throw new IOException("WriteFile (" + at + ") : " + err);
+            System.Threading.Thread.Sleep(800 * tries);
+          }
           int pct = (int)(k * 100 / chunks);
           if (pct != last) { say("pct-write " + pct); last = pct; }
         }
@@ -819,9 +826,14 @@ public static class TamgaUsb {
         for (long c = 0; c < chunks; c++) {
           long at = c * CHUNK;
           int n = Piece(img, at, tmp, buf, size);
-          Seek(h, at);
-          uint done;
-          if (!ReadFile(h, buf, (uint)n, out done, IntPtr.Zero) || done != n) throw new IOException("ReadFile : " + Marshal.GetLastWin32Error());
+          for (int tries = 1; ; tries++) {
+            Seek(h, at);
+            uint done;
+            if (ReadFile(h, buf, (uint)n, out done, IntPtr.Zero) && done == n) break;
+            int err = Marshal.GetLastWin32Error();
+            if (tries >= 5) throw new IOException("ReadFile (" + at + ") : " + err);
+            System.Threading.Thread.Sleep(800 * tries);
+          }
           Marshal.Copy(buf, got, 0, n);
           int want = (int)Math.Min(CHUNK, size - at);
           for (int i = 0; i < want; i++) if (got[i] != tmp[i]) return false;

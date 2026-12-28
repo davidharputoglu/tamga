@@ -1904,6 +1904,8 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 fill: !normal_quality,
                 chapters,
                 title: cd_title.clone().unwrap_or_else(|| if videos[0].title.is_empty() { videos[0].name.clone() } else { videos[0].title.clone() }),
+                // Le menu se dessine dans l'écran de TAMGA ; en ligne de commande, le DVD commence tout de suite.
+                menu: None,
             };
             let secs: Vec<f64> = videos.iter().map(|v| v.seconds).collect();
             let dars: Vec<f64> = videos.iter().map(|v| v.dar).collect();

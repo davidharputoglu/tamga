@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "tamga-sfx"
-version = "0.1.45"
+version = "0.1.46"
 dependencies = [
  "serde",
  "serde_json",
@@ -344,7 +344,7 @@ dependencies = [
 
 [[package]]
 name = "tamga-winstub"
-version = "0.1.45"
+version = "0.1.46"
 dependencies = [
  "embed-resource",
  "serde",

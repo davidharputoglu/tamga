@@ -3,6 +3,33 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.46] - 2026-12-28 — Menu du DVD vidéo (comme les DVD du commerce)
+
+### Ajouté
+- **Menu du DVD** (« Faire un DVD vidéo », Linux), case « Mettre un menu » cochée d'office :
+  - page d'accueil : titre du DVD, « Lire tout » (« Lire » pour une seule vidéo), « Vidéos » (s'il y en a
+    plusieurs), « Chapitres » ;
+  - pages « Vidéos » et « Chapitres » : l'image de chaque vidéo et de chaque chapitre (prise dans la vidéo), son
+    nom et son moment, 6 par page, avec « Précédent », « Suivant » et « Menu » ; case « Page des chapitres, avec
+    leur image » ;
+  - on choisit avec les flèches de la télécommande ; le bouton choisi s'allume (couleur au choix) ;
+  - couleurs toutes prêtes (les thèmes des pochettes), fond uni, dégradé ou image à vous, police, couleur du texte ;
+  - **musique de fond** (tout format de musique) qui tourne en boucle (10 s à 2 min) ;
+  - aperçu de chaque page, avec le bouton choisi au départ ; marges gardées pour les télés qui coupent les bords ;
+  - à la fin du film, le DVD revient au menu.
+- Fabriqué par TAMGA avec ffmpeg (chaque page en vidéo de menu), spumux (les boutons) et dvdauthor ; étape
+  « Fabrication du menu » pendant la gravure. En ligne de commande, le DVD commence tout de suite (le menu se
+  dessine dans l'écran de TAMGA).
+
+### Corrigé
+- Windows, clé USB écrite telle quelle : une écriture ou une lecture refusée un court moment par Windows est
+  réessayée jusqu'à 5 fois, de plus en plus espacées (comme Rufus) ; l'erreur dit où elle s'est produite.
+
+### Tests
+- Unitaires : liste des chapitres, commandes des boutons, fichier des boutons pour spumux (coordonnées paires,
+  flèches), fichier de dvdauthor avec menus ; un vrai DVD avec menu (page avec deux boutons, musique) : VIDEO_TS.VOB
+  présent ; petite image d'une vidéo.
+
 ## [0.1.45] - 2026-12-28 — Importer une pochette et la refaire à la bonne taille
 
 ### Ajouté

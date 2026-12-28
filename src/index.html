@@ -123,7 +123,7 @@
         <button class="tool-btn" id="btn-open-disc-era" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5 5l14 14"/></svg><span data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</span></button>
         <button class="tool-btn" id="btn-open-usb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v5H9z"/><path d="M7 7h10v11a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/><path d="M11 4h.01M13 4h.01M10 13l2 2 2-2"/></svg><span data-i18n="home.usb">Mettre une image sur une clé USB (pour démarrer un PC)</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.45</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.46</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -750,6 +750,27 @@
         <label class="field"><span data-i18n="dvd.chapters">Chapitres</span><select id="dvd-chapters"><option value="5" data-i18n="dvd.ch_5"></option><option value="10" data-i18n="dvd.ch_10"></option><option value="15" data-i18n="dvd.ch_15"></option><option value="30" data-i18n="dvd.ch_30"></option><option value="0" data-i18n="dvd.ch_0"></option></select></label>
         <label class="field"><span data-i18n="dvd.title">Nom du DVD</span><input id="dvd-title" maxlength="60" spellcheck="false"></label>
         <p class="small" id="dvd-quality" hidden></p>
+        <div class="dvd-menu">
+          <label class="check"><input type="checkbox" id="dvd-menu-on" checked><span><span data-i18n="dvdm.on">Mettre un menu (comme les DVD du commerce)</span><small data-i18n="dvdm.on_hint"></small></span></label>
+          <div id="dvd-menu-opts">
+            <div class="cover-parts" id="dvd-menu-pages"></div>
+            <div class="cover-stage"><canvas id="dvd-menu-canvas" width="768" height="576"></canvas></div>
+            <div class="cover-grid">
+              <label class="field"><span data-i18n="cover.theme">Couleurs toutes prêtes</span><select id="dvd-menu-theme"></select></label>
+              <label class="field"><span data-i18n="cover.bg">Fond</span><select id="dvd-menu-bg"></select></label>
+              <div class="cover-colors">
+                <label class="cover-color"><input type="color" id="dvd-menu-c1"><span data-i18n="cover.color1"></span></label>
+                <label class="cover-color" id="dvd-menu-c2-row"><input type="color" id="dvd-menu-c2"><span data-i18n="cover.color2"></span></label>
+                <label class="cover-color"><input type="color" id="dvd-menu-text"><span data-i18n="cover.text_color"></span></label>
+                <label class="cover-color"><input type="color" id="dvd-menu-mark"><span data-i18n="dvdm.mark"></span></label>
+              </div>
+              <div class="cover-wide quick-actions"><button class="btn small" id="dvd-menu-bgimg" type="button" data-i18n="cover.bg_pick"></button></div>
+              <label class="field"><span data-i18n="cover.font">Police</span><select id="dvd-menu-font"></select></label>
+              <label class="check"><input type="checkbox" id="dvd-menu-chapters" checked><span data-i18n="dvdm.chapter_menu"></span></label>
+              <div class="cover-wide quick-actions dvd-music"><span data-i18n="dvdm.music">Musique de fond</span> <b id="dvd-menu-music-name"></b> <button class="btn small" id="dvd-menu-music" type="button" data-i18n="dvdm.music_pick"></button><button class="link-btn small" id="dvd-menu-music-remove" type="button" data-i18n="dvdm.music_remove" hidden></button></div>
+            </div>
+          </div>
+        </div>
         <div class="disc-drive">
           <label class="field" id="disc-dvdv-drive-row" hidden><span data-i18n="disc.drive">Graveur</span><select id="disc-dvdv-drive"></select></label>
           <p class="small" id="disc-dvdv-drive-one"></p>
@@ -1142,7 +1163,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.45</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.46</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>
@@ -1406,6 +1427,7 @@
   <script src="sounds.js"></script>
   <script src="app.js"></script>
   <script src="cover.js"></script>
+  <script src="dvdmenu.js"></script>
 
   <!-- Journal du mode verbeux, affiché dans TAMGA (sans terminal) -->
   <aside class="journal-panel" id="journal-panel" aria-labelledby="journal-title" hidden>

@@ -259,11 +259,34 @@ pub fn chapters(seconds: f64, every: u32) -> String {
 
 /// Le fichier XML de dvdauthor : un titre qui enchaîne toutes les vidéos, un chapitre au début de chacune.
 pub fn author_xml(files: &[(String, f64)], enc: &Encoding, norm: Norm, every: u32) -> String {
-    let mut x = String::from("<dvdauthor dest=\"DVD\">\n  <vmgm />\n  <titleset>\n    <titles>\n");
+    author_xml_menu(files, enc, norm, every, &[])
+}
+
+/// Comme author_xml, avec les pages du menu : (fichier, commandes de ses boutons). Le DVD commence par la
+/// première page ; à la fin du film, il revient au menu.
+pub fn author_xml_menu(files: &[(String, f64)], enc: &Encoding, norm: Norm, every: u32, menus: &[(String, Vec<String>)]) -> String {
+    let mut x = if menus.is_empty() {
+        String::from("<dvdauthor dest=\"DVD\">\n  <vmgm />\n  <titleset>\n    <titles>\n")
+    } else {
+        let mut m = String::from("<dvdauthor dest=\"DVD\" jumppad=\"yes\">\n  <vmgm>\n    <fpc>jump vmgm menu 1;</fpc>\n    <menus>\n");
+        m += &format!("      <video format=\"{}\" aspect=\"4:3\" />\n      <audio format=\"ac3\" />\n", norm.name());
+        for (i, (file, cmds)) in menus.iter().enumerate() {
+            m += &format!("      <pgc{}>\n        <vob file=\"{file}\" pause=\"0\" />\n", if i == 0 { " entry=\"title\"" } else { "" });
+            for (n, cmd) in cmds.iter().enumerate() {
+                m += &format!("        <button name=\"b{}\">{cmd}</button>\n", n + 1);
+            }
+            m += "        <post>jump cell 1;</post>\n      </pgc>\n";
+        }
+        m += "    </menus>\n  </vmgm>\n  <titleset>\n    <titles>\n";
+        m
+    };
     x += &format!("      <video format=\"{}\" aspect=\"{}\"{} />\n", norm.name(), if enc.wide { "16:9" } else { "4:3" }, if enc.wide { " widescreen=\"nopanscan\"" } else { "" });
     x += "      <audio format=\"ac3\" channels=\"2\" />\n      <pgc>\n";
     for (f, secs) in files {
         x += &format!("        <vob file=\"{f}\" chapters=\"{}\" />\n", chapters(*secs, every));
+    }
+    if !menus.is_empty() {
+        x += "        <post>call vmgm menu 1;</post>\n";
     }
     x += "      </pgc>\n    </titles>\n  </titleset>\n</dvdauthor>\n";
     x
@@ -311,6 +334,150 @@ pub struct Plan {
     pub chapters: u32,
     #[serde(default)]
     pub title: String,
+    /// Menu du DVD (pages dessinées par l'écran de TAMGA) ; rien : le DVD commence tout de suite.
+    #[serde(default)]
+    pub menu: Option<Menu>,
+}
+
+/// Menu du DVD : des pages (fond avec textes et boutons, dessinés par l'écran), leurs boutons, et une musique
+/// de fond qui tourne en boucle.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct Menu {
+    #[serde(default)]
+    pub music: Option<String>,
+    pub pages: Vec<MenuPage>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct MenuPage {
+    /// Image de la page (« data:image/png;base64,… »), en 4:3 ; mise à la taille du DVD.
+    pub image: String,
+    /// Même taille, transparente sauf les marques des boutons (couleur du bouton choisi).
+    pub highlight: String,
+    pub buttons: Vec<MenuButton>,
+}
+
+/// Un bouton : sa place (fractions de la page, de 0 à 1) et ce qu'il fait : « all » (tout lire), « video:N »
+/// (la vidéo N, depuis 0), « chapter:N » (le chapitre N, depuis 1), « page:N » (la page N du menu, depuis 0).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct MenuButton {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub action: String,
+}
+
+/// Les chapitres du titre, dans l'ordre : (vidéo, moment en secondes). Le chapitre N est l'élément N-1.
+pub fn chapter_list(seconds: &[f64], every: u32) -> Vec<(usize, f64)> {
+    let mut v = Vec::new();
+    for (i, s) in seconds.iter().enumerate() {
+        for c in chapters(*s, every).split(',') {
+            let t = c.split(':').fold(0.0, |acc, x| acc * 60.0 + x.parse::<f64>().unwrap_or(0.0));
+            v.push((i, t));
+        }
+    }
+    v
+}
+
+/// La commande du lecteur de DVD pour un bouton.
+pub fn button_command(action: &str, starts: &[usize]) -> Result<String> {
+    let (kind, n) = action.split_once(':').map(|(k, n)| (k, n.parse::<usize>().ok())).unwrap_or((action, None));
+    Ok(match (kind, n) {
+        ("all", _) => "jump title 1;".into(),
+        ("video", Some(i)) => format!("jump title 1 chapter {};", starts.get(i).ok_or_else(|| anyhow!("err.dvd_menu"))?),
+        ("chapter", Some(c)) if c >= 1 => format!("jump title 1 chapter {c};"),
+        ("page", Some(p)) => format!("jump menu {};", p + 1),
+        _ => bail!("err.dvd_menu"),
+    })
+}
+
+/// Les boutons d'une page pour spumux : coordonnées paires dans l'image du DVD, et le passage de l'un à
+/// l'autre avec les flèches de la télécommande (dans l'ordre de la page).
+pub fn spumux_xml(page: &MenuPage, norm: Norm, highlight: &str) -> String {
+    let (w, h) = (720.0, norm.height() as f64);
+    let even = |v: f64, max: f64| ((v.clamp(0.0, max) / 2.0).floor() as u32) * 2;
+    let n = page.buttons.len();
+    let mut x = format!("<subpictures format=\"{}\">\n  <stream>\n    <spu force=\"yes\" start=\"00:00:00.00\" highlight=\"{highlight}\" select=\"{highlight}\">\n", norm.name().to_uppercase());
+    for (i, b) in page.buttons.iter().enumerate() {
+        let (x0, y0) = (even(b.x * w, w - 2.0), even(b.y * h, h - 2.0));
+        let (x1, y1) = (even((b.x + b.w) * w, w).max(x0 + 2), even((b.y + b.h) * h, h).max(y0 + 2));
+        let prev = format!("b{}", if i == 0 { n } else { i });
+        let next = format!("b{}", if i + 1 == n { 1 } else { i + 2 });
+        x += &format!("      <button name=\"b{}\" x0=\"{x0}\" y0=\"{y0}\" x1=\"{x1}\" y1=\"{y1}\" up=\"{prev}\" down=\"{next}\" left=\"{prev}\" right=\"{next}\" />\n", i + 1);
+    }
+    x += "    </spu>\n  </stream>\n</subpictures>\n";
+    x
+}
+
+/// Prépare l'image de fond d'une page (à la taille du DVD) et l'image des boutons (2 couleurs au plus :
+/// transparent, et la couleur du bouton choisi ; spumux n'en accepte pas plus).
+fn menu_images(page: &MenuPage, norm: Norm, bg: &Path, hl: &Path) -> Result<()> {
+    let (w, h) = (720u32, norm.height());
+    let img = image::load_from_memory(&crate::cover::from_base64(&page.image)?).map_err(|_| anyhow!("err.dvd_menu"))?;
+    img.resize_exact(w, h, image::imageops::FilterType::Lanczos3).to_rgb8().save(bg)?;
+    let mark = image::load_from_memory(&crate::cover::from_base64(&page.highlight)?).map_err(|_| anyhow!("err.dvd_menu"))?;
+    let mark = mark.resize_exact(w, h, image::imageops::FilterType::Nearest).to_rgba8();
+    let color = mark.pixels().find(|p| p[3] >= 128).map(|p| [p[0], p[1], p[2]]).unwrap_or([255, 220, 0]);
+    let out = image::RgbaImage::from_fn(w, h, |x, y| if mark.get_pixel(x, y)[3] >= 128 { image::Rgba([color[0], color[1], color[2], 255]) } else { image::Rgba([0, 0, 0, 0]) });
+    out.save(hl)?;
+    Ok(())
+}
+
+/// Une page de menu en vidéo de DVD (image fixe, musique ou silence), avec ses boutons (spumux).
+fn menu_video(dir: &Path, i: usize, page: &MenuPage, norm: Norm, music: Option<&Path>, secs: f64) -> Result<String> {
+    let bg = dir.join(format!("menu{i}.png"));
+    let hl = dir.join(format!("menu{i}-boutons.png"));
+    menu_images(page, norm, &bg, &hl)?;
+    let mpg = dir.join(format!("menu{i}.mpg"));
+    let ffmpeg = crate::audiocd::tool("ffmpeg").ok_or_else(|| anyhow!("err.audio_need_ffmpeg"))?;
+    let mut c = Command::new(ffmpeg);
+    c.args(["-nostdin", "-hide_banner", "-v", "error", "-y", "-loop", "1", "-framerate", norm.fps(), "-i"]).arg(&bg);
+    match music {
+        Some(m) => {
+            c.arg("-i").arg(m);
+        }
+        None => {
+            c.args(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]);
+        }
+    }
+    let (sn, sd) = sar(4.0 / 3.0, 720, norm.height());
+    c.args(["-map", "0:v:0", "-map", "1:a:0"]).arg("-t").arg(format!("{secs:.2}"));
+    c.arg("-vf").arg(format!("scale=720:{},setsar={sn}/{sd},format=yuv420p", norm.height()));
+    c.args(["-target", if norm == Norm::Pal { "pal-dvd" } else { "ntsc-dvd" }, "-aspect", "4:3", "-b:v", "6000k"]);
+    c.args(["-c:a", "ac3", "-b:a", "192k", "-ar", "48000", "-ac", "2"]).arg(&mpg);
+    hide(&mut c);
+    crate::disc::run_lines(c, &mut |_| {}).map_err(|e| anyhow!("err.dvd_menu: {}", e.lines().last().unwrap_or("")))?;
+    let xml = dir.join(format!("menu{i}.xml"));
+    std::fs::write(&xml, spumux_xml(page, norm, &hl.file_name().unwrap_or_default().to_string_lossy()))?;
+    let name = format!("menu{i}-dvd.mpg");
+    let o = Command::new("spumux")
+        .current_dir(dir)
+        .env("VIDEO_FORMAT", if norm == Norm::Pal { "PAL" } else { "NTSC" })
+        .arg(&xml)
+        .stdin(std::fs::File::open(&mpg)?)
+        .stdout(std::fs::File::create(dir.join(&name))?)
+        .output()?;
+    if !o.status.success() {
+        bail!("err.dvd_menu: {}", String::from_utf8_lossy(&o.stderr).lines().filter(|l| l.contains("ERR")).last().unwrap_or(""));
+    }
+    let _ = std::fs::remove_file(&mpg);
+    Ok(name)
+}
+
+/// Une petite image d'une vidéo à un moment donné (pour les boutons du menu) : « data:image/jpeg;… ».
+pub fn thumbnail(path: &Path, at: f64, width: u32) -> Result<String> {
+    use base64::Engine;
+    let ffmpeg = crate::audiocd::tool("ffmpeg").ok_or_else(|| anyhow!("err.audio_need_ffmpeg"))?;
+    let mut c = Command::new(ffmpeg);
+    c.args(["-nostdin", "-v", "error", "-ss"]).arg(format!("{:.2}", at.max(0.0))).arg("-i").arg(path);
+    c.args(["-frames:v", "1", "-vf"]).arg(format!("scale={width}:-2")).args(["-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "4", "-"]);
+    hide(&mut c);
+    let o = c.output()?;
+    if !o.status.success() || o.stdout.is_empty() {
+        bail!("err.dvd_unreadable: {}", path.display());
+    }
+    Ok(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(o.stdout)))
 }
 
 fn yes() -> bool {
@@ -406,8 +573,27 @@ pub fn make_iso(plan: &Plan, capacity: u64, iso: &Path, progress: &dyn Fn(&str, 
         files.push((name, v.seconds));
     }
     progress("convert", 100);
+    // Menu : chaque page devient une petite vidéo avec ses boutons.
+    let mut menus = Vec::new();
+    if let Some(menu) = plan.menu.as_ref().filter(|m| !m.pages.is_empty()) {
+        progress("menu", 0);
+        let music = menu.music.as_ref().map(PathBuf::from).filter(|p| p.is_file());
+        let secs = music.as_ref().and_then(|m| crate::audiocd::song(m).ok()).map(|s| s.seconds.clamp(10.0, 120.0)).unwrap_or(20.0);
+        let mut starts = Vec::new();
+        let mut n = 1usize;
+        for (_, s) in &files {
+            starts.push(n);
+            n += chapters(*s, plan.chapters).split(',').count();
+        }
+        for (i, page) in menu.pages.iter().enumerate() {
+            let cmds: Vec<String> = page.buttons.iter().map(|b| button_command(&b.action, &starts)).collect::<Result<_>>()?;
+            let file = menu_video(dir.path(), i, page, plan.norm, music.as_deref(), secs)?;
+            menus.push((file, cmds));
+            progress("menu", ((i + 1) * 100 / menu.pages.len()) as u32);
+        }
+    }
     progress("author", 0);
-    std::fs::write(dir.path().join("dvd.xml"), author_xml(&files, &enc, plan.norm, plan.chapters))?;
+    std::fs::write(dir.path().join("dvd.xml"), author_xml_menu(&files, &enc, plan.norm, plan.chapters, &menus))?;
     let mut c = Command::new("dvdauthor");
     c.current_dir(dir.path()).env("VIDEO_FORMAT", if plan.norm == Norm::Pal { "PAL" } else { "NTSC" }).args(["-x", "dvd.xml"]);
     crate::disc::run_lines(c, &mut |_| {}).map_err(|e| anyhow!("err.dvd_author: {}", e.lines().filter(|l| l.contains("ERR")).last().unwrap_or("")))?;
@@ -562,6 +748,25 @@ mod tests {
         assert!(video_from_probe(Path::new("/m/a.mp3"), son).unwrap_err().to_string().starts_with("err.dvd_no_video"));
     }
 
+    #[test]
+    fn menu_parts() {
+        assert_eq!(chapter_list(&[700.0, 100.0], 5), vec![(0, 0.0), (0, 300.0), (0, 600.0), (1, 0.0)]);
+        let starts = [1, 4];
+        assert_eq!(button_command("all", &starts).unwrap(), "jump title 1;");
+        assert_eq!(button_command("video:1", &starts).unwrap(), "jump title 1 chapter 4;");
+        assert_eq!(button_command("chapter:3", &starts).unwrap(), "jump title 1 chapter 3;");
+        assert_eq!(button_command("page:1", &starts).unwrap(), "jump menu 2;");
+        assert!(button_command("video:9", &starts).is_err() && button_command("chapter:0", &starts).is_err() && button_command("danse", &starts).is_err());
+        let page = MenuPage { image: String::new(), highlight: String::new(), buttons: vec![MenuButton { x: 0.1, y: 0.5, w: 0.3, h: 0.08, action: "all".into() }, MenuButton { x: 0.6, y: 0.5, w: 0.3, h: 0.08, action: "page:1".into() }] };
+        let x = spumux_xml(&page, Norm::Pal, "hl.png");
+        assert!(x.contains("<subpictures format=\"PAL\">") && x.contains("highlight=\"hl.png\""), "{x}");
+        assert!(x.contains("<button name=\"b1\" x0=\"72\" y0=\"288\" x1=\"288\" y1=\"334\" up=\"b2\" down=\"b2\""), "{x}");
+        let enc = Encoding { width: 720, height: 576, wide: true, video_kbps: 6000, audio_kbps: 192, bytes: 0, at_max: false };
+        let xml = author_xml_menu(&[("v1.mpg".into(), 60.0)], &enc, Norm::Pal, 5, &[("menu0-dvd.mpg".into(), vec!["jump title 1;".into()])]);
+        assert!(xml.contains("jumppad=\"yes\"") && xml.contains("<fpc>jump vmgm menu 1;</fpc>") && xml.contains("<pgc entry=\"title\">"));
+        assert!(xml.contains("<button name=\"b1\">jump title 1;</button>") && xml.contains("<post>call vmgm menu 1;</post>"));
+    }
+
     /// Avec ffmpeg, dvdauthor et xorriso : deux petites vidéos (une large avec son, une 4:3 sans son)
     /// deviennent une image de DVD vidéo PAL (VIDEO_TS, chapitres).
     #[test]
@@ -575,7 +780,28 @@ mod tests {
         let b = d.path().join("vieux film.avi");
         assert!(Command::new(&ff).args(["-v", "error", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=30:duration=6", "-f", "lavfi", "-i", "sine=duration=6", "-shortest"]).arg(&a).status().unwrap().success());
         assert!(Command::new(&ff).args(["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=15:duration=4"]).arg(&b).status().unwrap().success());
-        let plan = Plan { videos: vec![a.to_string_lossy().into(), b.to_string_lossy().into()], norm: Norm::Pal, fill: true, chapters: 5, title: "Été 2026".into() };
+        // Menu : une page (deux boutons) faite comme l'écran la ferait : fond et marques des boutons en PNG.
+        let png = |img: image::RgbaImage| {
+            use base64::Engine;
+            let mut b = Vec::new();
+            img.write_to(&mut std::io::Cursor::new(&mut b), image::ImageFormat::Png).unwrap();
+            format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(b))
+        };
+        let bg = png(image::RgbaImage::from_pixel(768, 576, image::Rgba([20, 40, 90, 255])));
+        let mut marks = image::RgbaImage::new(768, 576);
+        for x in 100..300 {
+            for y in 300..306 {
+                marks.put_pixel(x, y, image::Rgba([255, 200, 0, 200]));
+                marks.put_pixel(x + 360, y, image::Rgba([255, 200, 0, 90]));
+            }
+        }
+        let music = d.path().join("musique.ogg");
+        assert!(Command::new(&ff).args(["-v", "error", "-f", "lavfi", "-i", "sine=frequency=500:duration=12", "-c:a", "libvorbis"]).arg(&music).status().unwrap().success());
+        let menu = Menu {
+            music: Some(music.to_string_lossy().into()),
+            pages: vec![MenuPage { image: bg, highlight: png(marks), buttons: vec![MenuButton { x: 0.12, y: 0.45, w: 0.28, h: 0.1, action: "all".into() }, MenuButton { x: 0.6, y: 0.45, w: 0.28, h: 0.1, action: "video:1".into() }] }],
+        };
+        let plan = Plan { videos: vec![a.to_string_lossy().into(), b.to_string_lossy().into()], norm: Norm::Pal, fill: true, chapters: 5, title: "Été 2026".into(), menu: Some(menu) };
         let iso = d.path().join("dvd.iso");
         let seen = std::sync::Mutex::new(Vec::new());
         let enc = make_iso(&plan, DVD5, &iso, &|s, p| seen.lock().unwrap().push((s.to_string(), p))).unwrap();
@@ -585,9 +811,11 @@ mod tests {
         // L'image contient un vrai DVD vidéo, en UDF (ce que lisent les lecteurs de salon).
         let o = Command::new("xorriso").args(["-indev"]).arg(&iso).args(["-find", "/VIDEO_TS", "-type", "f"]).output().unwrap();
         let list = String::from_utf8_lossy(&o.stdout);
-        for f in ["VIDEO_TS.IFO", "VIDEO_TS.BUP", "VTS_01_0.IFO", "VTS_01_1.VOB"] {
+        for f in ["VIDEO_TS.IFO", "VIDEO_TS.BUP", "VIDEO_TS.VOB", "VTS_01_0.IFO", "VTS_01_1.VOB"] {
             assert!(list.contains(f), "{f} : {list}");
         }
+        assert!(stages.contains(&"menu".into()));
+        assert!(thumbnail(&a, 2.0, 160).unwrap().starts_with("data:image/jpeg;base64,"));
         let o = Command::new("xorriso").args(["-indev"]).arg(&iso).args(["-pvd_info"]).output().unwrap();
         assert!(String::from_utf8_lossy(&o.stdout).contains("ETE_2026"));
         let bytes = std::fs::read(&iso).unwrap();

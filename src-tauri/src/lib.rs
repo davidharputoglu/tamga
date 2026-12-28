@@ -925,6 +925,12 @@ async fn dvd_iso(plan: tamga_core::dvdvideo::Plan, out: String, capacity: Option
     .map_err(|e| e.to_string())?
 }
 
+/// Une petite image d'une vidéo (bouton du menu du DVD).
+#[tauri::command]
+async fn dvd_thumb(path: String, at: f64, width: Option<u32>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::dvdvideo::thumbnail(std::path::Path::new(&path), at, width.unwrap_or(256)).map_err(err_string)).await.map_err(|e| e.to_string())?
+}
+
 /// L'image du DVD n'est plus utile (gravure finie) : place libérée.
 #[tauri::command]
 fn dvd_forget() {
@@ -1221,6 +1227,7 @@ pub fn run() {
             dvd_burn,
             dvd_iso,
             dvd_forget,
+            dvd_thumb,
             disc_erase,
             disc_copy_info,
             disc_image_info,

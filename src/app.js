@@ -4282,7 +4282,7 @@ async function discRun(panel, command, args) {
   const prepKey = P.audio ? "cda.step_convert" : P.dvd ? "dvd.step_convert" : "disc.step_prepare";
   const prepares = P.audio || P.dvd || (img && img.format !== "iso");
   const steps = (first, willErase) => {
-    const prepare = P.dvd ? ["dvd.step_convert", "dvd.step_author", "dvd.step_image"] : prepares ? [prepKey] : [];
+    const prepare = P.dvd ? ["dvd.step_convert"].concat(args.plan && args.plan.menu ? ["dvd.step_menu"] : [], ["dvd.step_author", "dvd.step_image"]) : prepares ? [prepKey] : [];
     const keys = panel === "era" ? (first && missing.length ? ["disc.step_tools"] : []).concat(["disc.step_erase"])
       : (first && missing.length ? ["disc.step_tools"] : []).concat(prepare, opts.simulate ? ["disc.step_sim"] : [], willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"], opts.verify ? ["disc.step_verify"] : []);
     ol.innerHTML = "";
@@ -4319,7 +4319,7 @@ async function discRun(panel, command, args) {
       return;
     }
     if (stage === "reload") { $("busy-file").textContent = head() + " — " + t("disc.reload"); return; }
-    let key = { prepare: prepKey, convert: "dvd.step_convert", author: "dvd.step_author", image: "dvd.step_image", erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close", verify: "disc.step_verify" }[stage] || "disc.step_write";
+    let key = { prepare: prepKey, convert: "dvd.step_convert", menu: "dvd.step_menu", author: "dvd.step_author", image: "dvd.step_image", erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close", verify: "disc.step_verify" }[stage] || "disc.step_write";
     if (phase === "sim" && (stage === "write" || stage === "close")) key = "disc.step_sim";
     if (phase === "write" && stage === "prepare" && opts.simulate) key = "disc.step_write";
     step(key);
@@ -4633,22 +4633,26 @@ function renderDvd() {
   $("dvd-quality").hidden = !dvdv.est;
   if (dvdv.est) $("dvd-quality").textContent = dvdQualityText(dvdv.est);
   $("dvd-iso").disabled = disc.running || win || !dvdv.videos.length || !dvdv.est;
+  if (typeof renderDvdMenu === "function") renderDvdMenu();
   renderDiscDrive("dvdv");
   if (win) $("disc-dvdv-go").disabled = true;
 }
 
-function dvdPlan() {
+/** Ce qu'il faut faire, menu compris (ses pages sont dessinées ici, avec les images des vidéos). */
+async function dvdPlan() {
   return {
     videos: dvdv.videos.map(v => v.path),
     norm: $("dvd-norm").value,
     fill: $("dvd-fill").checked,
     chapters: parseInt($("dvd-chapters").value, 10) || 0,
     title: $("dvd-title").value.trim(),
+    menu: typeof menuForPlan === "function" ? await menuForPlan() : null,
   };
 }
 
-function dvdBurn() {
-  return discRun("dvdv", "dvd_burn", { plan: dvdPlan() });
+async function dvdBurn() {
+  if (disc.running) return;
+  return discRun("dvdv", "dvd_burn", { plan: await dvdPlan() });
 }
 
 /** Enregistre seulement l'image .iso du DVD (sans graver). */
@@ -4658,9 +4662,10 @@ async function dvdSaveIso() {
   const out = await TAURI.dialog.save({ defaultPath: name, filters: [{ name: "ISO", extensions: ["iso"] }] });
   if (!out) return;
   const missing = await invoke("dvd_tools").catch(() => []);
+  const plan = await dvdPlan();
   busy("dvd.busy_iso", baseName(out));
   const ol = $("busy-steps");
-  const keys = (missing.length ? ["disc.step_tools"] : []).concat(["dvd.step_convert", "dvd.step_author", "dvd.step_image"]);
+  const keys = (missing.length ? ["disc.step_tools"] : []).concat(["dvd.step_convert"], plan.menu ? ["dvd.step_menu"] : [], ["dvd.step_author", "dvd.step_image"]);
   ol.innerHTML = "";
   keys.forEach((k, n) => { const li = el("li", n ? "" : "now", t(k)); li.dataset.key = k; ol.appendChild(li); });
   ol.hidden = false;
@@ -4669,7 +4674,7 @@ async function dvdSaveIso() {
   let un = null;
   if (TAURI && TAURI.event) un = await TAURI.event.listen("disc-burn", ev => {
     const p = ev.payload || {};
-    const key = { convert: "dvd.step_convert", author: "dvd.step_author", image: "dvd.step_image" }[p.stage];
+    const key = { convert: "dvd.step_convert", menu: "dvd.step_menu", author: "dvd.step_author", image: "dvd.step_image" }[p.stage];
     if (!key) return;
     step(key);
     $("busy-file").textContent = baseName(out) + " — " + p.pct + " %";
@@ -4677,7 +4682,7 @@ async function dvdSaveIso() {
   let ok = false, msg = "";
   try {
     if (missing.length) { step("disc.step_tools"); await invoke("dvd_tools_install"); }
-    await invoke("dvd_iso", { plan: dvdPlan(), out, capacity: dvdCapacity() });
+    await invoke("dvd_iso", { plan, out, capacity: dvdCapacity() });
     ok = true;
     msg = t("dvd.iso_done", { file: baseName(out) });
   } catch (e) {
