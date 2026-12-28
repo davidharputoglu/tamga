@@ -25,7 +25,7 @@ Utilisation / Usage : tamga <commande> [options]
   port       Windows : rend un programme portable, sur une clé USB (TamgaPort) / make a program portable
   suivre     suit un logiciel et installe ses mises à jour (follow) / follow software and its updates
   appimages  met à jour vos AppImage / update your AppImages
-  disque     graver des fichiers, image ISO d'un dossier (disc) / burn files, ISO image of a folder
+  disque     graver, copier, convertir des images de disque (disc) / burn, copy, convert disc images
   installer  tous les installateurs d'un programme Java / all installers of a Java program
   windows    installateur Windows (setup.exe) et version portable / Windows installer and portable version
   jar        récupère le programme Java d'un paquet / extract the Java program of a package
@@ -1443,16 +1443,38 @@ fn disc_cmd(args: &[String]) -> Result<()> {
         }
     }
     let action = pos.first().map(String::as_str).unwrap_or("");
-    let ensure_tools = |yes: bool| -> Result<()> {
-        if !crate::disc::tools_missing().is_empty() {
+    let ensure_tools_for = |yes: bool, raw: bool| -> Result<()> {
+        let missing = crate::disc::tools_missing_for(raw);
+        if !missing.is_empty() {
             let sys = SystemInfo::detect();
-            eprintln!("{}", say("err.disc_need_xorriso"));
-            if !ask_yes("Installer xorriso / install xorriso ?", yes)? {
-                bail!("err.disc_need_xorriso");
+            let key = if missing.contains(&"xorriso") { "err.disc_need_xorriso" } else { "err.disc_need_cdrdao" };
+            eprintln!("{}", say(key));
+            if !ask_yes(&format!("Installer / install {} ?", missing.join(", ")), yes)? {
+                bail!("{key}");
             }
-            crate::disc::install_tools(&sys, crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
+            crate::disc::install_tools_for(&sys, crate::install::Elevation::Sudo, raw, |l| eprintln!("{l}"))?;
         }
         Ok(())
+    };
+    let ensure_tools = |yes: bool| ensure_tools_for(yes, false);
+    // « Image Nero : 1 piste de données et 12 pistes de musique (47 min) ».
+    let describe = |i: &crate::discimg::Info| {
+        let kind = match i.format.as_str() {
+            "iso" => "Image ISO",
+            "cue" => "Image CUE/BIN",
+            "nrg" => "Image Nero / Nero image",
+            "ccd" => "Image CloneCD / CloneCD image",
+            _ => "Image cdrdao (TOC) / cdrdao image (TOC)",
+        };
+        let mut parts = Vec::new();
+        if i.data > 0 {
+            parts.push(format!("{} piste(s) de données / data track(s)", i.data));
+        }
+        if i.audio > 0 {
+            parts.push(format!("{} piste(s) de musique / audio track(s), {} min {:02} s", i.audio, i.seconds / 60, i.seconds % 60));
+        }
+        let label = if i.label.is_empty() { String::new() } else { format!(" « {} »", i.label) };
+        format!("{kind}{label} : {} — {}", parts.join(", "), crate::journal::size(i.bytes))
     };
     let media_text = |m: &Option<crate::disc::Media>| match m {
         None => "pas de disque / no disc".to_string(),
@@ -1594,16 +1616,20 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             eprintln!("Effacé, disque éjecté / erased, disc ejected.");
             Ok(())
         }
-        "graver-iso" | "burn-iso" => {
-            let Some(iso) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque graver-iso <image.iso> [--graveur ID] [--effacer] [--oui]") };
-            if !iso.is_file() {
-                bail!("err.disc_missing_file: {}", iso.display());
+        "graver-iso" | "burn-iso" | "graver-image" | "burn-image" => {
+            let Some(iso) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque graver-image <image> [--graveur ID] [--effacer] [--oui]") };
+            let info = crate::disc::image_info(&iso)?;
+            eprintln!("{} — {}", iso.display(), describe(&info));
+            if info.sessions > 1 {
+                bail!("err.discimg_sessions");
             }
-            if !crate::disc::is_disc_image(&iso) {
-                bail!("err.disc_not_iso");
+            // Gravé secteur par secteur (musique, Vidéo CD…) : cdrdao sous Linux.
+            let raw = info.raw && !(cfg!(windows) && info.iso);
+            if cfg!(windows) && raw && !info.windows {
+                bail!("err.discimg_windows_raw");
             }
-            ensure_tools(yes)?;
-            let size = std::fs::metadata(&iso)?.len();
+            ensure_tools_for(yes, raw)?;
+            let size = info.bytes;
             let drive = match drive {
                 Some(d) => d,
                 None => {
@@ -1613,24 +1639,73 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             };
             let media = crate::disc::probe(&drive)?;
             eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
-            if let Some(k) = crate::disc::iso_problem(media.as_ref(), size, erase) {
+            let problem = if raw { crate::disc::raw_problem(media.as_ref(), size / 2048, erase) } else { crate::disc::iso_problem(media.as_ref(), size, erase) };
+            if let Some(k) = problem {
                 if k == "err.disc_not_blank" {
                     eprintln!("{}", say(k));
                     bail!("err.disc_not_blank_cli");
                 }
                 bail!("{k}");
             }
-            eprintln!("{} ({})", iso.display(), crate::journal::size(size));
             let last = std::sync::Mutex::new((String::new(), 0u32));
-            crate::disc::burn_iso(&drive, &iso, erase, close, &|stage, p| {
+            crate::disc::burn_image(&drive, &iso, erase, close, &|stage, p| {
                 let mut l = last.lock().unwrap();
                 if l.0 != stage || p >= l.1 + 10 || p == 100 {
                     *l = (stage.to_string(), p);
-                    let what = match stage { "erase" => "effacement / erasing", "close" => "fermeture du disque / closing the disc", _ => "gravure / burning" };
+                    let what = match stage {
+                        "prepare" => "préparation de l'image / preparing the image",
+                        "erase" => "effacement / erasing",
+                        "close" => "fermeture du disque / closing the disc",
+                        _ => "gravure / burning",
+                    };
                     eprintln!("  {what} {p} %");
                 }
             })?;
             eprintln!("Gravé, disque éjecté / burned, disc ejected.");
+            Ok(())
+        }
+        "image" | "info" => {
+            let Some(img) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque image <image>") };
+            let info = crate::disc::image_info(&img)?;
+            println!("{}", describe(&info));
+            if info.sessions > 1 {
+                println!("{}", say("err.discimg_sessions"));
+            } else if info.format == "iso" {
+            } else if info.iso {
+                println!("Se convertit en / converts to : .iso");
+            } else {
+                println!("Se convertit en / converts to : .bin + .cue");
+            }
+            if info.raw && !info.iso {
+                println!("Se grave sur un CD, d'un coup / burns onto a CD, in one go{}", if info.windows { "" } else { " (Linux)" });
+            }
+            Ok(())
+        }
+        "convertir" | "convert" => {
+            let Some(img) = pos.get(1).map(PathBuf::from) else { bail!("tamga disque convertir <image> [--out FICHIER]") };
+            let info = crate::disc::image_info(&img)?;
+            if info.format == "iso" {
+                bail!("err.discimg_already_iso");
+            }
+            eprintln!("{} — {}", img.display(), describe(&info));
+            let layout = crate::discimg::read(&img)?;
+            let target = match out {
+                Some(o) if o.is_dir() => crate::discimg::default_out(&o.join(img.file_name().unwrap_or_default()), &layout),
+                Some(o) => o,
+                None => crate::discimg::default_out(&img, &layout),
+            };
+            let last = std::sync::atomic::AtomicU32::new(0);
+            let c = crate::discimg::convert(&layout, &target, &|p| {
+                if p >= last.load(std::sync::atomic::Ordering::Relaxed) + 10 || p == 100 {
+                    last.store(p, std::sync::atomic::Ordering::Relaxed);
+                    eprintln!("  conversion {p} %");
+                }
+            })?;
+            println!("{}", c.out);
+            for b in &c.bins {
+                println!("{b}");
+            }
+            eprintln!("Converti / converted : {} ({})", c.out, crate::journal::size(c.bytes));
             Ok(())
         }
         "iso" => {

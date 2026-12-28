@@ -1051,20 +1051,26 @@ and Blu-ray burners and the disc in each. \"burn\" burns files and folders to a 
 takes the burner holding a blank disc. A rewritable disc that already holds files is
 only erased with --erase. The disc is closed at the end (nothing more can be added, it
 reads everywhere), unless --no-close: it then stays open, and --add later adds files to
-it (those already burned stay). \"burn-iso\" burns an ISO image as it is (a Linux
-distribution, a backup…), for example to install a system from the disc. \"erase\" empties
-a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every sector
-(longer, for a disc that causes trouble). \"copy\" copies a data CD, DVD or Blu-ray into
-an ISO image (Downloads, named after the disc); a disc burned in one go is copied sector
-by sector (a startable disc stays startable). Store-bought discs protected against
-copying and audio CDs are not copied.
+it (those already burned stay). \"burn-image\" (or \"burn-iso\") burns a disc image as it
+is: .iso (a Linux distribution, a backup…), and the images of other programs: .cue/.bin
+(CDRWIN, ImgBurn), .nrg (Nero), .ccd/.img (CloneCD), .toc (cdrdao). A disc of files is
+burned like an ISO image; an audio CD, a mixed CD, a Video CD or a game disc is burned
+onto a CD in one go, sector by sector (Linux: cdrdao, installed with --yes if missing;
+Windows: audio CDs only, with IMAPI2). \"image\" says what an image holds. \"convert\" turns
+an image into a .iso (disc of files), or into .bin + .cue when there is music (one .bin
+per track); the original image is not changed, the result goes next to it. \"erase\"
+empties a rewritable disc (CD-RW, DVD±RW, BD-RE) to use it again; --full rewrites every
+sector (longer, for a disc that causes trouble). \"copy\" copies a data CD, DVD or Blu-ray
+into an ISO image (Downloads, named after the disc); a disc burned in one go is copied
+sector by sector (a startable disc stays startable). Store-bought discs protected
+against copying and audio CDs are not copied.
 
 Usage:
   tamga disc drives | burn <files or folders…> [--drive ID] [--name NAME]
-      [--add | --erase] [--no-close] [--yes] | burn-iso <image.iso> [--drive ID]
-      [--erase] [--no-close] [--yes] | erase [--drive ID] [--full] [--yes] | copy
-      [--drive ID] [--out FILE.iso] | iso <folder> [--name NAME] [--out FILE.iso]
-      [--yes]
+      [--add | --erase] [--no-close] [--yes] | burn-image <image> [--drive ID] [--erase]
+      [--no-close] [--yes] | erase [--drive ID] [--full] [--yes] | copy [--drive ID]
+      [--out FILE.iso] | image <image> | convert <image> [--out FILE] | iso <folder>
+      [--name NAME] [--out FILE.iso] [--yes]
 
 Options:
   --name NAME
@@ -1121,8 +1127,15 @@ TAMGA prend le graveur qui a un disque vierge. Un disque réinscriptible qui con
 déjà des fichiers n'est effacé qu'avec --effacer. Le disque est clôturé à la fin (plus
 rien ne pourra y être ajouté, il se lit partout), sauf avec --ne-pas-cloturer : il reste
 alors ouvert, et --ajouter y ajoute plus tard des fichiers (ceux déjà gravés restent). «
-graver-iso » grave une image ISO telle quelle (une distribution Linux, une sauvegarde…),
-par exemple pour installer un système depuis le disque. « effacer » vide un disque
+graver-image » (ou « graver-iso ») grave une image de disque telle quelle : .iso (une
+distribution Linux, une sauvegarde…), et les images des autres programmes : .cue/.bin
+(CDRWIN, ImgBurn), .nrg (Nero), .ccd/.img (CloneCD), .toc (cdrdao). Un disque de
+fichiers est gravé comme une image ISO ; un CD audio, un CD mixte, un Vidéo CD ou un
+disque de jeu est gravé sur un CD d'un seul coup, secteur par secteur (Linux : cdrdao,
+installé avec --oui s'il manque ; Windows : CD audio seulement, avec IMAPI2). « image »
+dit ce que contient une image. « convertir » transforme une image en .iso (disque de
+fichiers), ou en .bin + .cue s'il y a de la musique (un .bin par piste) ; l'image
+d'origine ne change pas, le résultat va à côté. « effacer » vide un disque
 réinscriptible (CD-RW, DVD±RW, BD-RE) pour le réutiliser ; --complet réécrit chaque
 secteur (plus long, pour un disque qui pose problème). « copier » copie un CD, DVD ou
 Blu-ray de données dans une image ISO (dans Téléchargements, au nom du disque) ; un
@@ -1132,10 +1145,11 @@ pas copiés.
 
 Utilisation :
   tamga disque lecteurs | graver <fichiers ou dossiers…> [--graveur ID] [--nom NOM]
-      [--ajouter | --effacer] [--ne-pas-cloturer] [--oui] | graver-iso <image.iso>
+      [--ajouter | --effacer] [--ne-pas-cloturer] [--oui] | graver-image <image>
       [--graveur ID] [--effacer] [--ne-pas-cloturer] [--oui] | effacer [--graveur ID]
-      [--complet] [--oui] | copier [--lecteur ID] [--out FICHIER.iso] | iso <dossier>
-      [--nom NOM] [--out FICHIER.iso] [--oui]
+      [--complet] [--oui] | copier [--lecteur ID] [--out FICHIER.iso] | image <image> |
+      convertir <image> [--out FICHIER] | iso <dossier> [--nom NOM] [--out FICHIER.iso]
+      [--oui]
 
 Options :
   --nom NOM
@@ -1194,20 +1208,26 @@ Blu-ray) yazar, sonra diski çıkarır; --drive verilmezse TAMGA boş disk olan 
 seçer. Zaten dosya içeren yeniden yazılabilir bir disk yalnızca --erase ile silinir.
 Disk sonunda kapatılır (artık bir şey eklenemez, her yerde okunur); --no-close verilirse
 açık kalır ve daha sonra --add ile dosya eklenir (zaten yazılmış olanlar kalır). « burn-
-iso » bir ISO kalıbını olduğu gibi yazar (bir Linux dağıtımı, bir yedek…), örneğin
-diskten bir sistem kurmak için. « erase » yeniden yazılabilir bir diski (CD-RW, DVD±RW,
-BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar (daha uzun,
-sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-ray'ini bir ISO
-kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış bir disk sektör
-sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya karşı korunan
-satın alınmış diskler ve ses CD'leri kopyalanmaz.
+image » (ya da « burn-iso ») bir disk kalıbını olduğu gibi yazar: .iso (bir Linux
+dağıtımı, bir yedek…) ve diğer programların kalıpları: .cue/.bin (CDRWIN, ImgBurn), .nrg
+(Nero), .ccd/.img (CloneCD), .toc (cdrdao). Dosya diski bir ISO kalıbı gibi yazılır; ses
+CD'si, karışık CD, Video CD ya da oyun diski bir CD'ye tek seferde, sektör sektör
+yazılır (Linux: cdrdao, yoksa --yes ile kurulur; Windows: yalnızca ses CD'leri, IMAPI2
+ile). « image » bir kalıbın neler içerdiğini söyler. « convert » bir kalıbı .iso'ya
+(dosya diski) ya da müzik varsa .bin + .cue'ya (her parça için bir .bin) dönüştürür;
+asıl kalıp değişmez, sonuç yanına kaydedilir. « erase » yeniden yazılabilir bir diski
+(CD-RW, DVD±RW, BD-RE) yeniden kullanmak için boşaltır; --full her sektörü yeniden yazar
+(daha uzun, sorun çıkaran bir disk için). « copy » bir veri CD'si, DVD'si ya da Blu-
+ray'ini bir ISO kalıbına kopyalar (İndirilenler'e, diskin adıyla); tek seferde yazılmış
+bir disk sektör sektör kopyalanır (açılış diski açılış diski olarak kalır). Kopyalamaya
+karşı korunan satın alınmış diskler ve ses CD'leri kopyalanmaz.
 
 Kullanım:
   tamga disc drives | burn <dosyalar ya da klasörler…> [--drive KİMLİK] [--name AD]
-      [--add | --erase] [--no-close] [--yes] | burn-iso <kalıp.iso> [--drive KİMLİK]
+      [--add | --erase] [--no-close] [--yes] | burn-image <kalıp> [--drive KİMLİK]
       [--erase] [--no-close] [--yes] | erase [--drive KİMLİK] [--full] [--yes] | copy
-      [--drive KİMLİK] [--out DOSYA.iso] | iso <klasör> [--name AD] [--out DOSYA.iso]
-      [--yes]
+      [--drive KİMLİK] [--out DOSYA.iso] | image <kalıp> | convert <kalıp> [--out DOSYA]
+      | iso <klasör> [--name AD] [--out DOSYA.iso] [--yes]
 
 Seçenekler:
   --name AD

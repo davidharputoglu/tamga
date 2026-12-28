@@ -608,18 +608,18 @@ async fn disc_folder_info(path: String) -> Result<tamga_core::disc::FolderInfo, 
 
 /// Outils de gravure qui manquent (Linux : xorriso).
 #[tauri::command]
-fn disc_tools() -> Vec<String> {
-    tamga_core::disc::tools_missing().into_iter().map(String::from).collect()
+fn disc_tools(raw: Option<bool>) -> Vec<String> {
+    tamga_core::disc::tools_missing_for(raw.unwrap_or(false)).into_iter().map(String::from).collect()
 }
 
 /// Installe les outils de gravure qui manquent (un mot de passe). Lignes : « install-log ».
 #[tauri::command]
-async fn disc_tools_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+async fn disc_tools_install(raw: Option<bool>, app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     use tauri::Emitter;
     let sys = system(&state);
     tauri::async_runtime::spawn_blocking(move || {
         let a2 = app.clone();
-        tamga_core::disc::install_tools(&sys, tamga_core::install::Elevation::Pkexec, move |l| {
+        tamga_core::disc::install_tools_for(&sys, tamga_core::install::Elevation::Pkexec, raw.unwrap_or(false), move |l| {
             let _ = a2.emit("install-log", l);
         })
         .map_err(err_string)
@@ -697,8 +697,45 @@ async fn disc_burn(id: String, paths: Vec<String>, label: String, way: tamga_cor
 async fn disc_burn_iso(id: String, iso: String, erase: bool, close: bool, app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Emitter;
     tauri::async_runtime::spawn_blocking(move || {
-        tamga_core::disc::burn_iso(&id, std::path::Path::new(&iso), erase, close, &|stage, pct| {
+        tamga_core::disc::burn_image(&id, std::path::Path::new(&iso), erase, close, &|stage, pct| {
             let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Ce que contient une image de disque (.iso, .cue, .nrg, .ccd, .toc…), et où irait sa conversion.
+#[tauri::command]
+async fn disc_image_info(path: String) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let p = std::path::Path::new(&path);
+        let info = tamga_core::disc::image_info(p).map_err(err_string)?;
+        let out = if info.format == "iso" {
+            String::new()
+        } else {
+            tamga_core::discimg::read(p).map(|l| tamga_core::discimg::default_out(p, &l).to_string_lossy().into_owned()).unwrap_or_default()
+        };
+        let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let mut v = serde_json::to_value(&info).map_err(|e| e.to_string())?;
+        v["path"] = serde_json::json!(path);
+        v["name"] = serde_json::json!(name);
+        v["out"] = serde_json::json!(out);
+        Ok(v)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Convertit une image en .iso, ou en .bin + .cue s'il y a de la musique. Avancement : « disc-progress ».
+#[tauri::command]
+async fn disc_convert(path: String, out: String, app: tauri::AppHandle) -> Result<tamga_core::discimg::Converted, String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        let layout = tamga_core::discimg::read(std::path::Path::new(&path)).map_err(err_string)?;
+        tamga_core::discimg::convert(&layout, std::path::Path::new(&out), &|p| {
+            let _ = app.emit("disc-progress", p);
         })
         .map_err(err_string)
     })
@@ -889,6 +926,8 @@ pub fn run() {
             disc_burn_iso,
             disc_erase,
             disc_copy_info,
+            disc_image_info,
+            disc_convert,
             disc_copy,
             clear_cache,
             follow_list,

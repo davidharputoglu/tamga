@@ -6,7 +6,7 @@
 
 use anyhow::{anyhow, bail, Result};
 use serde::Serialize;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -155,23 +155,41 @@ pub fn folder_info(dir: &Path) -> Result<FolderInfo> {
 
 /// Outils qui manquent pour graver et faire des images (Linux : xorriso). Rien sous Windows.
 pub fn tools_missing() -> Vec<&'static str> {
+    tools_missing_for(false)
+}
+
+/// Outils qui manquent ; `raw` : graver une image secteur par secteur (CD audio, Vidéo CD…) demande cdrdao.
+pub fn tools_missing_for(raw: bool) -> Vec<&'static str> {
     if cfg!(windows) {
         return vec![];
     }
-    ["xorriso"].into_iter().filter(|t| crate::distro::which(t).is_none()).collect()
+    let mut need = vec!["xorriso"];
+    if raw {
+        need.push("cdrdao");
+    }
+    need.into_iter().filter(|t| crate::distro::which(t).is_none()).collect()
 }
 
 /// Installe les outils qui manquent (Linux, mot de passe administrateur). Erreur s'il en manque encore.
 pub fn install_tools(sys: &crate::distro::SystemInfo, elevation: crate::install::Elevation, on_line: impl FnMut(String) + Send + 'static) -> Result<()> {
-    let missing = tools_missing();
+    install_tools_for(sys, elevation, false, on_line)
+}
+
+/// Installe les outils qui manquent ; `raw` : cdrdao en plus (images gravées secteur par secteur).
+pub fn install_tools_for(sys: &crate::distro::SystemInfo, elevation: crate::install::Elevation, raw: bool, on_line: impl FnMut(String) + Send + 'static) -> Result<()> {
+    let missing = tools_missing_for(raw);
     if missing.is_empty() {
         return Ok(());
     }
     let Some(m) = crate::sysrepo::Manager::detect(sys) else { bail!("err.disc_need_xorriso") };
     let needs: Vec<crate::builddeps::Need> = missing.iter().map(|t| crate::builddeps::Need::Tool(t.to_string())).collect();
     crate::builddeps::install(&needs, m, elevation, on_line)?;
-    if !tools_missing().is_empty() {
+    let still = tools_missing_for(raw);
+    if still.contains(&"xorriso") {
         bail!("err.disc_need_xorriso");
+    }
+    if !still.is_empty() {
+        bail!("err.disc_need_cdrdao");
     }
     Ok(())
 }
@@ -239,14 +257,29 @@ fn run_lines(mut c: Command, on_line: &mut dyn FnMut(&str)) -> Result<(), String
     });
     let mut last: Vec<String> = Vec::new();
     if let Some(e) = child.stderr.take() {
-        for l in BufReader::new(e).lines().map_while(|l| l.ok()) {
+        // Lignes finies par « \n » ou « \r » (cdrdao réécrit son avancement sur la même ligne).
+        let mut cur = Vec::new();
+        let mut flush = |cur: &mut Vec<u8>, last: &mut Vec<String>| {
+            if cur.is_empty() {
+                return;
+            }
+            let l = String::from_utf8_lossy(cur).into_owned();
+            cur.clear();
             crate::vlog!("graveur", "{l}");
             on_line(&l);
             last.push(l);
             if last.len() > 15 {
                 last.remove(0);
             }
+        };
+        for b in BufReader::new(e).bytes().map_while(|b| b.ok()) {
+            if b == b'\n' || b == b'\r' {
+                flush(&mut cur, &mut last);
+            } else {
+                cur.push(b);
+            }
         }
+        flush(&mut cur, &mut last);
     }
     let status = child.wait().map_err(|e| e.to_string())?;
     let mut outl = reader.join().unwrap_or_default();
@@ -1215,6 +1248,31 @@ public class TamgaEraseSink : DDiscFormat2EraseEvents {
   }
 }
 
+[ComImport, Guid("27354142-7F64-5B0F-8F00-5D77AFBE261E"), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
+public interface DDiscFormat2RawCDEvents {
+  [DispId(0x200)] void Update([In, MarshalAs(UnmanagedType.IDispatch)] object sender, [In, MarshalAs(UnmanagedType.IDispatch)] object progress);
+}
+
+[ClassInterface(ClassInterfaceType.None)]
+public class TamgaRawSink : DDiscFormat2RawCDEvents {
+  int last = -1;
+  static object G(object o, string n) { return o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, null); }
+  public void Update(object sender, object progress) {
+    try {
+      int action = Convert.ToInt32(G(progress, "CurrentAction"));
+      // IMAPI_FORMAT2_RAW_CD_WRITE_ACTION : 2 écriture, 3 fin.
+      if (action == 3) { Console.Error.WriteLine("TAMGA-STEP close"); return; }
+      if (action != 2) return;
+      long start = Convert.ToInt64(G(progress, "StartLba"));
+      long count = Convert.ToInt64(G(progress, "SectorCount"));
+      long lastLba = Convert.ToInt64(G(progress, "LastWrittenLba"));
+      if (count <= 0) return;
+      int pct = (int)((lastLba - start) * 100 / count);
+      if (pct != last) { last = pct; Console.Error.WriteLine("TAMGA-PCT write " + pct); }
+    } catch { }
+  }
+}
+
 public static class TamgaBurn {
   [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
   static extern void SHCreateStreamOnFileEx(string file, uint mode, uint attr, bool create, IntPtr template, out IStream stream);
@@ -1266,6 +1324,70 @@ public static class TamgaBurn {
     C(e, "EraseMedia");
     if (cp != null) { try { cp.Unadvise(cookie); } catch { } }
     return true;
+  }
+
+  /// CD audio gravé d'un coup (« disc at once ») : une piste par fichier de sons (2352 octets par secteur).
+  public static void Raw(string id, string[] tracks, bool erase) {
+    InThread(() => {
+      object r = New("IMAPI2.MsftDiscRecorder2");
+      C(r, "InitializeDiscRecorder", id);
+      if (erase) Erase(r, false);
+      object f = New("IMAPI2.MsftDiscFormat2RawCD");
+      S(f, "Recorder", r);
+      S(f, "ClientName", "TAMGA");
+      // Genre de secteur que le graveur accepte : 2 (sous-canal calculé), sinon 3 (brut), sinon 1 (P et Q).
+      int type = 2;
+      try {
+        bool t1 = false, t2 = false, t3 = false;
+        foreach (object o in (System.Collections.IEnumerable)G(f, "SupportedSectorTypes")) {
+          int v = Convert.ToInt32(o);
+          if (v == 1) t1 = true; else if (v == 2) t2 = true; else if (v == 3) t3 = true;
+        }
+        type = t2 ? 2 : t3 ? 3 : t1 ? 1 : 2;
+      } catch { }
+      object image = RawImage(tracks, type);
+      S(f, "RequestedSectorType", type);
+      C(f, "PrepareMedia");
+      int cookie = 0;
+      IConnectionPoint cp = null;
+      try {
+        IConnectionPointContainer cpc = (IConnectionPointContainer)f;
+        Guid g = typeof(DDiscFormat2RawCDEvents).GUID;
+        cpc.FindConnectionPoint(ref g, out cp);
+        cp.Advise(new TamgaRawSink(), out cookie);
+      } catch { cp = null; }
+      Console.Error.WriteLine("TAMGA-STEP write");
+      try {
+        C(f, "WriteMedia", image);
+      } finally {
+        if (cp != null) { try { cp.Unadvise(cookie); } catch { } }
+        try { C(f, "ReleaseMedia"); } catch { }
+      }
+      Console.Error.WriteLine("TAMGA-STEP close");
+      try { C(r, "EjectMedia"); } catch { }
+    });
+  }
+
+  /// Image d'un CD audio faite par IMAPI2 à partir des fichiers de sons.
+  static object RawImage(string[] tracks, int type) {
+    object c = New("IMAPI2.MsftRawCDImageCreator");
+    S(c, "ResultingImageType", type);
+    foreach (string t in tracks) {
+      IStream st;
+      SHCreateStreamOnFileEx(t, 0x20 /* STGM_SHARE_DENY_WRITE */, 0, false, IntPtr.Zero, out st);
+      C(c, "AddTrack", 0 /* IMAPI_CD_SECTOR_AUDIO */, st);
+    }
+    return C(c, "CreateResultImage");
+  }
+
+  /// Essai sans graveur : taille de l'image d'un CD audio faite par IMAPI2.
+  public static void RawImageSize(string[] tracks) {
+    InThread(() => {
+      object img = RawImage(tracks, 2);
+      System.Runtime.InteropServices.ComTypes.STATSTG st;
+      ((IStream)img).Stat(out st, 1);
+      Console.WriteLine("TAMGA-RAWSIZE " + st.cbSize);
+    });
   }
 
   static void InThread(Action a) {
@@ -1339,9 +1461,148 @@ public static class TamgaBurn {
 '@
 $paths = @($env:TAMGA_PATHS -split "`n" | Where-Object { $_ -ne '' })
 $names = @($env:TAMGA_NAMES -split "`n" | Where-Object { $_ -ne '' })
+$tracks = @($env:TAMGA_TRACKS -split "`n" | Where-Object { $_ -ne '' })
 if ($env:TAMGA_MODE -eq 'erase') { [TamgaBurn]::EraseOnly($env:TAMGA_DRIVE, $env:TAMGA_FULL -eq '1') }
+elseif ($env:TAMGA_MODE -eq 'raw') { [TamgaBurn]::Raw($env:TAMGA_DRIVE, $tracks, $env:TAMGA_ERASE -eq '1') }
+elseif ($env:TAMGA_MODE -eq 'rawimage') { [TamgaBurn]::RawImageSize($tracks) }
 else { [TamgaBurn]::Run($env:TAMGA_DRIVE, $env:TAMGA_LABEL, $paths, $names, $env:TAMGA_ERASE -eq '1', [string]$env:TAMGA_ISO, $env:TAMGA_WAY -eq 'append', $env:TAMGA_CLOSE -ne '0') }
 "#;
+
+/// Ce que contient une image à graver ou à convertir (.iso, ou image d'un autre programme).
+pub fn image_info(path: &Path) -> Result<crate::discimg::Info> {
+    if !path.is_file() {
+        bail!("err.disc_missing_file: {}", path.display());
+    }
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let other = matches!(ext.as_str(), "cue" | "nrg" | "ccd" | "toc");
+    if !other && is_disc_image(path) {
+        let bytes = std::fs::metadata(path)?.len();
+        let label = read_pvd(&path.to_string_lossy()).map(|(l, _)| l).unwrap_or_default();
+        return Ok(crate::discimg::Info { format: "iso".into(), tracks: 1, audio: 0, data: 1, iso: true, raw: false, windows: true, sessions: 1, bytes, seconds: 0, label, fits: fits(bytes) });
+    }
+    if !other && !crate::discimg::is_other_image(path) {
+        bail!("err.disc_not_iso");
+    }
+    Ok(crate::discimg::read(path)?.info())
+}
+
+/// Problème pour graver secteur par secteur (CD audio, Vidéo CD…) : il faut un CD vierge, ou un CD-RW
+/// effacé.
+pub fn raw_problem(m: Option<&Media>, sectors: u64, erase: bool) -> Option<&'static str> {
+    let m = m?;
+    if m.family != "cd" {
+        return Some(if m.blank || m.erasable || m.appendable { "err.discimg_needs_cd" } else { "err.disc_no_media" });
+    }
+    iso_problem(Some(m), sectors * 2048, erase)
+}
+
+/// Grave une image : .iso telle quelle ; image d'un autre programme (.cue, .nrg, .ccd, .toc) : disque de
+/// fichiers gravé comme un .iso (préparé dans le cache), le reste secteur par secteur sur un CD (cdrdao
+/// sous Linux, IMAPI2 sous Windows pour la musique). `progress(étape, %)`, étapes : prepare, erase,
+/// write, close.
+pub fn burn_image(id: &str, path: &Path, erase: bool, close: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    let info = image_info(path)?;
+    if info.format == "iso" {
+        return burn_iso(id, path, erase, close, progress);
+    }
+    let layout = crate::discimg::read(path)?;
+    if layout.sessions() > 1 {
+        bail!("err.discimg_sessions");
+    }
+    crate::vlog!("graveur", "image {} : {:?}", path.display(), info);
+    if layout.iso_sure() || (cfg!(windows) && layout.iso_able()) {
+        // Disque de fichiers : préparé en .iso dans le cache, puis gravé comme un .iso.
+        let base = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("tamga");
+        std::fs::create_dir_all(&base)?;
+        let dir = tempfile::Builder::new().prefix("gravure-").tempdir_in(base)?;
+        let iso = dir.path().join("image.iso");
+        progress("prepare", 0);
+        crate::discimg::write_iso(&layout, &iso, &|p| progress("prepare", p)).map_err(|e| if e.to_string() == "err.discimg_form2" { anyhow!("err.discimg_windows_raw") } else { e })?;
+        return burn_iso(id, &iso, erase, close, progress);
+    }
+    if cfg!(windows) {
+        return burn_raw_windows(id, &layout, erase, progress);
+    }
+    burn_raw_cdrdao(id, &layout, erase, progress)
+}
+
+/// Erreur de cdrdao → clé de message.
+fn cdrdao_error(text: &str) -> String {
+    let t = text.to_lowercase();
+    let key = if t.contains("permission denied") || t.contains("cannot open") {
+        "err.disc_no_access"
+    } else if t.contains("not empty") || t.contains("not blank") || t.contains("is not appendable") {
+        "err.disc_not_blank"
+    } else if t.contains("no disk") || t.contains("medium not present") || t.contains("unit not ready") {
+        "err.disc_no_media"
+    } else if t.contains("capacity") || t.contains("not enough space") || t.contains("too large") {
+        "err.disc_too_big"
+    } else {
+        "err.disc_burn_failed"
+    };
+    format!("{key}: {}", text.lines().rev().take(12).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"))
+}
+
+/// Linux : gravure secteur par secteur avec cdrdao (« disc at once »). Le disque est toujours clôturé.
+fn burn_raw_cdrdao(id: &str, layout: &crate::discimg::Layout, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    if crate::distro::which("cdrdao").is_none() {
+        bail!("err.disc_need_cdrdao");
+    }
+    let media = probe(id)?;
+    if let Some(k) = raw_problem(media.as_ref(), layout.sectors(), erase) {
+        bail!("{k}");
+    }
+    progress("prepare", 0);
+    let prepared = crate::discimg::prepare_cdrdao(layout)?;
+    progress("prepare", 100);
+    if erase && !media.as_ref().is_some_and(|m| m.blank) {
+        let mut c = Command::new("xorriso");
+        c.args(["-abort_on", "FAILURE", "-outdev", id, "-blank", "as_needed"]);
+        run_lines(c, &mut |l| {
+            if let Some((_, p)) = xorriso_write_percent(l) {
+                progress("erase", p.min(99));
+            }
+        })
+        .map_err(|e| anyhow!(xorriso_error(&e)))?;
+        progress("erase", 100);
+    }
+    let mut c = Command::new("cdrdao");
+    c.args(["write", "--device", id, "-n", "--eject", "-v", "1"]);
+    if prepared.swap {
+        c.arg("--swap");
+    }
+    c.arg(&prepared.toc);
+    progress("write", 0);
+    run_lines(c, &mut |l| {
+        if let Some(p) = crate::discimg::cdrdao_percent(l) {
+            progress("write", p);
+        } else if l.contains("Writing lead-out") || l.contains("Flushing cache") {
+            progress("close", 0);
+        }
+    })
+    .map_err(|e| anyhow!(cdrdao_error(&e)))?;
+    progress("close", 100);
+    Ok(())
+}
+
+/// Windows : CD audio gravé d'un coup avec IMAPI2 (MsftRawCDImageCreator, MsftDiscFormat2RawCD).
+/// Windows ne sait pas graver ainsi les pistes de données : ces images sont refusées clairement.
+fn burn_raw_windows(id: &str, layout: &crate::discimg::Layout, erase: bool, progress: &dyn Fn(&str, u32)) -> Result<()> {
+    let drive = windows_drives().into_iter().find(|d| d.id == id).ok_or_else(|| anyhow!("err.disc_no_drive"))?;
+    if let Some(k) = raw_problem(drive.media.as_ref(), layout.sectors(), erase) {
+        bail!("{k}");
+    }
+    progress("prepare", 0);
+    let prepared = crate::discimg::prepare_windows_audio(layout)?;
+    progress("prepare", 100);
+    let tracks: Vec<String> = prepared.tracks.iter().map(|p| canonical(p).unwrap_or_else(|| p.clone()).to_string_lossy().into_owned()).collect();
+    let mut c = powershell(BURN_PS1);
+    c.env("TAMGA_MODE", "raw")
+        .env("TAMGA_DRIVE", id)
+        .env("TAMGA_TRACKS", tracks.join("\n"))
+        .env("TAMGA_ERASE", if erase && !drive.media.as_ref().is_some_and(|m| m.blank) { "1" } else { "0" });
+    run_imapi(c, progress)
+}
 
 /// Code d'erreur IMAPI2 → clé de message.
 fn imapi_error(text: &str) -> String {

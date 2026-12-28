@@ -153,6 +153,37 @@ jobs:
           cat vide.txt; grep -q "rien à copier\|nothing to copy" vide.txt
           if $T disque copier --lecteur stdio:/nulle/part.img 2> absent.txt; then exit 1; fi
           cat absent.txt; grep -q "Aucun lecteur\|No CD" absent.txt
+      - name: Images des autres programmes (.cue/.bin, .nrg, .ccd, .toc) — décrire, convertir, graver ; cdrdao installé par TAMGA
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          mkdir -p img
+          $T disque iso "essai/Mes vacances à Metz" --out img/source.iso
+          python3 tools/disc_test_images.py img/source.iso img
+          for f in Jeu.cue Jeu.bin Sauvegarde.nrg Copie.ccd Mixte.cue; do $T disque image "img/$f" | tee -a decrit.txt; done
+          grep -q "Image Nero" decrit.txt
+          grep -q "2 piste(s) de musique" decrit.txt
+          # Conversion : le même .iso, octet pour octet ; la source ne change pas.
+          sha256sum img/Sauvegarde.nrg > avant.txt
+          for f in Jeu.cue Sauvegarde.nrg Copie.ccd; do $T disque convertir "img/$f"; done
+          cmp img/Jeu.iso img/source.iso
+          cmp img/Sauvegarde.iso img/source.iso
+          cmp img/Copie.iso img/source.iso
+          sha256sum -c avant.txt
+          $T disc convert img/Copie.ccd --out /tmp/ailleurs.iso && cmp /tmp/ailleurs.iso img/source.iso
+          if $T disque convertir img/Mixte.cue 2> deja.txt; then exit 1; fi
+          grep -q "déjà au format .bin/.cue\|already in .bin/.cue" deja.txt
+          if $T disque convertir img/source.iso 2> iso.txt; then exit 1; fi
+          # Graver une image Nero et une image CloneCD sur le disque d'essai : le disque contient le .iso.
+          $T disque graver-image img/Sauvegarde.nrg --graveur stdio:/tmp/disque.img --effacer
+          cmp -n "$(stat -c%s img/source.iso)" img/source.iso /tmp/disque.img
+          $T disc burn-image img/Copie.ccd --drive stdio:/tmp/disque.img --erase
+          cmp -n "$(stat -c%s img/source.iso)" img/source.iso /tmp/disque.img
+          # Image avec de la musique : cdrdao installé par TAMGA (--oui), puis refus : il faut un CD.
+          sudo apt-get remove -y -qq cdrdao >/dev/null 2>&1 || true
+          if $T disque graver-image img/Mixte.cue --graveur stdio:/tmp/disque.img --effacer --oui 2> cd.txt; then exit 1; fi
+          cat cd.txt; grep -q "seulement sur un CD\|only burns onto a CD" cd.txt
+          command -v cdrdao
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -244,6 +275,27 @@ jobs:
           Remove-Item Env:TAMGA_MODE
           & $T disque graver-iso "$PWD\essai\Mes vacances à Metz\lisez-moi.txt"
           if ($LASTEXITCODE -eq 0) { "un fichier texte n'est pas une image"; exit 1 }
+          # CD audio : image faite par IMAPI2 (MsftRawCDImageCreator) à partir de deux pistes, sans graveur.
+          New-Item -ItemType Directory -Force img | Out-Null
+          python tools\disc_test_images.py image.iso img
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:TAMGA_MODE = 'rawimage'; $env:TAMGA_TRACKS = "$PWD\img\piste2.raw`n$PWD\img\piste3.raw"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File BURN_PS1.ps1 2>&1 | Tee-Object raw.txt
+          Remove-Item Env:TAMGA_MODE
+          if (-not (Select-String -Path raw.txt -Pattern 'TAMGA-RAWSIZE [1-9]')) { "image de CD audio IMAPI2 non faite"; exit 1 }
+          exit 0
+      - name: Images des autres programmes (.cue/.bin, .nrg, .ccd) — décrire, convertir ; CD mixte refusé clairement
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          foreach ($f in 'Jeu.cue','Sauvegarde.nrg','Copie.ccd','Mixte.cue') { & $T disque image "$PWD\img\$f"; if ($LASTEXITCODE -ne 0) { exit 1 } }
+          & $T disque convertir "$PWD\img\Sauvegarde.nrg"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ((Get-FileHash img\Sauvegarde.iso).Hash -ne (Get-FileHash image.iso).Hash) { "conversion différente"; exit 1 }
+          & $T disque convertir "$PWD\img\Copie.ccd" --out "$PWD\copie.iso"
+          if ((Get-FileHash copie.iso).Hash -ne (Get-FileHash image.iso).Hash) { "conversion CloneCD différente"; exit 1 }
+          & $T disque graver-image "$PWD\img\Mixte.cue" 2>&1 | Tee-Object mixte.txt
+          if ($LASTEXITCODE -eq 0) { "CD mixte accepté sous Windows"; exit 1 }
+          if (-not (Select-String -Path mixte.txt -Pattern 'Windows ne sait pas|Windows cannot burn')) { "phrase attendue absente (CD mixte)"; exit 1 }
           exit 0
       - name: Tests unitaires
         working-directory: core

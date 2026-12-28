@@ -113,12 +113,13 @@
       <h4 class="tools-title" data-i18n="home.group_disc">Graver et copier</h4>
       <div class="home-tools">
         <button class="tool-btn" id="btn-open-disc-burn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M17 5l2-2M19 9h2"/></svg><span data-i18n="home.disc_burn">Graver des fichiers sur un CD, DVD ou Blu-ray</span></button>
-        <button class="tool-btn" id="btn-open-disc-isob" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M8 17h8"/></svg><span data-i18n="home.disc_isob">Graver une image ISO sur un disque</span></button>
+        <button class="tool-btn" id="btn-open-disc-isob" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M8 17h8"/></svg><span data-i18n="home.disc_isob">Graver une image de disque (ISO, BIN/CUE, NRG…)</span></button>
         <button class="tool-btn" id="btn-open-disc-iso" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9"/></svg><span data-i18n="home.disc_iso">Faire une image ISO d'un dossier</span></button>
         <button class="tool-btn" id="btn-open-disc-copy" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="9" cy="12" r="1.5"/><path d="M15 7h5v10h-5"/></svg><span data-i18n="home.disc_copy">Copier un disque dans une image ISO</span></button>
+        <button class="tool-btn" id="btn-open-disc-conv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.2"/><path d="M15 9h6l-2-2M21 15h-6l2 2"/></svg><span data-i18n="home.disc_conv">Convertir une image de disque (NRG, BIN/CUE… en ISO)</span></button>
         <button class="tool-btn" id="btn-open-disc-era" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5 5l14 14"/></svg><span data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.33</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.34</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -673,10 +674,11 @@
         <p class="install-status" id="disc-burn-status" hidden></p>
       </div>
       <div class="card quick-card disc-panel" id="disc-isob" hidden>
-        <h3 data-i18n="home.disc_isob">Graver une image ISO sur un disque</h3>
+        <h3 data-i18n="home.disc_isob">Graver une image de disque (ISO, BIN/CUE, NRG…)</h3>
         <p class="small muted" data-i18n="disc.isob_intro"></p>
-        <div class="quick-actions"><button class="btn" id="disc-isob-pick" type="button" data-i18n="disc.isob_pick">Choisir une image ISO…</button></div>
+        <div class="quick-actions"><button class="btn" id="disc-isob-pick" type="button" data-i18n="disc.isob_pick">Choisir une image…</button></div>
         <p class="quick-pkg" id="disc-isob-info" hidden><strong id="disc-isob-name"></strong><br><span class="small muted" id="disc-isob-stats"></span></p>
+        <p class="small" id="disc-isob-raw-note" data-i18n="disc.raw_note" hidden></p>
         <div class="disc-drive">
           <label class="field" id="disc-isob-drive-row" hidden><span data-i18n="disc.drive">Graveur</span><select id="disc-isob-drive"></select></label>
           <p class="small" id="disc-isob-drive-one"></p>
@@ -684,7 +686,7 @@
         </div>
         <p class="note" id="disc-isob-why" hidden></p>
         <label class="check" id="disc-isob-erase-row" hidden><input type="checkbox" id="disc-isob-erase"><span data-i18n="disc.erase_ok">J'accepte d'effacer ce qu'il y a sur ce disque</span></label>
-        <label class="check"><input type="checkbox" id="disc-isob-close" checked><span><span data-i18n="disc.close">Clôturer le disque</span><small data-i18n="disc.close_hint"></small></span></label>
+        <label class="check" id="disc-isob-close-row"><input type="checkbox" id="disc-isob-close" checked><span><span data-i18n="disc.close">Clôturer le disque</span><small data-i18n="disc.close_hint"></small></span></label>
         <div class="quick-actions"><button class="btn primary" id="disc-isob-go" type="button" data-i18n="disc.burn_go" disabled>Graver</button></div>
         <p class="install-status" id="disc-isob-status" hidden></p>
       </div>
@@ -716,6 +718,17 @@
         <div class="quick-actions"><button class="btn primary" id="disc-copy-go" type="button" data-i18n="disc.copy_go" disabled>Copier le disque</button></div>
         <p class="install-status" id="disc-copy-status" hidden></p>
         <div class="quick-actions"><button class="btn small" id="disc-copy-open" type="button" data-i18n="action.open_folder" hidden>Ouvrir le dossier</button></div>
+      </div>
+      <div class="card quick-card disc-panel" id="disc-conv" hidden>
+        <h3 data-i18n="home.disc_conv">Convertir une image de disque (NRG, BIN/CUE… en ISO)</h3>
+        <p class="small muted" data-i18n="disc.conv_intro"></p>
+        <div class="quick-actions"><button class="btn" id="disc-conv-pick" type="button" data-i18n="disc.isob_pick">Choisir une image…</button></div>
+        <p class="quick-pkg" id="disc-conv-info" hidden><strong id="disc-conv-name"></strong><br><span class="small muted" id="disc-conv-stats"></span></p>
+        <p class="note" id="disc-conv-why" hidden></p>
+        <p class="small" id="disc-conv-where-row" hidden><span id="disc-conv-where"></span> <button class="link-btn" id="disc-conv-where-btn" type="button" data-i18n="disc.where_change">Changer…</button></p>
+        <div class="quick-actions"><button class="btn primary" id="disc-conv-go" type="button" data-i18n="disc.conv_go" disabled>Convertir</button></div>
+        <p class="install-status" id="disc-conv-status" hidden></p>
+        <div class="quick-actions"><button class="btn small" id="disc-conv-open" type="button" data-i18n="action.open_folder" hidden>Ouvrir le dossier</button></div>
       </div>
       <div class="card quick-card disc-panel" id="disc-iso" hidden>
         <h3 data-i18n="home.disc_iso">Faire une image ISO d'un dossier</h3>
@@ -952,7 +965,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.33</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.34</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

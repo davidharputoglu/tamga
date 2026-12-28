@@ -3,6 +3,46 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.34] - 2026-12-28 — Graver et convertir les images des autres programmes (.cue/.bin, .nrg, .ccd, .toc)
+
+### Ajouté
+- **« Graver une image de disque (ISO, BIN/CUE, NRG…) »** (ancien « Graver une image ISO ») grave aussi les
+  images des autres programmes : **.cue/.bin** (CDRWIN, ImgBurn, Alcohol…), **.nrg** (Nero, ancien et nouveau
+  format), **.ccd/.img/.sub** (CloneCD), **.toc** (cdrdao, K3b, Brasero). Il suffit de glisser l'image sur TAMGA
+  (ou son .bin / .img : TAMGA trouve le .cue ou le .ccd à côté).
+  - L'écran dit ce que contient l'image : « Image Nero — 1 piste de données — 650 Mo — tient sur un CD »,
+    « 12 pistes de musique (47 min 12 s) — se grave sur un CD ».
+  - Disque de fichiers : préparé en .iso dans le cache, puis gravé comme une image ISO (CD, DVD ou Blu-ray).
+  - CD de musique, CD mixte (données + musique), Vidéo CD, disque de jeu : gravé sur un CD d'un seul coup,
+    secteur par secteur, prégaps, index, codes ISRC et numéro de catalogue compris. Linux : cdrdao (installé par
+    TAMGA, un mot de passe) ; Windows : CD de musique avec IMAPI2 (Windows ne sait pas graver ainsi les pistes de
+    données : TAMGA le dit en une phrase).
+- **« Convertir une image de disque (NRG, BIN/CUE… en ISO) »** : l'image devient un **.iso** (disque de
+  fichiers), que Windows et Linux ouvrent d'un double-clic ; s'il y a de la musique, elle devient **.bin + .cue**
+  (un .bin par piste, comme Redump), lisible par presque tous les programmes. L'image d'origine ne change pas, le
+  résultat va à côté d'elle (« Changer… » pour le mettre ailleurs).
+- Musique des .cue en .wav (PCM, qualité CD) et en MOTOROLA (octet fort d'abord) ; musique brute des .toc ; images
+  dont le .bin a été renommé (un seul fichier : celui qui porte le nom du .cue).
+- Phrases claires : fichier de l'image manquant, image incomplète (téléchargement interrompu), image abîmée,
+  musique en MP3/FLAC (prévu avec les CD audio), disque gravé en plusieurs fois (pas encore pris en charge), image
+  qui demande un CD, image déjà au format .bin/.cue ou .iso (rien à convertir).
+- En ligne de commande : `tamga disque image <image>` (ce qu'elle contient), `tamga disque convertir <image>
+  [--out FICHIER]`, `tamga disque graver-image <image>` (`graver-iso` marche toujours) ; en anglais `disc image`,
+  `disc convert`, `disc burn-image`.
+
+### Modifié
+- Les lignes de suivi des programmes de gravure sont lues aussi quand elles se réécrivent sur place (cdrdao).
+- « Pour graver une image, il faut un disque vierge » (le mot ISO est enlevé : toutes les images sont concernées).
+
+### Tests
+- Lecture des quatre formats (positions des pistes, prégaps, index, ISRC, drapeaux), conversion octet pour octet
+  en .iso et en .bin + .cue, relecture du .cue produit, .wav, MOTOROLA, anciennes et nouvelles images Nero,
+  CloneCD avec musique, .toc avec CD-TEXT et silences ; .toc préparé pour la gravure relu par cdrdao lui-même
+  (`cdrdao show-toc`, `cdrdao read-test`).
+- Linux : images Nero et CloneCD gravées sur le disque d'essai (identiques au .iso), cdrdao installé par TAMGA,
+  CD mixte refusé sur un disque qui n'est pas un CD. Windows : conversions identiques, image de CD audio faite
+  par IMAPI2 (MsftRawCDImageCreator) sans graveur, CD mixte refusé clairement.
+
 ## [0.1.33] - 2026-12-28 — Copier un disque dans une image ISO
 
 ### Ajouté

@@ -1749,6 +1749,7 @@ const GUIDE = [
   { id: "disciso", level: "easy", os: "both", open: "btn-open-disc-iso" },
   { id: "discerase", level: "easy", os: "both", open: "btn-open-disc-era" },
   { id: "disccopy", level: "easy", os: "both", open: "btn-open-disc-copy" },
+  { id: "discconv", level: "easy", os: "both", open: "btn-open-disc-conv" },
   { id: "options", level: "expert", os: "both", open: null },
   { id: "cli", level: "expert", os: "both", open: null }
 ];
@@ -2827,7 +2828,7 @@ function openPaths(paths) {
     if (/\.jar$/i.test(paths[0])) openWizard(paths[0]); else openWinWizard(paths[0]);
     return;
   }
-  if (paths.length === 1 && !batch.files.length && /\.iso$/i.test(paths[0])) {
+  if (paths.length === 1 && !batch.files.length && /\.(iso|cue|nrg|ccd|toc)$/i.test(paths[0])) {
     openDisc("isob");
     discSetIso(paths[0]);
     return;
@@ -3555,6 +3556,7 @@ function openDisc(panel) {
   document.querySelectorAll("#screen-disc .disc-panel").forEach(p => { p.hidden = p.id !== "disc-" + panel; });
   if (panel === "burn" || panel === "isob" || panel === "era") discBurnOpen(panel);
   if (panel === "copy") discCopyOpen();
+  if (panel === "conv") discConvOpen();
   if (panel === "iso" && !disc.running) {
     disc.iso = null;
     $("disc-iso-info").hidden = true;
@@ -3814,7 +3816,13 @@ function renderDiscDrive(panel) {
   let why = !disc.drives.length ? null : !cur ? "err.disc_no_drive" : problem(erase);
   // Une image ne s'ajoute pas à un disque resté ouvert : il faut un disque vierge.
   if (panel === "isob" && why === "err.disc_appendable") why = "err.disc_iso_blank";
-  const needErase = !!cur && (P.confirm ? P.confirm(m) : (!both && ways[0] === "erase"));
+  const img = panel === "isob" ? disc.isoFile : null;
+  if (img && img.sessions > 1) why = "err.discimg_sessions";
+  else if (img && onWindows() && discRaw(img) && !img.windows) why = "err.discimg_windows_raw";
+  else if (img && discRaw(img) && m && m.family !== "cd" && cur) why = "err.discimg_needs_cd";
+  // Image qui ne peut pas aller sur ce disque, ou pas du tout ici : pas d'accord d'effacement à demander.
+  const blocked = ["err.discimg_needs_cd", "err.discimg_sessions", "err.discimg_windows_raw"].includes(why);
+  const needErase = !!cur && !blocked && (P.confirm ? P.confirm(m) : (!both && ways[0] === "erase"));
   const warn = P.confirm ? "err.disc_erase_confirm" : "err.disc_not_blank";
   $(px + "-erase-row").hidden = !needErase;
   if (!P.ready()) why = why && why !== warn ? why : P.empty;
@@ -3845,13 +3853,34 @@ function renderDiscBurn() {
   renderDiscDrive("burn");
 }
 
+/** L'image se grave secteur par secteur, sur un CD (musique, Vidéo CD…) ? */
+function discRaw(f) {
+  return !!f && f.raw && !(onWindows() && f.iso);
+}
+
+/** « Image Nero — 1 piste de données — 12 pistes de musique (47 min 12 s) — 650 Mo — tient sur un CD ». */
+function discImageText(f) {
+  const parts = [];
+  if (f.format !== "iso") parts.push(t("disc.img_" + f.format));
+  if (f.format !== "iso" || f.audio) {
+    if (f.data) parts.push(t(f.data > 1 ? "disc.img_data_n" : "disc.img_data_1", { n: f.data }));
+    if (f.audio) parts.push(t(f.audio > 1 ? "disc.img_audio_n" : "disc.img_audio_1", { n: f.audio, m: Math.floor(f.seconds / 60), s: String(f.seconds % 60).padStart(2, "0") }));
+  }
+  parts.push(fmtSize(f.bytes));
+  parts.push(discRaw(f) ? t("disc.img_on_cd") : t("disc.fits_" + (f.fits || "none")));
+  return parts.join(" — ");
+}
+
 function renderDiscIsob() {
   const f = disc.isoFile;
   $("disc-isob-info").hidden = !f;
   if (f) {
-    $("disc-isob-name").textContent = f.name;
-    $("disc-isob-stats").textContent = f.path + " — " + fmtSize(f.bytes) + " — " + t("disc.fits_" + (f.fits || "none"));
+    $("disc-isob-name").textContent = f.name + (f.label ? " — « " + f.label + " »" : "");
+    $("disc-isob-stats").textContent = discImageText(f);
   }
+  const raw = discRaw(f);
+  $("disc-isob-raw-note").hidden = !raw;
+  $("disc-isob-close-row").hidden = raw;
   renderDiscDrive("isob");
 }
 
@@ -3869,17 +3898,23 @@ async function discAddBurnItems(folder) {
   discUpdateItems();
 }
 
-/** Image ISO à graver : choisie, ou glissée sur TAMGA. */
+/** Images de disque que TAMGA lit (.iso et celles des autres programmes). */
+const DISC_IMAGE_FILTERS = [{ name: "ISO, CUE/BIN, NRG, CCD, TOC", extensions: ["iso", "cue", "bin", "nrg", "ccd", "img", "toc"] }, { name: "*", extensions: ["*"] }];
+
+/** Image à graver : choisie, ou glissée sur TAMGA. */
 async function discSetIso(path) {
-  const r = await invoke("disc_items", { paths: [path] });
-  const it = r && r.items && r.items[0];
-  disc.isoFile = it ? { path, name: it.name, bytes: it.bytes, fits: r.fits } : null;
   $("disc-isob-status").hidden = true;
+  try {
+    disc.isoFile = await invoke("disc_image_info", { path });
+  } catch (e) {
+    disc.isoFile = null;
+    discStatus("disc-isob-status", errText(e), false);
+  }
   renderDiscIsob();
 }
 
 async function discPickIso() {
-  const f = await TAURI.dialog.open({ multiple: false, title: t("disc.isob_pick"), filters: [{ name: "ISO", extensions: ["iso", "img"] }, { name: "*", extensions: ["*"] }] });
+  const f = await TAURI.dialog.open({ multiple: false, title: t("disc.isob_pick"), filters: DISC_IMAGE_FILTERS });
   if (f) await discSetIso(typeof f === "string" ? f : f.path);
 }
 
@@ -3892,12 +3927,15 @@ async function discRun(panel, command, args) {
   const erase = way === "erase";
   const m = discMedia(cur);
   const willErase = (panel === "era" || erase) && m && !m.blank;
-  const missing = await invoke("disc_tools").catch(() => []);
+  const img = panel === "isob" ? disc.isoFile : null;
+  const raw = discRaw(img);
+  const missing = await invoke("disc_tools", { raw }).catch(() => []);
   $("busy-log").textContent = "";
   $("busy-log").hidden = false;
   busy("disc.busy_burn", cur.name);
+  const prepare = img && img.format !== "iso" ? ["disc.step_prepare"] : [];
   const keys = panel === "era" ? (missing.length ? ["disc.step_tools"] : []).concat(["disc.step_erase"])
-    : (missing.length ? ["disc.step_tools"] : []).concat(willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"]);
+    : (missing.length ? ["disc.step_tools"] : []).concat(prepare, willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"]);
   const ol = $("busy-steps");
   ol.innerHTML = "";
   keys.forEach((k, n) => { const li = el("li", n ? "" : "now", t(k)); li.dataset.key = k; ol.appendChild(li); });
@@ -3907,13 +3945,13 @@ async function discRun(panel, command, args) {
   let un = null;
   if (TAURI && TAURI.event) un = await TAURI.event.listen("disc-burn", ev => {
     const p = ev.payload || {};
-    step({ erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close" }[p.stage] || "disc.step_write");
+    step({ prepare: "disc.step_prepare", erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close" }[p.stage] || "disc.step_write");
     $("busy-file").textContent = cur.name + (p.stage === "close" ? "" : " — " + p.pct + " %");
   });
   let ok = false, msg = "";
   try {
-    if (missing.length) { await invoke("disc_tools_install"); }
-    step(willErase || panel === "era" ? "disc.step_erase" : "disc.step_write");
+    if (missing.length) { await invoke("disc_tools_install", { raw }); }
+    step(prepare.length ? "disc.step_prepare" : willErase || panel === "era" ? "disc.step_erase" : "disc.step_write");
     await invoke(command, Object.assign({ id: cur.id, erase, way, close: $(P.prefix + "-close") ? $(P.prefix + "-close").checked : true }, args));
     ok = true;
     msg = t(panel === "era" ? "disc.erase_done" : "disc.burn_done");
@@ -3940,6 +3978,96 @@ function discErase() {
 
 function discIsoBurn() {
   return disc.isoFile ? discRun("isob", "disc_burn_iso", { iso: disc.isoFile.path }) : null;
+}
+
+/* --- Convertir une image de disque : .iso, ou .bin + .cue s'il y a de la musique ----------------- */
+disc.conv = { info: null, out: "", last: "" };
+
+function discConvOpen() {
+  if (!disc.running) {
+    $("disc-conv-status").hidden = true;
+    $("disc-conv-open").hidden = true;
+  }
+  renderDiscConv();
+}
+
+async function discConvSet(path) {
+  $("disc-conv-status").hidden = true;
+  $("disc-conv-open").hidden = true;
+  try {
+    disc.conv.info = await invoke("disc_image_info", { path });
+    disc.conv.out = disc.conv.info.out;
+  } catch (e) {
+    disc.conv.info = null;
+    discStatus("disc-conv-status", errText(e), false);
+  }
+  renderDiscConv();
+}
+
+async function discConvPick() {
+  const f = await TAURI.dialog.open({ multiple: false, title: t("disc.isob_pick"), filters: DISC_IMAGE_FILTERS });
+  if (f) await discConvSet(typeof f === "string" ? f : f.path);
+}
+
+function renderDiscConv() {
+  const i = disc.conv.info;
+  $("disc-conv-info").hidden = !i;
+  let why = null;
+  if (i) {
+    $("disc-conv-name").textContent = i.name + (i.label ? " — « " + i.label + " »" : "");
+    $("disc-conv-stats").textContent = discImageText(i);
+    if (i.format === "iso") why = "err.discimg_already_iso";
+    else if (i.sessions > 1) why = "err.discimg_sessions";
+    else if (!i.iso && i.format === "cue") why = "err.discimg_already_bincue";
+  }
+  $("disc-conv-why").hidden = !why;
+  $("disc-conv-why").textContent = why ? t(why) : "";
+  const ok = !!i && !why;
+  $("disc-conv-where-row").hidden = !ok;
+  if (ok) $("disc-conv-where").textContent = t(/\.cue$/i.test(disc.conv.out) ? "disc.conv_where_bincue" : "disc.where", { f: disc.conv.out });
+  $("disc-conv-go").disabled = disc.running || !ok;
+}
+
+async function discConvWhere() {
+  if (!disc.conv.info) return;
+  const ext = /\.cue$/i.test(disc.conv.out) ? "cue" : "iso";
+  try {
+    const f = await TAURI.dialog.save({ title: t("disc.conv_go"), defaultPath: disc.conv.out, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+    if (!f) return;
+    disc.conv.out = new RegExp("\\." + ext + "$", "i").test(f) ? f : f + "." + ext;
+    renderDiscConv();
+  } catch (e) { console.error(e); }
+}
+
+async function discConvert() {
+  const i = disc.conv.info;
+  if (!i || disc.running) return;
+  $("busy-log").textContent = "";
+  $("busy-log").hidden = false;
+  busy("disc.busy_conv", i.name);
+  const ol = $("busy-steps");
+  ol.innerHTML = "";
+  ol.appendChild(el("li", "now", t("disc.step_conv")));
+  ol.hidden = false;
+  disc.running = true;
+  let un = null;
+  if (TAURI && TAURI.event) un = await TAURI.event.listen("disc-progress", ev => { $("busy-file").textContent = i.name + " — " + ev.payload + " %"; });
+  let ok = false, msg = "";
+  try {
+    const r = await invoke("disc_convert", { path: i.path, out: disc.conv.out });
+    ok = true;
+    disc.conv.last = r.out;
+    msg = r.bins.length ? t("disc.conv_done_bincue", { f: baseName(r.out), n: r.bins.length, s: fmtSize(r.bytes) }) : t("disc.conv_done", { f: baseName(r.out), s: fmtSize(r.bytes) });
+  } catch (e) { msg = errText(e); }
+  if (un) un();
+  disc.running = false;
+  const log = $("busy-log").textContent.trim().split("\n").slice(-15).join("\n");
+  stopBusy();
+  $("busy-log").hidden = true;
+  openDisc("conv");
+  discStatus("disc-conv-status", msg + (!ok && log ? "\n\n" + log : ""), ok);
+  $("disc-conv-open").hidden = !ok;
+  if (typeof Sons !== "undefined") Sons.play(ok ? "success" : "error");
 }
 
 /* --- Copier un disque dans une image ISO : n'importe quel lecteur, celui qui a un disque gravé ---- */
@@ -4199,6 +4327,11 @@ function bind() {
   $("btn-open-disc-isob").addEventListener("click", () => openDisc("isob"));
   $("btn-open-disc-era").addEventListener("click", () => openDisc("era"));
   $("btn-open-disc-copy").addEventListener("click", () => openDisc("copy"));
+  $("btn-open-disc-conv").addEventListener("click", () => openDisc("conv"));
+  $("disc-conv-pick").addEventListener("click", discConvPick);
+  $("disc-conv-where-btn").addEventListener("click", discConvWhere);
+  $("disc-conv-go").addEventListener("click", discConvert);
+  $("disc-conv-open").addEventListener("click", () => { if (disc.conv.last && TAURI && TAURI.opener) TAURI.opener.revealItemInDir(disc.conv.last).catch(err => console.error(err)); });
   $("disc-copy-drive").addEventListener("change", () => { disc.copy.id = $("disc-copy-drive").value; disc.copy.sig = ""; discCopyRefresh(); });
   $("disc-copy-refresh").addEventListener("click", () => { disc.copy.sig = ""; discCopyRefresh(); });
   $("disc-copy-where-btn").addEventListener("click", discCopyWhere);
@@ -4410,6 +4543,7 @@ function bind() {
     if (disc.iso && !$("screen-disc").hidden) renderDiscIso();
     if (!$("screen-disc").hidden && (!$("disc-burn").hidden || !$("disc-isob").hidden || !$("disc-era").hidden)) renderDiscPanel();
     if (!$("screen-disc").hidden && !$("disc-copy").hidden) renderDiscCopy();
+    if (!$("screen-disc").hidden && !$("disc-conv").hidden) renderDiscConv();
     if ($("batch-format").options.length) {
       const keep = [$("batch-format").value, $("batch-distro").value];
       $("batch-format").innerHTML = "";
