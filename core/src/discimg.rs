@@ -7,11 +7,18 @@
 
 use anyhow::{anyhow, bail, Result};
 
+mod b6t;
+mod c2d;
 mod cdi;
 mod chd;
+mod cif;
+mod cso;
+mod daa;
 mod ecm;
 mod isz;
 mod mds;
+mod packed;
+mod uif;
 use serde::Serialize;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -200,6 +207,8 @@ pub struct Track {
     pub mode: Mode,
     /// Octets de sous-canal après chaque secteur (0 ou 96) : ignorés à la lecture.
     pub sub: u64,
+    /// Octets à sauter avant chaque secteur (sous-en-tête gardé à part par certains programmes).
+    pub lead: u64,
     /// Données de la piste, à la suite, prégap compris.
     pub segs: Vec<Seg>,
     /// Secteurs de prégap (index 0) au début des données.
@@ -218,12 +227,17 @@ pub struct Track {
 
 impl Track {
     fn new(number: u32, session: u32, mode: Mode, sub: u64) -> Self {
-        Track { number, session, mode, sub, segs: Vec::new(), pregap: 0, zero_pregap: 0, postgap: 0, indexes: Vec::new(), isrc: None, copy: false, preemph: false, four_ch: false }
+        Track { number, session, mode, sub, lead: 0, segs: Vec::new(), pregap: 0, zero_pregap: 0, postgap: 0, indexes: Vec::new(), isrc: None, copy: false, preemph: false, four_ch: false }
     }
 
     /// Octets d'un secteur dans les fichiers (sous-canal compris).
     pub fn block(&self) -> u64 {
-        self.mode.size() + self.sub
+        self.lead + self.mode.size() + self.sub
+    }
+
+    /// Les données d'un secteur lu (sans ce qui est avant ni le sous-canal).
+    fn main<'a>(&self, block: &'a [u8]) -> &'a [u8] {
+        &block[self.lead as usize..(self.lead + self.mode.size()) as usize]
     }
 
     /// Secteurs des données (prégap présent dans les fichiers compris).
@@ -274,17 +288,23 @@ pub struct Info {
 }
 
 /// Extensions des images que TAMGA sait lire (sans le point).
-pub const EXTENSIONS: &[&str] = &["iso", "cue", "bin", "nrg", "ccd", "img", "toc", "mds", "mdf", "cdi", "chd", "isz", "ecm"];
+pub const EXTENSIONS: &[&str] = &["iso", "cue", "bin", "nrg", "ccd", "img", "toc", "mds", "mdf", "cdi", "chd", "isz", "ecm", "daa", "gbi", "uif", "c2d", "cif", "cso", "b5t", "b6t", "gz", "xz"];
 
 /// Extensions des fichiers qui décrivent ou contiennent une image d'un autre programme.
 pub fn is_image_ext(ext: &str) -> bool {
-    matches!(ext, "cue" | "nrg" | "ccd" | "toc" | "mds" | "cdi" | "chd" | "isz" | "ecm")
+    matches!(ext, "cue" | "nrg" | "ccd" | "toc" | "mds" | "cdi" | "chd" | "isz" | "ecm" | "daa" | "gbi" | "uif" | "c2d" | "cif" | "cso" | "b5t" | "b6t")
+}
+
+/// « nom.iso.gz », « nom.bin.xz »… : une image compressée d'un seul tenant.
+fn is_packed_image(path: &Path) -> bool {
+    let ext = ext_of(path);
+    (ext == "gz" || ext == "xz") && matches!(ext_of(&path.with_extension("")).as_str(), "iso" | "bin" | "img" | "nrg")
 }
 
 /// Le fichier est-il une image d'un autre programme (pas un .iso) ?
 pub fn is_other_image(path: &Path) -> bool {
     let ext = ext_of(path);
-    if is_image_ext(&ext) {
+    if is_image_ext(&ext) || is_packed_image(path) {
         return true;
     }
     // Un .bin, .img ou .mdf seul : son .cue, .ccd ou .mds à côté.
@@ -293,7 +313,12 @@ pub fn is_other_image(path: &Path) -> bool {
 
 /// L'image est-elle protégée par un mot de passe (ISZ) ?
 pub fn needs_password(path: &Path) -> bool {
-    ext_of(path) == "isz" && isz::needs_password(path).unwrap_or(false)
+    match ext_of(path).as_str() {
+        "isz" => isz::needs_password(path).unwrap_or(false),
+        "daa" | "gbi" => daa::needs_password(path),
+        "uif" => uif::needs_password(path),
+        _ => false,
+    }
 }
 
 fn ext_of(path: &Path) -> String {
@@ -342,6 +367,29 @@ pub fn read_with(path: &Path, password: Option<&str>) -> Result<Layout> {
         "cdi" => cdi::parse(&path)?,
         "chd" => chd::parse(&path)?,
         "isz" => single_track("isz", Data::Packed(isz::open(&path, password)?))?,
+        "daa" | "gbi" => single_track(if ext_of(&path) == "gbi" { "gbi" } else { "daa" }, Data::Packed(daa::open(&path, password)?))?,
+        "uif" => uif::parse(&path, password)?,
+        "c2d" => c2d::parse(&path)?,
+        "b5t" | "b6t" => b6t::parse(&path)?,
+        "cif" => cif::parse(&path)?,
+        "cso" => single_track("cso", Data::Packed(cso::open(&path)?))?,
+        "gz" | "xz" if is_packed_image(&path) => {
+            // « jeu.bin.gz » avec le .cue de « jeu.bin » : lu par le .cue (comme un .ecm).
+            let inner = path.with_extension("");
+            if matches!(ext_of(&inner).as_str(), "bin" | "img") {
+                if let Some(c) = companion(&inner) {
+                    return read_with(&c, password);
+                }
+            }
+            // « nom.nrg.gz » : lu comme un .nrg ; « nom.iso.xz », « nom.bin.gz » : l'image seule.
+            let data = Data::Packed(packed::open(&path)?);
+            let mut l = match ext_of(&path.with_extension("")).as_str() {
+                "nrg" => parse_nrg_data(&data)?,
+                _ => single_track("packed", data)?,
+            };
+            l.format = "packed";
+            l
+        }
         "ecm" => {
             // « jeu.bin.ecm » : le .cue de « jeu.bin » s'il est là (il lit le .ecm), sinon l'image seule.
             let inner = path.with_extension("");
@@ -463,7 +511,7 @@ impl Layout {
         r.skip(t.pregap + 16).ok()?;
         let mut sector = vec![0u8; t.block() as usize];
         r.next(&mut sector).ok()?;
-        let user = user_data(t.mode, &sector[..t.mode.size() as usize])?;
+        let user = user_data(t.mode, t.main(&sector))?;
         if &user[1..6] != b"CD001" {
             return None;
         }
@@ -661,10 +709,12 @@ fn open_data(dir: &Path, name: &str, fallback: Option<&Path>) -> Result<Data> {
         return Ok(Data::File(p));
     }
     let base = Path::new(&name.replace('\\', "/")).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let alt = fallback.map(|f| PathBuf::from(format!("{}.ecm", f.display())));
-    let e = find_file(dir, &format!("{base}.ecm"), alt.as_deref());
-    if e.is_file() && ext_of(&e) == "ecm" {
-        return Ok(Data::Packed(ecm::open(&e)?));
+    for ext in ["ecm", "gz", "xz"] {
+        let alt = fallback.map(|f| PathBuf::from(format!("{}.{ext}", f.display())));
+        let e = find_file(dir, &format!("{base}.{ext}"), alt.as_deref());
+        if e.is_file() && ext_of(&e) == ext {
+            return Ok(Data::Packed(if ext == "ecm" { ecm::open(&e)? } else { packed::open(&e)? }));
+        }
     }
     Ok(Data::File(p))
 }
@@ -712,7 +762,12 @@ fn parse_cue(path: &Path) -> Result<Layout> {
     let text = read_text(path)?;
     let dir = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     // Fichier de l'image qui porte le nom du .cue (fichier renommé sans changer le .cue).
-    let stem = path.with_extension("bin");
+    parse_cue_text(&text, dir, &path.with_extension("bin"), None)
+}
+
+/// Lecture d'un texte .cue ; `forced` : les données de toutes les lignes « FILE » (images MagicISO).
+fn parse_cue_text(text: &str, dir: &Path, stem: &Path, forced: Option<Data>) -> Result<Layout> {
+    let stem = stem.to_path_buf();
 
     #[derive(Clone)]
     struct F {
@@ -742,7 +797,10 @@ fn parse_cue(path: &Path) -> Result<Layout> {
                 let kind = w.get(2).map(|k| k.to_uppercase()).unwrap_or_else(|| "BINARY".into());
                 let (data, base, len, big_endian) = match kind.as_str() {
                     "BINARY" | "MOTOROLA" => {
-                        let d = open_data(dir, &name, if one_file { Some(&stem) } else { None })?;
+                        let d = match &forced {
+                            Some(d) => d.clone(),
+                            None => open_data(dir, &name, if one_file { Some(&stem) } else { None })?,
+                        };
                         let len = d.len()?;
                         (d, 0, len, kind == "MOTOROLA")
                     }
@@ -883,14 +941,17 @@ fn nrg_mode(code: u8) -> Result<(Mode, u64)> {
 /// NRG (Nero Burning ROM). La description est à la fin du fichier : « NER5 » + position (8 octets),
 /// ou « NERO » + position (4 octets) pour les anciennes images ; puis des blocs « nom, taille, contenu ».
 fn parse_nrg(path: &Path) -> Result<Layout> {
-    let mut f = File::open(path)?;
-    let len = f.metadata()?.len();
+    parse_nrg_data(&Data::File(path.to_path_buf()))
+}
+
+/// NRG lu dans un fichier, ou dans des données décodées (images MagicISO).
+fn parse_nrg_data(data: &Data) -> Result<Layout> {
+    let len = data.len()?;
     if len < 12 {
         bail!("err.discimg_damaged");
     }
     let mut tail = [0u8; 12];
-    f.seek(SeekFrom::End(-12))?;
-    f.read_exact(&mut tail)?;
+    data.read_at(len - 12, &mut tail)?;
     let (v2, start) = if &tail[0..4] == b"NER5" {
         (true, be64(&tail, 4))
     } else if &tail[4..8] == b"NERO" {
@@ -901,9 +962,9 @@ fn parse_nrg(path: &Path) -> Result<Layout> {
     if start >= len {
         bail!("err.discimg_damaged");
     }
-    f.seek(SeekFrom::Start(start))?;
-    let mut rest = Vec::new();
-    f.take(len - start).read_to_end(&mut rest)?;
+    let mut rest = vec![0u8; (len - start).min(64 << 20) as usize];
+    let n = data.read_at(start, &mut rest)?;
+    rest.truncate(n);
     let mut chunks: Vec<(String, Vec<u8>)> = Vec::new();
     let mut at = 0usize;
     while at + 8 <= rest.len() {
@@ -939,6 +1000,8 @@ fn parse_nrg(path: &Path) -> Result<Layout> {
                         bail!("err.discimg_damaged");
                     }
                     let (pre, beg, end) = if v2 { (be64(e, 18), be64(e, 26), be64(e, 34)) } else { (be32(e, 18), be32(e, 22), be32(e, 26)) };
+                    // MagicISO écrit parfois une fin de piste au-delà des données : elle s'arrête où commence la fin du fichier.
+                    let end = end.min(start);
                     if pre > beg || beg > end {
                         bail!("err.discimg_damaged");
                     }
@@ -947,7 +1010,7 @@ fn parse_nrg(path: &Path) -> Result<Layout> {
                     if isrc.len() == 12 {
                         t.isrc = Some(isrc);
                     }
-                    t.segs.push(Seg::File { path: path.to_path_buf(), offset: pre, bytes: end - pre, big_endian: false });
+                    t.segs.push(data.seg(pre, end - pre, false));
                     t.pregap = (beg - pre) / size;
                     number = t.number;
                     tracks.push(t);
@@ -961,7 +1024,7 @@ fn parse_nrg(path: &Path) -> Result<Layout> {
                     let (mode, sub) = nrg_mode(code)?;
                     number += 1;
                     let mut t = Track::new(number, session, mode, sub);
-                    t.segs.push(Seg::File { path: path.to_path_buf(), offset, bytes, big_endian: false });
+                    t.segs.push(data.seg(offset, bytes, false));
                     tracks.push(t);
                 }
             }
@@ -1345,7 +1408,7 @@ pub fn write_iso(layout: &Layout, out: &Path, progress: &dyn Fn(u32)) -> Result<
     let mut last = u32::MAX;
     for i in 0..n {
         r.next(&mut sector)?;
-        let user = user_data(t.mode, &sector[..t.mode.size() as usize]).ok_or_else(|| anyhow!("err.discimg_form2"))?;
+        let user = user_data(t.mode, t.main(&sector)).ok_or_else(|| anyhow!("err.discimg_form2"))?;
         w.write_all(user).map_err(|e| anyhow!("err.disc_copy_write: {e}"))?;
         let p = ((i + 1) * 100 / n) as u32;
         if p != last {
@@ -1392,7 +1455,7 @@ pub fn write_bincue(layout: &Layout, cue: &Path, progress: &dyn Fn(u32)) -> Resu
         let size = t.mode.size() as usize;
         for _ in 0..t.sectors() {
             r.next(&mut sector)?;
-            w.write_all(&sector[..size]).map_err(|e| anyhow!("err.disc_copy_write: {e}"))?;
+            w.write_all(t.main(&sector)).map_err(|e| anyhow!("err.disc_copy_write: {e}"))?;
             bytes += size as u64;
             done += 1;
             let p = (done * 100 / total) as u32;
@@ -1465,10 +1528,9 @@ fn dump_track(t: &Track, from: u64, count: u64, out: &mut dyn Write) -> Result<(
     let mut r = TrackReader::new(t);
     r.skip(from)?;
     let mut sector = vec![0u8; t.block() as usize];
-    let size = t.mode.size() as usize;
     for _ in 0..count {
         r.next(&mut sector)?;
-        out.write_all(&sector[..size])?;
+        out.write_all(t.main(&sector))?;
     }
     Ok(())
 }
@@ -1520,6 +1582,7 @@ pub fn prepare_cdrdao(layout: &Layout) -> Result<Prepared> {
         }
         // Morceaux lisibles tels quels (pas de sous-canal, musique dans le sens choisi), sinon une copie.
         let direct = t.sub == 0
+            && t.lead == 0
             && t.segs.iter().all(|s| match s {
                 Seg::File { big_endian, .. } => !t.mode.is_audio() || *big_endian != swap,
                 Seg::Zero { .. } => true,
@@ -2087,6 +2150,165 @@ mod tests {
         let c = convert(&l, &default_out(&p, &l), &|_| {}).unwrap();
         assert_eq!(std::fs::read(&c.bins[0]).unwrap(), raw_mode1(&iso));
         assert_eq!(std::fs::read(&c.bins[1]).unwrap(), a, "musique remise à l'endroit");
+    }
+
+    #[test]
+    fn daa_gbi_images() {
+        let d = tempfile::tempdir().unwrap();
+        let mut iso = iso_bytes(300);
+        // Du code x86 fictif, pour le filtre.
+        for i in (40 * 2048..60 * 2048).step_by(7) {
+            iso[i] = 0xE8;
+        }
+        for (name, v2, x86) in [("v1.daa", false, false), ("v2.daa", true, false), ("x86.daa", true, true)] {
+            let p = d.path().join(name);
+            std::fs::write(&p, daa::tests::make(&iso, v2, x86)).unwrap();
+            let l = read(&p).unwrap();
+            assert!(l.iso_sure(), "{name}");
+            let c = convert(&l, &p.with_extension("iso"), &|_| {}).unwrap();
+            assert_eq!(std::fs::read(&c.out).unwrap(), iso, "{name}");
+        }
+        assert!(!needs_password(&d.path().join("v1.daa")));
+    }
+
+    #[test]
+    fn blindwrite_images() {
+        let d = tempfile::tempdir().unwrap();
+        let iso = iso_bytes(300);
+        let a = audio(320, 5);
+        for raw in [false, true] {
+            let name = if raw { "brut" } else { "simple" };
+            let mut data = if raw { raw_mode1(&iso) } else { iso.clone() };
+            data.extend(vec![0u8; 150 * 2352]);
+            data.extend(&a);
+            // Fichiers renommés : le .b6t parle encore de « Disque.b00 ».
+            std::fs::write(d.path().join(format!("{name}.b00")), &data).unwrap();
+            let p = d.path().join(format!("{name}.b6t"));
+            std::fs::write(&p, b6t::tests::make(300, 320, "Disque.b00", raw, false)).unwrap();
+            let l = read(&p).unwrap();
+            assert_eq!(l.catalog.as_deref(), Some("0123456789012"));
+            assert_eq!(l.tracks.len(), 2);
+            assert_eq!((l.tracks[0].pregap, l.tracks[0].zero_pregap, l.tracks[0].length()), (0, 0, 300));
+            assert_eq!((l.tracks[1].mode, l.tracks[1].pregap, l.tracks[1].length()), (Mode::Audio, 150, 320));
+            let c = convert(&l, &default_out(&p, &l), &|_| {}).unwrap();
+            let first = std::fs::read(&c.bins[0]).unwrap();
+            assert!(first == if raw { raw_mode1(&iso) } else { iso.clone() }, "{name}");
+            assert!(std::fs::read(&c.bins[1]).unwrap()[150 * 2352..] == a[..], "{name}");
+        }
+        // Les 2 s avant la piste 1 gardées dans le fichier (comme le fait BlindWrite) : retirées de la piste.
+        let mut data = vec![0u8; 150 * 2048];
+        data.extend(&iso);
+        data.extend(vec![0u8; 150 * 2352]);
+        data.extend(&a);
+        std::fs::write(d.path().join("debut.b00"), &data).unwrap();
+        let p = d.path().join("debut.b6t");
+        std::fs::write(&p, b6t::tests::make(300, 320, "debut.b00", false, true)).unwrap();
+        let l = read(&p).unwrap();
+        assert_eq!((l.tracks[0].pregap, l.tracks[0].zero_pregap, l.tracks[0].length()), (0, 0, 300));
+        let c = convert(&l, &default_out(&p, &l), &|_| {}).unwrap();
+        assert!(std::fs::read(&c.bins[0]).unwrap() == iso);
+        assert!(std::fs::read(&c.bins[1]).unwrap()[150 * 2352..] == a[..]);
+    }
+
+    #[test]
+    fn uif_images() {
+        let d = tempfile::tempdir().unwrap();
+        let mut iso = iso_bytes(300);
+        iso[64 * 2048..96 * 2048].fill(0);
+        let p = d.path().join("magic.uif");
+        std::fs::write(&p, uif::tests::make(&iso, None)).unwrap();
+        let l = read(&p).unwrap();
+        let c = convert(&l, &p.with_extension("iso"), &|_| {}).unwrap();
+        assert_eq!(std::fs::read(&c.out).unwrap(), iso);
+        let p = d.path().join("secret.uif");
+        std::fs::write(&p, uif::tests::make(&iso, Some("motdepasse"))).unwrap();
+        assert!(needs_password(&p));
+        assert_eq!(read(&p).unwrap_err().to_string(), "err.discimg_password");
+        assert_eq!(read_with(&p, Some("faux")).unwrap_err().to_string(), "err.discimg_bad_password");
+        let l = read_with(&p, Some("motdepasse")).unwrap();
+        let c = convert(&l, &p.with_extension("iso"), &|_| {}).unwrap();
+        assert_eq!(std::fs::read(&c.out).unwrap(), iso);
+    }
+
+    #[test]
+    fn cso_gz_xz_images() {
+        use std::io::Write as _;
+        let d = tempfile::tempdir().unwrap();
+        let iso = iso_bytes(300);
+        let p = d.path().join("jeu.cso");
+        std::fs::write(&p, cso::tests::make(&iso, 2048)).unwrap();
+        let l = read(&p).unwrap();
+        let c = convert(&l, &p.with_extension("iso"), &|_| {}).unwrap();
+        assert_eq!(std::fs::read(&c.out).unwrap(), iso);
+        // .iso.gz et .iso.xz.
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(&iso).unwrap();
+        std::fs::write(d.path().join("a.iso.gz"), gz.finish().unwrap()).unwrap();
+        let mut xz = liblzma::write::XzEncoder::new(Vec::new(), 6);
+        xz.write_all(&iso).unwrap();
+        std::fs::write(d.path().join("b.iso.xz"), xz.finish().unwrap()).unwrap();
+        for (name, out) in [("a.iso.gz", "a.iso"), ("b.iso.xz", "b.iso")] {
+            let p = d.path().join(name);
+            assert!(is_other_image(&p));
+            let l = read(&p).unwrap();
+            assert_eq!(l.info().label, "ESSAI_TAMGA");
+            let c = convert(&l, &d.path().join(out), &|_| {}).unwrap();
+            assert_eq!(std::fs::read(&c.out).unwrap(), iso, "{name}");
+        }
+        // Un .bin compressé nommé par son .cue : ouvert par le .cue, ou directement (le .cue est trouvé).
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(&raw_mode1(&iso)).unwrap();
+        std::fs::write(d.path().join("c.bin.gz"), gz.finish().unwrap()).unwrap();
+        std::fs::write(d.path().join("c.cue"), "FILE \"c.bin\" BINARY\n TRACK 01 MODE1/2352\n INDEX 01 00:00:00\n").unwrap();
+        for open in ["c.cue", "c.bin.gz"] {
+            let l = read(&d.path().join(open)).unwrap();
+            assert_eq!(l.format, "cue", "{open}");
+            let c = convert(&l, &d.path().join("c.iso"), &|_| {}).unwrap();
+            assert!(std::fs::read(&c.out).unwrap() == iso, "{open}");
+        }
+        // « a.iso.gz » ne prend pas le .cue d'un autre fichier du même nom.
+        std::fs::write(d.path().join("a.cue"), "FILE \"autre.bin\" BINARY\n TRACK 01 MODE1/2352\n INDEX 01 00:00:00\n").unwrap();
+        assert_eq!(read(&d.path().join("a.iso.gz")).unwrap().format, "packed");
+    }
+
+    #[test]
+    fn c2d_cif_images() {
+        let d = tempfile::tempdir().unwrap();
+        let iso = iso_bytes(300);
+        let a = audio(320, 3);
+        let mut data = iso.clone();
+        data.extend(vec![0u8; 150 * 2352]);
+        data.extend(&a);
+        // C2D : piste 1 (données), piste 2 (musique, index 0 puis 1).
+        let p = d.path().join("roxio.c2d");
+        let entries = [(1u8, 2048u32, 0u32, 299u32, 0u64, 1u8, 1u8), (0, 2352, 300, 449, 300 * 2048, 0, 2), (0, 2352, 450, 769, 300 * 2048 + 150 * 2352, 1, 2)];
+        std::fs::write(&p, c2d::tests::make(&data, &entries)).unwrap();
+        let l = read(&p).unwrap();
+        assert_eq!(l.tracks.len(), 2);
+        assert_eq!((l.tracks[1].pregap, l.tracks[1].length()), (150, 320));
+        let c = convert(&l, &default_out(&p, &l), &|_| {}).unwrap();
+        assert_eq!(std::fs::read(&c.bins[0]).unwrap(), iso);
+        assert_eq!(&std::fs::read(&c.bins[1]).unwrap()[150 * 2352..], &a[..]);
+        // CIF : données mode 1, puis musique (une pause de 2 s entre les deux).
+        let p = d.path().join("easy.cif");
+        std::fs::write(&p, cif::tests::make(&[(1, 300, iso.clone()), (0, 320, a.clone())])).unwrap();
+        let l = read(&p).unwrap();
+        assert_eq!(l.tracks.len(), 2);
+        assert_eq!((l.tracks[1].mode, l.tracks[1].zero_pregap, l.tracks[1].length()), (Mode::Audio, 150, 320));
+        let c = convert(&l, &default_out(&p, &l), &|_| {}).unwrap();
+        assert_eq!(std::fs::read(&c.bins[0]).unwrap(), iso);
+        assert_eq!(std::fs::read(&c.bins[1]).unwrap(), a);
+        // Mode 2 forme 1 : 8 octets de sous-en-tête avant chaque secteur, sautés.
+        let mut m2 = Vec::new();
+        for s in iso.chunks(2048) {
+            m2.extend([0u8, 0, 8, 0, 0, 0, 8, 0]);
+            m2.extend(s);
+        }
+        let p = d.path().join("xa.cif");
+        std::fs::write(&p, cif::tests::make(&[(2, 300, m2)])).unwrap();
+        let l = read(&p).unwrap();
+        let c = convert(&l, &default_out(&p, &l), &|_| {}).unwrap();
+        assert_eq!(std::fs::read(&c.out).unwrap(), iso);
     }
 
     /// Le .toc préparé pour cdrdao est lu par cdrdao lui-même (s'il est là) : bonnes pistes, bonnes longueurs.

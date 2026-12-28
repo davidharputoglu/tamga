@@ -1,6 +1,6 @@
 [package]
 name = "tamga-core"
-version = "0.1.36"
+version = "0.1.37"
 description = "TAMGA — moteur de conversion de paquets Linux (.deb, .rpm, Arch, .sh, Slackware, tar, .slp, Solaris)"
 authors = ["David HARPUTOGLU"]
 license = "MIT"
@@ -48,6 +48,7 @@ pgp = "0.22"
 # Images de disque : AES (images ISZ protégées), CHD (MAME) / disc images: AES (protected ISZ), CHD (MAME)
 aes = "0.8"
 chd = "0.4"
+des = "0.8"
 
 [dev-dependencies]
 chd = { version = "0.4", features = ["encode"] }

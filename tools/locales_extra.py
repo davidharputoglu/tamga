@@ -5615,3 +5615,55 @@ _D36 = {
 for _key, _vals in _D36.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.37 : images PowerISO (.daa), gBurner (.gbi), MagicISO (.uif), Roxio (.c2d), Easy CD Creator (.cif),
+# BlindWrite (.b5t/.b6t), .cso, images compressées (.gz, .xz).
+_P = "Nero (.nrg), Alcohol (.mds), PowerISO (.daa), UltraISO (.isz), MagicISO (.uif), CloneCD (.ccd), BlindWrite (.b6t), DiscJuggler (.cdi), Roxio (.c2d), Easy CD Creator (.cif), gBurner (.gbi)"
+_PA = "Nero ‏(‎.nrg) وAlcohol ‏(‎.mds) وPowerISO ‏(‎.daa) وUltraISO ‏(‎.isz) وMagicISO ‏(‎.uif) وCloneCD ‏(‎.ccd) وBlindWrite ‏(‎.b6t) وDiscJuggler ‏(‎.cdi) وRoxio ‏(‎.c2d) وEasy CD Creator ‏(‎.cif) وgBurner ‏(‎.gbi)"
+_L = ".iso, .cue, .nrg, .ccd, .toc, .mds, .cdi, .isz, .ecm, .chd, .daa, .gbi, .uif, .c2d, .cif, .b6t, .cso, .gz, .xz"
+_LA = "‎.iso، ‎.cue، ‎.nrg، ‎.ccd، ‎.toc، ‎.mds، ‎.cdi، ‎.isz، ‎.ecm، ‎.chd، ‎.daa، ‎.gbi، ‎.uif، ‎.c2d، ‎.cif، ‎.b6t، ‎.cso، ‎.gz، ‎.xz"
+_D37 = {
+"disc.isob_intro": (
+    f"Une image de disque est gravée telle quelle : un .iso (par exemple une distribution Linux), ou l'image faite par un autre programme : {_P}, .cue/.bin, .toc, .ecm, .chd, .cso, même compressée (.gz, .xz). Le disque est éjecté à la fin.",
+    f"A disc image is burned as it is: a .iso (for example a Linux distribution), or the image made by another program: {_P}, .cue/.bin, .toc, .ecm, .chd, .cso, even compressed (.gz, .xz). The disc is ejected at the end.",
+    f"Bir disk kalıbı olduğu gibi yazılır: bir .iso (örneğin bir Linux dağıtımı) ya da başka bir programın yaptığı kalıp: {_P}, .cue/.bin, .toc, .ecm, .chd, .cso, sıkıştırılmış olsa bile (.gz, .xz). Disk sonunda çıkarılır.",
+    f"تُنسخ صورة القرص كما هي: ملف ‎.iso (مثل توزيعة لينكس)، أو الصورة التي صنعها برنامج آخر: {_PA} و‎.cue/.bin و‎.toc و‎.ecm و‎.chd و‎.cso، حتى لو كانت مضغوطة (‎.gz، ‎.xz). يُخرج القرص في النهاية.",
+    f"Un'immagine disco viene masterizzata così com'è: un .iso (per esempio una distribuzione Linux), o l'immagine fatta da un altro programma: {_P}, .cue/.bin, .toc, .ecm, .chd, .cso, anche compressa (.gz, .xz). Il disco viene espulso alla fine.",
+    f"Uma imagem de disco é gravada tal como está: um .iso (por exemplo uma distribuição Linux), ou a imagem feita por outro programa: {_P}, .cue/.bin, .toc, .ecm, .chd, .cso, mesmo comprimida (.gz, .xz). O disco é ejetado no fim.",
+    f"Una imagen de disco se graba tal cual: un .iso (por ejemplo una distribución Linux), o la imagen hecha por otro programa: {_P}, .cue/.bin, .toc, .ecm, .chd, .cso, incluso comprimida (.gz, .xz). El disco se expulsa al final."),
+"disc.conv_intro": (
+    f"Une image faite par un autre programme — {_P}, .bin/.cue, .toc, .ecm, .chd, .cso, même compressée (.gz, .xz) — devient un fichier .iso, que Windows et Linux ouvrent d'un double-clic. S'il y a de la musique, elle devient .bin + .cue (un .iso ne garde pas la musique). L'image d'origine ne change pas.",
+    f"An image made by another program — {_P}, .bin/.cue, .toc, .ecm, .chd, .cso, even compressed (.gz, .xz) — becomes a .iso file, which Windows and Linux open with a double-click. If there is music, it becomes .bin + .cue (a .iso does not keep music). The original image is not changed.",
+    f"Başka bir programın yaptığı kalıp — {_P}, .bin/.cue, .toc, .ecm, .chd, .cso, sıkıştırılmış olsa bile (.gz, .xz) — Windows ve Linux'un çift tıklamayla açtığı bir .iso dosyasına dönüşür. Müzik varsa .bin + .cue olur (.iso müziği tutmaz). Asıl kalıp değişmez.",
+    f"الصورة التي صنعها برنامج آخر — {_PA} و‎.bin/.cue و‎.toc و‎.ecm و‎.chd و‎.cso، حتى لو كانت مضغوطة (‎.gz، ‎.xz) — تصبح ملف ‎.iso يفتحه ويندوز ولينكس بنقرة مزدوجة. إن كانت فيها موسيقى، تصبح ‎.bin + ‎.cue (لا يحفظ ‎.iso الموسيقى). لا تتغير الصورة الأصلية.",
+    f"Un'immagine fatta da un altro programma — {_P}, .bin/.cue, .toc, .ecm, .chd, .cso, anche compressa (.gz, .xz) — diventa un file .iso, che Windows e Linux aprono con un doppio clic. Se c'è musica, diventa .bin + .cue (un .iso non conserva la musica). L'immagine originale non cambia.",
+    f"Uma imagem feita por outro programa — {_P}, .bin/.cue, .toc, .ecm, .chd, .cso, mesmo comprimida (.gz, .xz) — torna-se um ficheiro .iso, que o Windows e o Linux abrem com um duplo clique. Se houver música, torna-se .bin + .cue (um .iso não guarda a música). A imagem original não muda.",
+    f"Una imagen hecha por otro programa — {_P}, .bin/.cue, .toc, .ecm, .chd, .cso, incluso comprimida (.gz, .xz) — se convierte en un archivo .iso, que Windows y Linux abren con un doble clic. Si hay música, se convierte en .bin + .cue (un .iso no guarda la música). La imagen original no cambia."),
+"err.disc_not_iso": (
+    f"Ce fichier n'est pas une image de disque que TAMGA connaît ({_L}).",
+    f"This file is not a disc image TAMGA knows ({_L}).",
+    f"Bu dosya TAMGA'nın tanıdığı bir disk kalıbı değil ({_L}).",
+    f"هذا الملف ليس صورة قرص يعرفها TAMGA ‏({_LA}).",
+    f"Questo file non è un'immagine disco che TAMGA conosce ({_L}).",
+    f"Este ficheiro não é uma imagem de disco que o TAMGA conheça ({_L}).",
+    f"Este archivo no es una imagen de disco que TAMGA conozca ({_L})."),
+"guide.discconv.w": (
+    "Une image d'un autre programme (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) devient un .iso que tout le monde sait ouvrir (ou .bin + .cue s'il y a de la musique).",
+    "An image from another program (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) becomes a .iso everyone can open (or .bin + .cue if there is music).",
+    "Başka bir programın kalıbı (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) herkesin açabildiği bir .iso olur (müzik varsa .bin + .cue).",
+    "تصبح صورة برنامج آخر (‎.nrg، ‎.bin/.cue، ‎.mds، ‎.daa، ‎.isz، ‎.uif، ‎.ccd، ‎.b6t، ‎.cdi…) ملف ‎.iso يفتحه الجميع (أو ‎.bin + ‎.cue إن كانت فيها موسيقى).",
+    "Un'immagine di un altro programma (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) diventa un .iso che tutti sanno aprire (o .bin + .cue se c'è musica).",
+    "Uma imagem de outro programa (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) torna-se um .iso que todos sabem abrir (ou .bin + .cue se houver música).",
+    "Una imagen de otro programa (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) se convierte en un .iso que todos saben abrir (o .bin + .cue si hay música)."),
+"disc.img_daa": ("Image PowerISO","PowerISO image","PowerISO kalıbı","صورة PowerISO","Immagine PowerISO","Imagem PowerISO","Imagen PowerISO"),
+"disc.img_gbi": ("Image gBurner","gBurner image","gBurner kalıbı","صورة gBurner","Immagine gBurner","Imagem gBurner","Imagen gBurner"),
+"disc.img_uif": ("Image MagicISO","MagicISO image","MagicISO kalıbı","صورة MagicISO","Immagine MagicISO","Imagem MagicISO","Imagen MagicISO"),
+"disc.img_c2d": ("Image Roxio","Roxio image","Roxio kalıbı","صورة Roxio","Immagine Roxio","Imagem Roxio","Imagen Roxio"),
+"disc.img_cif": ("Image Easy CD Creator","Easy CD Creator image","Easy CD Creator kalıbı","صورة Easy CD Creator","Immagine Easy CD Creator","Imagem Easy CD Creator","Imagen Easy CD Creator"),
+"disc.img_b6t": ("Image BlindWrite","BlindWrite image","BlindWrite kalıbı","صورة BlindWrite","Immagine BlindWrite","Imagem BlindWrite","Imagen BlindWrite"),
+"disc.img_cso": ("Image CSO (PSP)","CSO image (PSP)","CSO kalıbı (PSP)","صورة CSO ‏(PSP)","Immagine CSO (PSP)","Imagem CSO (PSP)","Imagen CSO (PSP)"),
+"disc.img_packed": ("Image compressée (.gz, .xz)","Compressed image (.gz, .xz)","Sıkıştırılmış kalıp (.gz, .xz)","صورة مضغوطة (‎.gz، ‎.xz)","Immagine compressa (.gz, .xz)","Imagem comprimida (.gz, .xz)","Imagen comprimida (.gz, .xz)"),
+}
+for _key, _vals in _D37.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

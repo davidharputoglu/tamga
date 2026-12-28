@@ -3,6 +3,35 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.37] - 2026-12-28 — Images PowerISO, gBurner, MagicISO, Roxio, Easy CD Creator, BlindWrite, CSO, .gz/.xz
+
+### Ajouté
+- « Graver une image de disque » et « Convertir une image de disque » lisent aussi :
+  - **.daa** (PowerISO, formats 1 et 2 : zlib, LZMA avec ou sans filtre x86 ; découpée en .part01.daa,
+    .part001.daa ou .d00… ; **protégée par un mot de passe** : TAMGA le demande) ;
+  - **.gbi** (gBurner, même format que PowerISO, table brouillée autrement) ;
+  - **.uif** (MagicISO : blocs zlib ; **protégée par un mot de passe** (DES) ; disques mixtes, qui contiennent
+    une image Nero ou la liste des pistes) ;
+  - **.c2d** (Roxio / WinOnCD : pistes, index, prégap) ;
+  - **.cif** (Easy CD Creator : données mode 1 et mode 2, musique) ;
+  - **.b5t / .b6t** (BlindWrite 5 et 6, données dans .b00, .b01… ; même si les fichiers ont été renommés) ;
+  - **.cso** (images PSP compressées) ;
+  - les images **compressées en .gz ou .xz** : « jeu.iso.gz », « jeu.iso.xz », « jeu.nrg.gz », et un
+    « jeu.bin.gz » nommé par son .cue.
+- Le nom du programme d'origine s'affiche (« Image PowerISO », « Image MagicISO »…), à l'écran et en ligne
+  de commande. Le mot de passe (`--mot-de-passe` / `--password`) marche aussi pour .daa, .gbi et .uif.
+
+### Corrigé
+- Image Nero dont la dernière piste « finit » après les données (erreur des images faites par MagicISO) : la
+  piste s'arrête où commencent les informations de fin.
+
+### Tests
+- Chaque format a son essai (fichiers faits par TAMGA, avec et sans mot de passe, disques de fichiers et
+  disques mixtes). Les mêmes fichiers d'essai ont été relus par deux autres programmes libres, CDEmu
+  (libMirage) et uif2iso : ils trouvent exactement les mêmes données que TAMGA.
+- Test du graveur (Linux et Windows) : description, conversion octet pour octet, mot de passe (absent, faux,
+  bon), disques mixtes (piste de données et musique intactes), gravure d'un .daa sur le disque d'essai.
+
 ## [0.1.36] - 2026-12-28 — Barre de remplissage du disque
 
 ### Ajouté

@@ -1471,7 +1471,16 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "chd" => "Image CHD (MAME) / CHD image (MAME)",
             "isz" => "Image UltraISO compressée / compressed UltraISO image",
             "ecm" => "Image ECM / ECM image",
-            _ => "Image cdrdao (TOC) / cdrdao image (TOC)",
+            "daa" => "Image PowerISO / PowerISO image",
+            "gbi" => "Image gBurner / gBurner image",
+            "uif" => "Image MagicISO / MagicISO image",
+            "c2d" => "Image Roxio / Roxio image",
+            "cif" => "Image Easy CD Creator / Easy CD Creator image",
+            "b6t" => "Image BlindWrite / BlindWrite image",
+            "cso" => "Image CSO (PSP) / CSO image (PSP)",
+            "packed" => "Image compressée (.gz, .xz) / compressed image (.gz, .xz)",
+            "toc" => "Image cdrdao (TOC) / cdrdao image (TOC)",
+            _ => "Image de disque / disc image",
         };
         let mut parts = Vec::new();
         if i.data > 0 {

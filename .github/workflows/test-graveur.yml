@@ -197,6 +197,33 @@ jobs:
           $T disc convert "img/Codé.bin.ecm" --out /tmp/ecm.iso && cmp /tmp/ecm.iso img/source.iso
           $T disque graver-image img/Archive.isz --graveur stdio:/tmp/disque.img --effacer
           cmp -n "$(stat -c%s img/source.iso)" img/source.iso /tmp/disque.img
+      - name: Images .daa, .gbi, .uif, .c2d, .cif, .b6t, .cso, .gz, .xz — décrire, convertir (identiques), mot de passe, graver un .daa
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          for f in PowerISO.daa PowerISO2.daa gBurner.gbi MagicISO.uif MagicISO-Nero.uif Roxio.c2d EasyCD.cif BlindWrite.b6t Jeu.cso Jeu.iso.gz Jeu.iso.xz; do $T disque image "img/$f" | tee -a decrit3.txt; done
+          for n in PowerISO gBurner MagicISO Roxio "Easy CD Creator" BlindWrite CSO ".gz, .xz"; do grep -q "$n" decrit3.txt; done
+          # Disques de fichiers : le même .iso, octet pour octet (MagicISO-Nero : une image Nero dedans).
+          for f in PowerISO.daa PowerISO2.daa gBurner.gbi MagicISO-Nero.uif Jeu.cso Jeu.iso.gz Jeu.iso.xz; do
+            $T disque convertir "img/$f" --out "/tmp/$f.iso" && cmp "/tmp/$f.iso" img/source.iso
+          done
+          $T disque convertir img/MagicISO.uif --out /tmp/magic.iso && cmp /tmp/magic.iso img/MagicISO-source.iso
+          # Mot de passe : sans lui ou faux, une phrase claire ; le bon donne le même .iso.
+          if $T disque convertir img/Secret.daa --out /tmp/s.iso 2> pw1.txt; then exit 1; fi
+          if $T disque convertir img/Secret.daa --out /tmp/s.iso --mot-de-passe faux 2> pw2.txt; then exit 1; fi
+          cat pw1.txt pw2.txt
+          grep -qi "password\|mot de passe" pw1.txt
+          grep -qi "right one\|pas le bon" pw2.txt
+          $T disque convertir img/Secret.daa --out /tmp/s.iso --mot-de-passe tamga && cmp /tmp/s.iso img/source.iso
+          # Disques mixtes : .bin + .cue ; la piste de données est le .iso, la musique est intacte.
+          for f in Roxio.c2d EasyCD.cif BlindWrite.b6t; do
+            d=/tmp/mixte-${f%.*}; mkdir -p $d
+            $T disque convertir "img/$f" --out $d/sortie.cue
+            cmp "$d/sortie (Track 01).bin" img/source.iso
+            tail -c "$(stat -c%s img/musique3.raw)" "$d/sortie (Track 02).bin" | cmp - img/musique3.raw
+          done
+          $T disque graver-image img/PowerISO2.daa --graveur stdio:/tmp/disque.img --effacer
+          cmp -n "$(stat -c%s img/source.iso)" img/source.iso /tmp/disque.img
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -308,6 +335,27 @@ jobs:
           }
           & $T disque convertir "$PWD\img\Codé.bin.ecm" --out "$PWD\ecm.iso"
           if ((Get-FileHash ecm.iso).Hash -ne (Get-FileHash image.iso).Hash) { "conversion ECM différente"; exit 1 }
+          exit 0
+      - name: Images .daa, .gbi, .uif, .c2d, .cif, .b6t, .cso, .gz, .xz — convertir (identiques), mot de passe
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          foreach ($f in 'PowerISO.daa','PowerISO2.daa','gBurner.gbi','MagicISO-Nero.uif','Jeu.cso','Jeu.iso.gz','Jeu.iso.xz') {
+            & $T disque convertir "$PWD\img\$f" --out "$PWD\conv-$f.iso"
+            if ($LASTEXITCODE -ne 0) { "conversion de $f échouée"; exit 1 }
+            if ((Get-FileHash "conv-$f.iso").Hash -ne (Get-FileHash image.iso).Hash) { "conversion de $f différente"; exit 1 }
+          }
+          & $T disque convertir "$PWD\img\MagicISO.uif" --out "$PWD\magic.iso"
+          if ((Get-FileHash magic.iso).Hash -ne (Get-FileHash img\MagicISO-source.iso).Hash) { "conversion MagicISO différente"; exit 1 }
+          & $T disque convertir "$PWD\img\Secret.daa" --out "$PWD\s.iso" 2>&1 | Out-Null
+          if ($LASTEXITCODE -eq 0) { "image protégée ouverte sans mot de passe"; exit 1 }
+          & $T disque convertir "$PWD\img\Secret.daa" --out "$PWD\s.iso" --mot-de-passe tamga
+          if ((Get-FileHash s.iso).Hash -ne (Get-FileHash image.iso).Hash) { "conversion avec mot de passe différente"; exit 1 }
+          foreach ($f in 'Roxio.c2d','EasyCD.cif','BlindWrite.b6t') {
+            $d = "$PWD\mixte-$f"; New-Item -ItemType Directory -Force $d | Out-Null
+            & $T disque convertir "$PWD\img\$f" --out "$d\sortie.cue"
+            if ($LASTEXITCODE -ne 0) { "conversion de $f échouée"; exit 1 }
+            if ((Get-FileHash "$d\sortie (Track 01).bin").Hash -ne (Get-FileHash image.iso).Hash) { "piste de données de $f différente"; exit 1 }
+          }
           exit 0
       - name: Images des autres programmes (.cue/.bin, .nrg, .ccd) — décrire, convertir ; CD mixte refusé clairement
         run: |
