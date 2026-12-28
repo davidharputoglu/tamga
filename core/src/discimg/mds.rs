@@ -15,7 +15,7 @@ fn le64(b: &[u8], at: usize) -> Result<u64> {
     b.get(at..at + 8).map(|x| u64::from_le_bytes(x.try_into().unwrap())).ok_or_else(|| anyhow!("err.discimg_damaged"))
 }
 
-/// Version du .mds : 1 (Alcohol 120 %), 2 (Alcohol 2.0 / .mdx, chiffré : pas encore lu).
+/// Version du .mds : 1 (Alcohol 120 %), 2 (Alcohol 2.0, DAEMON Tools : lu par mdx.rs).
 pub fn version(mds: &[u8]) -> Option<u8> {
     (mds.len() >= 17 && &mds[0..16] == b"MEDIA DESCRIPTOR").then(|| mds[16])
 }
@@ -50,7 +50,7 @@ impl Source for Parts {
 }
 
 /// Fichier de données nommé dans le .mds (« *.mdf » : le nom du .mds avec une autre extension).
-fn data_name(mds_path: &Path, declared: &str) -> PathBuf {
+pub(super) fn data_name(mds_path: &Path, declared: &str) -> PathBuf {
     let dir = mds_path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let name = match declared.strip_prefix("*.") {
         Some(ext) => format!("{}.{ext}", mds_path.file_stem().unwrap_or_default().to_string_lossy()),
@@ -60,7 +60,7 @@ fn data_name(mds_path: &Path, declared: &str) -> PathBuf {
 }
 
 /// Nom écrit à `at` dans le .mds : UTF-16 (Windows) ou octets simples, fini par un zéro.
-fn read_name(mds: &[u8], at: usize, wide: bool) -> String {
+pub(super) fn read_name(mds: &[u8], at: usize, wide: bool) -> String {
     if wide {
         let u: Vec<u16> = mds.get(at..).unwrap_or(&[]).chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
         String::from_utf16_lossy(&u)
@@ -73,7 +73,7 @@ pub fn parse(path: &Path) -> Result<super::Layout> {
     let mds = std::fs::read(path)?;
     match version(&mds) {
         Some(1) => {}
-        Some(2) => bail!("err.discimg_unsupported: MDS 2 (Alcohol 2.0)"),
+        Some(2) => return super::mdx::parse(path, None),
         _ => bail!("err.discimg_unknown"),
     }
     let medium = le16(&mds, 18)?;

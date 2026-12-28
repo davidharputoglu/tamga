@@ -3,6 +3,24 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.38] - 2026-12-28 — Images DAEMON Tools / Alcohol 2.0 (.mdx, .mds version 2)
+
+### Ajouté
+- « Graver une image de disque » et « Convertir une image de disque » lisent les images **.mdx** de DAEMON Tools
+  et les **.mds de version 2** (DAEMON Tools, Alcohol 2.0, avec leur .mdf) :
+  - description du disque chiffrée (AES-256) et compressée : TAMGA la déchiffre lui-même ;
+  - données compressées par groupes de secteurs ;
+  - données **chiffrées** : sans mot de passe choisi (TAMGA les ouvre directement) ou **avec un mot de passe**
+    (le champ « Mot de passe de l'image » apparaît ; en ligne de commande `--mot-de-passe` / `--password`) ;
+  - CD de données, CD mixtes (prégap gardé dans l'image ou non), DVD.
+- Le nom « Image DAEMON Tools » s'affiche, à l'écran et en ligne de commande.
+
+### Tests
+- Images MDX et MDS 2 faites par le test (simples, compressées, chiffrées sans et avec mot de passe, mixtes) :
+  relues aussi par CDEmu (libMirage), qui trouve exactement les mêmes données que TAMGA.
+- Test du graveur (Linux et Windows) : ces images décrites, converties (le même .iso compressé ou non, chiffré
+  ou non), mot de passe absent puis bon.
+
 ## [0.1.37] - 2026-12-28 — Images PowerISO, gBurner, MagicISO, Roxio, Easy CD Creator, BlindWrite, CSO, .gz/.xz
 
 ### Ajouté

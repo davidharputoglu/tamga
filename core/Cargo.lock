@@ -2505,7 +2505,7 @@ dependencies = [
 
 [[package]]
 name = "tamga-core"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "ab_glyph",
  "aes",
@@ -2514,12 +2514,14 @@ dependencies = [
  "base64",
  "bzip2 0.4.4",
  "chd",
+ "crc32fast",
  "des",
  "dirs",
  "editpe",
  "flate2",
  "goblin",
  "hex",
+ "hmac",
  "image",
  "liblzma",
  "lz4_flex",
@@ -2527,6 +2529,7 @@ dependencies = [
  "memmap2",
  "pgp",
  "quick-xml",
+ "ripemd",
  "serde",
  "serde_json",
  "sha1",
@@ -2541,7 +2544,7 @@ dependencies = [
 
 [[package]]
 name = "tamga-sfx"
-version = "0.1.37"
+version = "0.1.38"
 dependencies = [
  "serde",
  "serde_json",

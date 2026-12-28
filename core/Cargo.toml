@@ -1,6 +1,6 @@
 [package]
 name = "tamga-core"
-version = "0.1.37"
+version = "0.1.38"
 description = "TAMGA — moteur de conversion de paquets Linux (.deb, .rpm, Arch, .sh, Slackware, tar, .slp, Solaris)"
 authors = ["David HARPUTOGLU"]
 license = "MIT"
@@ -49,6 +49,10 @@ pgp = "0.22"
 aes = "0.8"
 chd = "0.4"
 des = "0.8"
+# Images MDX / MDS 2 (DAEMON Tools) : clé tirée du mot de passe (PBKDF2, HMAC-RIPEMD-160), contrôle CRC-32
+hmac = "0.12"
+ripemd = "0.1"
+crc32fast = "1"
 
 [dev-dependencies]
 chd = { version = "0.4", features = ["encode"] }

@@ -17,6 +17,7 @@ mod daa;
 mod ecm;
 mod isz;
 mod mds;
+mod mdx;
 mod packed;
 mod uif;
 use serde::Serialize;
@@ -288,11 +289,11 @@ pub struct Info {
 }
 
 /// Extensions des images que TAMGA sait lire (sans le point).
-pub const EXTENSIONS: &[&str] = &["iso", "cue", "bin", "nrg", "ccd", "img", "toc", "mds", "mdf", "cdi", "chd", "isz", "ecm", "daa", "gbi", "uif", "c2d", "cif", "cso", "b5t", "b6t", "gz", "xz"];
+pub const EXTENSIONS: &[&str] = &["iso", "cue", "bin", "nrg", "ccd", "img", "toc", "mds", "mdf", "cdi", "chd", "isz", "ecm", "daa", "gbi", "uif", "c2d", "cif", "cso", "b5t", "b6t", "mdx", "gz", "xz"];
 
 /// Extensions des fichiers qui décrivent ou contiennent une image d'un autre programme.
 pub fn is_image_ext(ext: &str) -> bool {
-    matches!(ext, "cue" | "nrg" | "ccd" | "toc" | "mds" | "cdi" | "chd" | "isz" | "ecm" | "daa" | "gbi" | "uif" | "c2d" | "cif" | "cso" | "b5t" | "b6t")
+    matches!(ext, "cue" | "nrg" | "ccd" | "toc" | "mds" | "cdi" | "chd" | "isz" | "ecm" | "daa" | "gbi" | "uif" | "c2d" | "cif" | "cso" | "b5t" | "b6t" | "mdx")
 }
 
 /// « nom.iso.gz », « nom.bin.xz »… : une image compressée d'un seul tenant.
@@ -317,6 +318,8 @@ pub fn needs_password(path: &Path) -> bool {
         "isz" => isz::needs_password(path).unwrap_or(false),
         "daa" | "gbi" => daa::needs_password(path),
         "uif" => uif::needs_password(path),
+        "mdx" => mdx::needs_password(path),
+        "mds" => std::fs::read(path).ok().is_some_and(|b| mds::version(&b) == Some(2)) && mdx::needs_password(path),
         _ => false,
     }
 }
@@ -363,6 +366,8 @@ pub fn read_with(path: &Path, password: Option<&str>) -> Result<Layout> {
         "nrg" => parse_nrg(&path)?,
         "ccd" => parse_ccd(&path)?,
         "toc" => parse_toc(&path)?,
+        "mds" if std::fs::read(&path).ok().is_some_and(|b| mds::version(&b) == Some(2)) => mdx::parse(&path, password)?,
+        "mdx" => mdx::parse(&path, password)?,
         "mds" => mds::parse(&path)?,
         "cdi" => cdi::parse(&path)?,
         "chd" => chd::parse(&path)?,
@@ -2077,11 +2082,11 @@ mod tests {
         let l = read(&d.path().join("Seul.mds")).unwrap();
         let c = convert(&l, &default_out(&d.path().join("Seul.mds"), &l), &|_| {}).unwrap();
         assert_eq!(std::fs::read(&c.out).unwrap(), iso);
-        // Alcohol 2.0 (chiffré) : dit clairement.
+        // Version 2 (Alcohol 2.0, DAEMON Tools) : lue par mdx.rs (voir mdx_images) ; un faux est dit abîmé.
         let mut v2 = mds::tests::make(300, 320, "*.mdf");
         v2[16] = 2;
         std::fs::write(d.path().join("Nouveau.mds"), v2).unwrap();
-        assert!(read(&d.path().join("Nouveau.mds")).unwrap_err().to_string().starts_with("err.discimg_unsupported"));
+        assert_eq!(read(&d.path().join("Nouveau.mds")).unwrap_err().to_string(), "err.discimg_damaged");
     }
 
     #[test]
@@ -2208,6 +2213,69 @@ mod tests {
         let c = convert(&l, &default_out(&p, &l), &|_| {}).unwrap();
         assert!(std::fs::read(&c.bins[0]).unwrap() == iso);
         assert!(std::fs::read(&c.bins[1]).unwrap()[150 * 2352..] == a[..]);
+    }
+
+    #[test]
+    fn mdx_images() {
+        use mdx::tests::{make, Piste};
+        let d = tempfile::tempdir().unwrap();
+        let iso = iso_bytes(300);
+        let a = audio(320, 7);
+        let mut a_pre = vec![0u8; 150 * 2352];
+        a_pre.extend(&a);
+        let dump = std::env::var("TAMGA_MDX_DUMP").ok();
+        // Disque de fichiers ; disque mixte (prégap de la musique gardé ou non) ; compressé ou non ; chiffré
+        // sans mot de passe choisi ou avec.
+        for (name, group, encrypt, mixed, pregap_in_data, mdf) in [
+            ("simple", 0, None, false, false, None),
+            ("groupes", 16, None, false, false, None),
+            ("cache", 0, Some(""), false, false, None),
+            ("mixte", 8, Some(""), true, true, None),
+            ("mixte2", 0, None, true, false, None),
+            ("secret", 4, Some("motdepasse"), true, true, None),
+            ("alcohol", 16, None, true, true, Some("alcohol.mdf")),
+        ] {
+            let mut pistes = vec![Piste { kind: 2, data: iso.clone(), pregap: 150, pregap_in_data: false }];
+            if mixed {
+                let data = if pregap_in_data { a_pre.clone() } else { a.clone() };
+                pistes.push(Piste { kind: 1, data, pregap: 150, pregap_in_data });
+            }
+            let (image, mdf_data) = make(&pistes, group, encrypt, mdf);
+            let p = d.path().join(if mdf.is_some() { format!("{name}.mds") } else { format!("{name}.mdx") });
+            std::fs::write(&p, &image).unwrap();
+            if let Some(m) = mdf {
+                std::fs::write(d.path().join(m), &mdf_data).unwrap();
+            }
+            if let Some(dir) = &dump {
+                std::fs::copy(&p, format!("{dir}/{}", p.file_name().unwrap().to_string_lossy())).unwrap();
+                if let Some(m) = mdf {
+                    std::fs::write(format!("{dir}/{m}"), &mdf_data).unwrap();
+                }
+            }
+            let password = encrypt.filter(|p| !p.is_empty());
+            if let Some(pw) = password {
+                assert!(needs_password(&p), "{name}");
+                assert_eq!(read(&p).unwrap_err().to_string(), "err.discimg_password", "{name}");
+                assert_eq!(read_with(&p, Some("faux")).unwrap_err().to_string(), "err.discimg_bad_password", "{name}");
+                let l = read_with(&p, Some(pw)).unwrap();
+                assert_eq!(l.tracks.len(), 2);
+            } else {
+                assert!(!needs_password(&p), "{name}");
+            }
+            let l = read_with(&p, password).unwrap();
+            assert_eq!(l.format, "mdx");
+            assert_eq!((l.tracks[0].pregap, l.tracks[0].zero_pregap, l.tracks[0].length()), (0, 0, 300), "{name}");
+            let c = convert(&l, &default_out(&p, &l), &|_| {}).unwrap();
+            if mixed {
+                assert_eq!((l.tracks[1].mode, l.tracks[1].length()), (Mode::Audio, 320), "{name}");
+                assert_eq!(l.tracks[1].pregap + l.tracks[1].zero_pregap, 150, "{name}");
+                assert!(std::fs::read(&c.bins[0]).unwrap() == iso, "{name}");
+                let t2 = std::fs::read(&c.bins[1]).unwrap();
+                assert!(t2[t2.len() - a.len()..] == a[..], "{name}");
+            } else {
+                assert!(std::fs::read(&c.out).unwrap() == iso, "{name}");
+            }
+        }
     }
 
     #[test]

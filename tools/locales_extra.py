@@ -5617,11 +5617,11 @@ for _key, _vals in _D36.items():
         EXTRA[_code][_key] = _text
 
 # 0.1.37 : images PowerISO (.daa), gBurner (.gbi), MagicISO (.uif), Roxio (.c2d), Easy CD Creator (.cif),
-# BlindWrite (.b5t/.b6t), .cso, images compressées (.gz, .xz).
-_P = "Nero (.nrg), Alcohol (.mds), PowerISO (.daa), UltraISO (.isz), MagicISO (.uif), CloneCD (.ccd), BlindWrite (.b6t), DiscJuggler (.cdi), Roxio (.c2d), Easy CD Creator (.cif), gBurner (.gbi)"
-_PA = "Nero ‏(‎.nrg) وAlcohol ‏(‎.mds) وPowerISO ‏(‎.daa) وUltraISO ‏(‎.isz) وMagicISO ‏(‎.uif) وCloneCD ‏(‎.ccd) وBlindWrite ‏(‎.b6t) وDiscJuggler ‏(‎.cdi) وRoxio ‏(‎.c2d) وEasy CD Creator ‏(‎.cif) وgBurner ‏(‎.gbi)"
-_L = ".iso, .cue, .nrg, .ccd, .toc, .mds, .cdi, .isz, .ecm, .chd, .daa, .gbi, .uif, .c2d, .cif, .b6t, .cso, .gz, .xz"
-_LA = "‎.iso، ‎.cue، ‎.nrg، ‎.ccd، ‎.toc، ‎.mds، ‎.cdi، ‎.isz، ‎.ecm، ‎.chd، ‎.daa، ‎.gbi، ‎.uif، ‎.c2d، ‎.cif، ‎.b6t، ‎.cso، ‎.gz، ‎.xz"
+# BlindWrite (.b5t/.b6t), .cso, images compressées (.gz, .xz) ; 0.1.38 : DAEMON Tools (.mdx, .mds 2).
+_P = "Nero (.nrg), Alcohol (.mds), DAEMON Tools (.mdx), PowerISO (.daa), UltraISO (.isz), MagicISO (.uif), CloneCD (.ccd), BlindWrite (.b6t), DiscJuggler (.cdi), Roxio (.c2d), Easy CD Creator (.cif), gBurner (.gbi)"
+_PA = "Nero ‏(‎.nrg) وAlcohol ‏(‎.mds) وDAEMON Tools ‏(‎.mdx) وPowerISO ‏(‎.daa) وUltraISO ‏(‎.isz) وMagicISO ‏(‎.uif) وCloneCD ‏(‎.ccd) وBlindWrite ‏(‎.b6t) وDiscJuggler ‏(‎.cdi) وRoxio ‏(‎.c2d) وEasy CD Creator ‏(‎.cif) وgBurner ‏(‎.gbi)"
+_L = ".iso, .cue, .nrg, .ccd, .toc, .mds, .mdx, .cdi, .isz, .ecm, .chd, .daa, .gbi, .uif, .c2d, .cif, .b6t, .cso, .gz, .xz"
+_LA = "‎.iso، ‎.cue، ‎.nrg، ‎.ccd، ‎.toc، ‎.mds، ‎.mdx، ‎.cdi، ‎.isz، ‎.ecm، ‎.chd، ‎.daa، ‎.gbi، ‎.uif، ‎.c2d، ‎.cif، ‎.b6t، ‎.cso، ‎.gz، ‎.xz"
 _D37 = {
 "disc.isob_intro": (
     f"Une image de disque est gravée telle quelle : un .iso (par exemple une distribution Linux), ou l'image faite par un autre programme : {_P}, .cue/.bin, .toc, .ecm, .chd, .cso, même compressée (.gz, .xz). Le disque est éjecté à la fin.",
@@ -5648,13 +5648,13 @@ _D37 = {
     f"Este ficheiro não é uma imagem de disco que o TAMGA conheça ({_L}).",
     f"Este archivo no es una imagen de disco que TAMGA conozca ({_L})."),
 "guide.discconv.w": (
-    "Une image d'un autre programme (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) devient un .iso que tout le monde sait ouvrir (ou .bin + .cue s'il y a de la musique).",
-    "An image from another program (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) becomes a .iso everyone can open (or .bin + .cue if there is music).",
-    "Başka bir programın kalıbı (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) herkesin açabildiği bir .iso olur (müzik varsa .bin + .cue).",
-    "تصبح صورة برنامج آخر (‎.nrg، ‎.bin/.cue، ‎.mds، ‎.daa، ‎.isz، ‎.uif، ‎.ccd، ‎.b6t، ‎.cdi…) ملف ‎.iso يفتحه الجميع (أو ‎.bin + ‎.cue إن كانت فيها موسيقى).",
-    "Un'immagine di un altro programma (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) diventa un .iso che tutti sanno aprire (o .bin + .cue se c'è musica).",
-    "Uma imagem de outro programa (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) torna-se um .iso que todos sabem abrir (ou .bin + .cue se houver música).",
-    "Una imagen de otro programa (.nrg, .bin/.cue, .mds, .daa, .isz, .uif, .ccd, .b6t, .cdi…) se convierte en un .iso que todos saben abrir (o .bin + .cue si hay música)."),
+    "Une image d'un autre programme (.nrg, .bin/.cue, .mds, .mdx, .daa, .isz, .uif, .ccd, .b6t, .cdi…) devient un .iso que tout le monde sait ouvrir (ou .bin + .cue s'il y a de la musique).",
+    "An image from another program (.nrg, .bin/.cue, .mds, .mdx, .daa, .isz, .uif, .ccd, .b6t, .cdi…) becomes a .iso everyone can open (or .bin + .cue if there is music).",
+    "Başka bir programın kalıbı (.nrg, .bin/.cue, .mds, .mdx, .daa, .isz, .uif, .ccd, .b6t, .cdi…) herkesin açabildiği bir .iso olur (müzik varsa .bin + .cue).",
+    "تصبح صورة برنامج آخر (‎.nrg، ‎.bin/.cue، ‎.mds، ‎.mdx، ‎.daa، ‎.isz، ‎.uif، ‎.ccd، ‎.b6t، ‎.cdi…) ملف ‎.iso يفتحه الجميع (أو ‎.bin + ‎.cue إن كانت فيها موسيقى).",
+    "Un'immagine di un altro programma (.nrg, .bin/.cue, .mds, .mdx, .daa, .isz, .uif, .ccd, .b6t, .cdi…) diventa un .iso che tutti sanno aprire (o .bin + .cue se c'è musica).",
+    "Uma imagem de outro programa (.nrg, .bin/.cue, .mds, .mdx, .daa, .isz, .uif, .ccd, .b6t, .cdi…) torna-se um .iso que todos sabem abrir (ou .bin + .cue se houver música).",
+    "Una imagen de otro programa (.nrg, .bin/.cue, .mds, .mdx, .daa, .isz, .uif, .ccd, .b6t, .cdi…) se convierte en un .iso que todos saben abrir (o .bin + .cue si hay música)."),
 "disc.img_daa": ("Image PowerISO","PowerISO image","PowerISO kalıbı","صورة PowerISO","Immagine PowerISO","Imagem PowerISO","Imagen PowerISO"),
 "disc.img_gbi": ("Image gBurner","gBurner image","gBurner kalıbı","صورة gBurner","Immagine gBurner","Imagem gBurner","Imagen gBurner"),
 "disc.img_uif": ("Image MagicISO","MagicISO image","MagicISO kalıbı","صورة MagicISO","Immagine MagicISO","Imagem MagicISO","Imagen MagicISO"),
@@ -5665,5 +5665,13 @@ _D37 = {
 "disc.img_packed": ("Image compressée (.gz, .xz)","Compressed image (.gz, .xz)","Sıkıştırılmış kalıp (.gz, .xz)","صورة مضغوطة (‎.gz، ‎.xz)","Immagine compressa (.gz, .xz)","Imagem comprimida (.gz, .xz)","Imagen comprimida (.gz, .xz)"),
 }
 for _key, _vals in _D37.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text
+
+# 0.1.38 : images DAEMON Tools / Alcohol 2.0 (.mdx, .mds version 2).
+_D38 = {
+"disc.img_mdx": ("Image DAEMON Tools","DAEMON Tools image","DAEMON Tools kalıbı","صورة DAEMON Tools","Immagine DAEMON Tools","Imagem DAEMON Tools","Imagen DAEMON Tools"),
+}
+for _key, _vals in _D38.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text

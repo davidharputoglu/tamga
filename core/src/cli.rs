@@ -1471,6 +1471,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             "chd" => "Image CHD (MAME) / CHD image (MAME)",
             "isz" => "Image UltraISO compressée / compressed UltraISO image",
             "ecm" => "Image ECM / ECM image",
+            "mdx" => "Image DAEMON Tools / DAEMON Tools image",
             "daa" => "Image PowerISO / PowerISO image",
             "gbi" => "Image gBurner / gBurner image",
             "uif" => "Image MagicISO / MagicISO image",

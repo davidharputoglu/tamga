@@ -2842,7 +2842,7 @@ function openPaths(paths) {
     if (/\.jar$/i.test(paths[0])) openWizard(paths[0]); else openWinWizard(paths[0]);
     return;
   }
-  if (paths.length === 1 && !batch.files.length && /\.(iso|cue|nrg|ccd|toc|mds|cdi|chd|isz|ecm|daa|gbi|uif|c2d|cif|b5t|b6t|cso|(iso|bin|img|nrg)\.(gz|xz))$/i.test(paths[0])) {
+  if (paths.length === 1 && !batch.files.length && /\.(iso|cue|nrg|ccd|toc|mds|cdi|chd|isz|ecm|mdx|daa|gbi|uif|c2d|cif|b5t|b6t|cso|(iso|bin|img|nrg)\.(gz|xz))$/i.test(paths[0])) {
     openDisc("isob");
     discSetIso(paths[0]);
     return;
@@ -3957,7 +3957,7 @@ async function discAddBurnItems(folder) {
 }
 
 /** Images de disque que TAMGA lit (.iso et celles des autres programmes). */
-const DISC_IMAGE_FILTERS = [{ name: "ISO, CUE/BIN, NRG, CCD, TOC, MDS, CDI, CHD, ISZ, ECM, DAA, GBI, UIF, C2D, CIF, B6T, CSO, GZ, XZ", extensions: ["iso", "cue", "bin", "nrg", "ccd", "img", "toc", "mds", "mdf", "cdi", "chd", "isz", "ecm", "daa", "gbi", "uif", "c2d", "cif", "b5t", "b6t", "cso", "gz", "xz"] }, { name: "*", extensions: ["*"] }];
+const DISC_IMAGE_FILTERS = [{ name: "ISO, CUE/BIN, NRG, CCD, TOC, MDS, CDI, CHD, ISZ, ECM, MDX, DAA, GBI, UIF, C2D, CIF, B6T, CSO, GZ, XZ", extensions: ["iso", "cue", "bin", "nrg", "ccd", "img", "toc", "mds", "mdf", "cdi", "chd", "isz", "ecm", "mdx", "daa", "gbi", "uif", "c2d", "cif", "b5t", "b6t", "cso", "gz", "xz"] }, { name: "*", extensions: ["*"] }];
 
 /** Image lue (ce qu'elle contient) ; image protégée : le champ du mot de passe apparaît. */
 async function discReadImage(prefix, path, password) {

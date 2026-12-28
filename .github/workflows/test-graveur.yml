@@ -224,6 +224,26 @@ jobs:
           done
           $T disque graver-image img/PowerISO2.daa --graveur stdio:/tmp/disque.img --effacer
           cmp -n "$(stat -c%s img/source.iso)" img/source.iso /tmp/disque.img
+      - name: Images DAEMON Tools (.mdx, .mds 2) — faites par le test unitaire, décrites, converties, mot de passe
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          mkdir -p mdx
+          (cd core && TAMGA_MDX_DUMP=$PWD/../mdx cargo test --release --lib mdx_images)
+          for f in simple.mdx groupes.mdx cache.mdx mixte.mdx alcohol.mds; do $T disque image "mdx/$f" | tee -a decrit4.txt; done
+          grep -q "DAEMON Tools" decrit4.txt
+          # Le même disque de fichiers, compressé ou non, chiffré ou non : le même .iso.
+          for f in simple groupes cache; do $T disque convertir "mdx/$f.mdx" --out "/tmp/mdx-$f.iso"; done
+          cmp /tmp/mdx-simple.iso /tmp/mdx-groupes.iso
+          cmp /tmp/mdx-simple.iso /tmp/mdx-cache.iso
+          # Protégée : sans mot de passe, une phrase claire ; avec, la piste de données est la même.
+          if $T disque image mdx/secret.mdx 2> pw3.txt; then exit 1; fi
+          grep -qi "password\|mot de passe" pw3.txt
+          for f in mixte.mdx secret.mdx alcohol.mds; do
+            d=/tmp/mdx-${f%.*}; mkdir -p $d
+            $T disque convertir "mdx/$f" --out $d/sortie.cue --mot-de-passe motdepasse
+            cmp "$d/sortie (Track 01).bin" /tmp/mdx-simple.iso
+          done
       - name: Tests unitaires
         working-directory: core
         run: cargo test --release --lib -- disc launch
@@ -356,6 +376,26 @@ jobs:
             if ($LASTEXITCODE -ne 0) { "conversion de $f échouée"; exit 1 }
             if ((Get-FileHash "$d\sortie (Track 01).bin").Hash -ne (Get-FileHash image.iso).Hash) { "piste de données de $f différente"; exit 1 }
           }
+          exit 0
+      - name: Images DAEMON Tools (.mdx) — faites par le test unitaire, converties, mot de passe
+        run: |
+          $T = "$PWD\core\target\release\tamga-cli.exe"
+          New-Item -ItemType Directory -Force mdx | Out-Null
+          $env:TAMGA_MDX_DUMP = "$PWD\mdx"
+          Push-Location core; cargo test --release --lib mdx_images; $ok = $LASTEXITCODE; Pop-Location
+          Remove-Item Env:TAMGA_MDX_DUMP
+          if ($ok -ne 0) { exit 1 }
+          foreach ($f in 'simple','groupes','cache') {
+            & $T disque convertir "$PWD\mdx\$f.mdx" --out "$PWD\mdx-$f.iso"
+            if ($LASTEXITCODE -ne 0) { "conversion de $f.mdx échouée"; exit 1 }
+          }
+          if ((Get-FileHash mdx-simple.iso).Hash -ne (Get-FileHash mdx-groupes.iso).Hash) { "MDX compressé différent"; exit 1 }
+          if ((Get-FileHash mdx-simple.iso).Hash -ne (Get-FileHash mdx-cache.iso).Hash) { "MDX chiffré différent"; exit 1 }
+          & $T disque image "$PWD\mdx\secret.mdx" 2>&1 | Out-Null
+          if ($LASTEXITCODE -eq 0) { "MDX protégé ouvert sans mot de passe"; exit 1 }
+          New-Item -ItemType Directory -Force mdx-secret | Out-Null
+          & $T disque convertir "$PWD\mdx\secret.mdx" --out "$PWD\mdx-secret\sortie.cue" --mot-de-passe motdepasse
+          if ((Get-FileHash "mdx-secret\sortie (Track 01).bin").Hash -ne (Get-FileHash mdx-simple.iso).Hash) { "MDX protégé différent"; exit 1 }
           exit 0
       - name: Images des autres programmes (.cue/.bin, .nrg, .ccd) — décrire, convertir ; CD mixte refusé clairement
         run: |

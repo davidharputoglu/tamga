@@ -1149,10 +1149,10 @@
   "guide.discburn.w": "تُنسَخ الملفات والمجلدات على قرص تقرؤه كل الحواسيب.",
   "guide.discburn.h": "ضع قرصًا فارغًا، وأضف الملفات، ثم «نسخ». عند وجود عدة نواسخ، يقترح TAMGA الناسخ الذي فيه قرص فارغ.",
   "home.disc_isob": "نسخ صورة قرص (ISO، BIN/CUE، NRG…)",
-  "disc.isob_intro": "تُنسخ صورة القرص كما هي: ملف ‎.iso (مثل توزيعة لينكس)، أو الصورة التي صنعها برنامج آخر: Nero ‏(‎.nrg) وAlcohol ‏(‎.mds) وPowerISO ‏(‎.daa) وUltraISO ‏(‎.isz) وMagicISO ‏(‎.uif) وCloneCD ‏(‎.ccd) وBlindWrite ‏(‎.b6t) وDiscJuggler ‏(‎.cdi) وRoxio ‏(‎.c2d) وEasy CD Creator ‏(‎.cif) وgBurner ‏(‎.gbi) و‎.cue/.bin و‎.toc و‎.ecm و‎.chd و‎.cso، حتى لو كانت مضغوطة (‎.gz، ‎.xz). يُخرج القرص في النهاية.",
+  "disc.isob_intro": "تُنسخ صورة القرص كما هي: ملف ‎.iso (مثل توزيعة لينكس)، أو الصورة التي صنعها برنامج آخر: Nero ‏(‎.nrg) وAlcohol ‏(‎.mds) وDAEMON Tools ‏(‎.mdx) وPowerISO ‏(‎.daa) وUltraISO ‏(‎.isz) وMagicISO ‏(‎.uif) وCloneCD ‏(‎.ccd) وBlindWrite ‏(‎.b6t) وDiscJuggler ‏(‎.cdi) وRoxio ‏(‎.c2d) وEasy CD Creator ‏(‎.cif) وgBurner ‏(‎.gbi) و‎.cue/.bin و‎.toc و‎.ecm و‎.chd و‎.cso، حتى لو كانت مضغوطة (‎.gz، ‎.xz). يُخرج القرص في النهاية.",
   "disc.isob_pick": "اختيار صورة…",
   "err.disc_no_iso": "اختر الصورة المطلوب نسخها.",
-  "err.disc_not_iso": "هذا الملف ليس صورة قرص يعرفها TAMGA ‏(‎.iso، ‎.cue، ‎.nrg، ‎.ccd، ‎.toc، ‎.mds، ‎.cdi، ‎.isz، ‎.ecm، ‎.chd، ‎.daa، ‎.gbi، ‎.uif، ‎.c2d، ‎.cif، ‎.b6t، ‎.cso، ‎.gz، ‎.xz).",
+  "err.disc_not_iso": "هذا الملف ليس صورة قرص يعرفها TAMGA ‏(‎.iso، ‎.cue، ‎.nrg، ‎.ccd، ‎.toc، ‎.mds، ‎.mdx، ‎.cdi، ‎.isz، ‎.ecm، ‎.chd، ‎.daa، ‎.gbi، ‎.uif، ‎.c2d، ‎.cif، ‎.b6t، ‎.cso، ‎.gz، ‎.xz).",
   "guide.discisob.t": "نسخ صورة قرص",
   "guide.discisob.w": "تصبح الصورة (‎.iso، ‎.cue/.bin، ‎.nrg، ‎.ccd…) قرصًا: توزيعة لينكس للتثبيت، نسخة احتياطية، قرص موسيقى.",
   "guide.discisob.h": "اسحب الصورة إلى TAMGA (أو «اختيار صورة…»)، ضع قرصًا فارغًا، ثم «نسخ».",
@@ -1197,7 +1197,7 @@
   "guide.disccopy.w": "قرص بيانات CD أو DVD أو Blu-ray يُحفظ في ملف ‎.iso لنسخه أو فتحه لاحقًا.",
   "guide.disccopy.h": "ضع القرص في القارئ، ثم «نسخ القرص». تُحفظ الصورة في التنزيلات باسم القرص.",
   "home.disc_conv": "تحويل صورة قرص (NRG، BIN/CUE… إلى ISO)",
-  "disc.conv_intro": "الصورة التي صنعها برنامج آخر — Nero ‏(‎.nrg) وAlcohol ‏(‎.mds) وPowerISO ‏(‎.daa) وUltraISO ‏(‎.isz) وMagicISO ‏(‎.uif) وCloneCD ‏(‎.ccd) وBlindWrite ‏(‎.b6t) وDiscJuggler ‏(‎.cdi) وRoxio ‏(‎.c2d) وEasy CD Creator ‏(‎.cif) وgBurner ‏(‎.gbi) و‎.bin/.cue و‎.toc و‎.ecm و‎.chd و‎.cso، حتى لو كانت مضغوطة (‎.gz، ‎.xz) — تصبح ملف ‎.iso يفتحه ويندوز ولينكس بنقرة مزدوجة. إن كانت فيها موسيقى، تصبح ‎.bin + ‎.cue (لا يحفظ ‎.iso الموسيقى). لا تتغير الصورة الأصلية.",
+  "disc.conv_intro": "الصورة التي صنعها برنامج آخر — Nero ‏(‎.nrg) وAlcohol ‏(‎.mds) وDAEMON Tools ‏(‎.mdx) وPowerISO ‏(‎.daa) وUltraISO ‏(‎.isz) وMagicISO ‏(‎.uif) وCloneCD ‏(‎.ccd) وBlindWrite ‏(‎.b6t) وDiscJuggler ‏(‎.cdi) وRoxio ‏(‎.c2d) وEasy CD Creator ‏(‎.cif) وgBurner ‏(‎.gbi) و‎.bin/.cue و‎.toc و‎.ecm و‎.chd و‎.cso، حتى لو كانت مضغوطة (‎.gz، ‎.xz) — تصبح ملف ‎.iso يفتحه ويندوز ولينكس بنقرة مزدوجة. إن كانت فيها موسيقى، تصبح ‎.bin + ‎.cue (لا يحفظ ‎.iso الموسيقى). لا تتغير الصورة الأصلية.",
   "disc.conv_go": "تحويل",
   "disc.conv_where_bincue": "ستُحفظ الملفات هنا: {f} (مع ملف ‎.bin لكل مقطع)",
   "disc.busy_conv": "جارٍ تحويل الصورة…",
@@ -1216,7 +1216,7 @@
   "disc.img_audio_n": "{n} مقاطع موسيقى ({m} د {s} ث)",
   "disc.img_on_cd": "يُنسخ على قرص CD",
   "guide.discconv.t": "تحويل صورة قرص",
-  "guide.discconv.w": "تصبح صورة برنامج آخر (‎.nrg، ‎.bin/.cue، ‎.mds، ‎.daa، ‎.isz، ‎.uif، ‎.ccd، ‎.b6t، ‎.cdi…) ملف ‎.iso يفتحه الجميع (أو ‎.bin + ‎.cue إن كانت فيها موسيقى).",
+  "guide.discconv.w": "تصبح صورة برنامج آخر (‎.nrg، ‎.bin/.cue، ‎.mds، ‎.mdx، ‎.daa، ‎.isz، ‎.uif، ‎.ccd، ‎.b6t، ‎.cdi…) ملف ‎.iso يفتحه الجميع (أو ‎.bin + ‎.cue إن كانت فيها موسيقى).",
   "guide.discconv.h": "«اختيار صورة…»، ثم «تحويل». تُحفظ النتيجة بجانب الصورة.",
   "err.discimg_unknown": "لا يتعرّف TAMGA على هذا الملف كصورة قرص.",
   "err.discimg_missing": "ملف من هذه الصورة مفقود: يجب أن يكون في مجلد الصورة نفسه.",
@@ -1258,5 +1258,6 @@
   "disc.img_cif": "صورة Easy CD Creator",
   "disc.img_b6t": "صورة BlindWrite",
   "disc.img_cso": "صورة CSO ‏(PSP)",
-  "disc.img_packed": "صورة مضغوطة (‎.gz، ‎.xz)"
+  "disc.img_packed": "صورة مضغوطة (‎.gz، ‎.xz)",
+  "disc.img_mdx": "صورة DAEMON Tools"
 }
