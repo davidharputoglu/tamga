@@ -13,6 +13,7 @@ const dvdMenu = {
   theme: "nuit", mode: "gradient", c1: "#0f2027", c2: "#2c5364", angle: "135", bgImage: null,
   text: "#ffffff", mark: "#ffd23f", font: "sans",
   chapters: true,
+  langs: true,
   music: null,
   thumbs: {},
   page: 0,
@@ -58,6 +59,14 @@ function menuPlan() {
       return { label: (videos.length > 1 ? (v.title || v.name) + " — " : t("dvdm.chapter", { n: n + 1 }) + " — ") + menuTime(s), action: "chapter:" + (n + 1), thumb: [v.path, Math.min(s + 3, Math.max(0, v.seconds - 1))] };
     }), "chapters", t("dvdm.chapters"));
     main.items.push({ label: t("dvdm.chapters"), action: "page:" + at });
+  }
+  // Page des langues : le son et les sous-titres, choisis à la télécommande.
+  const na = typeof audioCount === "function" ? audioCount() : 1, ns = typeof subCount === "function" ? subCount() : 0;
+  if (dvdMenu.langs && (na > 1 || ns > 0)) {
+    const audio = na > 1 ? Array.from({ length: na }, (_, k) => ({ label: audioLang(k) ? langName(audioLang(k)) : t("dvdl.sound_n", { n: k + 1 }), action: "audio:" + k })) : [];
+    const subs = ns > 0 ? Array.from({ length: ns }, (_, s) => ({ label: subLang(s) ? langName(subLang(s)) : t("dvdl.subs_n", { n: s + 1 }), action: "sub:" + s })).concat([{ label: t("dvdm.no_subs"), action: "sub:off" }]) : [];
+    pages.push({ kind: "langs", title: t("dvdm.langs"), audio, subs, items: audio.concat(subs), first: pages.length, nav: [{ label: t("dvdm.back"), action: "page:0" }] });
+    main.items.push({ label: t("dvdm.langs"), action: "page:" + (pages.length - 1) });
   }
   // Pages en grille : précédente, suivante, retour au menu.
   pages.forEach((p, idx) => {
@@ -115,7 +124,32 @@ function menuDraw(page, bg, hl) {
     hl.restore();
     buttons.push({ x: x / MENU_W, y: y / MENU_H, w: w / MENU_W, h: h / MENU_H, action });
   };
-  if (page.kind === "main") {
+  if (page.kind === "langs") {
+    // Deux colonnes : « Son » et « Sous-titres » (une seule colonne au milieu s'il n'y en a qu'une).
+    const cols = [[t("dvdm.sound"), page.audio], [t("dvdm.subtitles"), page.subs]].filter(c => c[1].length);
+    const bw = cols.length > 1 ? 280 : 360, bh = 42, gap = 10;
+    const colX = cols.length > 1 ? [MENU_W / 2 - bw - 20, MENU_W / 2 + 20] : [(MENU_W - bw) / 2];
+    const top = my + 132;
+    cols.forEach(([head, list], c) => {
+      menuText(bg, head, colX[c] + bw / 2, top - 26, 26, bw, 700);
+      list.forEach((it, i) => {
+        const x = colX[c], y = top + i * (bh + gap);
+        bg.save();
+        bg.fillStyle = "rgba(0,0,0,0.28)";
+        bg.fillRect(x, y, bw, bh);
+        bg.restore();
+        menuText(bg, it.label, x + bw / 2, y + bh / 2, 24, bw - 20, 600);
+        mark(x, y, bw, bh, it.action);
+      });
+    });
+    const nw = 190, nh = 48, x = (MENU_W - nw) / 2, y = MENU_H - my - nh;
+    bg.save();
+    bg.fillStyle = "rgba(0,0,0,0.28)";
+    bg.fillRect(x, y, nw, nh);
+    bg.restore();
+    menuText(bg, page.nav[0].label, x + nw / 2, y + nh / 2, 24, nw - 16, 600);
+    mark(x, y, nw, nh, page.nav[0].action);
+  } else if (page.kind === "main") {
     const n = page.items.length;
     const bw = 380, bh = 64, gap = 26;
     const top = MENU_H * 0.52 - (n * bh + (n - 1) * gap) / 2;
@@ -187,7 +221,7 @@ async function menuPreview() {
     tabs.innerHTML = "";
     tabs.dataset.lang = currentLang;
     pages.forEach((p, i) => {
-      const b = el("button", "", p.kind === "main" ? t("dvdm.page_main") : (p.title + " " + (i - p.first + 1)));
+      const b = el("button", "", p.kind === "main" ? t("dvdm.page_main") : p.kind === "langs" ? p.title : (p.title + " " + (i - p.first + 1)));
       b.type = "button";
       b.addEventListener("click", () => { dvdMenu.page = i; menuPreview(); });
       tabs.appendChild(b);
@@ -294,6 +328,7 @@ function initDvdMenu() {
   [["dvd-menu-c1", "c1"], ["dvd-menu-c2", "c2"], ["dvd-menu-text", "text"], ["dvd-menu-mark", "mark"]].forEach(([id, k]) => $(id).addEventListener("input", e => { dvdMenu[k] = e.target.value; menuPreview(); }));
   $("dvd-menu-font").addEventListener("change", e => { dvdMenu.font = e.target.value; menuPreview(); });
   $("dvd-menu-chapters").addEventListener("change", e => { dvdMenu.chapters = e.target.checked; dvdMenu.page = 0; menuPreview(); });
+  $("dvd-menu-langs").addEventListener("change", e => { dvdMenu.langs = e.target.checked; dvdMenu.page = 0; menuPreview(); });
   $("dvd-menu-bgimg").addEventListener("click", menuPickBg);
   $("dvd-menu-music").addEventListener("click", menuPickMusic);
   $("dvd-menu-music-remove").addEventListener("click", () => { dvdMenu.music = null; renderDvdMenu(); });

@@ -673,7 +673,7 @@ mod tests {
     use super::*;
 
     fn vid(w: u32, h: u32, dar: f64, fps: f64, seconds: f64) -> Video {
-        Video { path: String::new(), name: "film".into(), title: String::new(), seconds, width: w, height: h, dar, audio: true, fps }
+        Video { path: String::new(), name: "film".into(), title: String::new(), seconds, width: w, height: h, dar, audio: true, fps, audios: Vec::new(), subs: Vec::new() }
     }
 
     #[test]

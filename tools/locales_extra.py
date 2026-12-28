@@ -6592,3 +6592,44 @@ _D48 = {
 for _key, _vals in _D48.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.49 : langues et sous-titres du DVD.
+_D49 = {
+"dvdl.title": ("Langues et sous-titres", "Languages and subtitles", "Diller ve altyazılar", "اللغات والترجمات", "Lingue e sottotitoli", "Línguas e legendas", "Idiomas y subtítulos"),
+"dvdl.none": (
+    "Ces vidéos ont une seule langue et pas de sous-titres. Pour en ajouter (fichiers .srt, .ass, .ssa, .vtt), cliquez sur « + Sous-titres » dans la ligne d'une vidéo.",
+    "These videos have one language and no subtitles. To add some (.srt, .ass, .ssa, .vtt files), click “+ Subtitles” in a video's line.",
+    "Bu videoların tek dili var ve altyazısı yok. Eklemek için (.srt, .ass, .ssa, .vtt dosyaları) bir videonun satırındaki « + Altyazı »ya tıklayın.",
+    "لهذه الفيديوهات لغة واحدة وبلا ترجمة. لإضافة ترجمة (ملفات ‎.srt و‎.ass و‎.ssa و‎.vtt) انقر «+ ترجمة» في سطر الفيديو.",
+    "Questi video hanno una sola lingua e nessun sottotitolo. Per aggiungerne (file .srt, .ass, .ssa, .vtt), cliccate «+ Sottotitoli» nella riga di un video.",
+    "Estes vídeos têm uma só língua e nenhuma legenda. Para juntar (ficheiros .srt, .ass, .ssa, .vtt), clique em «+ Legendas» na linha de um vídeo.",
+    "Estos vídeos tienen un solo idioma y ningún subtítulo. Para añadir (archivos .srt, .ass, .ssa, .vtt), haga clic en «+ Subtítulos» en la línea de un vídeo."),
+"dvdl.unknown": ("Langue inconnue", "Unknown language", "Bilinmeyen dil", "لغة غير معروفة", "Lingua sconosciuta", "Língua desconhecida", "Idioma desconocido"),
+"dvdl.sound": ("Son", "Sound", "Ses", "الصوت", "Audio", "Som", "Sonido"),
+"dvdl.subs": ("Sous-titres", "Subtitles", "Altyazı", "الترجمة", "Sottotitoli", "Legendas", "Subtítulos"),
+"dvdl.sound_n": ("Son {n}", "Sound {n}", "Ses {n}", "الصوت {n}", "Audio {n}", "Som {n}", "Sonido {n}"),
+"dvdl.subs_n": ("Sous-titres {n}", "Subtitles {n}", "Altyazı {n}", "الترجمة {n}", "Sottotitoli {n}", "Legendas {n}", "Subtítulos {n}"),
+"dvdl.drop": ("Retirer ces sous-titres", "Remove these subtitles", "Bu altyazıyı kaldır", "إزالة هذه الترجمة", "Togli questi sottotitoli", "Retirar estas legendas", "Quitar estos subtítulos"),
+"dvdl.on": ("Sous-titres affichés dès le début", "Subtitles shown from the start", "Altyazı baştan gösterilsin", "عرض الترجمة من البداية", "Sottotitoli mostrati dall'inizio", "Legendas mostradas desde o início", "Subtítulos visibles desde el principio"),
+"dvdl.on_hint": ("Sinon, on les allume avec la page « Langues » du menu, ou le bouton « Subtitle » de la télécommande.", "Otherwise, turn them on with the menu's “Languages” page, or the remote's “Subtitle” button.", "Yoksa menünün « Diller » sayfasıyla ya da kumandanın « Subtitle » düğmesiyle açılır.", "وإلا فتُشغَّل من صفحة «اللغات» في القائمة أو زر «Subtitle» في جهاز التحكم.", "Altrimenti si accendono con la pagina «Lingue» del menu, o il tasto «Subtitle» del telecomando.", "Senão, ligam-se com a página «Línguas» do menu, ou o botão «Subtitle» do comando.", "Si no, se encienden con la página «Idiomas» del menú, o el botón «Subtitle» del mando."),
+"dvdl.size": ("Taille des sous-titres", "Subtitle size", "Altyazı boyutu", "حجم الترجمة", "Dimensione dei sottotitoli", "Tamanho das legendas", "Tamaño de los subtítulos"),
+"dvdl.size_small": ("Petite", "Small", "Küçük", "صغير", "Piccola", "Pequeno", "Pequeño"),
+"dvdl.size_medium": ("Moyenne", "Medium", "Orta", "متوسط", "Media", "Médio", "Mediano"),
+"dvdl.size_large": ("Grande", "Large", "Büyük", "كبير", "Grande", "Grande", "Grande"),
+"dvdl.color": ("Couleur des sous-titres", "Subtitle colour", "Altyazı rengi", "لون الترجمة", "Colore dei sottotitoli", "Cor das legendas", "Color de los subtítulos"),
+"dvdl.white": ("Blanc (contour noir)", "White (black outline)", "Beyaz (siyah kenar)", "أبيض (حواف سوداء)", "Bianco (contorno nero)", "Branco (contorno preto)", "Blanco (contorno negro)"),
+"dvdl.yellow": ("Jaune (contour noir)", "Yellow (black outline)", "Sarı (siyah kenar)", "أصفر (حواف سوداء)", "Giallo (contorno nero)", "Amarelo (contorno preto)", "Amarillo (contorno negro)"),
+"dvdl.add": ("Ajouter des sous-titres…", "Add subtitles…", "Altyazı ekle…", "إضافة ترجمة…", "Aggiungi sottotitoli…", "Juntar legendas…", "Añadir subtítulos…"),
+"dvdl.add_short": ("+ Sous-titres", "+ Subtitles", "+ Altyazı", "+ ترجمة", "+ Sottotitoli", "+ Legendas", "+ Subtítulos"),
+"dvdl.sub_files": ("Sous-titres", "Subtitles", "Altyazılar", "الترجمات", "Sottotitoli", "Legendas", "Subtítulos"),
+"dvdm.langs": ("Langues", "Languages", "Diller", "اللغات", "Lingue", "Línguas", "Idiomas"),
+"dvdm.sound": ("Son", "Sound", "Ses", "الصوت", "Audio", "Som", "Sonido"),
+"dvdm.subtitles": ("Sous-titres", "Subtitles", "Altyazı", "الترجمة", "Sottotitoli", "Legendas", "Subtítulos"),
+"dvdm.no_subs": ("Sans sous-titres", "No subtitles", "Altyazısız", "بلا ترجمة", "Senza sottotitoli", "Sem legendas", "Sin subtítulos"),
+"dvdm.langs_menu": ("Page « Langues » (son et sous-titres) s'il y a de quoi choisir", "“Languages” page (sound and subtitles) when there is a choice", "Seçilecek bir şey varsa « Diller » sayfası (ses ve altyazı)", "صفحة «اللغات» (الصوت والترجمة) عند وجود اختيار", "Pagina «Lingue» (audio e sottotitoli) se c'è da scegliere", "Página «Línguas» (som e legendas) se houver escolha", "Página «Idiomas» (sonido y subtítulos) si hay para elegir"),
+"err.dvd_sub_font": ("Aucune police pour écrire les sous-titres. Installez les polices DejaVu (paquet fonts-dejavu ou dejavu-sans-fonts).", "No font to write the subtitles. Install the DejaVu fonts (fonts-dejavu or dejavu-sans-fonts package).", "Altyazıları yazmak için yazı tipi yok. DejaVu yazı tiplerini kurun (fonts-dejavu ya da dejavu-sans-fonts paketi).", "لا يوجد خط لكتابة الترجمة. ثبّت خطوط DejaVu (حزمة fonts-dejavu أو dejavu-sans-fonts).", "Nessun carattere per scrivere i sottotitoli. Installate i caratteri DejaVu (pacchetto fonts-dejavu o dejavu-sans-fonts).", "Nenhum tipo de letra para escrever as legendas. Instale os tipos DejaVu (pacote fonts-dejavu ou dejavu-sans-fonts).", "Ninguna fuente para escribir los subtítulos. Instale las fuentes DejaVu (paquete fonts-dejavu o dejavu-sans-fonts)."),
+"err.dvd_subtitles": ("Ces sous-titres n'ont pas pu être mis sur le DVD (fichier abîmé ou vide ?)", "These subtitles could not be put on the DVD (damaged or empty file?)", "Bu altyazılar DVD'ye konulamadı (bozuk ya da boş dosya?)", "تعذّر وضع هذه الترجمة على الـDVD (ملف تالف أو فارغ؟)", "Questi sottotitoli non hanno potuto essere messi sul DVD (file danneggiato o vuoto?)", "Estas legendas não puderam ser postas no DVD (ficheiro danificado ou vazio?)", "Estos subtítulos no se han podido poner en el DVD (¿archivo dañado o vacío?)"),
+}
+for _key, _vals in _D49.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

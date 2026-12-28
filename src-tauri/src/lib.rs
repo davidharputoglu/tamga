@@ -868,8 +868,8 @@ async fn dvd_videos(paths: Vec<String>) -> serde_json::Value {
 
 /// Taille d'image et qualité que TAMGA choisira (ou la raison : trop long…).
 #[tauri::command]
-fn dvd_estimate(seconds: Vec<f64>, dars: Vec<f64>, norm: tamga_core::dvdvideo::Norm, fill: bool, capacity: Option<u64>) -> Result<tamga_core::dvdvideo::Encoding, String> {
-    tamga_core::dvdvideo::choose(&seconds, &dars, norm, fill, capacity.unwrap_or(tamga_core::dvdvideo::DVD5)).map_err(err_string)
+fn dvd_estimate(seconds: Vec<f64>, dars: Vec<f64>, norm: tamga_core::dvdvideo::Norm, fill: bool, capacity: Option<u64>, audios: Option<usize>, subs: Option<usize>) -> Result<tamga_core::dvdvideo::Encoding, String> {
+    tamga_core::dvdvideo::choose_with(&seconds, &dars, norm, fill, capacity.unwrap_or(tamga_core::dvdvideo::DVD5), audios.unwrap_or(1), subs.unwrap_or(0)).map_err(err_string)
 }
 
 /// Outils du DVD vidéo qui manquent (ffmpeg, dvdauthor, genisoimage).

@@ -4646,7 +4646,8 @@ function dvdCapacity() {
 function dvdEstimate() {
   const kind = dvdKind();
   const file = FILE_KINDS.includes(kind);
-  const sig = JSON.stringify([kind, dvdv.videos.map(v => v.path), $("dvd-norm").value, $("dvd-fill").checked, file ? anyCapacity() : kind === "dvd" ? dvdCapacity() : vcdSectors()]);
+  const tracks = kind === "dvd" && typeof audioCount === "function" ? [audioCount(), subCount()] : [1, 0];
+  const sig = JSON.stringify([kind, dvdv.videos.map(v => v.path), $("dvd-norm").value, $("dvd-fill").checked, file ? anyCapacity() : kind === "dvd" ? dvdCapacity() : vcdSectors(), tracks]);
   if (sig === dvdv.estSig) return;
   dvdv.estSig = sig;
   if (!dvdv.videos.length) { dvdv.est = null; dvdv.estErr = null; return; }
@@ -4655,7 +4656,7 @@ function dvdEstimate() {
   const ask = file
     ? invoke("vfile_estimate", { kind, videos: dvdv.videos, fill: $("dvd-fill").checked, capacity: anyCapacity() })
     : kind === "dvd"
-    ? invoke("dvd_estimate", { seconds, dars: dvdv.videos.map(v => v.dar), norm: $("dvd-norm").value, fill: $("dvd-fill").checked, capacity: dvdCapacity() })
+    ? invoke("dvd_estimate", { seconds, dars: dvdv.videos.map(v => v.dar), norm: $("dvd-norm").value, fill: $("dvd-fill").checked, capacity: dvdCapacity(), audios: tracks[0], subs: tracks[1] })
     : invoke("vcd_estimate", { kind, seconds, norm: $("dvd-norm").value, fill: kind !== "vcd" && $("dvd-fill").checked, sectors: vcdSectors() });
   ask
     .then(e => { if (seq === dvdv.seq) { dvdv.est = e; dvdv.estErr = null; renderDvd(); } })
@@ -4687,7 +4688,7 @@ function renderDvd() {
   $("dvd-windows").hidden = !win || file;
   $("dvd-windows").textContent = t(dvdKind() === "dvd" ? "err.dvd_windows" : "err.vcd_windows");
   const ol = $("dvd-list");
-  const sig = dvdv.videos.map(v => v.path).join("\n") + "|" + currentLang + "|" + disc.running;
+  const sig = dvdv.videos.map(v => v.path + ":" + (v.subs || []).length).join("\n") + "|" + currentLang + "|" + disc.running + "|" + dvdKind();
   if (ol.dataset.sig !== sig) {
     ol.dataset.sig = sig;
     ol.innerHTML = "";
@@ -4709,6 +4710,16 @@ function renderDvd() {
       });
       li.appendChild(btns);
       li.appendChild(el("span", "cda-file", baseName(v.path) + (v.audio ? "" : " — " + t("dvd.no_sound"))));
+      // DVD : langues de la vidéo, et ses sous-titres (un fichier peut être ajouté).
+      if (dvdKind() === "dvd" && typeof langsOfVideo === "function") {
+        const info = el("span", "cda-file dvd-langs-line", langsOfVideo(v));
+        const add = el("button", "link-btn small", t("dvdl.add_short"));
+        add.type = "button";
+        add.disabled = disc.running;
+        add.addEventListener("click", () => langsAddSub(i));
+        info.appendChild(add);
+        li.appendChild(info);
+      }
       ol.appendChild(li);
     });
   }
@@ -4735,6 +4746,7 @@ function renderDvd() {
   $("dvd-quality").hidden = !dvdv.est;
   if (dvdv.est) $("dvd-quality").textContent = file ? vfileQualityText(dvdv.est, kind) : cd ? vcdQualityText(dvdv.est, kind) : dvdQualityText(dvdv.est);
   $("dvd-iso").disabled = disc.running || (win && !file) || !dvdv.videos.length || !dvdv.est;
+  if (typeof renderDvdLangs === "function") renderDvdLangs();
   if (typeof renderDvdMenu === "function") renderDvdMenu();
   renderDiscDrive("dvdv");
   if (win && !file) $("disc-dvdv-go").disabled = true;
@@ -4749,6 +4761,7 @@ async function dvdPlan() {
     chapters: parseInt($("dvd-chapters").value, 10) || 0,
     title: $("dvd-title").value.trim(),
     menu: typeof menuForPlan === "function" ? await menuForPlan() : null,
+    ...(typeof langsForPlan === "function" ? langsForPlan() : {}),
   };
 }
 

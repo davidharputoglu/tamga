@@ -1050,3 +1050,11 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 
 /* 0.1.47 : case éteinte (VCD : qualité fixe). */
 label.check.off { opacity: .5; cursor: not-allowed; }
+
+/* 0.1.49 : langues et sous-titres du DVD. */
+.dvd-langs { border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+.dvd-langs h3 { margin: 0 0 8px; font-size: 1rem; }
+.dvd-lang-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.dvd-lang-row > span { min-width: 150px; }
+.dvd-lang-row select { flex: 1; max-width: 320px; }
+.dvd-langs-line { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }

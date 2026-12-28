@@ -419,6 +419,31 @@ jobs:
           truncate -s 50M /tmp/cd2.img
           if TAMGA_DISC_TEST_KIND=CD-R $T disque dvd-video videos --graveur stdio:/tmp/cd2.img 2> cd.txt; then exit 1; fi
           cat cd.txt; grep -q "pas sur un CD\|not on a CD" cd.txt
+      - name: DVD vidéo — deux langues et des sous-titres (dans la vidéo et en .srt à côté), rangés par langue
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          fc-match -f '%{file}\n' 'DejaVu Sans:bold' || sudo apt-get install -y -qq fonts-dejavu-core
+          mkdir -p langues
+          printf '1\n00:00:01,000 --> 00:00:04,000\nBonjour, été à Metz\n' > dedans.srt
+          ffmpeg -v error -f lavfi -i testsrc2=size=1280x720:rate=25:duration=6 -f lavfi -i sine=f=400:duration=6 -f lavfi -i sine=f=800:duration=6 -i dedans.srt -map 0 -map 1 -map 2 -map 3 -c:s srt -metadata:s:a:0 language=fre -metadata:s:a:1 language=eng -metadata:s:s:0 language=fre -shortest langues/01-film.mkv
+          ffmpeg -v error -f lavfi -i testsrc=size=640x480:rate=25:duration=5 -f lavfi -i sine=duration=5 -shortest langues/02-court.mp4
+          printf '1\r\n00:00:00,500 --> 00:00:03,000\r\n<i>Hello \xe9t\xe9</i>\r\n' > langues/02-court.en.srt
+          $T disque dvd-video langues --liste 2>&1 | tee langues.txt
+          grep -q "son / sound : fr, en" langues.txt
+          grep -q "sous-titres / subtitles : fr" langues.txt
+          grep -q "sous-titres / subtitles : en" langues.txt
+          $T disque dvd-video langues --sous-titres-affiches --iso langues.iso 2>&1 | tail -2
+          xorriso -osirrox on -indev langues.iso -extract /VIDEO_TS/VTS_01_1.VOB langues.vob 2>/dev/null
+          ffprobe -v error -probesize 50M -analyzeduration 20M -show_entries stream=codec_name,id -of csv=p=0 langues.vob | tee flux.txt
+          grep -q "ac3,0x80" flux.txt
+          grep -q "ac3,0x81" flux.txt
+          grep -q "dvd_subtitle,0x20" flux.txt
+          grep -q "dvd_subtitle,0x21" flux.txt
+          # Les sous-titres sont vraiment dessinés (une image avec le texte par-dessus diffère de l'image seule).
+          ffmpeg -v error -probesize 50M -analyzeduration 20M -i langues.vob -filter_complex "[0:v][0:s:0]overlay[o]" -map "[o]" -ss 2.5 -frames:v 1 avec.png
+          ffmpeg -v error -probesize 50M -analyzeduration 20M -i langues.vob -ss 2.5 -frames:v 1 sans.png
+          ! cmp -s avec.png sans.png
       - name: VCD, SVCD, CVD — vcdimager installé par TAMGA (--oui), image CUE/BIN lue, gravé (faux graveur), DVD refusé
         run: |
           set -x

@@ -3,6 +3,33 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.49] - 2026-12-28 — Langues et sous-titres du DVD
+
+### Ajouté
+- **Plusieurs langues** sur le DVD vidéo (Linux) : toutes les pistes de son des vidéos sont gardées (8 au plus) et
+  **rangées par langue** : une piste « Français », une piste « Anglais »… (une vidéo qui n'a pas une langue garde sa
+  propre piste à cette place). Chaque piste porte sa langue, que les lecteurs montrent.
+- **Sous-titres** : ceux qui sont dans la vidéo (texte : SRT, ASS, MOV, WebVTT) et les fichiers posés à côté avec le
+  même nom (« film.srt », « film.fr.srt », « film.English.srt »…) sont pris tout seuls ; « + Sous-titres » dans la
+  ligne d'une vidéo en ajoute d'autres (.srt, .ass, .ssa, .vtt). Ils sont dessinés sur le DVD (texte avec un contour
+  noir, accents compris ; les vieux fichiers en Windows-1252 sont lus correctement ; les marques de style sont
+  enlevées), rangés par langue comme le son.
+- Partie **« Langues et sous-titres »** de l'écran : la langue de chaque piste (corrigeable), retirer une piste de
+  sous-titres, « Sous-titres affichés dès le début », taille (petite, moyenne, grande) et couleur (blanc ou jaune).
+- **Page « Langues » dans le menu** (case cochée d'office, quand il y a de quoi choisir) : deux colonnes « Son » et
+  « Sous-titres » (avec « Sans sous-titres ») ; le choix fait à la télécommande est gardé pour le film.
+- La qualité choisie compte la place des pistes en plus (un DVD lit 9,8 Mbit/s au plus en tout).
+- Ligne de commande : `tamga disque dvd-video` garde toutes les langues et prend les sous-titres tout seul ;
+  `--liste` montre les langues de chaque vidéo ; `--sous-titres-affiches`.
+
+### Tests
+- Unitaires : codes de langue (fre → fr, English → en…), fichiers de sous-titres à côté d'une vidéo, nettoyage des
+  sous-titres (Windows-1252, marques de style), pistes lues dans une vidéo (son, sous-titres texte, images de
+  sous-titres ignorées), rangement par langue, boutons du menu des langues, fichier de dvdauthor (langues,
+  sous-titres, choix du menu mis au début du film) ; un vrai DVD avec deux langues et deux pistes de sous-titres.
+- Test du graveur (Linux) : DVD fait en ligne de commande avec deux langues et des sous-titres (dans la vidéo et en
+  .srt à côté) : deux pistes AC-3 et deux pistes de sous-titres dans la vidéo du DVD, et le texte bien dessiné.
+
 ## [0.1.48] - 2026-12-28 — Disques de fichiers vidéo (DivX, MKV, MP4)
 
 ### Ajouté

@@ -73,6 +73,109 @@ pub struct Video {
     /// Images par seconde (0 : inconnu).
     #[serde(default)]
     pub fps: f64,
+    /// Pistes de son (langues).
+    #[serde(default)]
+    pub audios: Vec<Track>,
+    /// Sous-titres en texte : ceux de la vidéo, puis les fichiers à côté d'elle (« film.fr.srt »…).
+    #[serde(default)]
+    pub subs: Vec<Track>,
+}
+
+/// Une piste de son ou de sous-titres d'une vidéo.
+#[derive(Clone, Debug, Default, Serialize, serde::Deserialize, PartialEq)]
+pub struct Track {
+    /// Langue (deux lettres : « fr », « en »… ; vide : inconnue).
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub title: String,
+    /// Numéro de la piste dans la vidéo, parmi celles de son genre.
+    #[serde(default)]
+    pub stream: usize,
+    /// Fichier de sous-titres (sinon : dans la vidéo).
+    #[serde(default)]
+    pub file: Option<String>,
+}
+
+/// Langue à deux lettres (pour le DVD) d'après un code à trois lettres, un nom ou deux lettres ; vide si
+/// inconnue.
+pub fn lang_code(text: &str) -> String {
+    let t = text.trim().to_lowercase();
+    let code = match t.as_str() {
+        "fre" | "fra" | "french" | "français" | "francais" => "fr",
+        "eng" | "english" | "anglais" => "en",
+        "tur" | "turkish" | "türkçe" | "turkce" | "turc" => "tr",
+        "ara" | "arabic" | "arabe" => "ar",
+        "ger" | "deu" | "german" | "deutsch" | "allemand" => "de",
+        "spa" | "spanish" | "español" | "espanol" | "espagnol" => "es",
+        "ita" | "italian" | "italiano" | "italien" => "it",
+        "por" | "portuguese" | "português" | "portugais" => "pt",
+        "dut" | "nld" | "dutch" | "nederlands" | "néerlandais" => "nl",
+        "rus" | "russian" | "russe" => "ru",
+        "jpn" | "japanese" | "japonais" => "ja",
+        "chi" | "zho" | "chinese" | "chinois" => "zh",
+        "kor" | "korean" | "coréen" => "ko",
+        "pol" | "polish" | "polonais" => "pl",
+        "gre" | "ell" | "greek" | "grec" => "el",
+        "swe" | "swedish" | "suédois" => "sv",
+        "dan" | "danish" | "danois" => "da",
+        "nor" | "nob" | "norwegian" | "norvégien" => "no",
+        "fin" | "finnish" | "finnois" => "fi",
+        "heb" | "hebrew" | "hébreu" => "he",
+        "hin" | "hindi" => "hi",
+        "per" | "fas" | "persian" | "persan" => "fa",
+        "kur" | "kurdish" | "kurde" => "ku",
+        "aze" | "azerbaijani" | "azéri" => "az",
+        "rum" | "ron" | "romanian" | "roumain" => "ro",
+        "hun" | "hungarian" | "hongrois" => "hu",
+        "cze" | "ces" | "czech" | "tchèque" => "cs",
+        "ukr" | "ukrainian" | "ukrainien" => "uk",
+        "bul" | "bulgarian" | "bulgare" => "bg",
+        "srp" | "serbian" | "serbe" => "sr",
+        "hrv" | "croatian" | "croate" => "hr",
+        "bos" | "bosnian" | "bosniaque" => "bs",
+        "alb" | "sqi" | "albanian" | "albanais" => "sq",
+        "arm" | "hye" | "armenian" | "arménien" => "hy",
+        "geo" | "kat" | "georgian" | "géorgien" => "ka",
+        "vie" | "vietnamese" | "vietnamien" => "vi",
+        "tha" | "thai" | "thaï" => "th",
+        "ind" | "indonesian" | "indonésien" => "id",
+        "cat" | "catalan" => "ca",
+        "baq" | "eus" | "basque" => "eu",
+        "bre" | "breton" => "br",
+        "cor" | "corse" | "corsican" | "cos" => "co",
+        "lat" | "latin" => "la",
+        _ if t.len() == 2 && t.chars().all(|c| c.is_ascii_lowercase()) => return t,
+        _ => "",
+    };
+    code.to_string()
+}
+
+/// Sous-titres en texte que TAMGA sait dessiner sur le DVD.
+pub const TEXT_SUBS: &[&str] = &["subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"];
+/// Fichiers de sous-titres reconnus à côté d'une vidéo.
+pub const SUB_EXT: &[&str] = &["srt", "ass", "ssa", "vtt"];
+
+/// Fichiers de sous-titres posés à côté de la vidéo et qui portent son nom (« film.srt », « film.fr.srt »,
+/// « film.English.srt »…), dans l'ordre des noms.
+pub fn side_subs(video: &Path) -> Vec<Track> {
+    let (Some(dir), Some(stem)) = (video.parent(), video.file_stem().map(|s| s.to_string_lossy().to_lowercase())) else { return Vec::new() };
+    let Ok(rd) = std::fs::read_dir(if dir.as_os_str().is_empty() { Path::new(".") } else { dir }) else { return Vec::new() };
+    let mut files: Vec<PathBuf> = rd
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().map(|e| SUB_EXT.contains(&e.to_string_lossy().to_lowercase().as_str())).unwrap_or(false))
+        .filter(|p| p.file_stem().map(|s| { let s = s.to_string_lossy().to_lowercase(); s == stem || s.starts_with(&format!("{stem}.")) }).unwrap_or(false))
+        .collect();
+    files.sort();
+    files
+        .into_iter()
+        .map(|p| {
+            let s = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            let lang = s.rsplit('.').next().filter(|_| s.contains('.')).map(lang_code).unwrap_or_default();
+            Track { lang, title: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), stream: 0, file: Some(p.to_string_lossy().into_owned()) }
+        })
+        .collect()
 }
 
 /// Fichiers vidéo que TAMGA sait mettre sur un DVD, d'après leur extension.
@@ -116,6 +219,19 @@ pub fn video_from_probe(path: &Path, json: &str) -> Result<Video> {
         height,
         dar,
         audio: streams.iter().any(|s| s["codec_type"] == "audio"),
+        audios: streams
+            .iter()
+            .filter(|s| s["codec_type"] == "audio")
+            .enumerate()
+            .map(|(k, s)| Track { lang: s["tags"]["language"].as_str().map(lang_code).unwrap_or_default(), title: s["tags"]["title"].as_str().unwrap_or("").trim().to_string(), stream: k, file: None })
+            .collect(),
+        subs: streams
+            .iter()
+            .filter(|s| s["codec_type"] == "subtitle")
+            .enumerate()
+            .filter(|(_, s)| s["codec_name"].as_str().is_some_and(|c| TEXT_SUBS.contains(&c)))
+            .map(|(k, s)| Track { lang: s["tags"]["language"].as_str().map(lang_code).unwrap_or_default(), title: s["tags"]["title"].as_str().unwrap_or("").trim().to_string(), stream: k, file: None })
+            .collect(),
         fps: ["avg_frame_rate", "r_frame_rate"]
             .iter()
             .filter_map(|k| vs[*k].as_str())
@@ -140,7 +256,9 @@ pub fn video(path: &Path) -> Result<Video> {
     if !out.status.success() {
         bail!("err.dvd_unreadable: {}", path.display());
     }
-    video_from_probe(path, &String::from_utf8_lossy(&out.stdout))
+    let mut v = video_from_probe(path, &String::from_utf8_lossy(&out.stdout))?;
+    v.subs.extend(side_subs(path));
+    Ok(v)
 }
 
 #[allow(unused_variables)]
@@ -171,17 +289,26 @@ pub struct Encoding {
 /// moins si c'est nécessaire pour que tout tienne). Erreur err.dvd_too_long : même à la qualité la plus
 /// basse, ça ne tient pas.
 pub fn choose(seconds: &[f64], dars: &[f64], norm: Norm, fill: bool, capacity: u64) -> Result<Encoding> {
+    choose_with(seconds, dars, norm, fill, capacity, 1, 0)
+}
+
+/// Comme `choose`, avec `audios` pistes de son et `subs` pistes de sous-titres (place et débit comptés : un
+/// DVD lit au plus 9,8 Mbit/s en tout).
+pub fn choose_with(seconds: &[f64], dars: &[f64], norm: Norm, fill: bool, capacity: u64, audios: usize, subs: usize) -> Result<Encoding> {
     let total: f64 = seconds.iter().sum();
     if total <= 0.0 {
         bail!("err.dvd_nothing");
     }
-    let room_kbps = (capacity as f64 * MARGIN * 8.0 / 1000.0 / total) - AUDIO_KBPS as f64;
+    let audios = audios.clamp(1, 8) as u32;
+    let extra = AUDIO_KBPS * audios + 10 * subs.min(32) as u32;
+    let room_kbps = (capacity as f64 * MARGIN * 8.0 / 1000.0 / total) - extra as f64;
     if room_kbps < MIN_VIDEO_KBPS as f64 {
         bail!("err.dvd_too_long");
     }
-    let want = if fill { MAX_VIDEO_KBPS as f64 } else { NORMAL_VIDEO_KBPS as f64 };
+    let top = MAX_VIDEO_KBPS.min(9600 - extra) as f64;
+    let want = if fill { top } else { (NORMAL_VIDEO_KBPS as f64).min(top) };
     let video_kbps = room_kbps.min(want).floor() as u32;
-    let at_max = fill && room_kbps >= MAX_VIDEO_KBPS as f64;
+    let at_max = fill && room_kbps >= top;
     // Peu de débit : une image plus petite reste plus nette (comme les DVD de longue durée).
     let (width, height) = if video_kbps >= 3000 {
         (720, norm.height())
@@ -193,7 +320,7 @@ pub fn choose(seconds: &[f64], dars: &[f64], norm: Norm, fill: bool, capacity: u
     // 16:9 si la plupart des vidéos sont larges ; le 16:9 n'existe qu'en pleine largeur (720).
     let wide_count = dars.iter().filter(|d| **d > 1.55).count();
     let wide = width == 720 && wide_count * 2 >= dars.len().max(1);
-    let bytes = (total * (video_kbps + AUDIO_KBPS) as f64 * 1000.0 / 8.0 * 1.03) as u64;
+    let bytes = (total * (video_kbps + extra) as f64 * 1000.0 / 8.0 * 1.03) as u64;
     Ok(Encoding { width, height, wide, video_kbps, audio_kbps: AUDIO_KBPS, bytes, at_max })
 }
 
@@ -228,13 +355,29 @@ fn gcd(a: u64, b: u64) -> u64 {
 
 /// Convertit une vidéo pour le DVD (MPEG-2, son AC-3 ; un silence si la vidéo n'a pas de son).
 pub fn encode(v: &Video, enc: &Encoding, norm: Norm, out: &Path, progress: &dyn Fn(f64)) -> Result<()> {
+    encode_with(v, enc, norm, &[0], out, progress)
+}
+
+/// Convertit une vidéo avec une piste de son par élément de `map` : le numéro de la piste de la vidéo à y
+/// mettre (un silence si la vidéo n'a pas de son).
+pub fn encode_with(v: &Video, enc: &Encoding, norm: Norm, map: &[usize], out: &Path, progress: &dyn Fn(f64)) -> Result<()> {
+    let audios = map.len().max(1);
     let ffmpeg = crate::audiocd::tool("ffmpeg").ok_or_else(|| anyhow!("err.audio_need_ffmpeg"))?;
     let mut c = Command::new(ffmpeg);
     c.args(["-nostdin", "-hide_banner", "-v", "error", "-nostats", "-y", "-i"]).arg(&v.path);
-    if v.audio {
-        c.args(["-map", "0:v:0", "-map", "0:a:0"]);
+    let have = if v.audio { v.audios.len().max(1) } else { 0 };
+    if have == 0 {
+        c.args(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-map", "0:v:0"]);
+        for _ in 0..audios.max(1) {
+            c.args(["-map", "1:a:0"]);
+        }
+        c.arg("-shortest");
     } else {
-        c.args(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-map", "0:v:0", "-map", "1:a:0", "-shortest"]);
+        c.args(["-map", "0:v:0"]);
+        for k in 0..audios {
+            let src = map.get(k).copied().unwrap_or(0);
+            c.arg("-map").arg(format!("0:a:{}", if src < have { src } else { 0 }));
+        }
     }
     c.args(["-sn", "-dn", "-vf", &filter(v.dar, enc, norm)]);
     c.args(["-target", if norm == Norm::Pal { "pal-dvd" } else { "ntsc-dvd" }]);
@@ -276,10 +419,19 @@ pub fn author_xml(files: &[(String, f64)], enc: &Encoding, norm: Norm, every: u3
 /// Comme author_xml, avec les pages du menu : (fichier, commandes de ses boutons). Le DVD commence par la
 /// première page ; à la fin du film, il revient au menu.
 pub fn author_xml_menu(files: &[(String, f64)], enc: &Encoding, norm: Norm, every: u32, menus: &[(String, Vec<String>)]) -> String {
+    author_xml_full(files, enc, norm, every, menus, &[String::new()], &[], false)
+}
+
+/// Le DVD entier : menus, langues des pistes de son, pistes de sous-titres (`sub_on` : la première affichée
+/// dès le début). Avec un menu, les choix faits dans le menu (g1, g2) sont mis au début du film.
+#[allow(clippy::too_many_arguments)]
+pub fn author_xml_full(files: &[(String, f64)], enc: &Encoding, norm: Norm, every: u32, menus: &[(String, Vec<String>)], audio_langs: &[String], sub_langs: &[String], sub_on: bool) -> String {
+    let langs_used = audio_langs.len() > 1 || !sub_langs.is_empty();
     let mut x = if menus.is_empty() {
         String::from("<dvdauthor dest=\"DVD\">\n  <vmgm />\n  <titleset>\n    <titles>\n")
     } else {
-        let mut m = String::from("<dvdauthor dest=\"DVD\" jumppad=\"yes\">\n  <vmgm>\n    <fpc>jump vmgm menu 1;</fpc>\n    <menus>\n");
+        let start = if langs_used { format!("g1=0; g2={}; ", if sub_on && !sub_langs.is_empty() { 64 } else { 0 }) } else { String::new() };
+        let mut m = format!("<dvdauthor dest=\"DVD\" jumppad=\"yes\">\n  <vmgm>\n    <fpc>{start}jump vmgm menu 1;</fpc>\n    <menus>\n");
         m += &format!("      <video format=\"{}\" aspect=\"4:3\" />\n      <audio format=\"ac3\" />\n", norm.name());
         for (i, (file, cmds)) in menus.iter().enumerate() {
             m += &format!("      <pgc{}>\n        <vob file=\"{file}\" pause=\"0\" />\n", if i == 0 { " entry=\"title\"" } else { "" });
@@ -292,7 +444,23 @@ pub fn author_xml_menu(files: &[(String, f64)], enc: &Encoding, norm: Norm, ever
         m
     };
     x += &format!("      <video format=\"{}\" aspect=\"{}\"{} />\n", norm.name(), if enc.wide { "16:9" } else { "4:3" }, if enc.wide { " widescreen=\"nopanscan\"" } else { "" });
-    x += "      <audio format=\"ac3\" channels=\"2\" />\n      <pgc>\n";
+    for l in audio_langs.iter().take(8) {
+        let l = lang_code(l);
+        x += &if l.is_empty() { "      <audio format=\"ac3\" channels=\"2\" />\n".to_string() } else { format!("      <audio format=\"ac3\" channels=\"2\" lang=\"{l}\" />\n") };
+    }
+    if audio_langs.is_empty() {
+        x += "      <audio format=\"ac3\" channels=\"2\" />\n";
+    }
+    for l in sub_langs.iter().take(32) {
+        let l = lang_code(l);
+        x += &if l.is_empty() { "      <subpicture />\n".to_string() } else { format!("      <subpicture lang=\"{l}\" />\n") };
+    }
+    x += "      <pgc>\n";
+    if langs_used && !menus.is_empty() {
+        x += "        <pre>audio=g1; subtitle=g2;</pre>\n";
+    } else if sub_on && !sub_langs.is_empty() {
+        x += "        <pre>subtitle=64;</pre>\n";
+    }
     for (f, secs) in files {
         x += &format!("        <vob file=\"{f}\" chapters=\"{}\" />\n", chapters(*secs, every));
     }
@@ -348,6 +516,125 @@ pub struct Plan {
     /// Menu du DVD (pages dessinées par l'écran de TAMGA) ; rien : le DVD commence tout de suite.
     #[serde(default)]
     pub menu: Option<Menu>,
+    /// Langue de chaque piste de son du DVD (vide : autant de pistes que la vidéo qui en a le plus).
+    #[serde(default)]
+    pub audio_langs: Vec<String>,
+    /// Pour chaque vidéo, sa piste de son (numéro) dans chaque piste du DVD (vide : rangées par langue).
+    #[serde(default)]
+    pub audio_map: Vec<Vec<usize>>,
+    /// Pistes de sous-titres du DVD.
+    #[serde(default)]
+    pub subs: Vec<SubStream>,
+    /// Sous-titres affichés dès le début (la première piste).
+    #[serde(default)]
+    pub sub_on: bool,
+    /// Taille des sous-titres : « small », « large » ; sinon moyenne.
+    #[serde(default)]
+    pub sub_size: String,
+    /// Couleur des sous-titres : « yellow » ; sinon blanc.
+    #[serde(default)]
+    pub sub_color: String,
+}
+
+/// Une piste de sous-titres du DVD : sa langue, et pour chaque vidéo (dans l'ordre) d'où viennent ses
+/// sous-titres : « stream:N » (dans la vidéo), un fichier (.srt, .ass, .ssa, .vtt), ou rien.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct SubStream {
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub sources: Vec<Option<String>>,
+}
+
+/// Range les pistes des vidéos (son ou sous-titres) en pistes du DVD, par langue : une piste du DVD par
+/// langue (dans l'ordre où elles apparaissent), 8 au plus. Une piste sans langue va dans la première piste du
+/// DVD que sa vidéo n'a pas encore remplie (sinon une nouvelle). Rend les langues des pistes du DVD et, pour
+/// chaque vidéo, le numéro de sa piste dans chaque piste du DVD (rien : elle n'en a pas).
+pub fn group_tracks(lists: &[&[Track]]) -> (Vec<String>, Vec<Vec<Option<usize>>>) {
+    let mut langs: Vec<String> = Vec::new();
+    for l in lists {
+        for t in l.iter() {
+            if !t.lang.is_empty() && !langs.contains(&t.lang) && langs.len() < 8 {
+                langs.push(t.lang.clone());
+            }
+        }
+    }
+    let mut map: Vec<Vec<Option<usize>>> = lists.iter().map(|_| vec![None; langs.len()]).collect();
+    for (v, l) in lists.iter().enumerate() {
+        for (i, t) in l.iter().enumerate() {
+            if let Some(k) = langs.iter().position(|x| *x == t.lang) {
+                if map[v][k].is_none() {
+                    map[v][k] = Some(i);
+                }
+            }
+        }
+    }
+    for (v, l) in lists.iter().enumerate() {
+        for (i, t) in l.iter().enumerate() {
+            if !t.lang.is_empty() && langs.contains(&t.lang) {
+                continue;
+            }
+            if let Some(k) = (0..langs.len()).find(|k| map[v][*k].is_none()) {
+                map[v][k] = Some(i);
+            } else if langs.len() < 8 {
+                langs.push(String::new());
+                for m in map.iter_mut() {
+                    m.push(None);
+                }
+                let k = langs.len() - 1;
+                map[v][k] = Some(i);
+            }
+        }
+    }
+    (langs, map)
+}
+
+/// Les pistes de sous-titres faites d'office : rangées par langue (voir `group_tracks`).
+pub fn auto_subs(videos: &[Video]) -> Vec<SubStream> {
+    let lists: Vec<&[Track]> = videos.iter().map(|v| v.subs.as_slice()).collect();
+    let (langs, map) = group_tracks(&lists);
+    langs
+        .into_iter()
+        .enumerate()
+        .map(|(k, lang)| SubStream {
+            lang,
+            sources: videos.iter().zip(&map).map(|(v, m)| m[k].map(|i| { let t = &v.subs[i]; t.file.clone().unwrap_or_else(|| format!("stream:{}", t.stream)) })).collect(),
+        })
+        .collect()
+}
+
+/// Langues des pistes de son du DVD : celles du plan, sinon celles des vidéos rangées par langue. Au moins
+/// une piste, 8 au plus.
+pub fn audio_langs(plan: &Plan, videos: &[Video]) -> Vec<String> {
+    if !plan.audio_langs.is_empty() {
+        return plan.audio_langs.iter().take(8).map(|l| lang_code(l)).collect();
+    }
+    let lists: Vec<&[Track]> = videos.iter().map(|v| v.audios.as_slice()).collect();
+    let (langs, _) = group_tracks(&lists);
+    if langs.is_empty() {
+        vec![String::new()]
+    } else {
+        langs
+    }
+}
+
+/// Pour chaque vidéo, sa piste de son dans chaque piste du DVD (celles du plan, sinon rangées par langue ;
+/// une vidéo sans cette langue garde sa première piste).
+pub fn audio_map(plan: &Plan, videos: &[Video], n: usize) -> Vec<Vec<usize>> {
+    let lists: Vec<&[Track]> = videos.iter().map(|v| v.audios.as_slice()).collect();
+    let (_, auto) = group_tracks(&lists);
+    videos
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            (0..n)
+                .map(|k| {
+                    let have = v.audios.len().max(1);
+                    plan.audio_map.get(i).and_then(|m| m.get(k).copied()).or_else(|| auto.get(i).and_then(|m| m.get(k).copied().flatten())).filter(|x| *x < have).unwrap_or(0)
+                })
+                .collect()
+        })
+        .collect()
 }
 
 /// Menu du DVD : des pages (fond avec textes et boutons, dessinés par l'écran), leurs boutons, et une musique
@@ -393,6 +680,22 @@ pub fn chapter_list(seconds: &[f64], every: u32) -> Vec<(usize, f64)> {
 
 /// La commande du lecteur de DVD pour un bouton.
 pub fn button_command(action: &str, starts: &[usize]) -> Result<String> {
+    button_command_at(action, starts, 0)
+}
+
+/// Même chose, pour un bouton de la page `page` (depuis 0) : « audio:N » (piste de son N, depuis 0),
+/// « sub:N » (sous-titres N affichés), « sub:off » (sans sous-titres) gardent le choix (g1 : son, g2 :
+/// sous-titres, mis au début du film) et restent sur la page.
+pub fn button_command_at(action: &str, starts: &[usize], page: usize) -> Result<String> {
+    if let Some(n) = action.strip_prefix("audio:").and_then(|n| n.parse::<usize>().ok()).filter(|n| *n < 8) {
+        return Ok(format!("g1={n}; jump menu {};", page + 1));
+    }
+    if action == "sub:off" {
+        return Ok(format!("g2=0; jump menu {};", page + 1));
+    }
+    if let Some(n) = action.strip_prefix("sub:").and_then(|n| n.parse::<usize>().ok()).filter(|n| *n < 32) {
+        return Ok(format!("g2={}; jump menu {};", 64 + n, page + 1));
+    }
     let (kind, n) = action.split_once(':').map(|(k, n)| (k, n.parse::<usize>().ok())).unwrap_or((action, None));
     Ok(match (kind, n) {
         ("all", _) => "jump title 1;".into(),
@@ -560,7 +863,11 @@ pub fn make_iso(plan: &Plan, capacity: u64, iso: &Path, progress: &dyn Fn(&str, 
     let videos: Vec<Video> = plan.videos.iter().map(|p| video(Path::new(p))).collect::<Result<_>>()?;
     let secs: Vec<f64> = videos.iter().map(|v| v.seconds).collect();
     let dars: Vec<f64> = videos.iter().map(|v| v.dar).collect();
-    let enc = choose(&secs, &dars, plan.norm, plan.fill, capacity)?;
+    let alangs = audio_langs(plan, &videos);
+    let amap = audio_map(plan, &videos, alangs.len());
+    let subs: Vec<&SubStream> = plan.subs.iter().take(32).collect();
+    let enc = choose_with(&secs, &dars, plan.norm, plan.fill, capacity, alangs.len(), subs.len())?;
+    let font = if subs.iter().any(|s| s.sources.iter().any(Option::is_some)) { Some(subtitle_font().ok_or_else(|| anyhow!("err.dvd_sub_font"))?) } else { None };
     crate::vlog!("dvd", "{} vidéo(s), {:.0} s, {:?}, réglages {enc:?}", videos.len(), secs.iter().sum::<f64>(), plan.norm);
     // Place : les vidéos converties, puis le DVD rangé (les vidéos converties sont alors effacées), puis
     // l'image (le DVD rangé est effacé ensuite).
@@ -579,7 +886,19 @@ pub fn make_iso(plan: &Plan, capacity: u64, iso: &Path, progress: &dyn Fn(&str, 
     progress("convert", 0);
     for (i, v) in videos.iter().enumerate() {
         let name = format!("video{:02}.mpg", i + 1);
-        encode(v, &enc, plan.norm, &dir.path().join(&name), &|f| progress("convert", (((done + f * v.seconds) / total) * 100.0).min(99.0) as u32))?;
+        let out = dir.path().join(&name);
+        encode_with(v, &enc, plan.norm, &amap[i], &out, &|f| progress("convert", (((done + f * v.seconds) / total) * 100.0).min(99.0) as u32))?;
+        // Sous-titres : dessinés par spumux, une piste après l'autre.
+        for (n, st) in subs.iter().enumerate() {
+            let Some(Some(src)) = st.sources.get(i) else { continue };
+            let srt = dir.path().join(format!("video{:02}-{n}.srt", i + 1));
+            subtitle_srt(src, Path::new(&v.path), &srt)?;
+            let xml = dir.path().join(format!("video{:02}-{n}.xml", i + 1));
+            std::fs::write(&xml, spumux_sub_xml(&srt, font.as_deref().unwrap_or(Path::new("")), plan.norm, &plan.sub_size, &plan.sub_color))?;
+            add_subpicture(&out, n, &xml).map_err(|e| anyhow!("err.dvd_subtitles: {} — {e}", Path::new(src.strip_prefix("stream:").map(|_| v.path.as_str()).unwrap_or(src)).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default()))?;
+            let _ = std::fs::remove_file(&srt);
+            let _ = std::fs::remove_file(&xml);
+        }
         done += v.seconds;
         files.push((name, v.seconds));
     }
@@ -597,14 +916,15 @@ pub fn make_iso(plan: &Plan, capacity: u64, iso: &Path, progress: &dyn Fn(&str, 
             n += chapters(*s, plan.chapters).split(',').count();
         }
         for (i, page) in menu.pages.iter().enumerate() {
-            let cmds: Vec<String> = page.buttons.iter().map(|b| button_command(&b.action, &starts)).collect::<Result<_>>()?;
+            let cmds: Vec<String> = page.buttons.iter().map(|b| button_command_at(&b.action, &starts, i)).collect::<Result<_>>()?;
             let file = menu_video(dir.path(), i, page, plan.norm, music.as_deref(), secs)?;
             menus.push((file, cmds));
             progress("menu", ((i + 1) * 100 / menu.pages.len()) as u32);
         }
     }
     progress("author", 0);
-    std::fs::write(dir.path().join("dvd.xml"), author_xml_menu(&files, &enc, plan.norm, plan.chapters, &menus))?;
+    let sub_langs: Vec<String> = subs.iter().map(|s| s.lang.clone()).collect();
+    std::fs::write(dir.path().join("dvd.xml"), author_xml_full(&files, &enc, plan.norm, plan.chapters, &menus, &alangs, &sub_langs, plan.sub_on))?;
     let mut c = Command::new("dvdauthor");
     c.current_dir(dir.path()).env("VIDEO_FORMAT", if plan.norm == Norm::Pal { "PAL" } else { "NTSC" }).args(["-x", "dvd.xml"]);
     crate::disc::run_lines(c, &mut |_| {}).map_err(|e| anyhow!("err.dvd_author: {}", e.lines().filter(|l| l.contains("ERR")).last().unwrap_or("")))?;
@@ -627,6 +947,141 @@ pub fn make_iso(plan: &Plan, capacity: u64, iso: &Path, progress: &dyn Fn(&str, 
     std::fs::rename(&tmp, iso)?;
     progress("image", 100);
     Ok(enc)
+}
+
+/* ------------------------------------------------------------------ sous-titres */
+
+/// Police des sous-titres (DejaVu Sans, Liberation Sans, Noto Sans… : celle que fontconfig propose).
+pub fn subtitle_font() -> Option<PathBuf> {
+    for name in ["DejaVu Sans:bold", "Liberation Sans:bold", "Noto Sans:bold", "sans-serif:bold"] {
+        if let Ok(o) = Command::new("fc-match").args(["-f", "%{file}", name]).output() {
+            let p = PathBuf::from(String::from_utf8_lossy(&o.stdout).trim());
+            if p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ttf") || e.eq_ignore_ascii_case("otf")) {
+                return Some(p);
+            }
+        }
+    }
+    ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/DejaVuSans-Bold.ttf", "/usr/share/fonts/liberation/LiberationSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
+        .iter()
+        .map(PathBuf::from)
+        .find(|p| p.is_file())
+}
+
+/// Texte de sous-titres propre pour spumux : UTF-8 (les vieux fichiers en Windows-1252 sont convertis), sans
+/// les marques de style (<i>, {\an8}…), fins de ligne Unix.
+pub fn clean_srt(bytes: &[u8]) -> String {
+    let text = match std::str::from_utf8(bytes) {
+        Ok(t) => t.to_string(),
+        // Windows-1252 : les octets 0x80-0x9F ont leurs propres lettres (€, œ, ’…), le reste comme Latin-1.
+        Err(_) => bytes
+            .iter()
+            .map(|&b| match b {
+                0x80 => '€',
+                0x82 => '‚',
+                0x84 => '„',
+                0x85 => '…',
+                0x8C => 'Œ',
+                0x91 => '‘',
+                0x92 => '’',
+                0x93 => '“',
+                0x94 => '”',
+                0x96 => '–',
+                0x97 => '—',
+                0x9C => 'œ',
+                0x9F => 'Ÿ',
+                b => b as char,
+            })
+            .collect(),
+    };
+    let text = text.trim_start_matches('\u{feff}').replace("\r\n", "\n").replace('\r', "\n");
+    let mut out = String::with_capacity(text.len());
+    let mut skip: Option<char> = None;
+    for c in text.chars() {
+        match (skip, c) {
+            (Some(end), c) if c == end => skip = None,
+            (Some(_), _) => {}
+            (None, '<') => skip = Some('>'),
+            (None, '{') => skip = Some('}'),
+            (None, c) => out.push(c),
+        }
+    }
+    out
+}
+
+/// Prépare les sous-titres d'une vidéo en .srt : `src` est « stream:N » (dans la vidéo) ou un fichier.
+pub fn subtitle_srt(src: &str, video: &Path, out: &Path) -> Result<()> {
+    let raw = out.with_extension("raw.srt");
+    let from_ffmpeg = |input: &Path, map: Option<String>| -> Result<()> {
+        let ffmpeg = crate::audiocd::tool("ffmpeg").ok_or_else(|| anyhow!("err.audio_need_ffmpeg"))?;
+        let mut c = Command::new(ffmpeg);
+        c.args(["-nostdin", "-hide_banner", "-v", "error", "-y", "-i"]).arg(input);
+        if let Some(m) = map {
+            c.arg("-map").arg(m);
+        }
+        c.args(["-c:s", "srt", "-f", "srt"]).arg(&raw);
+        hide(&mut c);
+        let o = c.output()?;
+        if !o.status.success() {
+            bail!("{}", String::from_utf8_lossy(&o.stderr).lines().last().unwrap_or("ffmpeg"));
+        }
+        Ok(())
+    };
+    if let Some(n) = src.strip_prefix("stream:") {
+        from_ffmpeg(video, Some(format!("0:s:{}", n.parse::<usize>().unwrap_or(0))))?;
+    } else {
+        let p = Path::new(src);
+        if !p.is_file() {
+            bail!("err.disc_missing_file: {src}");
+        }
+        if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("srt")) {
+            std::fs::copy(p, &raw)?;
+        } else {
+            from_ffmpeg(p, None)?;
+        }
+    }
+    let text = clean_srt(&std::fs::read(&raw)?);
+    let _ = std::fs::remove_file(&raw);
+    std::fs::write(out, text)?;
+    Ok(())
+}
+
+/// Fichier de spumux qui dessine un .srt en sous-titres du DVD (texte avec un contour noir, en bas).
+pub fn spumux_sub_xml(srt: &Path, font: &Path, norm: Norm, size: &str, color: &str) -> String {
+    let px = match size {
+        "small" => 22.0,
+        "large" => 34.0,
+        _ => 28.0,
+    };
+    let fill = if color == "yellow" { "rgba(255,225,40,255)" } else { "rgba(255,255,255,255)" };
+    let fps = if norm == Norm::Pal { "25" } else { "29.97" };
+    let esc = |p: &Path| p.to_string_lossy().replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;");
+    format!(
+        "<subpictures format=\"{}\">\n  <stream>\n    <textsub filename=\"{}\" characterset=\"UTF-8\" fontsize=\"{px:.1}\" font=\"{}\" horizontal-alignment=\"center\" vertical-alignment=\"bottom\" left-margin=\"60\" right-margin=\"60\" top-margin=\"20\" bottom-margin=\"{}\" subtitle-fps=\"{fps}\" movie-fps=\"{fps}\" movie-width=\"720\" movie-height=\"{}\" fill-color=\"{fill}\" outline-color=\"rgba(0,0,0,255)\" outline-thickness=\"2.5\" />\n  </stream>\n</subpictures>\n",
+        norm.name().to_uppercase(),
+        esc(srt),
+        esc(font),
+        if norm == Norm::Pal { 40 } else { 34 },
+        norm.height() - 2
+    )
+}
+
+/// Ajoute la piste de sous-titres `n` à une vidéo du DVD (spumux).
+fn add_subpicture(mpg: &Path, n: usize, xml: &Path) -> Result<()> {
+    let tmp = mpg.with_extension("sub.mpg");
+    let input = std::fs::File::open(mpg)?;
+    let output = std::fs::File::create(&tmp)?;
+    let mut c = Command::new("spumux");
+    c.arg("-s").arg(n.to_string()).arg(xml).stdin(input).stdout(output).stderr(std::process::Stdio::piped());
+    if let Some(d) = xml.parent() {
+        c.current_dir(d);
+    }
+    let o = c.output()?;
+    if !o.status.success() {
+        let _ = std::fs::remove_file(&tmp);
+        bail!("{}", String::from_utf8_lossy(&o.stderr).lines().filter(|l| l.contains("ERR")).last().unwrap_or("spumux"));
+    }
+    std::fs::rename(&tmp, mpg)?;
+    Ok(())
 }
 
 /// Place libre (octets) là où est `p` (Linux : df).
@@ -778,6 +1233,119 @@ mod tests {
         assert!(xml.contains("<button name=\"b1\">jump title 1;</button>") && xml.contains("<post>call vmgm menu 1;</post>"));
     }
 
+    /// Langues, sous-titres, choix du menu.
+    #[test]
+    fn languages() {
+        assert_eq!(lang_code("fre"), "fr");
+        assert_eq!(lang_code("English"), "en");
+        assert_eq!(lang_code("TUR"), "tr");
+        assert_eq!(lang_code("de"), "de");
+        assert_eq!(lang_code("und"), "");
+        assert_eq!(lang_code("Version 2"), "");
+        let d = tempfile::tempdir().unwrap();
+        for f in ["film.mp4", "film.fr.srt", "film.English.srt", "film.ass", "autre.srt", "film.fr.txt"] {
+            std::fs::write(d.path().join(f), "x").unwrap();
+        }
+        let s = side_subs(&d.path().join("film.mp4"));
+        let names: Vec<(String, String)> = s.iter().map(|t| (t.title.clone(), t.lang.clone())).collect();
+        assert_eq!(names, vec![("film.English.srt".into(), "en".into()), ("film.ass".into(), "".into()), ("film.fr.srt".into(), "fr".into())]);
+        // Vieux fichier en Windows-1252, avec des marques de style.
+        let old = b"1\r\n00:00:01,000 --> 00:00:02,000\r\n<i>\xc9t\xe9 \x85 Metz</i> {\\an8}\x9c\r\n";
+        assert_eq!(clean_srt(old), "1\n00:00:01,000 --> 00:00:02,000\nÉté … Metz œ\n");
+        assert_eq!(clean_srt("\u{feff}Bonjour".as_bytes()), "Bonjour");
+        // Boutons des langues : le choix est gardé, on reste sur la page.
+        assert_eq!(button_command_at("audio:1", &[1], 2).unwrap(), "g1=1; jump menu 3;");
+        assert_eq!(button_command_at("sub:0", &[1], 2).unwrap(), "g2=64; jump menu 3;");
+        assert_eq!(button_command_at("sub:off", &[1], 0).unwrap(), "g2=0; jump menu 1;");
+        assert!(button_command_at("audio:9", &[1], 0).is_err());
+        // Pistes faites d'office.
+        let mut v1 = video_from_probe(Path::new("a.mkv"), r#"{"format":{"duration":"60"},"streams":[{"codec_type":"video","width":1280,"height":720},{"codec_type":"audio","tags":{"language":"fre"}},{"codec_type":"audio","tags":{"language":"eng","title":"VO"}},{"codec_type":"subtitle","codec_name":"subrip","tags":{"language":"fre"}},{"codec_type":"subtitle","codec_name":"hdmv_pgs_subtitle"},{"codec_type":"subtitle","codec_name":"ass","tags":{"language":"eng"}}]}"#).unwrap();
+        assert_eq!(v1.audios.iter().map(|t| t.lang.as_str()).collect::<Vec<_>>(), vec!["fr", "en"]);
+        assert_eq!(v1.audios[1].title, "VO");
+        assert_eq!(v1.subs.iter().map(|t| (t.lang.as_str(), t.stream)).collect::<Vec<_>>(), vec![("fr", 0), ("en", 2)]);
+        v1.subs.push(Track { lang: "tr".into(), title: String::new(), stream: 0, file: Some("/x/a.tr.srt".into()) });
+        let v2 = video_from_probe(Path::new("b.mp4"), r#"{"format":{"duration":"30"},"streams":[{"codec_type":"video","width":640,"height":480},{"codec_type":"audio"}]}"#).unwrap();
+        let subs = auto_subs(&[v1.clone(), v2.clone()]);
+        assert_eq!(subs.len(), 3);
+        assert_eq!(subs[0], SubStream { lang: "fr".into(), sources: vec![Some("stream:0".into()), None] });
+        assert_eq!(subs[2].sources[0].as_deref(), Some("/x/a.tr.srt"));
+        let plan = Plan::default();
+        assert_eq!(audio_langs(&plan, &[v2.clone(), v1.clone()]), vec!["fr".to_string(), "en".to_string()]);
+        // Rangement par langue : une vidéo en anglais seulement va dans la piste anglaise ; une piste sans
+        // langue va dans la première place libre.
+        let tr = |l: &str| Track { lang: l.into(), ..Default::default() };
+        let a = [tr("fr"), tr("en")];
+        let b = [tr("en")];
+        let c = [tr("")];
+        let d = [tr("de"), tr("")];
+        let (langs, map) = group_tracks(&[&a, &b, &c, &d]);
+        assert_eq!(langs, vec!["fr", "en", "de"]);
+        assert_eq!(map, vec![vec![Some(0), Some(1), None], vec![None, Some(0), None], vec![Some(0), None, None], vec![Some(1), None, Some(0)]]);
+        let vids: Vec<Video> = [&a[..], &b[..]].iter().map(|l| Video { audios: l.to_vec(), audio: true, ..v2.clone() }).collect();
+        assert_eq!(audio_map(&plan, &vids, 2), vec![vec![0, 1], vec![0, 0]]);
+        assert_eq!(audio_map(&Plan { audio_map: vec![vec![1, 0]], ..Default::default() }, &vids, 2)[0], vec![1, 0]);
+        assert_eq!(audio_langs(&Plan { audio_langs: vec!["English".into()], ..Default::default() }, &[v1]), vec!["en".to_string()]);
+        // Le fichier de dvdauthor : langues, sous-titres, choix du menu mis au début du film.
+        let enc = choose_with(&[60.0], &[1.78], Norm::Pal, true, DVD5, 2, 3).unwrap();
+        assert_eq!(enc.video_kbps, MAX_VIDEO_KBPS);
+        let one = choose_with(&[5400.0], &[1.78], Norm::Pal, true, DVD5, 1, 0).unwrap();
+        let three = choose_with(&[5400.0], &[1.78], Norm::Pal, true, DVD5, 3, 2).unwrap();
+        assert_eq!(one.video_kbps - three.video_kbps, 2 * AUDIO_KBPS + 20);
+        let x = author_xml_full(&[("video01.mpg".into(), 60.0)], &enc, Norm::Pal, 0, &[("menu1.mpg".into(), vec!["jump title 1;".into()])], &["fr".into(), "en".into()], &["fr".into(), "".into()], true);
+        assert!(x.contains("<fpc>g1=0; g2=64; jump vmgm menu 1;</fpc>"), "{x}");
+        assert!(x.contains("<audio format=\"ac3\" channels=\"2\" lang=\"fr\" />") && x.contains("lang=\"en\""), "{x}");
+        assert!(x.contains("<subpicture lang=\"fr\" />") && x.contains("<subpicture />"), "{x}");
+        assert!(x.contains("<pre>audio=g1; subtitle=g2;</pre>"), "{x}");
+        let x = author_xml_full(&[("video01.mpg".into(), 60.0)], &enc, Norm::Pal, 0, &[], &["fr".into()], &["fr".into()], true);
+        assert!(x.contains("<pre>subtitle=64;</pre>") && !x.contains("g1"), "{x}");
+        let sx = spumux_sub_xml(Path::new("/t/a&b.srt"), Path::new("/f/DejaVu.ttf"), Norm::Ntsc, "large", "yellow");
+        assert!(sx.contains("fontsize=\"34.0\"") && sx.contains("a&amp;b.srt") && sx.contains("movie-height=\"478\"") && sx.contains("255,225,40"), "{sx}");
+    }
+
+    #[test]
+    fn makes_dvd_with_languages() {
+        if cfg!(windows) || !tools_missing().is_empty() || subtitle_font().is_none() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let ff = crate::audiocd::tool("ffmpeg").unwrap();
+        // Une vidéo avec deux langues et des sous-titres dedans, une autre avec un .srt à côté.
+        let srt_in = d.path().join("dedans.srt");
+        std::fs::write(&srt_in, "1\n00:00:01,000 --> 00:00:03,000\nBonjour\n").unwrap();
+        let a = d.path().join("film.mkv");
+        assert!(Command::new(&ff)
+            .args(["-v", "error", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=5", "-f", "lavfi", "-i", "sine=f=400:duration=5", "-f", "lavfi", "-i", "sine=f=800:duration=5", "-i"])
+            .arg(&srt_in)
+            .args(["-map", "0", "-map", "1", "-map", "2", "-map", "3", "-c:s", "srt", "-metadata:s:a:0", "language=fre", "-metadata:s:a:1", "language=eng", "-metadata:s:s:0", "language=fre", "-shortest"])
+            .arg(&a)
+            .status()
+            .unwrap()
+            .success());
+        let b = d.path().join("court.mp4");
+        assert!(Command::new(&ff).args(["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25:duration=4", "-f", "lavfi", "-i", "sine=duration=4", "-shortest"]).arg(&b).status().unwrap().success());
+        std::fs::write(d.path().join("court.en.srt"), b"1\r\n00:00:00,500 --> 00:00:02,500\r\n<i>Hello \xe9t\xe9</i>\r\n").unwrap();
+        let videos = vec![video(&a).unwrap(), video(&b).unwrap()];
+        assert_eq!(videos[0].audios.len(), 2);
+        assert_eq!(videos[0].subs.len(), 1);
+        assert_eq!(videos[1].subs[0].lang, "en");
+        let plan = Plan { videos: vec![a.to_string_lossy().into(), b.to_string_lossy().into()], norm: Norm::Pal, fill: false, chapters: 0, title: "Langues".into(), subs: auto_subs(&videos), sub_on: true, ..Default::default() };
+        // Rangés par langue : une piste « fr » (la première vidéo), une piste « en » (la seconde).
+        assert_eq!(plan.subs.iter().map(|s| s.lang.as_str()).collect::<Vec<_>>(), vec!["fr", "en"]);
+        let iso = d.path().join("dvd.iso");
+        make_iso(&plan, DVD5, &iso, &|_, _| {}).unwrap();
+        let vob = d.path().join("VTS_01_1.VOB");
+        assert!(Command::new("xorriso").args(["-osirrox", "on", "-indev"]).arg(&iso).args(["-extract", "/VIDEO_TS/VTS_01_1.VOB"]).arg(&vob).output().unwrap().status.success());
+        let probe = Command::new(crate::audiocd::tool("ffprobe").unwrap()).args(["-v", "error", "-probesize", "50M", "-analyzeduration", "20M", "-show_entries", "stream=codec_name,id", "-of", "csv=p=0"]).arg(&vob).output().unwrap();
+        let text = String::from_utf8_lossy(&probe.stdout).to_string();
+        assert!(text.contains("ac3,0x80") && text.contains("ac3,0x81"), "{text}");
+        assert!(text.contains("dvd_subtitle,0x20") && text.contains("dvd_subtitle,0x21"), "{text}");
+        let ifo = d.path().join("VTS_01_0.IFO");
+        assert!(Command::new("xorriso").args(["-osirrox", "on", "-indev"]).arg(&iso).args(["-extract", "/VIDEO_TS/VTS_01_0.IFO"]).arg(&ifo).output().unwrap().status.success());
+        let bytes = std::fs::read(&ifo).unwrap();
+        // Langues écrites dans l'IFO : « fr », « en ».
+        assert!(bytes.windows(2).any(|w| w == b"fr") && bytes.windows(2).any(|w| w == b"en"));
+    }
+
     /// Avec ffmpeg, dvdauthor et xorriso : deux petites vidéos (une large avec son, une 4:3 sans son)
     /// deviennent une image de DVD vidéo PAL (VIDEO_TS, chapitres).
     #[test]
@@ -812,7 +1380,7 @@ mod tests {
             music: Some(music.to_string_lossy().into()),
             pages: vec![MenuPage { image: bg, highlight: png(marks), buttons: vec![MenuButton { x: 0.12, y: 0.45, w: 0.28, h: 0.1, action: "all".into() }, MenuButton { x: 0.6, y: 0.45, w: 0.28, h: 0.1, action: "video:1".into() }] }],
         };
-        let plan = Plan { videos: vec![a.to_string_lossy().into(), b.to_string_lossy().into()], norm: Norm::Pal, fill: true, chapters: 5, title: "Été 2026".into(), menu: Some(menu) };
+        let plan = Plan { videos: vec![a.to_string_lossy().into(), b.to_string_lossy().into()], norm: Norm::Pal, fill: true, chapters: 5, title: "Été 2026".into(), menu: Some(menu), ..Default::default() };
         let iso = d.path().join("dvd.iso");
         let seen = std::sync::Mutex::new(Vec::new());
         let enc = make_iso(&plan, DVD5, &iso, &|s, p| seen.lock().unwrap().push((s.to_string(), p))).unwrap();

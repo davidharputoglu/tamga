@@ -1635,6 +1635,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
     let (mut speed, mut test, mut test_only, mut verify, mut copies) = (None::<String>, false, false, false, 1u32);
     let (mut pause, mut cd_title, mut cd_artist, mut no_cdtext, mut list_only) = (2u32, None::<String>, None::<String>, false, false);
     let (mut ntsc, mut normal_quality, mut chapters, mut iso_out, mut image_out, mut folder_out) = (false, false, 5u32, None::<PathBuf>, None::<PathBuf>, None::<PathBuf>);
+    let mut subs_on = false;
     let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);
     let (mut append, mut close) = (false, true);
     let mut password: Option<String> = None;
@@ -1669,6 +1670,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             }
             "--iso" => iso_out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier .iso manquant / missing .iso file"))?)),
             "--image" => image_out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier .cue manquant / missing .cue file"))?)),
+            "--sous-titres-affiches" | "--subtitles-on" => subs_on = true,
             "--dossier" | "--folder" => folder_out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : dossier manquant / missing folder"))?)),
             "--copies" => {
                 copies = it.next().and_then(|n| n.parse::<u32>().ok()).filter(|n| (1..=99).contains(n)).ok_or_else(|| anyhow::anyhow!("{x} : nombre de 1 à 99 / number from 1 to 99"))?;
@@ -1898,7 +1900,15 @@ fn disc_cmd(args: &[String]) -> Result<()> {
             let mmss = |secs: f64| format!("{}:{:02}:{:02}", secs as u64 / 3600, secs as u64 / 60 % 60, secs as u64 % 60);
             for (i, v) in videos.iter().enumerate() {
                 let title = if v.title.is_empty() { v.name.clone() } else { v.title.clone() };
-                println!("{:2}. {title}  {}×{}  {}{}", i + 1, v.width, v.height, mmss(v.seconds), if v.audio { "" } else { "  (sans son / no sound)" });
+                let langs = |t: &[crate::dvdvideo::Track]| t.iter().map(|t| if t.lang.is_empty() { "?".to_string() } else { t.lang.clone() }).collect::<Vec<_>>().join(", ");
+                let mut extra = String::new();
+                if v.audios.len() > 1 {
+                    extra += &format!("  son / sound : {}", langs(&v.audios));
+                }
+                if !v.subs.is_empty() {
+                    extra += &format!("  sous-titres / subtitles : {}", langs(&v.subs));
+                }
+                println!("{:2}. {title}  {}×{}  {}{}{extra}", i + 1, v.width, v.height, mmss(v.seconds), if v.audio { "" } else { "  (sans son / no sound)" });
             }
             let plan = crate::dvdvideo::Plan {
                 videos: videos.iter().map(|v| v.path.clone()).collect(),
@@ -1908,7 +1918,15 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 title: cd_title.clone().unwrap_or_else(|| if videos[0].title.is_empty() { videos[0].name.clone() } else { videos[0].title.clone() }),
                 // Le menu se dessine dans l'écran de TAMGA ; en ligne de commande, le DVD commence tout de suite.
                 menu: None,
+                // Toutes les pistes de son, et les sous-titres des vidéos ou posés à côté d'elles.
+                audio_langs: Vec::new(),
+                audio_map: Vec::new(),
+                subs: crate::dvdvideo::auto_subs(&videos),
+                sub_on: subs_on,
+                sub_size: String::new(),
+                sub_color: String::new(),
             };
+            let n_audio = crate::dvdvideo::audio_langs(&plan, &videos).len();
             let secs: Vec<f64> = videos.iter().map(|v| v.seconds).collect();
             let dars: Vec<f64> = videos.iter().map(|v| v.dar).collect();
             let show = |enc: &crate::dvdvideo::Encoding| {
@@ -1924,7 +1942,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 );
             };
             if list_only {
-                show(&crate::dvdvideo::choose(&secs, &dars, plan.norm, plan.fill, crate::dvdvideo::DVD5)?);
+                show(&crate::dvdvideo::choose_with(&secs, &dars, plan.norm, plan.fill, crate::dvdvideo::DVD5, n_audio, plan.subs.len())?);
                 return Ok(());
             }
             let printer = BurnPrinter::new(false);
