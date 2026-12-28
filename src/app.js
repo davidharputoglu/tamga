@@ -3851,7 +3851,8 @@ const DISC_PANELS = {
   // CD audio : sur un CD vierge, ou un CD-RW effacé ; la place se compte en minutes.
   cda: { prefix: "disc-cda", allow: ["erase"], audio: true, bytes: () => cdaSectors() * 2048, ready: () => cda.songs.length > 0, empty: "err.audio_nothing" },
   // DVD vidéo : sur un DVD vierge, ou réinscriptible effacé ; la taille est celle que TAMGA a calculée.
-  dvdv: { prefix: "disc-dvdv", allow: ["erase"], dvd: true, bytes: () => (dvdv.est ? dvdv.est.bytes : 0), ready: () => dvdv.videos.length > 0 && !!dvdv.est && !onWindows(), empty: "err.dvd_nothing" },
+  dvdv: { prefix: "disc-dvdv", allow: ["erase"], dvd: true, bytes: () => (dvdv.est ? dvdv.est.bytes : 0), ready: () => dvdv.videos.length > 0 && !!dvdv.est && !onWindows(), empty: "err.dvd_nothing",
+    tools: () => (dvdKind() === "dvd" ? "dvd_tools" : "vcd_tools") },
   // Une image se grave sur un disque vierge, ou réinscriptible effacé (pas d'ajout).
   isob: { prefix: "disc-isob", allow: ["erase"], bytes: () => disc.isoFile ? disc.isoFile.bytes : 0, ready: () => !!disc.isoFile, empty: "err.disc_no_iso" },
   // Effacer : un disque réinscriptible qui n'est pas vide ; l'accord est toujours demandé.
@@ -4040,7 +4041,8 @@ function renderDiscDrive(panel) {
   if (panel === "isob" && why === "err.disc_appendable") why = "err.disc_iso_blank";
   if (panel === "cda" && why === "err.disc_appendable") why = "err.audio_blank";
   if (panel === "dvdv" && why === "err.disc_appendable") why = "err.dvd_blank";
-  if (panel === "dvdv" && cur && m && m.family === "cd" && (m.blank || m.writable)) why = "err.dvd_needs_dvd";
+  if (panel === "dvdv" && dvdKind() === "dvd" && cur && m && m.family === "cd" && (m.blank || m.writable)) why = "err.dvd_needs_dvd";
+  if (panel === "dvdv" && dvdKind() !== "dvd" && cur && m && m.family !== "cd" && (m.blank || m.writable)) why = "err.vcd_needs_cd";
   if (panel === "dvdv" && !why && dvdv.videos.length && !dvdv.est && dvdv.estErr) why = String(dvdv.estErr).split(":")[0];
   if (panel === "cda" && cur && m && m.family !== "cd" && (m.blank || m.writable)) why = "err.audio_needs_cd";
   const img = panel === "isob" ? disc.isoFile : null;
@@ -4270,7 +4272,8 @@ async function discRun(panel, command, args) {
   const raw = discRaw(img);
   const opts = discOptsFor(panel);
   if (panel !== "era" && !P.audio) storageSet(DISC_VERIFY_KEY, opts.verify ? "1" : "0");
-  const missing = await invoke(P.audio ? "audio_tools" : P.dvd ? "dvd_tools" : "disc_tools", { raw }).catch(() => []);
+  const toolsCmd = P.tools ? P.tools() : P.audio ? "audio_tools" : "disc_tools";
+  const missing = await invoke(toolsCmd, { raw }).catch(() => []);
   $("busy-log").textContent = "";
   $("busy-log").hidden = false;
   busy("disc.busy_burn", cur.name);
@@ -4279,10 +4282,11 @@ async function discRun(panel, command, args) {
   live.hidden = true;
   $("busy-gauge1-name").textContent = t(onWindows() ? "disc.buf_windows" : "disc.buf_fifo");
   // Étapes d'un disque (le premier : outils aussi).
-  const prepKey = P.audio ? "cda.step_convert" : P.dvd ? "dvd.step_convert" : "disc.step_prepare";
+  const convKey = args.plan && args.plan.kind ? "vcd.step_convert" : "dvd.step_convert";
+  const prepKey = P.audio ? "cda.step_convert" : P.dvd ? convKey : "disc.step_prepare";
   const prepares = P.audio || P.dvd || (img && img.format !== "iso");
   const steps = (first, willErase) => {
-    const prepare = P.dvd ? ["dvd.step_convert"].concat(args.plan && args.plan.menu ? ["dvd.step_menu"] : [], ["dvd.step_author", "dvd.step_image"]) : prepares ? [prepKey] : [];
+    const prepare = P.dvd ? [convKey].concat(args.plan && args.plan.menu ? ["dvd.step_menu"] : [], args.plan && args.plan.kind ? [] : ["dvd.step_author"], ["dvd.step_image"]) : prepares ? [prepKey] : [];
     const keys = panel === "era" ? (first && missing.length ? ["disc.step_tools"] : []).concat(["disc.step_erase"])
       : (first && missing.length ? ["disc.step_tools"] : []).concat(prepare, opts.simulate ? ["disc.step_sim"] : [], willErase ? ["disc.step_erase"] : [], ["disc.step_write", "disc.step_close"], opts.verify ? ["disc.step_verify"] : []);
     ol.innerHTML = "";
@@ -4319,7 +4323,7 @@ async function discRun(panel, command, args) {
       return;
     }
     if (stage === "reload") { $("busy-file").textContent = head() + " — " + t("disc.reload"); return; }
-    let key = { prepare: prepKey, convert: "dvd.step_convert", menu: "dvd.step_menu", author: "dvd.step_author", image: "dvd.step_image", erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close", verify: "disc.step_verify" }[stage] || "disc.step_write";
+    let key = { prepare: prepKey, convert: convKey, menu: "dvd.step_menu", author: "dvd.step_author", image: "dvd.step_image", erase: "disc.step_erase", write: "disc.step_write", close: "disc.step_close", verify: "disc.step_verify" }[stage] || "disc.step_write";
     if (phase === "sim" && (stage === "write" || stage === "close")) key = "disc.step_sim";
     if (phase === "write" && stage === "prepare" && opts.simulate) key = "disc.step_write";
     step(key);
@@ -4331,7 +4335,7 @@ async function discRun(panel, command, args) {
   });
   let ok = false, msg = "", made = 0;
   try {
-    if (missing.length) { step("disc.step_tools"); await invoke(P.audio ? "audio_tools_install" : P.dvd ? "dvd_tools_install" : "disc_tools_install", { raw }); }
+    if (missing.length) { step("disc.step_tools"); await invoke(toolsCmd + "_install", { raw }); }
     for (copy = 1; copy <= opts.copies; copy++) {
       if (copy > 1) {
         if (!await discWaitNext(cur.id, copy, opts.copies, P.bytes())) break;
@@ -4364,7 +4368,7 @@ async function discRun(panel, command, args) {
   }
   if (un) un();
   if (P.audio) invoke("audio_forget").catch(() => {});
-  if (P.dvd) invoke("dvd_forget").catch(() => {});
+  if (P.dvd) invoke(dvdKind() === "dvd" ? "dvd_forget" : "vcd_forget").catch(() => {});
   disc.running = false;
   live.hidden = true;
   const log = $("busy-log").textContent.trim().split("\n").slice(-15).join("\n");
@@ -4570,6 +4574,20 @@ function dvdMove(i, d) {
   renderDvd();
 }
 
+/** Sorte de disque vidéo choisie : dvd, vcd, svcd ou cvd. */
+function dvdKind() {
+  return ($("dvd-kind") && $("dvd-kind").value) || "dvd";
+}
+
+/** Secteurs du CD mis (CD vidéo), ou rien (TAMGA compte alors un CD de 80 minutes). */
+function vcdSectors() {
+  const cur = disc.drives.find(d => d.id === disc.driveId);
+  const m = cur ? discMedia(cur) : null;
+  if (!m || m.family !== "cd" || !m.writable) return null;
+  const b = (m.blank ? (m.free || m.capacity) : (m.capacity || m.free)) || 0;
+  return b ? Math.floor(b / 2048) : null;
+}
+
 /** Place du DVD mis (octets), ou rien (TAMGA compte alors un DVD de 4,7 Go). */
 function dvdCapacity() {
   const cur = disc.drives.find(d => d.id === disc.driveId);
@@ -4580,12 +4598,17 @@ function dvdCapacity() {
 
 /** Ce que TAMGA choisira (taille d'image, qualité), recalculé quand les vidéos ou les réglages changent. */
 function dvdEstimate() {
-  const sig = JSON.stringify([dvdv.videos.map(v => v.path), $("dvd-norm").value, $("dvd-fill").checked, dvdCapacity()]);
+  const kind = dvdKind();
+  const sig = JSON.stringify([kind, dvdv.videos.map(v => v.path), $("dvd-norm").value, $("dvd-fill").checked, kind === "dvd" ? dvdCapacity() : vcdSectors()]);
   if (sig === dvdv.estSig) return;
   dvdv.estSig = sig;
   if (!dvdv.videos.length) { dvdv.est = null; dvdv.estErr = null; return; }
   const seq = ++dvdv.seq;
-  invoke("dvd_estimate", { seconds: dvdv.videos.map(v => v.seconds), dars: dvdv.videos.map(v => v.dar), norm: $("dvd-norm").value, fill: $("dvd-fill").checked, capacity: dvdCapacity() })
+  const seconds = dvdv.videos.map(v => v.seconds);
+  const ask = kind === "dvd"
+    ? invoke("dvd_estimate", { seconds, dars: dvdv.videos.map(v => v.dar), norm: $("dvd-norm").value, fill: $("dvd-fill").checked, capacity: dvdCapacity() })
+    : invoke("vcd_estimate", { kind, seconds, norm: $("dvd-norm").value, fill: kind !== "vcd" && $("dvd-fill").checked, sectors: vcdSectors() });
+  ask
     .then(e => { if (seq === dvdv.seq) { dvdv.est = e; dvdv.estErr = null; renderDvd(); } })
     .catch(e => { if (seq === dvdv.seq) { dvdv.est = null; dvdv.estErr = e; renderDvd(); } });
 }
@@ -4596,9 +4619,16 @@ function dvdQualityText(e) {
   return t("dvd.quality", { q: t(q), w: e.width, h: e.height, r: e.wide ? "16:9" : "4:3", k: Number(k).toLocaleString(currentLang) }) + (e.at_max ? " " + t("dvd.at_max") : "");
 }
 
+function vcdQualityText(e, kind) {
+  const k = e.video_kbps;
+  const q = kind === "vcd" ? "vcd.q_vcd" : k >= 2300 ? "dvd.q_very_good" : k >= 1700 ? "dvd.q_good" : k >= 1100 ? "dvd.q_ok" : "dvd.q_low";
+  return t("dvd.quality", { q: t(q), w: e.width, h: e.height, r: "4:3", k: Number(k).toLocaleString(currentLang) }) + (e.at_max ? " " + t("vcd.at_max") : "");
+}
+
 function renderDvd() {
   const win = onWindows();
   $("dvd-windows").hidden = !win;
+  $("dvd-windows").textContent = t(dvdKind() === "dvd" ? "err.dvd_windows" : "err.vcd_windows");
   const ol = $("dvd-list");
   const sig = dvdv.videos.map(v => v.path).join("\n") + "|" + currentLang + "|" + disc.running;
   if (ol.dataset.sig !== sig) {
@@ -4629,9 +4659,22 @@ function renderDvd() {
   const total = dvdv.videos.reduce((a, v) => a + v.seconds, 0);
   $("dvd-total").hidden = !dvdv.videos.length;
   $("dvd-total").textContent = t("dvd.total", { n: dvdv.videos.length, t: fmtCdaTime(Math.ceil(total * 75)) });
+  // VCD, SVCD, CVD : pas de chapitres ni de menu ; le VCD a une qualité fixe.
+  const kind = dvdKind();
+  const cd = kind !== "dvd";
+  $("dvd-chapters-row").hidden = cd;
+  $("dvd-menu-box").hidden = cd;
+  $("vcd-fill-note").hidden = kind !== "vcd";
+  // VCD : la case est éteinte (qualité fixe) ; on retrouve le choix d'avant en changeant de sorte.
+  const fill = $("dvd-fill");
+  if (kind === "vcd" && !fill.disabled) { dvdv.fillWas = fill.checked; fill.checked = false; fill.disabled = true; }
+  else if (kind !== "vcd" && fill.disabled) { fill.disabled = false; fill.checked = dvdv.fillWas !== false; }
+  fill.closest("label").classList.toggle("off", kind === "vcd");
+  $("dvd-iso").textContent = t(cd ? "vcd.image" : "dvd.iso");
+  $("disc-dvdv-go").textContent = t(cd ? "vcd.go_" + kind : "dvd.go");
   dvdEstimate();
   $("dvd-quality").hidden = !dvdv.est;
-  if (dvdv.est) $("dvd-quality").textContent = dvdQualityText(dvdv.est);
+  if (dvdv.est) $("dvd-quality").textContent = cd ? vcdQualityText(dvdv.est, kind) : dvdQualityText(dvdv.est);
   $("dvd-iso").disabled = disc.running || win || !dvdv.videos.length || !dvdv.est;
   if (typeof renderDvdMenu === "function") renderDvdMenu();
   renderDiscDrive("dvdv");
@@ -4650,22 +4693,35 @@ async function dvdPlan() {
   };
 }
 
+/** Plan d'un VCD, SVCD ou CVD. */
+function vcdPlan() {
+  return {
+    videos: dvdv.videos.map(v => v.path),
+    kind: dvdKind(),
+    norm: $("dvd-norm").value,
+    fill: dvdKind() !== "vcd" && $("dvd-fill").checked,
+    title: $("dvd-title").value.trim(),
+  };
+}
+
 async function dvdBurn() {
   if (disc.running) return;
+  if (dvdKind() !== "dvd") return discRun("dvdv", "vcd_burn", { plan: vcdPlan() });
   return discRun("dvdv", "dvd_burn", { plan: await dvdPlan() });
 }
 
 /** Enregistre seulement l'image .iso du DVD (sans graver). */
 async function dvdSaveIso() {
   if (disc.running || !dvdv.videos.length) return;
-  const name = ($("dvd-title").value.trim() || "DVD").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60) + ".iso";
-  const out = await TAURI.dialog.save({ defaultPath: name, filters: [{ name: "ISO", extensions: ["iso"] }] });
+  const cd = dvdKind() !== "dvd";
+  const name = ($("dvd-title").value.trim() || (cd ? dvdKind().toUpperCase() : "DVD")).replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60) + (cd ? ".cue" : ".iso");
+  const out = await TAURI.dialog.save({ defaultPath: name, filters: cd ? [{ name: "CUE/BIN", extensions: ["cue"] }] : [{ name: "ISO", extensions: ["iso"] }] });
   if (!out) return;
-  const missing = await invoke("dvd_tools").catch(() => []);
-  const plan = await dvdPlan();
+  const missing = await invoke(cd ? "vcd_tools" : "dvd_tools").catch(() => []);
+  const plan = cd ? vcdPlan() : await dvdPlan();
   busy("dvd.busy_iso", baseName(out));
   const ol = $("busy-steps");
-  const keys = (missing.length ? ["disc.step_tools"] : []).concat(["dvd.step_convert"], plan.menu ? ["dvd.step_menu"] : [], ["dvd.step_author", "dvd.step_image"]);
+  const keys = (missing.length ? ["disc.step_tools"] : []).concat([cd ? "vcd.step_convert" : "dvd.step_convert"], plan.menu ? ["dvd.step_menu"] : [], cd ? [] : ["dvd.step_author"], ["dvd.step_image"]);
   ol.innerHTML = "";
   keys.forEach((k, n) => { const li = el("li", n ? "" : "now", t(k)); li.dataset.key = k; ol.appendChild(li); });
   ol.hidden = false;
@@ -4674,17 +4730,18 @@ async function dvdSaveIso() {
   let un = null;
   if (TAURI && TAURI.event) un = await TAURI.event.listen("disc-burn", ev => {
     const p = ev.payload || {};
-    const key = { convert: "dvd.step_convert", menu: "dvd.step_menu", author: "dvd.step_author", image: "dvd.step_image" }[p.stage];
+    const key = { convert: cd ? "vcd.step_convert" : "dvd.step_convert", menu: "dvd.step_menu", author: "dvd.step_author", image: "dvd.step_image" }[p.stage];
     if (!key) return;
     step(key);
     $("busy-file").textContent = baseName(out) + " — " + p.pct + " %";
   });
   let ok = false, msg = "";
   try {
-    if (missing.length) { step("disc.step_tools"); await invoke("dvd_tools_install"); }
-    await invoke("dvd_iso", { plan, out, capacity: dvdCapacity() });
+    if (missing.length) { step("disc.step_tools"); await invoke(cd ? "vcd_tools_install" : "dvd_tools_install"); }
+    if (cd) await invoke("vcd_image", { plan, out, sectors: vcdSectors() });
+    else await invoke("dvd_iso", { plan, out, capacity: dvdCapacity() });
     ok = true;
-    msg = t("dvd.iso_done", { file: baseName(out) });
+    msg = t(cd ? "vcd.image_done" : "dvd.iso_done", { file: cd ? baseName(out).replace(/\.[^.]*$/, "") : baseName(out) });
   } catch (e) {
     msg = errText(e);
   }
@@ -5050,7 +5107,7 @@ function bind() {
   $("btn-open-disc-dvdv").addEventListener("click", () => openDisc("dvdv"));
   $("dvd-add-files").addEventListener("click", () => dvdPick(false));
   $("dvd-add-folder").addEventListener("click", () => dvdPick(true));
-  ["dvd-norm", "dvd-fill", "dvd-chapters"].forEach(id => $(id).addEventListener("change", () => renderDiscPanel()));
+  ["dvd-norm", "dvd-fill", "dvd-chapters", "dvd-kind"].forEach(id => $(id).addEventListener("change", () => renderDiscPanel()));
   $("disc-dvdv-go").addEventListener("click", dvdBurn);
   $("dvd-iso").addEventListener("click", dvdSaveIso);
   $("cda-add-files").addEventListener("click", () => cdaPick(false));

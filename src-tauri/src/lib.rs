@@ -925,6 +925,72 @@ async fn dvd_iso(plan: tamga_core::dvdvideo::Plan, out: String, capacity: Option
     .map_err(|e| e.to_string())?
 }
 
+/// VCD, SVCD, CVD : taille d'image et qualité que TAMGA choisira (ou la raison : trop long…).
+#[tauri::command]
+fn vcd_estimate(kind: tamga_core::vcd::Kind, seconds: Vec<f64>, norm: tamga_core::dvdvideo::Norm, fill: bool, sectors: Option<u64>) -> Result<tamga_core::dvdvideo::Encoding, String> {
+    tamga_core::vcd::choose(kind, &seconds, norm, fill, sectors.unwrap_or(tamga_core::vcd::CD80)).map_err(err_string)
+}
+
+/// Outils du CD vidéo qui manquent (ffmpeg, vcdimager, cdrdao).
+#[tauri::command]
+fn vcd_tools() -> Vec<String> {
+    tamga_core::vcd::tools_missing().into_iter().map(String::from).collect()
+}
+
+/// Installe les outils du CD vidéo (Linux : un mot de passe).
+#[tauri::command]
+async fn vcd_tools_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let a2 = app.clone();
+        tamga_core::vcd::install_tools(&sys, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Grave le VCD, SVCD ou CVD. Avancement : « disc-burn » (convert, image, puis la gravure).
+#[tauri::command]
+async fn vcd_burn(id: String, plan: tamga_core::vcd::Plan, erase: bool, options: Option<tamga_core::disc::BurnOptions>, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        tamga_core::disc::with_options(options.unwrap_or_default(), || {
+            tamga_core::vcd::burn(&id, &plan, erase, &|stage, pct| {
+                let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+            })
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Enregistre seulement l'image du CD vidéo (.cue et .bin).
+#[tauri::command]
+async fn vcd_image(plan: tamga_core::vcd::Plan, out: String, sectors: Option<u64>, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cue = std::path::PathBuf::from(&out);
+        cue.set_extension("cue");
+        tamga_core::vcd::make_image(&plan, sectors.unwrap_or(tamga_core::vcd::CD80), &cue, &|stage, pct| {
+            let _ = app.emit("disc-burn", serde_json::json!({ "stage": stage, "pct": pct }));
+        })
+        .map(|_| ())
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn vcd_forget() {
+    tamga_core::vcd::forget();
+}
+
 /// Une petite image d'une vidéo (bouton du menu du DVD).
 #[tauri::command]
 async fn dvd_thumb(path: String, at: f64, width: Option<u32>) -> Result<String, String> {
@@ -1228,6 +1294,12 @@ pub fn run() {
             dvd_iso,
             dvd_forget,
             dvd_thumb,
+            vcd_estimate,
+            vcd_tools,
+            vcd_tools_install,
+            vcd_burn,
+            vcd_image,
+            vcd_forget,
             disc_erase,
             disc_copy_info,
             disc_image_info,

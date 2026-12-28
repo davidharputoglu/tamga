@@ -123,7 +123,7 @@
         <button class="tool-btn" id="btn-open-disc-era" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5 5l14 14"/></svg><span data-i18n="home.disc_erase">Effacer un disque réinscriptible (RW)</span></button>
         <button class="tool-btn" id="btn-open-usb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v5H9z"/><path d="M7 7h10v11a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/><path d="M11 4h.01M13 4h.01M10 13l2 2 2-2"/></svg><span data-i18n="home.usb">Mettre une image sur une clé USB (pour démarrer un PC)</span></button>
       </div>
-      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.46</span></p>
+      <p class="version"><span data-i18n="app.version">version</span> <span class="app-version">0.1.47</span></p>
     </section>
 
     <!-- 3. Attente -->
@@ -737,6 +737,7 @@
         <h3 data-i18n="home.disc_dvdv">Faire un DVD vidéo (lecteur de salon)</h3>
         <p class="small muted" data-i18n="dvd.intro"></p>
         <p class="note" id="dvd-windows" data-i18n="err.dvd_windows" hidden></p>
+        <label class="field"><span data-i18n="vcd.kind">Sorte de disque</span><select id="dvd-kind"><option value="dvd" data-i18n="vcd.kind_dvd"></option><option value="vcd" data-i18n="vcd.kind_vcd"></option><option value="svcd" data-i18n="vcd.kind_svcd"></option><option value="cvd" data-i18n="vcd.kind_cvd"></option></select></label>
         <div class="quick-actions">
           <button class="btn" id="dvd-add-files" type="button" data-i18n="dvd.add_files">Ajouter des vidéos…</button>
           <button class="btn" id="dvd-add-folder" type="button" data-i18n="cda.add_folder">Ajouter un dossier…</button>
@@ -747,10 +748,11 @@
         <p class="note" id="dvd-bad" hidden></p>
         <label class="field"><span data-i18n="dvd.norm">Norme de télévision</span><select id="dvd-norm"><option value="pal" data-i18n="dvd.pal"></option><option value="ntsc" data-i18n="dvd.ntsc"></option></select></label>
         <label class="check"><input type="checkbox" id="dvd-fill" checked><span><span data-i18n="dvd.fill">Remplir tout le disque (meilleure qualité)</span><small data-i18n="dvd.fill_hint"></small></span></label>
-        <label class="field"><span data-i18n="dvd.chapters">Chapitres</span><select id="dvd-chapters"><option value="5" data-i18n="dvd.ch_5"></option><option value="10" data-i18n="dvd.ch_10"></option><option value="15" data-i18n="dvd.ch_15"></option><option value="30" data-i18n="dvd.ch_30"></option><option value="0" data-i18n="dvd.ch_0"></option></select></label>
+        <p class="small muted" id="vcd-fill-note" data-i18n="vcd.fill_vcd" hidden></p>
+        <label class="field" id="dvd-chapters-row"><span data-i18n="dvd.chapters">Chapitres</span><select id="dvd-chapters"><option value="5" data-i18n="dvd.ch_5"></option><option value="10" data-i18n="dvd.ch_10"></option><option value="15" data-i18n="dvd.ch_15"></option><option value="30" data-i18n="dvd.ch_30"></option><option value="0" data-i18n="dvd.ch_0"></option></select></label>
         <label class="field"><span data-i18n="dvd.title">Nom du DVD</span><input id="dvd-title" maxlength="60" spellcheck="false"></label>
         <p class="small" id="dvd-quality" hidden></p>
-        <div class="dvd-menu">
+        <div class="dvd-menu" id="dvd-menu-box">
           <label class="check"><input type="checkbox" id="dvd-menu-on" checked><span><span data-i18n="dvdm.on">Mettre un menu (comme les DVD du commerce)</span><small data-i18n="dvdm.on_hint"></small></span></label>
           <div id="dvd-menu-opts">
             <div class="cover-parts" id="dvd-menu-pages"></div>
@@ -1163,7 +1165,7 @@
     <h2>TAMGA</h2>
     <p class="tagline linux-ui" data-i18n="app.tagline"></p>
     <p class="tagline win-ui" data-i18n="app.tagline_win"></p>
-    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.46</span></p>
+    <p class="muted"><span data-i18n="app.version">version</span> <span class="app-version">0.1.47</span></p>
     <dl class="about-facts">
       <div><dt data-i18n="about.author">Créé par</dt><dd>David HARPUTOGLU</dd></div>
       <div><dt data-i18n="about.license">Licence</dt><dd>MIT</dd></div>

@@ -606,6 +606,7 @@ fn tool_package(t: &str, m: Manager) -> Option<String> {
         "cdrskin" => ("cdrskin", "cdrskin", "libburn"),
         "cdrdao" => ("cdrdao", "cdrdao", "cdrdao"),
         "dvdauthor" => ("dvdauthor", "dvdauthor", "dvdauthor"),
+        "vcdimager" => ("vcdimager", "vcdimager", "vcdimager"),
         // Pochette importée depuis un PDF.
         "pdftoppm" => ("poppler-utils", "poppler-utils", "poppler"),
         // Image UDF d'un DVD vidéo (Arch : mkisofs de cdrtools).

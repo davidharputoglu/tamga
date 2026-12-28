@@ -1634,7 +1634,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
     let mut pos: Vec<String> = Vec::new();
     let (mut speed, mut test, mut test_only, mut verify, mut copies) = (None::<String>, false, false, false, 1u32);
     let (mut pause, mut cd_title, mut cd_artist, mut no_cdtext, mut list_only) = (2u32, None::<String>, None::<String>, false, false);
-    let (mut ntsc, mut normal_quality, mut chapters, mut iso_out) = (false, false, 5u32, None::<PathBuf>);
+    let (mut ntsc, mut normal_quality, mut chapters, mut iso_out, mut image_out) = (false, false, 5u32, None::<PathBuf>, None::<PathBuf>);
     let (mut label, mut out, mut yes, mut drive, mut erase, mut full) = (None::<String>, None::<PathBuf>, false, None::<String>, false, false);
     let (mut append, mut close) = (false, true);
     let mut password: Option<String> = None;
@@ -1668,6 +1668,7 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 chapters = it.next().and_then(|n| n.parse::<u32>().ok()).filter(|n| *n <= 60).ok_or_else(|| anyhow::anyhow!("{x} : minutes de 0 à 60 / minutes from 0 to 60"))?;
             }
             "--iso" => iso_out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier .iso manquant / missing .iso file"))?)),
+            "--image" => image_out = Some(PathBuf::from(it.next().ok_or_else(|| anyhow::anyhow!("{x} : fichier .cue manquant / missing .cue file"))?)),
             "--copies" => {
                 copies = it.next().and_then(|n| n.parse::<u32>().ok()).filter(|n| (1..=99).contains(n)).ok_or_else(|| anyhow::anyhow!("{x} : nombre de 1 à 99 / number from 1 to 99"))?;
             }
@@ -1971,6 +1972,99 @@ fn disc_cmd(args: &[String]) -> Result<()> {
                 eprintln!("{}", if verify { "DVD gravé et vérifié, disque éjecté / DVD burned and checked, disc ejected." } else { "DVD gravé, disque éjecté / DVD burned, disc ejected." });
             }
             crate::dvdvideo::forget();
+            Ok(())
+        }
+        "vcd" | "svcd" | "cvd" => {
+            if cfg!(windows) {
+                bail!("err.vcd_windows");
+            }
+            let kind = match action { "svcd" => crate::vcd::Kind::Svcd, "cvd" => crate::vcd::Kind::Cvd, _ => crate::vcd::Kind::Vcd };
+            let paths: Vec<PathBuf> = pos[1..].iter().map(PathBuf::from).collect();
+            if paths.is_empty() {
+                bail!("tamga disque {action} <vidéos ou dossiers…> [--ntsc] [--qualite-normale] [--titre T] [--image FICHIER.cue] [--graveur ID] [--liste] [--oui]");
+            }
+            let missing = crate::vcd::tools_missing();
+            if !missing.is_empty() {
+                if !ask_yes(&format!("Installer / install {} ?", missing.join(", ")), yes)? {
+                    bail!("err.vcd_need_tools");
+                }
+                crate::vcd::install_tools(&SystemInfo::detect(), crate::install::Elevation::Sudo, |l| eprintln!("{l}"))?;
+            }
+            let mut videos = Vec::new();
+            for f in crate::dvdvideo::expand(&paths) {
+                match crate::dvdvideo::video(&f) {
+                    Ok(v) => videos.push(v),
+                    Err(e) => eprintln!("  ✗ {} — {}", f.display(), say(e.to_string().split(':').next().unwrap_or_default())),
+                }
+            }
+            if videos.is_empty() {
+                bail!("err.dvd_nothing");
+            }
+            for (i, v) in videos.iter().enumerate() {
+                let title = if v.title.is_empty() { v.name.clone() } else { v.title.clone() };
+                println!("{:2}. {title}  {}×{}  {}:{:02}:{:02}", i + 1, v.width, v.height, v.seconds as u64 / 3600, v.seconds as u64 / 60 % 60, v.seconds as u64 % 60);
+            }
+            let plan = crate::vcd::Plan {
+                videos: videos.iter().map(|v| v.path.clone()).collect(),
+                kind,
+                norm: if ntsc { crate::dvdvideo::Norm::Ntsc } else { crate::dvdvideo::Norm::Pal },
+                fill: !normal_quality,
+                title: cd_title.clone().unwrap_or_else(|| videos[0].name.clone()),
+            };
+            let secs: Vec<f64> = videos.iter().map(|v| v.seconds).collect();
+            let show = |e: &crate::dvdvideo::Encoding| eprintln!("{} {} — {}×{} 4:3 — {} kbit/s — {} min sur un CD de 80 min / on an 80-min CD", action.to_uppercase(), if ntsc { "NTSC" } else { "PAL" }, e.width, e.height, e.video_kbps, e.bytes / 2048 / 75 / 60);
+            if list_only {
+                show(&crate::vcd::choose(kind, &secs, plan.norm, plan.fill, crate::vcd::CD80)?);
+                return Ok(());
+            }
+            let printer = BurnPrinter::new(false);
+            let stage = |s: &str, p: u32| match s {
+                "convert" => printer.show("convert", p),
+                "image" => {
+                    if p == 0 {
+                        eprintln!("  image du disque / disc image");
+                    }
+                }
+                _ => printer.show(s, p),
+            };
+            if let Some(out) = iso_out.clone().or_else(|| image_out.clone()) {
+                let mut cue = out;
+                cue.set_extension("cue");
+                let e = crate::vcd::make_image(&plan, crate::vcd::CD80, &cue, &stage)?;
+                show(&e);
+                eprintln!("Image enregistrée / image saved : {} + {}", cue.display(), cue.with_extension("bin").display());
+                return Ok(());
+            }
+            let drive = match drive {
+                Some(d) => d,
+                None => {
+                    let list = crate::disc::drives();
+                    let e = crate::vcd::choose(kind, &secs, plan.norm, plan.fill, crate::vcd::CD80)?;
+                    crate::disc::pick_drive(&list, e.bytes, None).map(|d| d.id.clone()).ok_or_else(|| anyhow::anyhow!("err.disc_no_drive"))?
+                }
+            };
+            let media = crate::disc::probe(&drive)?;
+            eprintln!("Graveur / burner : {drive} — {}", media_text(&media));
+            tell_options(&options(&media, false)?, &media);
+            for n in 1..=copies {
+                let erase = if n > 1 {
+                    wait_next_disc(&drive, n, copies, &|m| m.is_some_and(|m| m.family == "cd"));
+                    false
+                } else {
+                    erase
+                };
+                if test || test_only {
+                    let pr = BurnPrinter::new(true);
+                    crate::disc::with_options(options(&media, true)?, || crate::vcd::burn(&drive, &plan, erase, &|s, p| if matches!(s, "convert" | "image") { stage(s, p) } else { pr.show(s, p) }))?;
+                    eprintln!("Essai réussi, rien n'a été écrit / test passed, nothing was written.");
+                    if test_only {
+                        return Ok(());
+                    }
+                }
+                crate::disc::with_options(options(&media, false)?, || crate::vcd::burn(&drive, &plan, erase, &stage))?;
+                eprintln!("{} gravé, disque éjecté / {} burned, disc ejected.", action.to_uppercase(), action.to_uppercase());
+            }
+            crate::vcd::forget();
             Ok(())
         }
         "lecteurs" | "drives" | "graveurs" => {

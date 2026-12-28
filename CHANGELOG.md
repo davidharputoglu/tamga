@@ -3,6 +3,38 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.47] - 2026-12-28 — VCD, SVCD et CVD (vidéos sur un CD)
+
+### Ajouté
+- **« Faire un disque vidéo (DVD, VCD, SVCD, CVD) »** (Linux) : l'écran du DVD vidéo a une case « Sorte de disque » :
+  - **VCD** : sur un CD, environ 80 minutes, qualité d'une cassette vidéo (352 × 288, ou 352 × 240 en NTSC) ;
+  - **SVCD** : sur un CD, image plus belle (480 × 576, ou 480 × 480 en NTSC), environ 35 à 60 minutes ;
+  - **CVD** : sur un CD, entre les deux (352 × 576, ou 352 × 480 en NTSC) ;
+  - les lecteurs de DVD de salon les lisent aussi ; son MPEG audio 224 kbit/s, image 4:3 avec bandes noires s'il le
+    faut (jamais d'image coupée ni déformée), une vidéo sans son reçoit un silence, une piste par vidéo.
+- **« Remplir tout le disque »** marche aussi pour le SVCD et le CVD : TAMGA calcule la qualité pour prendre toute
+  la place du CD mis (ou d'un CD de 80 minutes), jusqu'à la qualité la plus haute de ce disque. Pour le VCD, la case
+  est grisée et l'écran dit pourquoi : sa norme impose une qualité fixe, que les lecteurs attendent.
+- La barre de place compte sur le CD mis ; « Ces vidéos sont trop longues pour ce CD » si elles ne tiennent pas ; un
+  DVD mis dans le graveur est refusé (il faut un CD-R ou CD-RW).
+- Gravure d'un coup avec cdrdao (vitesse, essai, plusieurs copies comme pour les autres disques), ou **« Enregistrer
+  l'image (CUE/BIN)… »** pour la graver plus tard (« Graver une image de disque », ou un autre programme).
+- ffmpeg, vcdimager et cdrdao sont installés par TAMGA s'ils manquent (un mot de passe). Sous Windows, l'écran dit
+  que c'est pour l'instant sous Linux seulement.
+- Ligne de commande : `tamga disque vcd | svcd | cvd <vidéos ou dossiers…>` avec `--ntsc`, `--qualite-normale`,
+  `--titre`, `--image FICHIER.cue`, `--liste`, `--graveur`, `--vitesse`, `--essai`, `--copies`, `--oui`.
+
+### Modifié
+- L'écran « Faire un DVD vidéo » devient « Faire un disque vidéo (DVD, VCD, SVCD, CVD) » ; chapitres et menu restent
+  pour le DVD (un CD vidéo n'en a pas ici).
+
+### Tests
+- Unitaires : qualité choisie pour chaque sorte de CD (fixe pour le VCD, remplir pour le SVCD et le CVD, trop long
+  refusé) ; une vraie image de VCD, SVCD et CVD faite par vcdimager (pistes, nom du .bin dans le .cue).
+- Test du graveur (Linux) : vcdimager installé par TAMGA (--oui), image VCD NTSC lue par vcd-info (« VCD 2.0 »), image
+  SVCD (« SVCD »), CVD gravé sur un disque d'essai présenté comme un CD-R (faux cdrdao : vitesse, 3 pistes
+  MODE2), DVD refusé. Windows : le VCD dit « seulement sous Linux ».
+
 ## [0.1.46] - 2026-12-28 — Menu du DVD vidéo (comme les DVD du commerce)
 
 ### Ajouté

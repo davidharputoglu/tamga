@@ -414,9 +414,42 @@ jobs:
           truncate -s 50M /tmp/cd2.img
           if TAMGA_DISC_TEST_KIND=CD-R $T disque dvd-video videos --graveur stdio:/tmp/cd2.img 2> cd.txt; then exit 1; fi
           cat cd.txt; grep -q "pas sur un CD\|not on a CD" cd.txt
+      - name: VCD, SVCD, CVD — vcdimager installé par TAMGA (--oui), image CUE/BIN lue, gravé (faux graveur), DVD refusé
+        run: |
+          set -x
+          T=$PWD/core/target/release/tamga-cli
+          sudo apt-get remove -y -qq vcdimager >/dev/null 2>&1 || true
+          ! command -v vcdimager
+          $T disque svcd videos --liste --oui 2>&1 | tee svcd.txt
+          command -v vcdimager
+          grep -q "SVCD PAL — 480×576 4:3" svcd.txt
+          $T disque vcd videos --ntsc --titre "Noël" --image vcd.cue 2>&1 | tee vcd.txt
+          grep -q "352×240" vcd.txt
+          test -s vcd.bin
+          head -1 vcd.cue | grep -q '^FILE "vcd.bin"'
+          vcd-info --cue-file vcd.cue --no-banner 2>&1 | tee info.txt
+          grep -q "VCD 2.0 detected" info.txt
+          grep -q "AVSEQ02.DAT" info.txt
+          $T disque svcd videos --image svcd.cue 2>&1 | tail -2
+          vcd-info --cue-file svcd.cue --no-banner 2>&1 | grep -q "^SVCD detected"
+          $T disque image vcd.cue 2>&1 | tee lu.txt
+          grep -q "3 piste(s) de données\|3 piste(s) de données / data track" lu.txt
+          # Gravure du CVD sur un disque fichier présenté comme un CD-R, avec le faux cdrdao.
+          mkdir -p faux
+          printf '#!/bin/sh\necho "$@" >> %s/args-vcd.txt\nfor a; do last="$a"; done\ncp "$last" %s/vcd.toc\n/usr/bin/cdrdao show-toc "$last" > /dev/null || exit 3\necho "Wrote 1 of 1 MB (Buffers 100%%  98%%)." >&2\n' "$PWD" "$PWD" > faux/cdrdao
+          chmod +x faux/cdrdao
+          truncate -s 50M /tmp/cd3.img
+          PATH=$PWD/faux:$PATH TAMGA_DISC_TEST_KIND=CD-R $T disque cvd videos --graveur stdio:/tmp/cd3.img --vitesse 16x 2>&1 | tee cvd.txt
+          grep -q "CVD gravé\|CVD burned" cvd.txt
+          cat args-vcd.txt; grep -q -- "--speed 16" args-vcd.txt
+          cat vcd.toc; test "$(grep -c '^TRACK MODE2_RAW' vcd.toc)" = 3
+          # Un DVD dans le graveur : refusé, il faut un CD.
+          truncate -s 1G /tmp/dvd2.img
+          if $T disque vcd videos --graveur stdio:/tmp/dvd2.img 2> pasdvd.txt; then exit 1; fi
+          cat pasdvd.txt; grep -q "CD-R ou CD-RW\|CD-R or CD-RW" pasdvd.txt
       - name: Tests unitaires
         working-directory: core
-        run: cargo test --release --lib -- disc launch audiocd dvdvideo
+        run: cargo test --release --lib -- disc launch audiocd dvdvideo vcd
 
   windows:
     runs-on: windows-latest
@@ -685,13 +718,16 @@ jobs:
           "deux pistes : $deux ; une piste : $une"
           if (-not $deux -or "$deux" -ne "$une") { "Windows a ajouté un silence entre les pistes"; exit 1 }
           exit 0
-      - name: DVD vidéo — sous Windows, dit clairement « seulement sous Linux »
+      - name: DVD vidéo, VCD, SVCD — sous Windows, dit clairement « seulement sous Linux »
         run: |
           $T = "$PWD\core\target\release\tamga-cli.exe"
           & $T disque dvd-video musique 2>&1 | Tee-Object dvd.txt
           if ($LASTEXITCODE -eq 0) { "DVD vidéo accepté sous Windows"; exit 1 }
           if (-not (Select-String -Path dvd.txt -Pattern 'only on Linux|seulement sous Linux')) { "phrase absente"; exit 1 }
+          & $T disque svcd musique 2>&1 | Tee-Object vcd.txt
+          if ($LASTEXITCODE -eq 0) { "SVCD accepté sous Windows"; exit 1 }
+          if (-not (Select-String -Path vcd.txt -Pattern 'only on Linux|sous Linux seulement')) { "phrase du VCD absente"; exit 1 }
           exit 0
       - name: Tests unitaires
         working-directory: core
-        run: cargo test --release --lib -- disc audiocd dvdvideo cover
+        run: cargo test --release --lib -- disc audiocd dvdvideo cover vcd

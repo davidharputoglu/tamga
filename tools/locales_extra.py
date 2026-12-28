@@ -6406,3 +6406,91 @@ _D46 = {
 for _key, _vals in _D46.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.47 : VCD, SVCD, CVD (vidéos sur un CD pour lecteur de salon).
+_D47 = {
+"home.disc_dvdv": ("Faire un disque vidéo (DVD, VCD, SVCD, CVD)", "Make a video disc (DVD, VCD, SVCD, CVD)", "Video diski yap (DVD, VCD, SVCD, CVD)", "صنع قرص فيديو (DVD وVCD وSVCD وCVD)", "Fare un disco video (DVD, VCD, SVCD, CVD)", "Fazer um disco de vídeo (DVD, VCD, SVCD, CVD)", "Hacer un disco de vídeo (DVD, VCD, SVCD, CVD)"),
+"dvd.intro": (
+    "Vos vidéos (MP4, MKV, AVI, MOV, vidéos de téléphone…) deviennent un vrai disque qui se lit sur un lecteur de salon : un DVD, ou un CD vidéo (VCD, SVCD, CVD) pour les vieux lecteurs. TAMGA choisit tout seul la taille de l'image et la qualité, ajoute des chapitres (DVD), et met des bandes noires s'il le faut (jamais d'image coupée ni déformée).",
+    "Your videos (MP4, MKV, AVI, MOV, phone videos…) become a real disc that plays on a living-room player: a DVD, or a video CD (VCD, SVCD, CVD) for old players. TAMGA picks the picture size and quality by itself, adds chapters (DVD), and adds black bars if needed (never a cut or stretched picture).",
+    "Videolarınız (MP4, MKV, AVI, MOV, telefon videoları…) salon oynatıcısında oynayan gerçek bir diske dönüşür: bir DVD ya da eski oynatıcılar için bir video CD (VCD, SVCD, CVD). TAMGA görüntü boyutunu ve kaliteyi kendisi seçer, bölümler ekler (DVD) ve gerekirse siyah bantlar koyar (asla kesik ya da bozuk görüntü olmaz).",
+    "تصبح فيديوهاتك (MP4 وMKV وAVI وMOV وفيديوهات الهاتف…) قرصًا حقيقيًا يعمل على مشغل الصالون: DVD، أو قرص فيديو CD (VCD وSVCD وCVD) للمشغلات القديمة. يختار TAMGA وحده حجم الصورة والجودة، ويضيف فصولًا (DVD)، ويضع أشرطة سوداء عند الحاجة (لا صورة مقطوعة ولا مشوهة أبدًا).",
+    "I vostri video (MP4, MKV, AVI, MOV, video del telefono…) diventano un vero disco che si legge su un lettore da salotto: un DVD, o un CD video (VCD, SVCD, CVD) per i lettori vecchi. TAMGA sceglie da solo la dimensione dell'immagine e la qualità, aggiunge capitoli (DVD) e mette bande nere se serve (mai un'immagine tagliata o deformata).",
+    "Os seus vídeos (MP4, MKV, AVI, MOV, vídeos do telemóvel…) tornam-se um verdadeiro disco que se lê num leitor de sala: um DVD, ou um CD de vídeo (VCD, SVCD, CVD) para os leitores antigos. O TAMGA escolhe sozinho o tamanho da imagem e a qualidade, junta capítulos (DVD) e põe barras pretas se for preciso (nunca uma imagem cortada ou deformada).",
+    "Sus vídeos (MP4, MKV, AVI, MOV, vídeos del móvil…) se convierten en un disco de verdad que se lee en un reproductor de salón: un DVD, o un CD de vídeo (VCD, SVCD, CVD) para los reproductores antiguos. TAMGA elige solo el tamaño de la imagen y la calidad, añade capítulos (DVD) y pone bandas negras si hace falta (nunca una imagen cortada ni deformada)."),
+"dvd.fill_hint": (
+    "TAMGA calcule la qualité pour que les vidéos prennent toute la place du disque. Une vidéo courte est gravée à la qualité la plus haute que ce disque permet, sans le remplir tout entier. Décochée : qualité normale, plus rapide.",
+    "TAMGA works out the quality so the videos take up all the room on the disc. A short video is burned at the highest quality this disc allows, without filling it all. Unticked: normal quality, faster.",
+    "TAMGA kaliteyi videolar diskteki tüm yeri kaplayacak şekilde hesaplar. Kısa bir video, diski tamamen doldurmadan bu diskin izin verdiği en yüksek kalitede yazılır. İşaretsiz: normal kalite, daha hızlı.",
+    "يحسب TAMGA الجودة لتشغل الفيديوهات كل مساحة القرص. يُنسخ الفيديو القصير بأعلى جودة يسمح بها هذا القرص دون ملئه كله. دون علامة: جودة عادية، أسرع.",
+    "TAMGA calcola la qualità perché i video occupino tutto lo spazio del disco. Un video corto viene masterizzato alla qualità più alta che questo disco permette, senza riempirlo tutto. Senza spunta: qualità normale, più veloce.",
+    "O TAMGA calcula a qualidade para que os vídeos ocupem todo o espaço do disco. Um vídeo curto é gravado com a melhor qualidade que este disco permite, sem o encher todo. Sem visto: qualidade normal, mais rápido.",
+    "TAMGA calcula la calidad para que los vídeos ocupen todo el espacio del disco. Un vídeo corto se graba con la calidad más alta que permite este disco, sin llenarlo entero. Sin marcar: calidad normal, más rápido."),
+"dvd.title": ("Nom du disque", "Disc name", "Disk adı", "اسم القرص", "Nome del disco", "Nome do disco", "Nombre del disco"),
+"guide.discdvdv.t": ("Faire un disque vidéo (DVD, VCD, SVCD, CVD)", "Make a video disc (DVD, VCD, SVCD, CVD)", "Video diski yap (DVD, VCD, SVCD, CVD)", "صنع قرص فيديو (DVD وVCD وSVCD وCVD)", "Fare un disco video (DVD, VCD, SVCD, CVD)", "Fazer um disco de vídeo (DVD, VCD, SVCD, CVD)", "Hacer un disco de vídeo (DVD, VCD, SVCD, CVD)"),
+"guide.discdvdv.w": (
+    "Vos vidéos sur un disque qui se regarde sur la télé, avec le lecteur de salon : un DVD, ou un CD vidéo pour les vieux lecteurs.",
+    "Your videos on a disc you watch on TV with the living-room player: a DVD, or a video CD for old players.",
+    "Videolarınız televizyonda salon oynatıcısıyla izlenen bir diskte: bir DVD ya da eski oynatıcılar için bir video CD.",
+    "فيديوهاتك على قرص يُشاهد على التلفاز بمشغل الصالون: DVD، أو قرص فيديو CD للمشغلات القديمة.",
+    "I vostri video su un disco che si guarda in TV con il lettore da salotto: un DVD, o un CD video per i lettori vecchi.",
+    "Os seus vídeos num disco que se vê na televisão com o leitor de sala: um DVD, ou um CD de vídeo para os leitores antigos.",
+    "Sus vídeos en un disco que se ve en la tele con el reproductor de salón: un DVD, o un CD de vídeo para los reproductores antiguos."),
+"guide.discdvdv.h": (
+    "Choisissez la sorte de disque (DVD, ou VCD, SVCD, CVD sur un CD), ajoutez les vidéos, rangez-les avec ↑ ↓, choisissez PAL (France) ou NTSC, laissez « Remplir tout le disque » cochée, mettez un disque vierge, puis « Graver ».",
+    "Choose the kind of disc (DVD, or VCD, SVCD, CVD on a CD), add the videos, order them with ↑ ↓, choose PAL (Europe) or NTSC, leave “Fill the whole disc” ticked, put in a blank disc, then “Burn”.",
+    "Disk türünü seçin (DVD ya da CD'ye VCD, SVCD, CVD), videoları ekleyin, ↑ ↓ ile sıralayın, PAL (Türkiye, Avrupa) ya da NTSC seçin, « Tüm diski doldur » işaretli kalsın, boş bir disk takın, sonra « Yaz ».",
+    "اختر نوع القرص (DVD، أو VCD وSVCD وCVD على CD)، أضف الفيديوهات، رتبها بـ↑ ↓، اختر PAL أو NTSC، اترك «ملء القرص كله» محددًا، ضع قرصًا فارغًا، ثم «نسخ».",
+    "Scegliete il tipo di disco (DVD, o VCD, SVCD, CVD su un CD), aggiungete i video, ordinateli con ↑ ↓, scegliete PAL (Italia) o NTSC, lasciate spuntato «Riempi tutto il disco», inserite un disco vergine, poi «Masterizza».",
+    "Escolha o tipo de disco (DVD, ou VCD, SVCD, CVD num CD), junte os vídeos, ordene-os com ↑ ↓, escolha PAL (Portugal) ou NTSC, deixe «Encher o disco todo» com visto, ponha um disco virgem, depois «Gravar».",
+    "Elija el tipo de disco (DVD, o VCD, SVCD, CVD en un CD), añada los vídeos, ordénelos con ↑ ↓, elija PAL (España) o NTSC, deje marcado «Llenar todo el disco», ponga un disco virgen y luego «Grabar»."),
+"vcd.step_convert": ("Conversion des vidéos pour le CD vidéo", "Converting the videos for the video CD", "Videolar video CD için dönüştürülüyor", "تحويل الفيديوهات لقرص الفيديو", "Conversione dei video per il CD video", "Conversão dos vídeos para o CD de vídeo", "Conversión de los vídeos para el CD de vídeo"),
+"vcd.kind": ("Sorte de disque", "Kind of disc", "Disk türü", "نوع القرص", "Tipo di disco", "Tipo de disco", "Tipo de disco"),
+"vcd.kind_dvd": ("DVD vidéo — sur un DVD, la meilleure image", "Video DVD — on a DVD, the best picture", "Video DVD — DVD'ye, en iyi görüntü", "DVD فيديو — على DVD، أفضل صورة", "DVD video — su un DVD, l'immagine migliore", "DVD de vídeo — num DVD, a melhor imagem", "DVD de vídeo — en un DVD, la mejor imagen"),
+"vcd.kind_vcd": ("VCD — sur un CD, environ 80 minutes, qualité d'une cassette vidéo", "VCD — on a CD, about 80 minutes, video-tape quality", "VCD — CD'ye, yaklaşık 80 dakika, video kaset kalitesi", "VCD — على CD، نحو 80 دقيقة، بجودة شريط الفيديو", "VCD — su un CD, circa 80 minuti, qualità da videocassetta", "VCD — num CD, cerca de 80 minutos, qualidade de cassete de vídeo", "VCD — en un CD, unos 80 minutos, calidad de cinta de vídeo"),
+"vcd.kind_svcd": ("SVCD — sur un CD, environ 35 à 60 minutes, image plus belle", "SVCD — on a CD, about 35 to 60 minutes, nicer picture", "SVCD — CD'ye, yaklaşık 35-60 dakika, daha güzel görüntü", "SVCD — على CD، نحو 35 إلى 60 دقيقة، صورة أجمل", "SVCD — su un CD, circa 35-60 minuti, immagine più bella", "SVCD — num CD, cerca de 35 a 60 minutos, imagem mais bonita", "SVCD — en un CD, unos 35 a 60 minutos, imagen más bonita"),
+"vcd.kind_cvd": ("CVD — sur un CD, entre le VCD et le SVCD", "CVD — on a CD, between VCD and SVCD", "CVD — CD'ye, VCD ile SVCD arası", "CVD — على CD، بين VCD وSVCD", "CVD — su un CD, tra VCD e SVCD", "CVD — num CD, entre o VCD e o SVCD", "CVD — en un CD, entre el VCD y el SVCD"),
+"vcd.fill_vcd": (
+    "VCD : « Remplir tout le disque » n'est pas possible. Sa norme impose une qualité fixe, que les lecteurs attendent ; la barre montre la place qui reste.",
+    "VCD: “Fill the whole disc” is not possible. Its standard sets a fixed quality, which players expect; the bar shows the room left.",
+    "VCD: « Tüm diski doldur » mümkün değil. Standardı oynatıcıların beklediği sabit bir kalite koyar; çubuk kalan yeri gösterir.",
+    "VCD: «ملء القرص كله» غير ممكن. تفرض معاييره جودة ثابتة تنتظرها المشغلات؛ يعرض الشريط المساحة المتبقية.",
+    "VCD: «Riempi tutto il disco» non è possibile. La sua norma impone una qualità fissa, che i lettori si aspettano; la barra mostra lo spazio che resta.",
+    "VCD: «Encher o disco todo» não é possível. A sua norma impõe uma qualidade fixa, que os leitores esperam; a barra mostra o espaço que resta.",
+    "VCD: «Llenar todo el disco» no es posible. Su norma impone una calidad fija, que los reproductores esperan; la barra muestra el espacio que queda."),
+"vcd.q_vcd": ("fixe (norme du VCD)", "fixed (VCD standard)", "sabit (VCD standardı)", "ثابتة (معيار VCD)", "fissa (norma VCD)", "fixa (norma do VCD)", "fija (norma del VCD)"),
+"vcd.at_max": ("C'est la qualité la plus haute de ce disque : la vidéo ne remplit pas tout le CD.", "This is the highest quality of this disc: the video does not fill the whole CD.", "Bu, bu diskin en yüksek kalitesidir: video tüm CD'yi doldurmaz.", "هذه أعلى جودة لهذا القرص: لا يملأ الفيديو القرص كله.", "È la qualità più alta di questo disco: il video non riempie tutto il CD.", "É a melhor qualidade deste disco: o vídeo não enche o CD todo.", "Es la calidad más alta de este disco: el vídeo no llena todo el CD."),
+"vcd.go_vcd": ("Graver le VCD", "Burn the VCD", "VCD'yi yaz", "نسخ الـVCD", "Masterizza il VCD", "Gravar o VCD", "Grabar el VCD"),
+"vcd.go_svcd": ("Graver le SVCD", "Burn the SVCD", "SVCD'yi yaz", "نسخ الـSVCD", "Masterizza il SVCD", "Gravar o SVCD", "Grabar el SVCD"),
+"vcd.go_cvd": ("Graver le CVD", "Burn the CVD", "CVD'yi yaz", "نسخ الـCVD", "Masterizza il CVD", "Gravar o CVD", "Grabar el CVD"),
+"vcd.image": ("Enregistrer l'image (CUE/BIN)…", "Save the image (CUE/BIN)…", "Kalıbı kaydet (CUE/BIN)…", "حفظ الصورة (CUE/BIN)…", "Salva l'immagine (CUE/BIN)…", "Guardar a imagem (CUE/BIN)…", "Guardar la imagen (CUE/BIN)…"),
+"vcd.image_done": ("✓ Image enregistrée : {file}.cue et {file}.bin. Elle se grave avec « Graver une image de disque ».", "✓ Image saved: {file}.cue and {file}.bin. Burn it with “Burn a disc image”.", "✓ Kalıp kaydedildi: {file}.cue ve {file}.bin. « Disk kalıbı yaz » ile yazılır.", "✓ حُفظت الصورة: {file}.cue و{file}.bin. تُنسخ بـ«نسخ صورة قرص».", "✓ Immagine salvata: {file}.cue e {file}.bin. Si masterizza con «Masterizza un'immagine disco».", "✓ Imagem guardada: {file}.cue e {file}.bin. Grava-se com «Gravar uma imagem de disco».", "✓ Imagen guardada: {file}.cue y {file}.bin. Se graba con «Grabar una imagen de disco»."),
+"err.vcd_too_long": (
+    "Ces vidéos sont trop longues pour ce CD. Retirez des vidéos, ou choisissez le DVD vidéo.",
+    "These videos are too long for this CD. Remove videos, or choose the video DVD.",
+    "Bu videolar bu CD için çok uzun. Video çıkarın ya da video DVD'yi seçin.",
+    "هذه الفيديوهات أطول من هذا القرص. أزل فيديوهات، أو اختر DVD الفيديو.",
+    "Questi video sono troppo lunghi per questo CD. Togliete dei video, o scegliete il DVD video.",
+    "Estes vídeos são demasiado longos para este CD. Retire vídeos, ou escolha o DVD de vídeo.",
+    "Estos vídeos son demasiado largos para este CD. Quite vídeos, o elija el DVD de vídeo."),
+"err.vcd_needs_cd": ("Un VCD, un SVCD ou un CVD se grave sur un CD (CD-R ou CD-RW).", "A VCD, SVCD or CVD is burned on a CD (CD-R or CD-RW).", "VCD, SVCD ya da CVD bir CD'ye (CD-R ya da CD-RW) yazılır.", "يُنسخ VCD أو SVCD أو CVD على قرص CD (CD-R أو CD-RW).", "Un VCD, un SVCD o un CVD si masterizza su un CD (CD-R o CD-RW).", "Um VCD, SVCD ou CVD grava-se num CD (CD-R ou CD-RW).", "Un VCD, SVCD o CVD se graba en un CD (CD-R o CD-RW)."),
+"err.vcd_need_tools": (
+    "Il manque des outils pour faire le CD vidéo (ffmpeg, vcdimager, cdrdao), et TAMGA n'a pas pu les installer.",
+    "Tools are missing to make the video CD (ffmpeg, vcdimager, cdrdao), and TAMGA could not install them.",
+    "Video CD'yi yapmak için araçlar eksik (ffmpeg, vcdimager, cdrdao) ve TAMGA onları kuramadı.",
+    "تنقص أدوات لصنع قرص الفيديو (ffmpeg وvcdimager وcdrdao)، ولم يستطع TAMGA تثبيتها.",
+    "Mancano degli strumenti per fare il CD video (ffmpeg, vcdimager, cdrdao), e TAMGA non è riuscito a installarli.",
+    "Faltam ferramentas para fazer o CD de vídeo (ffmpeg, vcdimager, cdrdao), e o TAMGA não as conseguiu instalar.",
+    "Faltan herramientas para hacer el CD de vídeo (ffmpeg, vcdimager, cdrdao), y TAMGA no ha podido instalarlas."),
+"err.vcd_windows": (
+    "Le VCD, le SVCD et le CVD se font pour l'instant sous Linux seulement : l'outil libre qui en fait l'image (vcdimager) n'existe pas en version à jour pour Windows.",
+    "VCD, SVCD and CVD work only on Linux for now: the free tool that makes their image (vcdimager) has no up-to-date Windows version.",
+    "VCD, SVCD ve CVD şimdilik yalnızca Linux'ta yapılır: kalıplarını yapan özgür aracın (vcdimager) güncel bir Windows sürümü yok.",
+    "VCD وSVCD وCVD متاحة حاليًا على لينكس فقط: الأداة الحرة التي تصنع صورتها (vcdimager) ليس لها إصدار حديث لويندوز.",
+    "VCD, SVCD e CVD per ora si fanno solo su Linux: lo strumento libero che ne crea l'immagine (vcdimager) non ha una versione aggiornata per Windows.",
+    "O VCD, o SVCD e o CVD, por agora, só se fazem no Linux: a ferramenta livre que faz a sua imagem (vcdimager) não tem versão atualizada para Windows.",
+    "El VCD, el SVCD y el CVD, por ahora, solo se hacen en Linux: la herramienta libre que hace su imagen (vcdimager) no tiene versión actualizada para Windows."),
+}
+for _key, _vals in _D47.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text
