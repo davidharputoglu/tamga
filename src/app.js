@@ -1761,6 +1761,7 @@ const GUIDE = [
   { id: "discburn", level: "easy", os: "both", open: "btn-open-disc-burn" },
   { id: "discisob", level: "easy", os: "both", open: "btn-open-disc-isob" },
   { id: "disccda", level: "easy", os: "both", open: "btn-open-disc-cda" },
+  { id: "disccover", level: "easy", os: "both", open: "btn-open-disc-cover" },
   { id: "disciso", level: "easy", os: "both", open: "btn-open-disc-iso" },
   { id: "discerase", level: "easy", os: "both", open: "btn-open-disc-era" },
   { id: "disccopy", level: "easy", os: "both", open: "btn-open-disc-copy" },
@@ -3585,6 +3586,7 @@ function openDisc(panel) {
   if (panel === "copy") discCopyOpen();
   if (panel === "conv") discConvOpen();
   if (panel === "usb") usbOpen();
+  if (panel === "cover" && typeof coverOpen === "function") coverOpen();
   if (panel === "iso" && !disc.running) {
     disc.iso = null;
     $("disc-iso-info").hidden = true;
@@ -5117,6 +5119,7 @@ function bind() {
     if (progfolder.info && !$("screen-progfolder").hidden) renderProgFolderQuick();
     if (disc.iso && !$("screen-disc").hidden) renderDiscIso();
     if (!$("screen-disc").hidden && (!$("disc-burn").hidden || !$("disc-isob").hidden || !$("disc-era").hidden || !$("disc-cda").hidden)) renderDiscPanel();
+    if (!$("screen-disc").hidden && !$("disc-cover").hidden && typeof coverOpen === "function") coverOpen();
     if (!$("screen-disc").hidden && !$("disc-copy").hidden) renderDiscCopy();
     if (!$("screen-disc").hidden && !$("disc-conv").hidden) renderDiscConv();
     if ($("batch-format").options.length) {

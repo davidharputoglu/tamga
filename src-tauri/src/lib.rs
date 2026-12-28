@@ -788,6 +788,42 @@ fn audio_forget() {
     tamga_core::audiocd::forget();
 }
 
+/// Pochettes : les parties dessinées par l'écran (JPEG en base64) mises dans un PDF à leur vraie taille.
+#[tauri::command]
+async fn cover_pdf(parts: Vec<(String, String)>, out: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let parts: Vec<tamga_core::cover::Part> = parts
+            .iter()
+            .map(|(kind, data)| Ok(tamga_core::cover::Part { kind: kind.clone(), jpeg: tamga_core::cover::from_base64(data)? }))
+            .collect::<anyhow::Result<_>>()
+            .map_err(err_string)?;
+        tamga_core::cover::pdf(&parts, std::path::Path::new(&out)).map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Enregistre une image de pochette (l'étiquette ronde en PNG).
+#[tauri::command]
+async fn cover_png(data: String, out: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::cover::save_image(&data, std::path::Path::new(&out)).map_err(err_string)).await.map_err(|e| e.to_string())?
+}
+
+/// Une image de l'ordinateur pour la pochette (fond, photo).
+#[tauri::command]
+async fn cover_image(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::cover::image_data_url(std::path::Path::new(&path)).map_err(err_string)).await.map_err(|e| e.to_string())?
+}
+
+/// Ouvre le PDF de la pochette avec le programme de l'ordinateur (pour l'imprimer).
+#[tauri::command]
+fn cover_open(path: String) -> Result<(), String> {
+    if !path.to_lowercase().ends_with(".pdf") && !path.to_lowercase().ends_with(".png") {
+        return Err("err.cover_image".into());
+    }
+    tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| e.to_string())
+}
+
 /// Les clés et disques USB (jamais le disque du système).
 #[tauri::command]
 async fn usb_sticks() -> Vec<tamga_core::usb::Stick> {
@@ -1065,6 +1101,10 @@ pub fn run() {
             audio_tools_install,
             audio_burn,
             audio_forget,
+            cover_pdf,
+            cover_png,
+            cover_image,
+            cover_open,
             disc_erase,
             disc_copy_info,
             disc_image_info,

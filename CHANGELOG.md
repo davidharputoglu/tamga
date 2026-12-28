@@ -3,6 +3,32 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.43] - 2026-12-28 — Pochettes en couleurs (CD, DVD, Blu-ray)
+
+### Ajouté
+- **« Faire une pochette (CD, DVD, Blu-ray) »** (accueil, « Graver et copier »), comme Nero CoverDesigner :
+  - parties : **devant du CD** (livret, 120 × 120 mm), **arrière du CD** avec ses deux tranches (150 × 118 mm,
+    tranches de 6,5 mm), **étiquette ronde** du disque (117 mm, trou de 41 mm), **boîtier DVD**
+    (273 × 183 mm : dos 129,5, tranche 14, devant 129,5) et **boîtier Blu-ray** (269 × 148 mm : dos 128,5,
+    tranche 12, devant 128,5) ;
+  - **couleurs** : dix thèmes tout prêts (Nuit, Turquoise, Coucher de soleil, Forêt, Océan, Papier ancien, Rock,
+    Pastel, Noir et or, Blanc), fond uni, dégradé de deux couleurs (de haut en bas, de gauche à droite, deux
+    diagonales, en rond) ou **image de fond** (assombrie un peu d'office pour lire le texte), couleur du texte et
+    du 2e texte, cinq polices (moderne, classique, machine à écrire, écrite à la main, affiche) ;
+  - **titre, artiste, photo, petit texte au dos** : déplacés en les faisant glisser sur l'aperçu, tailles
+    réglables, « Remettre à leur place » ;
+  - **liste des morceaux** remplie toute seule depuis le CD audio (titre, artiste, durée) ou les fichiers à
+    graver, modifiable ; une ou deux colonnes selon la longueur ; tranches écrites « Titre — Artiste » ;
+  - **PDF à la vraie taille** sur des feuilles A4 (les petites parties ensemble, les jaquettes en largeur), avec
+    les traits de coupe et de pliage et les cercles de l'étiquette ; bouton « Ouvrir le PDF pour l'imprimer » ;
+  - **étiquette en image PNG** (600 points par pouce, trou et bord transparents) pour les imprimantes qui
+    impriment sur les disques, avec leur propre logiciel. (LightScribe et LabelFlash ne sont pas pris en charge.)
+- Guide : « Faire une pochette ».
+
+### Tests
+- Unitaires : tailles des parties, mise en pages A4, PDF (pages, tailles en points, table des positions, lu par
+  pdfinfo), images lues pour l'écran (PNG avec transparence, JPEG) et enregistrées, image illisible refusée.
+
 ## [0.1.42] - 2026-12-28 — CD audio (musique de tous les formats, son des vidéos, pause, CD-TEXT)
 
 ### Ajouté

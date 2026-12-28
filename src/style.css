@@ -1007,3 +1007,22 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .cda-names[hidden] { display: none; }
 #cda-bad { white-space: pre-line; }
 #cda-pause { max-width: 360px; }
+
+/* Pochettes (0.1.43) */
+.cover-parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.cover-parts button { border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: var(--texte); padding: 6px 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 0.9rem; }
+.cover-parts button.active { background: var(--turquoise); border-color: var(--turquoise); color: #062a2a; font-weight: 600; }
+.cover-stage { display: flex; justify-content: center; padding: 14px; border-radius: 12px; background: repeating-conic-gradient(rgba(255, 255, 255, 0.05) 0% 25%, transparent 0% 50%) 50% / 18px 18px; }
+#cover-canvas { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); touch-action: none; max-width: 100%; }
+.cover-hint { text-align: center; margin-top: 6px; }
+.cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 8px; align-items: end; }
+.cover-grid .cover-wide, .cover-grid .cover-colors { grid-column: 1 / -1; }
+.cover-grid textarea { width: 100%; resize: vertical; padding: 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(0, 0, 0, 0.2); color: var(--texte); font: inherit; font-size: 0.9rem; }
+.cover-grid input[type="range"] { width: 100%; }
+.cover-colors { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.cover-color { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+.cover-color[hidden] { display: none; }
+.cover-color input[type="color"] { width: 38px; height: 30px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 0; background: none; cursor: pointer; }
+.cover-picks { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+#cover-bgimg-row[hidden], #cover-angle-row[hidden], #cover-size-photo-row[hidden] { display: none; }
+@media (max-width: 700px) { .cover-grid { grid-template-columns: 1fr; } }
