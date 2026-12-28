@@ -1033,3 +1033,10 @@ body.with-journal.journal-big main { padding-bottom: 74vh; }
 .dvd-list .dvd-size { font-size: 0.82rem; }
 #dvd-bad { white-space: pre-line; }
 #dvd-quality { color: var(--texte); }
+
+/* Pochette importée (0.1.45) */
+.cover-import { margin: 8px 0 4px; }
+.cover-import-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.cover-import-opts[hidden] { display: none; }
+.cover-import-opts p, .cover-import-opts .cover-wide { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 700px) { .cover-import-opts { grid-template-columns: 1fr; } }

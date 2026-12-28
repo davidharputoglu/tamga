@@ -606,6 +606,8 @@ fn tool_package(t: &str, m: Manager) -> Option<String> {
         "cdrskin" => ("cdrskin", "cdrskin", "libburn"),
         "cdrdao" => ("cdrdao", "cdrdao", "cdrdao"),
         "dvdauthor" => ("dvdauthor", "dvdauthor", "dvdauthor"),
+        // Pochette importée depuis un PDF.
+        "pdftoppm" => ("poppler-utils", "poppler-utils", "poppler"),
         // Image UDF d'un DVD vidéo (Arch : mkisofs de cdrtools).
         "genisoimage" => ("genisoimage", "genisoimage", "cdrtools"),
         // CD audio : ffmpeg convertit la musique (Fedora : ffmpeg-free, qui fournit /usr/bin/ffmpeg).

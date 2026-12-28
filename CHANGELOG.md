@@ -3,6 +3,31 @@
 Toutes les modifications notables de TAMGA sont documentées dans ce fichier.
 Format basé sur [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.45] - 2026-12-28 — Importer une pochette et la refaire à la bonne taille
+
+### Ajouté
+- **« Importer une pochette… »** dans « Faire une pochette » :
+  - lit les images JPG, PNG, WebP, BMP, GIF, TIFF, ICO, et la première page d'un **PDF** (Linux : l'outil qui lit
+    les PDF, poppler-utils, est installé s'il manque ; Windows : TAMGA dit d'exporter la page en image) ;
+  - **reconnaît ce que c'est à sa forme** (largeur ÷ hauteur, avec une marge pour les scans) : devant de CD (carré),
+    étiquette ronde (carré aux coins vides autour d'un rond), livret de CD ouvert (2 pages), arrière de CD avec
+    les tranches, jaquette de DVD entière, devant de DVD seul, jaquette de Blu-ray entière, devant de Blu-ray seul,
+    ou simple image ; un menu **« C'est… »** corrige si besoin ;
+  - **refait chaque partie panneau par panneau** : le devant de la source va sur le devant, la tranche sur les
+    tranches (retournée pour la tranche gauche d'un CD), le dos sur le dos ; une jaquette de DVD devient ainsi une
+    jaquette de Blu-ray, un devant de CD, une étiquette ronde ;
+  - **façon de l'adapter** : automatique (panneau par panneau, conseillé), remplir (coupe ce qui dépasse), tout
+    montrer (avec des bandes), étirer ;
+  - **« Écrire aussi les textes de TAMGA par-dessus »** (décochée d'office) ; décochée, TAMGA écrit ses textes
+    seulement là où la pochette importée ne va pas (par exemple le dos d'une jaquette faite d'un simple devant).
+- **« Cette partie en image ou PDF… »** (remplace « Étiquette en image ») : la partie montrée s'enregistre en PNG,
+  JPG, WebP, BMP, TIFF (transparence gardée en PNG, WebP et TIFF ; fond blanc en JPG et BMP) ou en PDF à la vraie
+  taille avec ses traits de coupe ; l'étiquette ronde à 600 points par pouce.
+
+### Tests
+- Unitaires : une partie enregistrée dans les six formats (taille, transparence), format inconnu refusé, image
+  TIFF importée, page d'un PDF importée (pdftoppm).
+
 ## [0.1.44] - 2026-12-28 — DVD vidéo pour lecteur de salon (Linux), « Remplir tout le disque »
 
 ### Ajouté

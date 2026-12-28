@@ -6295,3 +6295,80 @@ _D44 = {
 for _key, _vals in _D44.items():
     for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
         EXTRA[_code][_key] = _text
+
+# 0.1.45 : importer une pochette et la refaire à la bonne taille ; une partie en image ou PDF.
+_D45 = {
+"cover.png": ("Cette partie en image ou PDF…", "This part as a picture or PDF…", "Bu parça resim ya da PDF olarak…", "هذا الجزء كصورة أو PDF…", "Questa parte come immagine o PDF…", "Esta parte como imagem ou PDF…", "Esta parte como imagen o PDF…"),
+"cover.print_hint": (
+    "Imprimez à 100 % (« taille réelle », pas « ajuster à la page »), puis découpez le long des traits. « Cette partie en image ou PDF » enregistre la partie montrée en PNG, JPG, WebP, BMP, TIFF ou PDF ; l'étiquette en PNG sert aux imprimantes qui impriment sur les disques.",
+    "Print at 100% (“actual size”, not “fit to page”), then cut along the marks. “This part as a picture or PDF” saves the part shown as PNG, JPG, WebP, BMP, TIFF or PDF; the label as PNG is for printers that print on discs.",
+    "%100 boyutta yazdırın (« gerçek boyut », « sayfaya sığdır » değil), sonra çizgiler boyunca kesin. « Bu parça resim ya da PDF olarak » gösterilen parçayı PNG, JPG, WebP, BMP, TIFF ya da PDF olarak kaydeder; PNG etiket, diskin üzerine yazdıran yazıcılar içindir.",
+    "اطبع بنسبة 100٪ («الحجم الفعلي» لا «ملاءمة للصفحة»)، ثم قصّ على طول الخطوط. «هذا الجزء كصورة أو PDF» يحفظ الجزء المعروض بصيغة PNG أو JPG أو WebP أو BMP أو TIFF أو PDF؛ الملصق بصيغة PNG مخصص للطابعات التي تطبع على الأقراص.",
+    "Stampate al 100% («dimensioni effettive», non «adatta alla pagina»), poi ritagliate lungo i segni. «Questa parte come immagine o PDF» salva la parte mostrata in PNG, JPG, WebP, BMP, TIFF o PDF; l'etichetta in PNG serve alle stampanti che stampano sui dischi.",
+    "Imprima a 100% («tamanho real», não «ajustar à página») e depois recorte pelos traços. «Esta parte como imagem ou PDF» guarda a parte mostrada em PNG, JPG, WebP, BMP, TIFF ou PDF; a etiqueta em PNG serve para as impressoras que imprimem nos discos.",
+    "Imprima al 100 % («tamaño real», no «ajustar a la página») y luego recorte por las marcas. «Esta parte como imagen o PDF» guarda la parte mostrada en PNG, JPG, WebP, BMP, TIFF o PDF; la etiqueta en PNG sirve para las impresoras que imprimen en los discos."),
+"cover.import": ("Importer une pochette…", "Import a cover…", "Kapak içe aktar…", "استيراد غلاف…", "Importa una copertina…", "Importar uma capa…", "Importar una carátula…"),
+"cover.import_remove": ("Retirer la pochette importée", "Remove the imported cover", "İçe aktarılan kapağı kaldır", "إزالة الغلاف المستورد", "Togli la copertina importata", "Retirar a capa importada", "Quitar la carátula importada"),
+"cover.covers": ("Pochettes (images, PDF)", "Covers (pictures, PDF)", "Kapaklar (resimler, PDF)", "أغلفة (صور، PDF)", "Copertine (immagini, PDF)", "Capas (imagens, PDF)", "Carátulas (imágenes, PDF)"),
+"cover.importing": ("Lecture de la pochette…", "Reading the cover…", "Kapak okunuyor…", "قراءة الغلاف…", "Lettura della copertina…", "A ler a capa…", "Leyendo la carátula…"),
+"cover.pdf_tool": ("Installation de l'outil qui lit les PDF…", "Installing the tool that reads PDFs…", "PDF okuyan araç kuruluyor…", "تثبيت الأداة التي تقرأ ملفات PDF…", "Installazione dello strumento che legge i PDF…", "A instalar a ferramenta que lê PDF…", "Instalando la herramienta que lee PDF…"),
+"cover.making_part": ("Préparation de l'image…", "Making the picture…", "Resim hazırlanıyor…", "تحضير الصورة…", "Preparazione dell'immagine…", "A preparar a imagem…", "Preparando la imagen…"),
+"cover.kind": ("C'est…", "It is…", "Bu…", "هذا…", "È…", "É…", "Es…"),
+"cover.kind_auto": ("Automatique", "Automatic", "Otomatik", "تلقائي", "Automatico", "Automático", "Automático"),
+"cover.kind_auto_is": ("Automatique (reconnue : {k})", "Automatic (recognized: {k})", "Otomatik (tanınan: {k})", "تلقائي (تم التعرف: {k})", "Automatico (riconosciuta: {k})", "Automático (reconhecida: {k})", "Automático (reconocida: {k})"),
+"cover.kind_square": ("Devant de CD (carré)", "CD front (square)", "CD ön yüzü (kare)", "واجهة CD (مربعة)", "Fronte del CD (quadrato)", "Frente do CD (quadrado)", "Portada del CD (cuadrada)"),
+"cover.kind_label": ("Étiquette ronde du disque", "Round disc label", "Yuvarlak disk etiketi", "ملصق القرص الدائري", "Etichetta rotonda del disco", "Etiqueta redonda do disco", "Etiqueta redonda del disco"),
+"cover.kind_booklet": ("Livret de CD ouvert (2 pages)", "Open CD booklet (2 pages)", "Açık CD kitapçığı (2 sayfa)", "كتيّب CD مفتوح (صفحتان)", "Libretto del CD aperto (2 pagine)", "Livrete do CD aberto (2 páginas)", "Librillo del CD abierto (2 páginas)"),
+"cover.kind_cdback": ("Arrière de CD avec les tranches", "CD back with the spines", "Sırtlarıyla CD arkası", "ظهر CD مع الحافتين", "Retro del CD con le coste", "Parte de trás do CD com as lombadas", "Trasera del CD con los lomos"),
+"cover.kind_dvd": ("Jaquette de DVD entière", "Whole DVD sleeve", "Tam DVD kapağı", "غلاف DVD كامل", "Copertina DVD intera", "Capa de DVD inteira", "Carátula de DVD entera"),
+"cover.kind_dvdfront": ("Devant de DVD seul", "DVD front only", "Yalnızca DVD ön yüzü", "واجهة DVD فقط", "Solo fronte del DVD", "Só a frente do DVD", "Solo la portada del DVD"),
+"cover.kind_bluray": ("Jaquette de Blu-ray entière", "Whole Blu-ray sleeve", "Tam Blu-ray kapağı", "غلاف Blu-ray كامل", "Copertina Blu-ray intera", "Capa de Blu-ray inteira", "Carátula de Blu-ray entera"),
+"cover.kind_blurayfront": ("Devant de Blu-ray seul", "Blu-ray front only", "Yalnızca Blu-ray ön yüzü", "واجهة Blu-ray فقط", "Solo fronte del Blu-ray", "Só a frente do Blu-ray", "Solo la portada del Blu-ray"),
+"cover.kind_photo": ("Simple image (photo)", "Plain picture (photo)", "Sade resim (fotoğraf)", "صورة بسيطة", "Immagine semplice (foto)", "Imagem simples (foto)", "Imagen sencilla (foto)"),
+"cover.fit": ("Façon de l'adapter", "How to fit it", "Uyarlama biçimi", "طريقة الملاءمة", "Modo di adattarla", "Forma de a adaptar", "Forma de adaptarla"),
+"cover.fit_auto": ("Automatique, panneau par panneau (conseillé)", "Automatic, panel by panel (recommended)", "Otomatik, panel panel (önerilir)", "تلقائي، لوحًا بلوح (موصى به)", "Automatico, pannello per pannello (consigliato)", "Automático, painel a painel (recomendado)", "Automático, panel por panel (recomendado)"),
+"cover.fit_fill": ("Remplir (coupe ce qui dépasse)", "Fill (cuts what sticks out)", "Doldur (taşanı keser)", "ملء (يقص الزائد)", "Riempi (taglia ciò che sporge)", "Encher (corta o que sobra)", "Llenar (corta lo que sobra)"),
+"cover.fit_fit": ("Tout montrer (avec des bandes)", "Show everything (with bands)", "Hepsini göster (bantlarla)", "إظهار الكل (مع أشرطة)", "Mostra tutto (con bande)", "Mostrar tudo (com faixas)", "Mostrar todo (con bandas)"),
+"cover.fit_stretch": ("Étirer", "Stretch", "Uzat", "مطّ", "Stira", "Esticar", "Estirar"),
+"cover.overlay": ("Écrire aussi les textes de TAMGA par-dessus", "Also write TAMGA's texts on top", "TAMGA'nın yazılarını da üstüne yaz", "كتابة نصوص TAMGA فوقه أيضًا", "Scrivi anche i testi di TAMGA sopra", "Escrever também os textos do TAMGA por cima", "Escribir también los textos de TAMGA encima"),
+"cover.overlay_hint": (
+    "Décochée : seule la pochette importée. TAMGA écrit ses textes là où elle ne va pas (par exemple le dos d'une jaquette faite à partir d'un simple devant).",
+    "Unticked: only the imported cover. TAMGA writes its texts where it does not go (for example the back of a sleeve made from a front alone).",
+    "İşaretsiz: yalnızca içe aktarılan kapak. TAMGA yazılarını onun gitmediği yere yazar (örneğin yalnızca ön yüzden yapılan bir kapağın arkası).",
+    "بلا تحديد: الغلاف المستورد وحده. يكتب TAMGA نصوصه حيث لا يذهب (مثل ظهر غلاف صُنع من واجهة فقط).",
+    "Non spuntata: solo la copertina importata. TAMGA scrive i suoi testi dove essa non va (per esempio il retro di una copertina fatta da un solo fronte).",
+    "Desmarcada: só a capa importada. O TAMGA escreve os seus textos onde ela não vai (por exemplo a parte de trás de uma capa feita a partir de uma só frente).",
+    "Sin marcar: solo la carátula importada. TAMGA escribe sus textos donde ella no va (por ejemplo la trasera de una carátula hecha a partir de una sola portada)."),
+"cover.short_front": ("devant", "front", "ön", "واجهة", "fronte", "frente", "portada"),
+"cover.short_back": ("arrière", "back", "arka", "ظهر", "retro", "trás", "trasera"),
+"cover.short_label": ("étiquette", "label", "etiket", "ملصق", "etichetta", "etiqueta", "etiqueta"),
+"cover.short_dvd": ("DVD", "DVD", "DVD", "DVD", "DVD", "DVD", "DVD"),
+"cover.short_bluray": ("Blu-ray", "Blu-ray", "Blu-ray", "Blu-ray", "Blu-ray", "Blu-ray", "Blu-ray"),
+"err.cover_pdf_windows": (
+    "Sous Windows, TAMGA ne lit pas encore les PDF : exportez la page en image (JPG ou PNG), puis importez cette image.",
+    "On Windows, TAMGA does not read PDFs yet: export the page as a picture (JPG or PNG), then import that picture.",
+    "Windows'ta TAMGA henüz PDF okumuyor: sayfayı resim olarak (JPG ya da PNG) dışa aktarın, sonra o resmi içe aktarın.",
+    "على ويندوز لا يقرأ TAMGA ملفات PDF بعد: صدّر الصفحة كصورة (JPG أو PNG)، ثم استورد تلك الصورة.",
+    "Su Windows TAMGA non legge ancora i PDF: esportate la pagina come immagine (JPG o PNG), poi importate quell'immagine.",
+    "No Windows, o TAMGA ainda não lê PDF: exporte a página como imagem (JPG ou PNG) e depois importe essa imagem.",
+    "En Windows, TAMGA todavía no lee PDF: exporte la página como imagen (JPG o PNG) y luego importe esa imagen."),
+"err.cover_need_pdftoppm": (
+    "Il manque l'outil qui lit les PDF (poppler-utils), et TAMGA n'a pas pu l'installer.",
+    "The tool that reads PDFs (poppler-utils) is missing, and TAMGA could not install it.",
+    "PDF okuyan araç (poppler-utils) eksik ve TAMGA onu kuramadı.",
+    "الأداة التي تقرأ PDF (poppler-utils) غير موجودة، ولم يستطع TAMGA تثبيتها.",
+    "Manca lo strumento che legge i PDF (poppler-utils), e TAMGA non è riuscito a installarlo.",
+    "Falta a ferramenta que lê PDF (poppler-utils), e o TAMGA não a conseguiu instalar.",
+    "Falta la herramienta que lee PDF (poppler-utils), y TAMGA no ha podido instalarla."),
+"err.cover_format": (
+    "Ce format n'est pas proposé : choisissez PNG, JPG, WebP, BMP, TIFF ou PDF.",
+    "This format is not offered: choose PNG, JPG, WebP, BMP, TIFF or PDF.",
+    "Bu biçim sunulmuyor: PNG, JPG, WebP, BMP, TIFF ya da PDF seçin.",
+    "هذه الصيغة غير متاحة: اختر PNG أو JPG أو WebP أو BMP أو TIFF أو PDF.",
+    "Questo formato non è previsto: scegliete PNG, JPG, WebP, BMP, TIFF o PDF.",
+    "Este formato não está disponível: escolha PNG, JPG, WebP, BMP, TIFF ou PDF.",
+    "Este formato no está disponible: elija PNG, JPG, WebP, BMP, TIFF o PDF."),
+}
+for _key, _vals in _D45.items():
+    for _code, _text in zip(["fr", "en", "tr", "ar", "it", "pt", "es"], _vals):
+        EXTRA[_code][_key] = _text

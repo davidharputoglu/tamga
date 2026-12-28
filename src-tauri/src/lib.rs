@@ -803,10 +803,32 @@ async fn cover_pdf(parts: Vec<(String, String)>, out: String) -> Result<(), Stri
     .map_err(|e| e.to_string())?
 }
 
-/// Enregistre une image de pochette (l'étiquette ronde en PNG).
+/// Enregistre une partie refaite dans le format choisi (PNG, JPG, WebP, BMP, TIFF, PDF).
 #[tauri::command]
-async fn cover_png(data: String, out: String) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || tamga_core::cover::save_image(&data, std::path::Path::new(&out)).map_err(err_string)).await.map_err(|e| e.to_string())?
+async fn cover_save_part(kind: String, data: String, out: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::cover::save_part(&kind, &data, std::path::Path::new(&out)).map_err(err_string)).await.map_err(|e| e.to_string())?
+}
+
+/// Importe une pochette (image, ou première page d'un PDF).
+#[tauri::command]
+async fn cover_import(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || tamga_core::cover::import(std::path::Path::new(&path)).map_err(err_string)).await.map_err(|e| e.to_string())?
+}
+
+/// Installe l'outil qui lit les PDF (Linux).
+#[tauri::command]
+async fn cover_pdf_tool_install(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use tauri::Emitter;
+    let sys = system(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        let a2 = app.clone();
+        tamga_core::cover::install_pdf_tool(&sys, tamga_core::install::Elevation::Pkexec, move |l| {
+            let _ = a2.emit("install-log", l);
+        })
+        .map_err(err_string)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Une image de l'ordinateur pour la pochette (fond, photo).
@@ -1187,7 +1209,9 @@ pub fn run() {
             audio_burn,
             audio_forget,
             cover_pdf,
-            cover_png,
+            cover_save_part,
+            cover_import,
+            cover_pdf_tool_install,
             cover_image,
             cover_open,
             dvd_videos,

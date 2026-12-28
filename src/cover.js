@@ -43,6 +43,106 @@ const COVER_LAYOUT = {
   bluray: { title: { x: 0.5, y: 0.78, s: 1 }, artist: { x: 0.5, y: 0.87, s: 1 }, photo: { x: 0.5, y: 0.40, s: 1 }, info: { x: 0.5, y: 0.94, s: 1 } },
 };
 
+/* Pochettes importées : ce que c'est se reconnaît à la forme (largeur ÷ hauteur) ; les panneaux de la
+ * source (en fractions de sa largeur) vont sur les panneaux de même rôle de chaque partie refaite. */
+const COVER_SOURCES = {
+  square: { a: 1, panels: { front: [0, 1] } },
+  label: { a: 1, panels: { front: [0, 1] } },
+  booklet: { a: 2, panels: { back: [0, 0.5], front: [0.5, 1] } },
+  cdback: { a: 150 / 118, panels: { spineL: [0, 6.5 / 150], back: [6.5 / 150, 143.5 / 150], spineR: [143.5 / 150, 1] } },
+  dvd: { a: 273 / 183, panels: { back: [0, 129.5 / 273], spine: [129.5 / 273, 143.5 / 273], front: [143.5 / 273, 1] } },
+  dvdfront: { a: 129.5 / 183, panels: { front: [0, 1] } },
+  bluray: { a: 269 / 148, panels: { back: [0, 128.5 / 269], spine: [128.5 / 269, 140.5 / 269], front: [140.5 / 269, 1] } },
+  blurayfront: { a: 128.5 / 148, panels: { front: [0, 1] } },
+  photo: { panels: { front: [0, 1] } },
+};
+
+/* Panneaux de chaque partie refaite (mm depuis la gauche). « main » : le rôle de la zone du titre. */
+const COVER_TARGETS = {
+  front: { main: "front", panels: { front: [0, 120] } },
+  back: { main: "back", panels: { spineL: [0, 6.5], back: [6.5, 143.5], spineR: [143.5, 150] } },
+  label: { main: "front", panels: { front: [0, 117] } },
+  dvd: { main: "front", panels: { back: [0, 129.5], spine: [129.5, 143.5], front: [143.5, 273] } },
+  bluray: { main: "front", panels: { back: [0, 128.5], spine: [128.5, 140.5], front: [140.5, 269] } },
+};
+
+/** Ce qu'est l'image importée, d'après sa forme (et ses coins pour un carré : un rond = étiquette). */
+function coverDetect(im) {
+  const a = im.width / im.height;
+  let best = "photo", diff = Math.log(1.12);
+  Object.entries(COVER_SOURCES).forEach(([k, v]) => {
+    if (!v.a || k === "label") return;
+    const d = Math.abs(Math.log(a / v.a));
+    if (d < diff) { diff = d; best = k; }
+  });
+  if (best === "square") {
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const x = c.getContext("2d");
+      x.drawImage(im, 0, 0, 64, 64);
+      const px = (i, j) => x.getImageData(i, j, 1, 1).data;
+      const corners = [px(1, 1), px(62, 1), px(1, 62), px(62, 62)];
+      const empty = corners.every(p => p[3] < 30) || corners.every(p => p[0] > 235 && p[1] > 235 && p[2] > 235);
+      const ring = px(32, 6);
+      if (empty && !(ring[0] > 235 && ring[1] > 235 && ring[2] > 235) && ring[3] > 200) best = "label";
+    } catch (e) { /* image sans lecture de points : carré */ }
+  }
+  return best;
+}
+
+/** Dessine la partie `sx..` de l'image dans le rectangle (x, y, w, h), en remplissant (le surplus est coupé). */
+function coverDrawRegion(ctx, im, sx, sy, sw, sh, x, y, w, h, mode, rotate) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  if (rotate) {
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.rotate(Math.PI);
+    ctx.translate(-(x + w / 2), -(y + h / 2));
+  }
+  if (mode === "stretch") {
+    ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  } else {
+    const r = mode === "fit" ? Math.min(w / sw, h / sh) : Math.max(w / sw, h / sh);
+    const dw = sw * r, dh = sh * r;
+    ctx.drawImage(im, sx, sy, sw, sh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+  ctx.restore();
+}
+
+/** La pochette importée refaite pour cette partie. Rend les rôles couverts (front, back, spine…). */
+function coverImported(ctx, part, k, W, H) {
+  const covered = new Set();
+  const imp = cover.imp;
+  if (!imp) return covered;
+  const im = imp.img;
+  const T = COVER_TARGETS[part];
+  if (cover.fit !== "auto") {
+    coverDrawRegion(ctx, im, 0, 0, im.width, im.height, 0, 0, W, H, cover.fit, false);
+    Object.keys(T.panels).forEach(r => covered.add(r));
+    return covered;
+  }
+  const S = COVER_SOURCES[cover.impKind === "auto" ? imp.kind : cover.impKind] || COVER_SOURCES.photo;
+  const pick = role => {
+    const p = S.panels;
+    if (role === "front") return p.front ? [p.front, false] : p.back ? [p.back, false] : null;
+    if (role === "back") return p.back ? [p.back, false] : null;
+    if (role === "spine" || role === "spineR") return p.spine ? [p.spine, false] : p.spineR ? [p.spineR, false] : null;
+    if (role === "spineL") return p.spineL ? [p.spineL, false] : p.spine ? [p.spine, true] : null;
+    return null;
+  };
+  Object.entries(T.panels).forEach(([role, [a, b]]) => {
+    const src = pick(role);
+    if (!src) return;
+    const [[f0, f1], rot] = src;
+    coverDrawRegion(ctx, im, f0 * im.width, 0, (f1 - f0) * im.width, im.height, a * k, 0, (b - a) * k, H, "fill", rot);
+    covered.add(role);
+  });
+  return covered;
+}
+
 const cover = {
   part: "front",
   theme: "nuit",
@@ -55,6 +155,8 @@ const cover = {
   boxes: [], drag: null, scale: 1,
   pick: { front: true, back: true, label: true, dvd: false, bluray: false },
   pdf: null,
+  // Pochette importée : { img, kind (reconnue), name } ; façon de l'adapter ; textes de TAMGA par-dessus.
+  imp: null, impKind: "auto", fit: "auto", overlay: false,
 };
 
 /* --- dessin ------------------------------------------------------------------------------------- */
@@ -166,8 +268,15 @@ function coverDraw(ctx, part, k, guides) {
     ctx.clip();
   }
   coverFill(ctx, W, H);
+  // Pochette importée, refaite à la taille de cette partie ; les textes de TAMGA seulement là où elle ne
+  // couvre pas (ou si la case « par-dessus » est cochée).
+  const covered = coverImported(ctx, part, k, W, H);
+  const mainRole = COVER_TARGETS[part].main;
+  const showMain = !covered.has(mainRole) || cover.overlay;
+  const showBack = !covered.has("back") || cover.overlay;
+  const showSpines = !(covered.has("spine") || covered.has("spineL")) || cover.overlay;
   // Photo : sur le devant (ou toute l'étiquette ronde).
-  if (cover.photo && lay.photo) {
+  if (cover.photo && lay.photo && showMain) {
     const im = cover.photo;
     const z = Z.main;
     let w, h;
@@ -186,12 +295,12 @@ function coverDraw(ctx, part, k, guides) {
   const z = Z.main;
   const unit = Math.min(z.w, z.h) * k;
   const maxW = part === "label" ? W * 0.62 : z.w * k * 0.9;
-  const tb = coverText(ctx, cover.title, (z.x + z.w * lay.title.x) * k, (z.y + z.h * lay.title.y) * k, unit * 0.085 * lay.title.s, maxW, cover.text, 700);
+  const tb = showMain ? coverText(ctx, cover.title, (z.x + z.w * lay.title.x) * k, (z.y + z.h * lay.title.y) * k, unit * 0.085 * lay.title.s, maxW, cover.text, 700) : null;
   if (tb) boxes.push(Object.assign({ item: "title", zone: "main" }, tb));
-  const ab = coverText(ctx, cover.artist, (z.x + z.w * lay.artist.x) * k, (z.y + z.h * lay.artist.y) * k, unit * 0.055 * lay.artist.s, maxW, cover.accent, 500);
+  const ab = showMain ? coverText(ctx, cover.artist, (z.x + z.w * lay.artist.x) * k, (z.y + z.h * lay.artist.y) * k, unit * 0.055 * lay.artist.s, maxW, cover.accent, 500) : null;
   if (ab) boxes.push(Object.assign({ item: "artist", zone: "main" }, ab));
   // Dos : titre (arrière du CD), liste, petit texte.
-  if (Z.back) {
+  if (Z.back && showBack) {
     const b = Z.back;
     const bu = Math.min(b.w, b.h) * k;
     if (part !== "back") {
@@ -204,7 +313,7 @@ function coverDraw(ctx, part, k, guides) {
     }
   }
   // Tranches : « Titre — Artiste », de bas en haut à gauche, de haut en bas à droite (comme en magasin).
-  (Z.spines || []).forEach((sp, i) => {
+  (showSpines ? Z.spines || [] : []).forEach((sp, i) => {
     const text = [cover.title, cover.artist].filter(Boolean).join(" — ");
     if (!text) return;
     ctx.save();
@@ -288,6 +397,13 @@ function renderCover() {
   $("cover-bgimg-row").hidden = cover.mode !== "image";
   $("cover-c1-name").textContent = t(cover.mode === "gradient" ? "cover.color1" : "cover.color_bg");
   $("cover-photo-remove").hidden = !cover.photo;
+  $("cover-import-opts").hidden = !cover.imp;
+  $("cover-import-remove").hidden = !cover.imp;
+  if (cover.imp) {
+    $("cover-import-name").textContent = cover.imp.name;
+    $("cover-overlay").checked = cover.overlay;
+    $("cover-import-kind").disabled = cover.fit !== "auto";
+  }
   const lay = cover.lay[cover.part];
   $("cover-size-title").value = Math.round(lay.title.s * 100);
   $("cover-size-artist").value = Math.round(lay.artist.s * 100);
@@ -313,6 +429,11 @@ function coverMenus() {
   fill("cover-bg-mode", [["solid", "cover.bg_solid"], ["gradient", "cover.bg_gradient"], ["image", "cover.bg_image"]]);
   fill("cover-angle", [["180", "cover.dir_down"], ["90", "cover.dir_right"], ["135", "cover.dir_diag"], ["45", "cover.dir_diag_up"], ["radial", "cover.dir_round"]]);
   fill("cover-font", Object.keys(COVER_FONTS).map(f => [f, "cover.font_" + f]));
+  fill("cover-import-kind", [["auto", "cover.kind_auto"]].concat(Object.keys(COVER_SOURCES).map(k => [k, "cover.kind_" + k])));
+  fill("cover-import-fit", [["auto", "cover.fit_auto"], ["fill", "cover.fit_fill"], ["fit", "cover.fit_fit"], ["stretch", "cover.fit_stretch"]]);
+  if (cover.imp) $("cover-import-kind").options[0].textContent = t("cover.kind_auto_is", { k: t("cover.kind_" + cover.imp.kind) });
+  $("cover-import-kind").value = cover.impKind;
+  $("cover-import-fit").value = cover.fit;
   $("cover-bg-mode").value = cover.mode;
   $("cover-angle").value = cover.angle;
   $("cover-font").value = cover.font;
@@ -431,15 +552,60 @@ async function coverSavePdf() {
   $("cover-pdf").disabled = false;
 }
 
-async function coverSavePng() {
-  const out = await TAURI.dialog.save({ defaultPath: coverFileName("png").replace(/\.png$/, " — " + t("cover.part_label_short") + ".png"), filters: [{ name: "PNG", extensions: ["png"] }] });
+/** Enregistre la partie montrée, dans le format choisi (PNG, JPG, WebP, BMP, TIFF ou PDF à la vraie taille). */
+async function coverSavePart() {
+  const part = cover.part;
+  const base = coverFileName("png").replace(/\.png$/, " — " + t("cover.short_" + part) + ".png");
+  const out = await TAURI.dialog.save({
+    defaultPath: base,
+    filters: [
+      { name: "PNG", extensions: ["png"] }, { name: "JPG", extensions: ["jpg", "jpeg"] }, { name: "WebP", extensions: ["webp"] },
+      { name: "BMP", extensions: ["bmp"] }, { name: "TIFF", extensions: ["tif", "tiff"] }, { name: "PDF", extensions: ["pdf"] },
+    ],
+  });
   if (!out) return;
+  coverStatus(t("cover.making_part"), true);
+  await new Promise(r => setTimeout(r, 30));
   try {
-    await invoke("cover_png", { data: coverRender("label", 600, "image/png"), out });
+    await invoke("cover_save_part", { kind: part, data: coverRender(part, part === "label" ? 600 : 300, "image/png"), out });
     coverStatus(t("cover.png_done", { file: out.split(/[\\/]/).pop() }), true);
+    if (out.toLowerCase().endsWith(".pdf")) { cover.pdf = out; $("cover-open-pdf").hidden = false; }
   } catch (e) {
     coverStatus(errText(e), false);
   }
+}
+
+/** Importe une pochette (image, ou première page d'un PDF) ; sous Linux, l'outil qui lit les PDF est
+ *  installé s'il manque. */
+async function coverImport() {
+  const f = await TAURI.dialog.open({ multiple: false, filters: [{ name: t("cover.covers"), extensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif", "tif", "tiff", "ico", "pdf"] }, { name: "*", extensions: ["*"] }] });
+  if (!f) return;
+  const path = typeof f === "string" ? f : f.path;
+  coverStatus(t("cover.importing"), true);
+  let url = null;
+  try {
+    url = await invoke("cover_import", { path });
+  } catch (e) {
+    if (String(e).startsWith("err.cover_need_pdftoppm")) {
+      try {
+        coverStatus(t("cover.pdf_tool"), true);
+        await invoke("cover_pdf_tool_install");
+        url = await invoke("cover_import", { path });
+      } catch (e2) { coverStatus(errText(e2), false); return; }
+    } else { coverStatus(errText(e), false); return; }
+  }
+  const im = new Image();
+  im.onload = () => {
+    cover.imp = { img: im, kind: coverDetect(im), name: path.split(/[\\/]/).pop() };
+    cover.impKind = "auto";
+    cover.fit = "auto";
+    cover.overlay = false;
+    $("cover-status").hidden = true;
+    coverMenus();
+    renderCover();
+  };
+  im.onerror = () => coverStatus(t("err.cover_image"), false);
+  im.src = url;
 }
 
 /* Faire glisser le titre, l'artiste, la photo ou le petit texte sur l'aperçu. */
@@ -504,7 +670,12 @@ function initCover() {
   $("cover-reset").addEventListener("click", () => { cover.lay[cover.part] = JSON.parse(JSON.stringify(COVER_LAYOUT[cover.part])); renderCover(); });
   Object.keys(COVER_PARTS).forEach(p => $("cover-pick-" + p).addEventListener("change", e => { cover.pick[p] = e.target.checked; renderCover(); }));
   $("cover-pdf").addEventListener("click", coverSavePdf);
-  $("cover-png").addEventListener("click", coverSavePng);
+  $("cover-png").addEventListener("click", coverSavePart);
+  $("cover-import").addEventListener("click", coverImport);
+  $("cover-import-remove").addEventListener("click", () => { cover.imp = null; coverMenus(); renderCover(); });
+  $("cover-import-kind").addEventListener("change", e => { cover.impKind = e.target.value; renderCover(); });
+  $("cover-import-fit").addEventListener("change", e => { cover.fit = e.target.value; renderCover(); });
+  $("cover-overlay").addEventListener("change", e => { cover.overlay = e.target.checked; renderCover(); });
   $("cover-open-pdf").addEventListener("click", () => { if (cover.pdf) invoke("cover_open", { path: cover.pdf }).catch(e => coverStatus(errText(e), false)); });
   const cv = $("cover-canvas");
   cv.addEventListener("pointerdown", coverDown);

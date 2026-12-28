@@ -218,6 +218,85 @@ pub fn image_data_url(path: &Path) -> Result<String> {
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(out)))
 }
 
+/// Importe une pochette : une image (JPG, PNG, WebP, BMP, GIF, TIFF, ICO) ou la première page d'un PDF
+/// (Linux : pdftoppm ; err.cover_need_pdftoppm s'il manque). Rend « data:… » pour l'écran.
+pub fn import(path: &Path) -> Result<String> {
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let is_pdf = ext == "pdf" || std::fs::read(path).map(|b| b.starts_with(b"%PDF")).unwrap_or(false);
+    if !is_pdf {
+        return image_data_url(path);
+    }
+    if cfg!(windows) {
+        bail!("err.cover_pdf_windows");
+    }
+    if crate::distro::which("pdftoppm").is_none() {
+        bail!("err.cover_need_pdftoppm");
+    }
+    let dir = tempfile::tempdir()?;
+    let base = dir.path().join("page");
+    let o = std::process::Command::new("pdftoppm").args(["-png", "-scale-to", "3000", "-f", "1", "-l", "1", "-singlefile"]).arg(path).arg(&base).output()?;
+    let png = base.with_extension("png");
+    if !o.status.success() || !png.is_file() {
+        bail!("err.cover_image");
+    }
+    image_data_url(&png)
+}
+
+/// Installe l'outil qui lit les PDF (Linux : poppler-utils, un mot de passe).
+pub fn install_pdf_tool(sys: &crate::distro::SystemInfo, elevation: crate::install::Elevation, on_line: impl FnMut(String) + Send + 'static) -> Result<()> {
+    if crate::distro::which("pdftoppm").is_some() {
+        return Ok(());
+    }
+    let Some(m) = crate::sysrepo::Manager::detect(sys) else { bail!("err.cover_need_pdftoppm") };
+    crate::builddeps::install(&[crate::builddeps::Need::Tool("pdftoppm".into())], m, elevation, on_line)?;
+    if crate::distro::which("pdftoppm").is_none() {
+        bail!("err.cover_need_pdftoppm");
+    }
+    Ok(())
+}
+
+/// Enregistre une partie refaite (`data` : PNG de l'écran) dans le format de `out` : PNG, JPG, WebP,
+/// BMP, TIFF, ou PDF à la vraie taille (`kind` : la partie). JPG et BMP n'ont pas de transparence : fond
+/// blanc.
+pub fn save_part(kind: &str, data: &str, out: &Path) -> Result<()> {
+    let bytes = from_base64(data)?;
+    let img = image::load_from_memory(&bytes).map_err(|_| anyhow!("err.cover_image"))?;
+    let ext = out.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let white = || {
+        let rgba = img.to_rgba8();
+        let mut rgb = image::RgbImage::new(rgba.width(), rgba.height());
+        for (x, y, p) in rgba.enumerate_pixels() {
+            let a = p[3] as u32;
+            let mix = |c: u8| ((c as u32 * a + 255 * (255 - a)) / 255) as u8;
+            rgb.put_pixel(x, y, image::Rgb([mix(p[0]), mix(p[1]), mix(p[2])]));
+        }
+        rgb
+    };
+    let tmp = out.with_extension(format!("{ext}.part"));
+    match ext.as_str() {
+        "png" => std::fs::write(&tmp, &bytes)?,
+        "jpg" | "jpeg" => {
+            let mut f = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut f, 95).encode_image(&white())?;
+        }
+        "bmp" => white().save_with_format(&tmp, image::ImageFormat::Bmp)?,
+        "webp" => {
+            let rgba = img.to_rgba8();
+            let f = std::fs::File::create(&tmp)?;
+            image::codecs::webp::WebPEncoder::new_lossless(f).encode(rgba.as_raw(), rgba.width(), rgba.height(), image::ExtendedColorType::Rgba8)?;
+        }
+        "tif" | "tiff" => img.to_rgba8().save_with_format(&tmp, image::ImageFormat::Tiff)?,
+        "pdf" => {
+            let mut jpeg = Vec::new();
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 92).encode_image(&white())?;
+            pdf(&[Part { kind: kind.into(), jpeg }], &tmp)?;
+        }
+        _ => bail!("err.cover_format"),
+    }
+    std::fs::rename(&tmp, out)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -288,6 +367,28 @@ mod tests {
         save_image(&url, &d.path().join("etiquette.png")).unwrap();
         assert_eq!(image::open(d.path().join("etiquette.png")).unwrap().width(), 30);
         assert!(image_data_url(&d.path().join("pochette.pdf")).is_err());
+        // Une partie refaite dans tous les formats ; l'étiquette garde sa transparence en PNG, WebP, TIFF.
+        for ext in ["png", "jpg", "webp", "bmp", "tiff", "pdf"] {
+            let out = d.path().join(format!("refaite.{ext}"));
+            save_part("front", &url, &out).unwrap();
+            if ext == "pdf" {
+                assert!(std::fs::read(&out).unwrap().starts_with(b"%PDF"));
+                continue;
+            }
+            let back = image::open(&out).unwrap();
+            assert_eq!((back.width(), back.height()), (30, 20), "{ext}");
+            let alpha = back.color().has_alpha();
+            assert_eq!(alpha, matches!(ext, "png" | "webp" | "tiff"), "{ext}");
+        }
+        assert!(save_part("front", &url, &d.path().join("x.doc")).is_err());
+        // Importer : une image (TIFF compris), ou la première page d'un PDF (Linux, avec pdftoppm).
+        assert!(import(&d.path().join("refaite.tiff")).unwrap().starts_with("data:image/png"));
+        if !cfg!(windows) && crate::distro::which("pdftoppm").is_some() {
+            let u = import(&d.path().join("refaite.pdf")).unwrap();
+            assert!(u.starts_with("data:image/jpeg"), "{}", &u[..30]);
+            let img = image::load_from_memory(&from_base64(&u).unwrap()).unwrap();
+            assert!(img.width().max(img.height()) == 3000, "plus grand côté : 3 000 points");
+        }
         assert!(pdf(&[Part { kind: "front".into(), jpeg: b"pas une image".to_vec() }], &out).is_err());
     }
 }
